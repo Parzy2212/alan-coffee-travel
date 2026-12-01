@@ -30,13 +30,14 @@ interface InviteMemberModalProps {
   shopId: string
   userId: string
   existingEmails: string[]
+  roles: InvitationRole[]
   onSaved: () => void
   onClose: () => void
 }
 
 type Step = 'form' | 'link'
 
-export function InviteMemberModal({ shopId, userId, existingEmails, onSaved, onClose }: InviteMemberModalProps) {
+export function InviteMemberModal({ shopId, userId, existingEmails, roles, onSaved, onClose }: InviteMemberModalProps) {
   const [step, setStep]       = useState<Step>('form')
   const [email, setEmail]     = useState('')
   const [role, setRole]       = useState<InvitationRole>('cashier')
@@ -135,7 +136,7 @@ export function InviteMemberModal({ shopId, userId, existingEmails, onSaved, onC
             <div>
               <label style={{ ...LABEL, marginBottom: 10 }}>บทบาท</label>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {ROLES.map(r => (
+                {ROLES.filter(r => roles.includes(r.value)).map(r => (
                   <button key={r.value} onClick={() => setRole(r.value)} style={{
                     display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px',
                     borderRadius: 10, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',

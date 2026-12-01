@@ -19,7 +19,9 @@ export interface Shop {
   payment_methods: { cash: boolean; qr: boolean; card: boolean; transfer: boolean } | null
 }
 
-export function useShop() {
+// allowManager: only for the pages the owner opened to managers (team view + employees/PINs,
+// decided 2026-12-01). Every other caller stays owner-only.
+export function useShop(allowManager = false) {
   const { user } = useAuth()
   const [shop, setShop] = useState<Shop | null>(null)
   const [shopId, setShopId] = useState<string | null>(null)
@@ -34,16 +36,23 @@ export function useShop() {
     async function load() {
       const { authClient } = await import('@/lib/supabase-auth')
 
-      const { data: su, error: suErr } = await authClient
+      const { data: rows, error: suErr } = await authClient
         .from('shop_users')
-        .select('shop_id')
+        .select('shop_id, role, active')
         .eq('user_id', user!.id)
-        .eq('role', 'owner')
-        .maybeSingle()
+        .in('role', allowManager ? ['owner', 'manager'] : ['owner'])
 
       if (cancelled) return
       if (suErr) { setError(`โหลดข้อมูลร้านไม่ได้ ตรวจอินเทอร์เน็ตแล้วโหลดหน้าใหม่ (${suErr.message})`); setLoading(false); return }
-      if (!su?.shop_id) { setLoading(false); return }
+      // owner rows count even when switched off (as before 2026-12-01); manager rows only while active
+      const picked = ((rows ?? []) as { shop_id: string; role: string; active: boolean }[])
+        .filter(r => r.role === 'owner' || r.active)
+      if (new Set(picked.map(r => r.shop_id)).size > 1) {
+        setError('บัญชีนี้เป็นเจ้าของหรือผู้จัดการมากกว่าหนึ่งร้าน (เช่น เคยเปิดร้านของตัวเองตอนสมัคร แล้วรับคำเชิญร้านอื่น) ระบบยังเลือกร้านให้ไม่ได้ แจ้งเจ้าของร้านเพื่อปิดร้านที่ไม่ได้ใช้')
+        setLoading(false); return
+      }
+      const su = picked[0]
+      if (!su) { setLoading(false); return }
 
       setShopId(su.shop_id)
 
@@ -62,7 +71,7 @@ export function useShop() {
 
     load()
     return () => { cancelled = true }
-  }, [user])
+  }, [user, allowManager])
 
   return { shop, shopId, loading, error, setShop }
 }

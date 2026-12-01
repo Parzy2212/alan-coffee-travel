@@ -96,11 +96,12 @@ function MemberRow({ member, currentUserId, currentRole, onRoleChange, onSuspend
       </div>
 
       {/* Actions */}
-      <div ref={menuRef} style={{ position: 'relative', flexShrink: 0 }}>
-        <button
-          onClick={() => canAct && setMenuOpen(v => !v)}
-          style={{ width: 30, height: 30, borderRadius: 6, border: '1px solid rgba(255,255,255,0.07)', backgroundColor: menuOpen ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)', color: 'rgba(255,255,255,0.35)', cursor: canAct ? 'pointer' : 'default', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-        >⋮</button>
+      <div ref={menuRef} style={{ position: 'relative', flexShrink: 0, width: 30 }}>
+        {canAct && <button
+          onClick={() => setMenuOpen(v => !v)}
+          aria-label="จัดการสมาชิก"
+          style={{ width: 30, height: 30, borderRadius: 6, border: '1px solid rgba(255,255,255,0.07)', backgroundColor: menuOpen ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)', color: 'rgba(255,255,255,0.35)', cursor: 'pointer', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+        >⋮</button>}
         {menuOpen && (
           <div style={{ position: 'absolute', right: 0, top: '100%', marginTop: 4, zIndex: 100, backgroundColor: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, padding: '4px 0', minWidth: 170, boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}>
             {['manager','cashier','viewer'].filter(r => r !== member.role).map(r => (
