@@ -21,6 +21,10 @@ DECLARE
   v_shop2    uuid;
   v_recipe   uuid;
   v_hot      uuid;
+  v_iced     uuid;
+  v_def      uuid;
+  o9         uuid;
+  v_got      text;
   o1 uuid; o2 uuid; o3 uuid; o4 uuid; o5 uuid; o6 uuid; o7 uuid; o8 uuid;
   v_test     uuid[];
   v_keys     text[];
@@ -49,7 +53,7 @@ BEGIN
 __BODY__
 $body$;
   -- md5 gate: the copy above must be exactly supabase/migrations/081_queue_display_orders_members_only.sql (LF)
-  IF md5(substr(v_body, 2)) IS DISTINCT FROM 'a356c3a1f6fa09e5fa3f50bb0015f4cd' THEN
+  IF md5(substr(v_body, 2)) IS DISTINCT FROM '4e1e70ec5c344c051e1cf7fd85bdab5f' THEN
     RAISE EXCEPTION '081 TEST: the embedded 081 is not the reviewed file (md5 %), nothing run', md5(substr(v_body, 2));
   END IF;
   EXECUTE v_body;
@@ -80,6 +84,9 @@ $body$;
     (v_shop2, c_other, '__081other@test.invalid', 'owner',   true);
   INSERT INTO public.recipes (product_name, price_lak, shop_id) VALUES ('__081 latte', 1, c_real) RETURNING id INTO v_recipe;
   INSERT INTO public.menu_variants (recipe_id, kind, price_lak) VALUES (v_recipe, 'hot', 1) RETURNING id INTO v_hot;
+  INSERT INTO public.menu_variants (recipe_id, kind, price_lak) VALUES (v_recipe, 'iced', 1) RETURNING id INTO v_iced;
+  INSERT INTO public.menu_variants (recipe_id, kind, price_lak) VALUES (v_recipe, 'default', 1) ON CONFLICT (recipe_id, kind) DO NOTHING;
+  SELECT id INTO v_def FROM public.menu_variants WHERE recipe_id = v_recipe AND kind = 'default';
 
   -- bills: o1 real waiting, o2 shop NULL making, o3 ready 2 min ago, o4 ready 6 min ago, o5 collected,
   --        o6 other shop, o7 two days ago, o8 void
@@ -175,6 +182,30 @@ $body$;
       AND v_row::text NOT LIKE '%staff note%' AND v_row::text NOT LIKE '%' || o1::text || '%'
     THEN E'\nPASS T4 anon queue screen: shows bills 1-3 only (not ready 6 min, collected, other shop, 2 days old, void); card fields only, no id / total / table / payment / note'
     ELSE E'\nFAIL T4 queue screen ' || COALESCE(array_length(v_keys, 1), 0) || ' rows, row ' || COALESCE(v_row::text, 'null') END;
+
+  -- T4b real POS customization text: structured columns win, otherwise the text gives hot/iced, sweetness, shots;
+  --     the text itself is never returned. Items are told apart by qty.
+  INSERT INTO public.orders (shop_id, staff_id, status, total_lak, payment_method, customer_name, queue_number, queue_status, created_at)
+  VALUES (c_real, c_staff, 'paid', 10000, 'cash', 'Text', 9009, 'waiting', now()) RETURNING id INTO o9;
+  INSERT INTO public.order_items (order_id, recipe_id, variant_id, qty, unit_price_lak, sweetness, extra_shots, customization) VALUES
+    (o9, v_recipe, v_def,  1, 1, 'less',   1, 'หวานน้อย · เย็น · extra shot'),
+    (o9, v_recipe, NULL,   2, 1, NULL,     0, 'หวานปกติ · ร้อน'),
+    (o9, v_recipe, v_def,  3, 1, NULL,     0, 'ไม่หวาน · อุ่น · extra shot x2 · ขอแก้วใหญ่ __081secret'),
+    (o9, v_recipe, v_iced, 4, 1, 'more',   0, 'หวานมาก · เย็น'),
+    (o9, v_recipe, v_hot,  5, 1, 'normal', 3, 'ไม่หวาน · เย็น · extra shot'),
+    (o9, v_recipe, v_def,  6, 1, 'normal', 0, NULL),
+    (o9, v_recipe, v_def,  7, 1, NULL,     0, 'ใส่น้ำแข็งเย็นๆ __081secret');
+  SET LOCAL ROLE anon;
+  SELECT d.items INTO v_items FROM public.get_queue_display() d WHERE d.key = md5(o9::text);
+  RESET ROLE;
+  SELECT string_agg((e->>'qty') || ':' || COALESCE(e->>'temp', '-') || '/' || COALESCE(e->>'sweetness', '-') || '/' || (e->>'extra_shots'), ' ' ORDER BY (e->>'qty')::int)
+    INTO v_got FROM jsonb_array_elements(v_items) e;
+  report := report || CASE WHEN v_got = '1:iced/less/1 2:hot/normal/0 3:hot/none/2 4:iced/more/0 5:hot/normal/3 6:-/normal/0 7:-/-/0'
+      AND v_items::text NOT LIKE '%__081secret%' AND v_items::text NOT LIKE '%แก้วใหญ่%'
+    THEN E'\nPASS T4b POS text on default / no variant gives hot, iced (อุ่น = hot), sweetness, shots (x2); hot/iced variant, sweetness and shot columns win over the text; "เย็น" inside a note is not iced; note never returned'
+    ELSE E'\nFAIL T4b got ' || COALESCE(v_got, 'null') END;
+  DELETE FROM public.order_items WHERE order_id = o9;
+  DELETE FROM public.orders WHERE id = o9;
 
   -- T5 a ready bill leaves the screen 5 minutes after it became ready
   UPDATE public.orders SET ready_at = now() - interval '5 minutes 1 second' WHERE id = o3;
@@ -333,7 +364,7 @@ $body$;
         AND (SELECT md5(prosrc) FROM pg_proc WHERE oid = 'public.get_today_orders()'::regprocedure) = '4ae4aee4ace27a43b664802c767cce05'
         AND (SELECT md5(prosrc) FROM pg_proc WHERE oid = 'public.get_today_pos_queue()'::regprocedure) = '16be240330110f121d97a4f9d171bc40'
         AND (SELECT md5(prosrc) FROM pg_proc WHERE oid = 'public.get_queue_performance(integer)'::regprocedure) = '82b543d1ad5dea82ebe1d0c402a7d361'
-        AND (SELECT md5(prosrc) FROM pg_proc WHERE oid = 'public.get_queue_display()'::regprocedure) = 'e096434a72bc8a857b6ce8c9766afb24'
+        AND (SELECT md5(prosrc) FROM pg_proc WHERE oid = 'public.get_queue_display()'::regprocedure) = '27c740faee10965fe94444ffc893ffd2'
         AND NOT has_function_privilege('anon', 'public.get_today_orders()', 'EXECUTE')
         AND has_function_privilege('anon', 'public.get_queue_display()', 'EXECUTE')
       THEN E'\nPASS T12 second run changes nothing (new fingerprints, grants kept)' ELSE E'\nFAIL T12 fingerprints after second run' END;

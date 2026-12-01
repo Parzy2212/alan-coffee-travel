@@ -210,6 +210,9 @@ $$;
 
 -- 5) the customer queue screen (no sign-in): what the card shows, nothing else.
 --    key is an opaque per-bill value for React keys; the bill id is not handed out.
+--    Hot/iced, sweetness and shots come from the structured columns when set; otherwise from the
+--    POS customization text ("หวานน้อย · เย็น · extra shot x2 · <note>"), because menu items with only
+--    the 'default' variant keep hot/iced in that text. The text itself (staff notes) is never returned.
 CREATE OR REPLACE FUNCTION public.get_queue_display()
 RETURNS TABLE(key text, queue_number integer, customer_name text, queue_status text, items jsonb)
 LANGUAGE sql STABLE SECURITY DEFINER
@@ -223,13 +226,22 @@ AS $$
            (SELECT jsonb_agg(jsonb_build_object(
                      'name', r.product_name,
                      'qty', oi.qty,
-                     'temp', CASE WHEN v.kind IN ('hot', 'iced') THEN v.kind END,
-                     'sweetness', oi.sweetness,
-                     'extra_shots', COALESCE(oi.extra_shots, 0))
+                     'temp', COALESCE(CASE WHEN v.kind IN ('hot', 'iced') THEN v.kind END,
+                                      CASE WHEN c.parts && ARRAY['เย็น', 'ເຢັນ', 'Iced'] THEN 'iced'
+                                           WHEN c.parts && ARRAY['ร้อน', 'ຮ້ອນ', 'Hot', 'อุ่น'] THEN 'hot' END),
+                     'sweetness', COALESCE(oi.sweetness,
+                                           CASE WHEN c.parts && ARRAY['ไม่หวาน'] THEN 'none'
+                                                WHEN c.parts && ARRAY['หวานน้อย'] THEN 'less'
+                                                WHEN c.parts && ARRAY['หวานปกติ'] THEN 'normal'
+                                                WHEN c.parts && ARRAY['หวานมาก'] THEN 'more' END),
+                     'extra_shots', CASE WHEN oi.extra_shots > 0 THEN oi.extra_shots
+                                         ELSE COALESCE((SELECT COALESCE(substring(x FROM '^extra shot x([1-9])$')::int, 1)
+                                                        FROM unnest(c.parts) x WHERE x ~ '^extra shot( x[1-9])?$' LIMIT 1), 0) END)
                    ORDER BY oi.created_at, oi.id)
             FROM public.order_items oi
             LEFT JOIN public.recipes r ON r.id = oi.recipe_id
             LEFT JOIN public.menu_variants v ON v.id = oi.variant_id
+            CROSS JOIN LATERAL (SELECT ARRAY(SELECT btrim(x) FROM unnest(string_to_array(COALESCE(oi.customization, ''), '·')) x) AS parts) c
             WHERE oi.order_id = o.id),
            '[]'::jsonb)
   FROM public.orders o
