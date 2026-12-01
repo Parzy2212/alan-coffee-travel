@@ -42,9 +42,10 @@ export function GettingStartedChecklist() {
       supabase.from('recipes').select('id', { count: 'exact', head: true }),
       supabase.from('inventory').select('id', { count: 'exact', head: true }),
       authClient.from('employees').select('id', { count: 'exact', head: true }),
-      supabase.from('orders').select('id', { count: 'exact', head: true }),
+      authClient.from('orders').select('id', { count: 'exact', head: true }),
       supabase.rpc('get_site_settings'),
     ]).then(([r, inv, emp, ord, site]) => {
+      for (const res of [r, inv, emp, ord, site]) if (res.error) console.error('[GettingStartedChecklist]', res.error.message)
       const ss = (site.data && typeof site.data === 'object' ? site.data : {}) as Record<string, unknown>
       const filled = (k: string) => typeof ss[k] === 'string' && (ss[k] as string).trim() !== ''
       setCounts({

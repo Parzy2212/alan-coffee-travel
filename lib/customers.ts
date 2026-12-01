@@ -82,7 +82,7 @@ export async function findCustomerByPhone(phone: string): Promise<PosCustomer | 
 }
 
 export async function getCustomerOrders(customerId: string, limit = 10) {
-  const { data, error } = await supabase
+  const { data, error } = await authClient
     .from('orders')
     .select('id, queue_number, status, total_lak, created_at')
     .eq('customer_id', customerId)

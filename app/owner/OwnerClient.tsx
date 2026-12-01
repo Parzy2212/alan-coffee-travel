@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
+import { authClient, dbErrorText } from '@/lib/supabase-auth'
 import {
   fetchTodayStats, fmtLakShort, fmtTimeAgo, pctVsYesterday, parseVTETime,
   type TodayStats,
@@ -261,29 +262,41 @@ export function OwnerClient() {
   const [weekDays,   setWeekDays]   = useState<WeekDay[]>([])
   const [stockAlerts,setStockAlerts]= useState<StockAlert[]>([])
   const [loading,    setLoading]    = useState(true)
+  const [loadErrs,   setLoadErrs]   = useState<Record<string, string>>({})
   const displayName = user?.user_metadata?.full_name as string | undefined
+
+  // one line per failed part; a part that loads again clears its own line
+  const reportErr = useCallback((part: string, msg: string | null) => {
+    if (msg) console.error(`[owner] ${part}:`, msg)
+    setLoadErrs(prev => {
+      if (!msg) { if (!(part in prev)) return prev; const next = { ...prev }; delete next[part]; return next }
+      return { ...prev, [part]: msg }
+    })
+  }, [])
 
   const loadStats = useCallback(async () => {
     try {
       const s = await fetchTodayStats()
       setStats(s)
-    } catch { /* silent */ }
+      reportErr('ยอดขายวันนี้', null)
+    } catch (e) {
+      reportErr('ยอดขายวันนี้', e instanceof Error ? e.message : String(e))
+    }
     setLoading(false)
-  }, [])
+  }, [reportErr])
 
   const loadFeed = useCallback(async () => {
-    try {
-      const { data } = await supabase.rpc('get_today_orders')
-      if (data) {
-        const orders = (data as FeedItem[])
-          .filter(o => o.status === 'paid')
-          .sort((a, b) =>
-            parseVTETime(b.created_at_vt).getTime() - parseVTETime(a.created_at_vt).getTime()
-          )
-        setFeed(orders)
-      }
-    } catch { /* silent */ }
-  }, [])
+    const { data, error } = await authClient.rpc('get_today_orders')
+    reportErr('ออเดอร์ล่าสุด', error ? dbErrorText(error) : null)
+    if (data) {
+      const orders = (data as FeedItem[])
+        .filter(o => o.status === 'paid')
+        .sort((a, b) =>
+          parseVTETime(b.created_at_vt).getTime() - parseVTETime(a.created_at_vt).getTime()
+        )
+      setFeed(orders)
+    }
+  }, [reportErr])
 
   const loadWeek = useCallback(async () => {
     const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -297,16 +310,18 @@ export function OwnerClient() {
       const gteStr   = new Date(dayStart - 7 * 3600_000).toISOString()
       const ltStr    = new Date(dayStart + 86_400_000 - 7 * 3600_000).toISOString()
 
-      const { data } = await supabase.from('orders')
+      const { data, error } = await authClient.from('orders')
         .select('total_lak')
         .eq('status', 'paid').neq('is_test', true)
         .gte('created_at', gteStr).lt('created_at', ltStr)
+      if (error) { reportErr('ยอด 7 วัน', dbErrorText(error)); return }
 
       const revenue = (data ?? []).reduce((s: number, o: { total_lak: unknown }) => s + Number(o.total_lak ?? 0), 0)
       days.push({ label: DAY_LABELS[d.getDay()], revenue, isToday: i === 0 })
     }
+    reportErr('ยอด 7 วัน', null)
     setWeekDays(days)
-  }, [])
+  }, [reportErr])
 
   const loadStock = useCallback(async () => {
     try {
@@ -336,7 +351,7 @@ export function OwnerClient() {
 
   useEffect(() => {
     Promise.all([loadStats(), loadFeed(), loadWeek(), loadStock()])
-    const channel = supabase
+    const channel = authClient
       .channel('owner_orders')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, () => {
         loadStats(); loadFeed()
@@ -345,7 +360,7 @@ export function OwnerClient() {
         loadStats(); loadFeed()
       })
       .subscribe()
-    return () => { supabase.removeChannel(channel) }
+    return () => { authClient.removeChannel(channel) }
   }, [loadStats, loadFeed, loadWeek, loadStock])
 
   return (
@@ -377,6 +392,12 @@ export function OwnerClient() {
         <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)', marginBottom: 18, fontStyle: 'italic' }}>
           {greeting(displayName)}
         </div>
+
+        {Object.entries(loadErrs).map(([part, msg]) => (
+          <div key={part} role="alert" style={{ fontSize: 13, color: RED, marginBottom: 12, lineHeight: 1.5 }}>
+            โหลด{part}ไม่ได้: {msg}
+          </div>
+        ))}
 
         {/* Hero */}
         {loading

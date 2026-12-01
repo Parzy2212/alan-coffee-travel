@@ -1,22 +1,25 @@
 'use client'
 
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type OrderItem = {
+// rows of get_queue_display() (081): key is an opaque per-bill value, not the bill id
+type QueueItem = {
+  name: string | null
   qty: number
-  customization: string | null
-  recipes: { product_name: string } | null
+  temp: 'hot' | 'iced' | null
+  sweetness: 'none' | 'less' | 'normal' | 'more' | null
+  extra_shots: number
 }
 
 type QueueOrder = {
-  id: string
+  key: string
   queue_number: number
-  queue_status: string
+  queue_status: 'waiting' | 'making' | 'ready'
   customer_name: string | null
-  order_items: OrderItem[]
+  items: QueueItem[]
 }
 
 type QueueSettings = {
@@ -36,6 +39,19 @@ const DEFAULT_TICKER =
   'ขอบคุณที่ใช้บริการ — Thank you for visiting!'
 
 const GRAY = '#a3aab5'
+const RED  = '#e05555'
+
+const POLL_MS = 5000
+
+const TEMP_TAG = {
+  hot:  { label: 'ร้อน', bg: '#5a2a1a', fg: '#ffb38a' },
+  iced: { label: 'เย็น', bg: '#16324a', fg: '#8fd0ff' },
+} as const
+
+// 'normal' is the default and is left off the card (owner-approved mockup 2026-12-01)
+const SWEETNESS_LABEL: Record<NonNullable<QueueItem['sweetness']>, string | null> = {
+  none: 'ไม่หวาน', less: 'หวานน้อย', normal: null, more: 'หวานมาก',
+}
 
 const COLUMNS = [
   { status: 'waiting', en: 'Ordered', th: 'รับออเดอร์แล้ว', lo: 'ຮັບອໍເດີ້ແລ້ວ', color: GRAY },
@@ -47,11 +63,6 @@ const COLUMNS = [
 
 function fmtQueue(n: number): string {
   return '#' + String(n).padStart(3, '0')
-}
-
-function todayVientiane(): string {
-  return new Date()
-    .toLocaleDateString('en-CA', { timeZone: 'Asia/Vientiane' })
 }
 
 // "Wed 25 Nov 2026" in every browser (en-GB alone writes "Sept" in current ICU).
@@ -99,7 +110,9 @@ function OrderCard({
       transition: 'box-shadow 1.2s ease, background-color 1.2s ease, border-color 1.2s ease',
       animation: 'queueSlideIn 0.35s cubic-bezier(0.22,1,0.36,1)',
       minWidth: 'min(100%, clamp(180px, 22vw, 280px))',
+      maxWidth: '100%',
       flex: '0 0 auto',
+      overflowWrap: 'anywhere',
     }}>
       {/* Queue number */}
       <div style={{
@@ -131,23 +144,35 @@ function OrderCard({
       )}
 
       {/* Divider */}
-      {order.order_items.length > 0 && (
+      {order.items.length > 0 && (
         <div style={{ height: 1, backgroundColor: `${color}30`, margin: '10px 0' }} />
       )}
 
       {/* Items */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        {order.order_items.map((item, i) => (
-          <div key={i} style={{ fontSize: 'clamp(10px, 1.1vw, 14px)', color: `${color}cc`, lineHeight: 1.4 }}>
-            <span style={{ fontWeight: 700 }}>{item.qty}×</span>{' '}
-            {item.recipes?.product_name ?? '—'}
-            {item.customization && (
-              <span style={{ color: 'rgba(255,255,255,0.35)', fontSize: '0.9em' }}>
-                {' '}· {item.customization}
-              </span>
-            )}
-          </div>
-        ))}
+        {order.items.map((item, i) => {
+          const tag = item.temp ? TEMP_TAG[item.temp] : null
+          const opts = [
+            item.sweetness ? SWEETNESS_LABEL[item.sweetness] : null,
+            item.extra_shots > 0 ? `+${item.extra_shots} shot` : null,
+          ].filter((o): o is string => o !== null)
+          return (
+            <div key={i} style={{ fontSize: 'clamp(12px, 1.15vw, 16px)', color: `${color}cc`, lineHeight: 1.5 }}>
+              <span style={{ fontWeight: 800 }}>{item.qty}×</span>{' '}
+              {item.name ?? '—'}
+              {tag && (
+                <span style={{ fontSize: '0.8em', fontWeight: 700, padding: '1px 7px', borderRadius: 9, marginLeft: 6, backgroundColor: tag.bg, color: tag.fg, whiteSpace: 'nowrap' }}>
+                  {tag.label}
+                </span>
+              )}
+              {opts.length > 0 && (
+                <span style={{ color: 'rgba(255,255,255,0.45)', fontSize: '0.87em' }}>
+                  {' '}· {opts.join(' · ')}
+                </span>
+              )}
+            </div>
+          )
+        })}
       </div>
     </div>
   )
@@ -186,7 +211,7 @@ function QueueColumn({
     >
       {orders.length === 0
         ? <EmptySlot />
-        : orders.map(o => <OrderCard key={o.id} order={o} color={color} isNew={newIds.has(o.id)} />)
+        : orders.map(o => <OrderCard key={o.key} order={o} color={color} isNew={newIds.has(o.key)} />)
       }
       <div ref={endRef} />
     </div>
@@ -219,6 +244,7 @@ export default function QueueClient() {
   const [settings, setSettings] = useState<QueueSettings | null>(null)
   const [now,      setNow]      = useState<Date | null>(null)
   const [newlyReadyIds, setNewlyReadyIds] = useState<Set<string>>(new Set())
+  const [pollFailed, setPollFailed] = useState(false)
 
   const fetchCountRef     = useRef(0)
   const prevReadyIdsRef   = useRef<Set<string>>(new Set())
@@ -242,35 +268,33 @@ export default function QueueClient() {
     })
   }, [])
 
-  // Fetch orders with nested items
-  const fetchQueues = useCallback(async () => {
-    const today = todayVientiane()
-    const { data, error } = await supabase
-      .from('orders')
-      .select('id, queue_number, queue_status, customer_name, order_items(qty, customization, recipes(product_name))')
-      .eq('status', 'paid')
-      .in('queue_status', ['waiting', 'making', 'ready'])
-      .gte('created_at', today + 'T00:00:00+07:00')
-      .lt('created_at',  today + 'T23:59:59+07:00')
-      .order('queue_number', { ascending: true })
-    if (error) return
-    setOrders((data as unknown as QueueOrder[]) ?? [])
-    fetchCountRef.current += 1
-  }, [])
-
-  useEffect(() => { fetchQueues() }, [fetchQueues])
-
-  // Realtime subscription
+  // The screen has no sign-in, and anon can't read orders or their realtime feed (081), so it polls
+  // get_queue_display(). The next poll is scheduled only after the previous one finishes, so slow
+  // answers never stack up; a failed poll keeps the last good list on screen.
   useEffect(() => {
-    const channel = supabase
-      .channel('queue-display')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' },
-        () => fetchQueues())
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' },
-        () => fetchQueues())
-      .subscribe()
-    return () => { supabase.removeChannel(channel) }
-  }, [fetchQueues])
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let failed = false
+
+    async function poll() {
+      const { data, error } = await supabase.rpc('get_queue_display')
+      if (cancelled) return
+      if (error) {
+        if (!failed) console.error('[queue] get_queue_display:', error.message)
+        failed = true
+        setPollFailed(true)
+      } else {
+        failed = false
+        setPollFailed(false)
+        setOrders((data as QueueOrder[] | null) ?? [])
+        fetchCountRef.current += 1
+      }
+      timer = setTimeout(poll, POLL_MS)
+    }
+
+    poll()
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [])
 
   const waiting = orders.filter(o => o.queue_status === 'waiting')
   const making  = orders.filter(o => o.queue_status === 'making')
@@ -279,7 +303,7 @@ export default function QueueClient() {
 
   // Beep + mark newly ready
   useEffect(() => {
-    const currentIds = new Set(ready.map(o => o.id))
+    const currentIds = new Set(ready.map(o => o.key))
     if (fetchCountRef.current > 1) {
       const newIds: string[] = []
       for (const id of currentIds) {
@@ -484,14 +508,17 @@ export default function QueueClient() {
           flexShrink: 0,
           borderTop: '1px solid rgba(255,255,255,0.08)',
           backgroundColor: '#080808',
-          display: 'flex', alignItems: 'center',
+          display: 'flex', alignItems: 'center', flexWrap: 'wrap',
           padding: 'clamp(8px, 1vw, 14px) 20px', gap: 'clamp(12px, 1.6vw, 24px)',
           fontSize: 'clamp(14px, 1.4vw, 28px)',
         }}>
-          <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: '#4cba7f', boxShadow: '0 0 6px #4cba7f', display: 'inline-block' }} />
-          <span style={{ color: 'rgba(255,255,255,0.6)', letterSpacing: '2px', textTransform: 'uppercase', fontWeight: 700 }}>
-            Live
+          <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: pollFailed ? RED : GREEN, boxShadow: `0 0 6px ${pollFailed ? RED : GREEN}`, display: 'inline-block', flexShrink: 0 }} />
+          <span style={{ color: pollFailed ? RED : 'rgba(255,255,255,0.6)', letterSpacing: '2px', textTransform: 'uppercase', fontWeight: 700 }}>
+            {pollFailed ? 'Offline' : 'Live'}
           </span>
+          {pollFailed && (
+            <span role="alert" style={{ color: RED }}>เชื่อมต่อไม่ได้ — แสดงข้อมูลล่าสุด</span>
+          )}
           <span style={{ color: 'rgba(255,255,255,0.75)' }}>รับออเดอร์แล้ว {waiting.length} คิว</span>
           <span style={{ color: 'rgba(255,255,255,0.35)' }}>·</span>
           <span style={{ color: 'rgba(255,255,255,0.75)' }}>กำลังทำ {making.length} คิว</span>

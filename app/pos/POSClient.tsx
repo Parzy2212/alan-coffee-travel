@@ -135,9 +135,11 @@ type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoic
 type QueueEntry = {
   order_id: string
   queue_number: number
-  queue_status: string | null
+  queue_status: 'waiting' | 'making' | 'ready' | null
   summary: string
 }
+
+type QueueAction = 'making' | 'ready' | 'collected'
 
 type TodayOrder = {
   id: string
@@ -266,6 +268,13 @@ function nextOfflineQueueNumber(): number {
 }
 
 // 42501: the account signed in on this device is not a shop owner / manager / cashier (076)
+// queue / today's bills are readable only by a signed-in member of the shop (081)
+function queueErrText(error: { code?: string; message: string }): string {
+  if (error.code === '42501') return 'บัญชีที่เข้าสู่ระบบบนเครื่องนี้ไม่ใช่พนักงานของร้าน — เข้าสู่ระบบด้วยบัญชีของร้าน'
+  if (isNetworkError(error)) return 'เชื่อมต่อไม่ได้ อินเทอร์เน็ตอาจหลุด'
+  return error.message
+}
+
 function heldErrText(error: { code?: string; message: string }): string {
   if (error.code === '42501') return 'บัญชีที่เข้าสู่ระบบบนเครื่องนี้ไม่มีสิทธิ์พักบิล — เข้าสู่ระบบด้วยบัญชีของร้าน'
   if (isNetworkError(error)) return 'เชื่อมต่อไม่ได้ อินเทอร์เน็ตอาจหลุด ลองใหม่'
@@ -1879,7 +1888,7 @@ function ReprintButton({ order, onReprint, onError }: {
 
 // ─── OrdersDrawer ─────────────────────────────────────────────────────────────
 
-function OrdersDrawer({ open, onClose, queueEntries, todayOrders, todayTotal, todayCount, shopId, onUpdateQueue, queueError, onVoided, onReprint }: {
+function OrdersDrawer({ open, onClose, queueEntries, todayOrders, todayTotal, todayCount, shopId, onUpdateQueue, queueError, loadErrors, onVoided, onReprint }: {
   open: boolean
   shopId: string | null
   onClose: () => void
@@ -1887,8 +1896,9 @@ function OrdersDrawer({ open, onClose, queueEntries, todayOrders, todayTotal, to
   todayOrders: TodayOrder[]
   todayTotal: number
   todayCount: number
-  onUpdateQueue: (orderId: string, status: string) => void
+  onUpdateQueue: (orderId: string, status: QueueAction) => void
   queueError: string | null
+  loadErrors: string[]
   onVoided: () => void
   onReprint: (order: TodayOrder) => Promise<void>
 }) {
@@ -1910,7 +1920,7 @@ function OrdersDrawer({ open, onClose, queueEntries, todayOrders, todayTotal, to
           <div style={{ fontSize: 14, fontWeight: 700, color: '#fff' }}>คิว &amp; ออเดอร์วันนี้</div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>×</button>
         </div>
-        {queueError && <div role="alert" style={{ padding: '8px 20px', fontSize: 13, color: RED, lineHeight: 1.5 }}>{queueError}</div>}
+        {[queueError, ...loadErrors].map(msg => msg && <div key={msg} role="alert" style={{ padding: '8px 20px', fontSize: 13, color: RED, lineHeight: 1.5 }}>{msg}</div>)}
 
         {/* Queue section */}
         <div style={{ flex: '0 0 auto', borderBottom: '2px solid rgba(255,255,255,0.07)' }}>
@@ -1925,13 +1935,20 @@ function OrdersDrawer({ open, onClose, queueEntries, todayOrders, todayTotal, to
             <div style={{ maxHeight: 240, overflowY: 'auto' }}>
               {queueEntries.map(entry => {
                 const isMaking = entry.queue_status === 'making'
+                const isReady = entry.queue_status === 'ready'
                 return (
-                  <div key={entry.order_id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: '1px solid rgba(255,255,255,0.04)', backgroundColor: isMaking ? `${GOLD}08` : 'transparent' }}>
+                  <div key={entry.order_id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: '1px solid rgba(255,255,255,0.04)', backgroundColor: isReady ? 'rgba(76,186,127,0.06)' : isMaking ? `${GOLD}08` : 'transparent' }}>
                     <div style={{ minWidth: 48, textAlign: 'center' }}>
-                      <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 900, fontSize: 15, fontVariantNumeric: 'tabular-nums', color: isMaking ? GOLD : 'rgba(255,255,255,0.4)' }}>{fmtQueue(entry.queue_number)}</div>
-                      <div style={{ fontSize: 9, color: isMaking ? `${GOLD}aa` : 'rgba(255,255,255,0.2)' }}>{isMaking ? 'กำลังทำ' : 'รอคิว'}</div>
+                      <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 900, fontSize: 15, fontVariantNumeric: 'tabular-nums', color: isReady ? GREEN : isMaking ? GOLD : 'rgba(255,255,255,0.4)' }}>{fmtQueue(entry.queue_number)}</div>
+                      <div style={{ fontSize: 9, color: isReady ? GREEN : isMaking ? `${GOLD}aa` : 'rgba(255,255,255,0.2)' }}>{isReady ? 'พร้อมแล้ว' : isMaking ? 'กำลังทำ' : 'รอคิว'}</div>
                     </div>
                     <div style={{ flex: 1, fontSize: 12, color: 'rgba(255,255,255,0.45)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.summary || '—'}</div>
+                    {isReady ? (
+                      <button onClick={() => onUpdateQueue(entry.order_id, 'collected')}
+                        style={{ height: 36, padding: '0 12px', borderRadius: 8, border: `1px solid ${GREEN}55`, backgroundColor: 'transparent', color: GREEN, fontSize: 12, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                        ลูกค้ารับแล้ว
+                      </button>
+                    ) : (
                     <div style={{ display: 'flex', gap: 6 }}>
                       <button onClick={() => onUpdateQueue(entry.order_id, 'making')} disabled={isMaking}
                         style={{ height: 36, padding: '0 12px', borderRadius: 8, border: 'none', backgroundColor: isMaking ? 'rgba(255,255,255,0.03)' : `${GOLD}20`, color: isMaking ? 'rgba(255,255,255,0.12)' : GOLD, fontSize: 12, fontWeight: 700, cursor: isMaking ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>
@@ -1942,6 +1959,7 @@ function OrdersDrawer({ open, onClose, queueEntries, todayOrders, todayTotal, to
                         พร้อม ✓
                       </button>
                     </div>
+                    )}
                   </div>
                 )
               })}
@@ -2248,6 +2266,8 @@ export default function POSClient() {
   const [heldLoadErr, setHeldLoadErr] = useState<string | null>(null)
   const [holdSaving,  setHoldSaving]  = useState(false)
   const [queueErr,    setQueueErr]    = useState<string | null>(null)
+  const [queueLoadErr,  setQueueLoadErr]  = useState<string | null>(null)
+  const [ordersLoadErr, setOrdersLoadErr] = useState<string | null>(null)
   const resumingRef = useRef(false)
   // A tablet left signed in overnight never shows the PIN pad again, so yesterday's shift would
   // stay open for days. Ask for the PIN again on a new day; PinPad then closes the old shift.
@@ -2744,17 +2764,18 @@ export default function POSClient() {
 
   // ── Queue ─────────────────────────────────────────────────────────────────
   const fetchTodayQueue = useCallback(async () => {
-    const { data, error } = await supabase.rpc('get_today_pos_queue')
-    if (error) return
-    const active = ((data as QueueEntry[]) ?? []).filter(
-      e => e.queue_status === null || e.queue_status === 'waiting' || e.queue_status === 'making'
-    )
-    setQueueEntries(active)
+    const { data, error } = await authClient.rpc('get_today_pos_queue')
+    if (error) { setQueueLoadErr(`โหลดคิวไม่ได้: ${queueErrText(error)}`); return }
+    setQueueLoadErr(null)
+    // ready bills wait for "ลูกค้ารับแล้ว"; keep them below the ones still to make
+    const rows = (data as QueueEntry[]) ?? []
+    setQueueEntries([...rows.filter(e => e.queue_status !== 'ready'), ...rows.filter(e => e.queue_status === 'ready')])
   }, [])
 
   const loadTodayOrders = useCallback(async () => {
-    const { data, error } = await supabase.rpc('get_today_orders')
-    if (error) { console.warn('[POS] get_today_orders:', error.message); return }
+    const { data, error } = await authClient.rpc('get_today_orders')
+    if (error) { setOrdersLoadErr(`โหลดออเดอร์วันนี้ไม่ได้: ${queueErrText(error)}`); return }
+    setOrdersLoadErr(null)
     setTodayOrders((data as TodayOrder[]) ?? [])
   }, [])
 
@@ -2822,17 +2843,17 @@ export default function POSClient() {
   useEffect(() => { fetchTodayQueue(); loadTodayOrders(); loadHeldOrders() }, [fetchTodayQueue, loadTodayOrders, loadHeldOrders])
 
   useEffect(() => {
-    const ch = supabase
+    const ch = authClient
       .channel('pos-queue')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, () => { fetchTodayQueue(); loadTodayOrders() })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, () => { fetchTodayQueue(); loadTodayOrders() })
       .subscribe()
-    return () => { supabase.removeChannel(ch) }
+    return () => { authClient.removeChannel(ch) }
   }, [fetchTodayQueue, loadTodayOrders])
 
-  async function updateQueueStatus(orderId: string, status: string) {
-    const { error } = await supabase.rpc('update_queue_status', { p_order_id: orderId, p_status: status })
-    setQueueErr(error ? `เปลี่ยนสถานะคิวไม่สำเร็จ: ${error.message}` : null)
+  async function updateQueueStatus(orderId: string, status: QueueAction) {
+    const { error } = await authClient.rpc('update_queue_status', { p_order_id: orderId, p_status: status })
+    setQueueErr(error ? `เปลี่ยนสถานะคิวไม่สำเร็จ: ${queueErrText(error)}` : null)
     fetchTodayQueue()
   }
 
@@ -3000,6 +3021,7 @@ export default function POSClient() {
         shopId={shopId}
         onUpdateQueue={updateQueueStatus}
         queueError={queueErr}
+        loadErrors={[queueLoadErr, ordersLoadErr].filter((m): m is string => m !== null)}
         onVoided={() => { fetchTodayQueue(); loadTodayOrders() }}
         onReprint={reprintOrder}
       />

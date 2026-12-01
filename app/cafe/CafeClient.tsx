@@ -471,7 +471,7 @@ function DashboardTab() {
         supabase.rpc('get_hourly_sales', { p_date: today }),
         supabase.rpc('get_menu_performance', { p_days: pDays }),
         supabase.rpc('get_customization_stats', { p_days: pDays }),
-        supabase.rpc('get_queue_performance', { p_days: pDays }),
+        authClient.rpc('get_queue_performance', { p_days: pDays }),
         supabase.rpc('get_stock_value'),
       ])
 
@@ -489,7 +489,7 @@ function DashboardTab() {
       // For week/month: fetch period revenue directly from orders table
       if (period !== 'today') {
         const from = new Date(Date.now() - pDays * 86400000).toISOString()
-        const { data: pRows, error: pErr } = await supabase
+        const { data: pRows, error: pErr } = await authClient
           .from('orders').select('total_lak').eq('status', 'paid').gte('created_at', from)
         if (pErr) setRpcErr(dbErrorText(pErr))
         setPeriodSales((pRows ?? []).reduce((a: number, o: { total_lak: unknown }) => a + Number(o.total_lak ?? 0), 0))
@@ -502,14 +502,14 @@ function DashboardTab() {
 
   // Realtime: refresh today's stats whenever any order changes
   useEffect(() => {
-    const ch = supabase
+    const ch = authClient
       .channel('dashboard_orders')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
         supabase.rpc('get_dashboard_stats').then(({ data, error }) => { if (error) setRpcErr(dbErrorText(error)); else if (data) setStats(data as ExtDashStats) })
         supabase.rpc('get_hourly_sales', { p_date: todayVientiane() }).then(({ data, error }) => { if (error) setRpcErr(dbErrorText(error)); else setHourly((data as HourlySale[]) ?? []) })
       })
       .subscribe()
-    return () => { supabase.removeChannel(ch) }
+    return () => { authClient.removeChannel(ch) }
   }, [])
 
   if (loading) return <LoadingSpinner />
@@ -2779,7 +2779,7 @@ function ChatSection() {
         supabase.rpc('get_staff_today_status'),
         supabase.rpc('get_staff_analytics'),
         authClient.rpc('get_cashflow_summary', { p_days: 30 }),
-        supabase.rpc('get_queue_performance', { p_days: 1 }),
+        authClient.rpc('get_queue_performance', { p_days: 1 }),
         authClient.rpc('get_current_cash_balance'),
         authClient.rpc('get_budget_summary'),
       ])

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { supabase } from '@/lib/supabase'
+import { authClient } from '@/lib/supabase-auth'
 import { fetchTodayStats, fmtLakShort, fmtTimeAgo, pctVsYesterday, type TodayStats } from '@/lib/today-stats'
 
 const GOLD   = '#c9a84c'
@@ -81,14 +81,18 @@ export function TodayStatsBar() {
   const [stats,   setStats]   = useState<TodayStats | null>(null)
   const [loading, setLoading] = useState(true)
   const [open,    setOpen]    = useState(false)
+  const [loadErr, setLoadErr] = useState<string | null>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
 
   const load = useCallback(async () => {
     try {
       const s = await fetchTodayStats()
       setStats(s)
-    } catch {
-      // silently ignore
+      setLoadErr(null)
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      console.error('[TodayStatsBar]', e)
+      setLoadErr(msg)
     } finally {
       setLoading(false)
     }
@@ -100,7 +104,7 @@ export function TodayStatsBar() {
     const interval = setInterval(load, 30_000)
 
     // Live refresh when a new order arrives
-    const channel = supabase
+    const channel = authClient
       .channel('stats_bar_orders')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, () => { load() })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, () => { load() })
@@ -108,7 +112,7 @@ export function TodayStatsBar() {
 
     return () => {
       clearInterval(interval)
-      supabase.removeChannel(channel)
+      authClient.removeChannel(channel)
     }
   }, [load])
 
@@ -133,6 +137,20 @@ export function TodayStatsBar() {
         opacity: 0.4, height: 38,
       }}>
         <div style={{ width: 180, height: 12, borderRadius: 6, backgroundColor: 'rgba(201,168,76,0.1)' }} />
+      </div>
+    )
+  }
+
+  if (loadErr && (!stats || stats.orderCount === 0)) {
+    return (
+      <div role="alert" style={{
+        position: 'sticky', top: 0, zIndex: 50,
+        backgroundColor: '#0e0e0e',
+        borderBottom: `1px solid ${BORDER}`,
+        padding: '8px 24px',
+        fontSize: 12, color: RED,
+      }}>
+        โหลดยอดขายวันนี้ไม่ได้: {loadErr}
       </div>
     )
   }
@@ -178,6 +196,11 @@ export function TodayStatsBar() {
         <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}>
           🏪 Alan Cafe
         </span>
+        {loadErr && (
+          <span role="alert" title={loadErr} style={{ fontSize: 11, color: RED, whiteSpace: 'nowrap', flexShrink: 0 }}>
+            อัปเดตไม่ได้ — ตัวเลขอาจไม่ล่าสุด
+          </span>
+        )}
         <div style={{ width: 1, height: 16, backgroundColor: BORDER, flexShrink: 0 }} />
 
         {/* Center: key stats */}

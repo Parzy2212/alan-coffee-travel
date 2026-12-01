@@ -1,6 +1,6 @@
 'use client'
 
-import { supabase } from '@/lib/supabase'
+import { authClient, dbErrorText } from '@/lib/supabase-auth'
 
 export type TodayStats = {
   orderCount:      number
@@ -81,9 +81,11 @@ export function pctVsYesterday(today: number, yesterday: number): { pct: number;
 }
 
 export async function fetchTodayStats(): Promise<TodayStats> {
-  // Primary: use the existing get_today_orders RPC (returns items + time)
-  const { data: rawData, error: rpcErr } = await supabase.rpc('get_today_orders')
-  const orders = ((rpcErr ? [] : rawData) ?? []) as RawOrder[]
+  // bills are readable only by a signed-in member of the shop (081); a failure throws instead of
+  // showing zeros that look like a day without sales
+  const { data: rawData, error: rpcErr } = await authClient.rpc('get_today_orders')
+  if (rpcErr) throw new Error(dbErrorText(rpcErr))
+  const orders = (rawData ?? []) as RawOrder[]
   const paid   = orders.filter(o => o.status === 'paid')
 
   const revenueLak = paid.reduce((s, o) => s + Number(o.total_lak ?? 0), 0)
@@ -121,13 +123,15 @@ export async function fetchTodayStats(): Promise<TodayStats> {
   const { gte: wGte, lt: wLt } = vteDateBounds(7)
 
   const [yRes, wRes] = await Promise.all([
-    supabase.from('orders').select('total_lak')
+    authClient.from('orders').select('total_lak')
       .eq('status', 'paid').neq('is_test', true)
       .gte('created_at', yGte).lt('created_at', yLt),
-    supabase.from('orders').select('total_lak')
+    authClient.from('orders').select('total_lak')
       .eq('status', 'paid').neq('is_test', true)
       .gte('created_at', wGte).lt('created_at', wLt),
   ])
+  const cmpErr = yRes.error ?? wRes.error
+  if (cmpErr) throw new Error(dbErrorText(cmpErr))
 
   const yesterdayRevenue = (yRes.data ?? []).reduce((s, o) => s + Number(o.total_lak ?? 0), 0)
   const weekAgoRevenue   = (wRes.data ?? []).reduce((s, o) => s + Number(o.total_lak ?? 0), 0)
