@@ -10,6 +10,7 @@ type ActiveShift = { id: string; clocked_in: string }
 interface EmployeeCardProps {
   employee: EmployeeRow
   activeShift: ActiveShift | null
+  canManage: boolean
   onEdit: () => void
   onChangePin: () => void
   onHistory: () => void
@@ -28,7 +29,7 @@ function fmtTime(iso: string) {
   return new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
 }
 
-export function EmployeeCard({ employee, activeShift, onEdit, onChangePin, onHistory, onToggleActive }: EmployeeCardProps) {
+export function EmployeeCard({ employee, activeShift, canManage, onEdit, onChangePin, onHistory, onToggleActive }: EmployeeCardProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -51,7 +52,7 @@ export function EmployeeCard({ employee, activeShift, onEdit, onChangePin, onHis
     { label: 'เปลี่ยน PIN',  icon: '🔑',  action: onChangePin },
     { label: 'ดูประวัติ',    icon: '📊',  action: onHistory },
     { label: employee.is_active ? 'ปิดการใช้งาน' : 'เปิดการใช้งาน', icon: employee.is_active ? '🔴' : '🟢', action: onToggleActive },
-  ]
+  ].filter(a => canManage || a.action === onHistory)
 
   return (
     <div style={{

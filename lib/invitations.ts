@@ -33,13 +33,14 @@ export async function acceptInvitation(
   return result
 }
 
-// Keys are the exact error strings returned by accept_shop_invitation (migration 079).
+// Keys are the exact error strings returned by accept_shop_invitation (migrations 079, 080).
 const ACCEPT_ERRORS: Record<string, string> = {
   'Not signed in': 'กรุณาเข้าสู่ระบบก่อนตอบรับคำเชิญ',
   'Invitation not found or expired': 'คำเชิญนี้ใช้ไม่ได้แล้ว (หมดอายุ ถูกยกเลิก หรือตอบรับไปแล้ว) ขอลิงก์ใหม่จากเจ้าของร้าน',
   'Email mismatch': 'คำเชิญนี้ส่งถึงอีเมลอื่น ออกจากระบบแล้วเข้าด้วยอีเมลที่ได้รับเชิญ',
   'Email not confirmed': 'อีเมลของบัญชีนี้ยังไม่ได้ยืนยัน เปิดอีเมลยืนยันที่ระบบส่งไปแล้วกดลิงก์ จากนั้นกลับมาตอบรับอีกครั้ง',
   'Already an owner of this shop': 'บัญชีนี้เป็นเจ้าของร้านนี้อยู่แล้ว ไม่ต้องตอบรับคำเชิญ',
+  'Already a member with a higher role': 'บัญชีนี้มีบทบาทในร้านสูงกว่าคำเชิญนี้อยู่แล้ว จึงไม่เปลี่ยน ถ้าต้องการเปลี่ยนบทบาท ให้เจ้าของร้านเปลี่ยนที่หน้าทีม',
 }
 
 export function buildInviteLink(token: string): string {

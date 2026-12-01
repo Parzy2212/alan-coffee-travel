@@ -25,6 +25,7 @@ export function useShop(allowManager = false) {
   const { user } = useAuth()
   const [shop, setShop] = useState<Shop | null>(null)
   const [shopId, setShopId] = useState<string | null>(null)
+  const [role, setRole] = useState<'owner' | 'manager' | null>(null)
   const [loading, setLoading] = useState(true)
   // set when the lookup itself failed, so "not an owner" (shopId null, no error) can be told apart
   const [error, setError] = useState('')
@@ -55,6 +56,7 @@ export function useShop(allowManager = false) {
       if (!su) { setLoading(false); return }
 
       setShopId(su.shop_id)
+      setRole(su.role === 'owner' ? 'owner' : 'manager')
 
       const { data: s, error: shopErr } = await authClient
         .from('shops')
@@ -73,5 +75,5 @@ export function useShop(allowManager = false) {
     return () => { cancelled = true }
   }, [user, allowManager])
 
-  return { shop, shopId, loading, error, setShop }
+  return { shop, shopId, role, loading, error, setShop }
 }

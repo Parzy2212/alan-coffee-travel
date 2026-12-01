@@ -22,7 +22,9 @@ type ModalState =
 
 export default function EmployeesPage() {
   const { user } = useAuth()
-  const { shopId, loading: shopLoading, error: shopError } = useShop(true)
+  const { shopId, role: myRole, loading: shopLoading, error: shopError } = useShop(true)
+  // managers handle cashier employees only (migration 080); the database refuses the rest
+  const roles: EmployeeRow['role'][] = myRole === 'owner' ? ['cashier', 'manager'] : ['cashier']
   const [employees, setEmployees] = useState<Employee[]>([])
   const [activeShifts, setActiveShifts] = useState<ActiveShift[]>([])
   const [loading, setLoading] = useState(true)
@@ -118,10 +120,10 @@ export default function EmployeesPage() {
   return (
     <ShopLayout>
       {modal?.type === 'add' && shopId && (
-        <AddEmployeeModal shopId={shopId} onSaved={() => { setModal(null); load() }} onClose={() => setModal(null)} />
+        <AddEmployeeModal shopId={shopId} roles={roles} onSaved={() => { setModal(null); load() }} onClose={() => setModal(null)} />
       )}
       {modal?.type === 'edit' && (
-        <EditEmployeeModal employee={modal.employee} initialTab={modal.tab} onSaved={() => { setModal(null); load() }} onClose={() => setModal(null)} />
+        <EditEmployeeModal employee={modal.employee} roles={roles} initialTab={modal.tab} onSaved={() => { setModal(null); load() }} onClose={() => setModal(null)} />
       )}
       {modal?.type === 'history' && (
         <EmployeeHistoryModal employeeId={modal.employee.id} employeeName={modal.employee.name} hourlyRate={modal.employee.hourly_rate} onClose={() => setModal(null)} />
@@ -180,6 +182,7 @@ export default function EmployeesPage() {
               key={emp.id}
               employee={emp}
               activeShift={activeShiftMap.get(emp.id) ?? null}
+              canManage={roles.includes(emp.role)}
               onEdit={() => setModal({ type: 'edit', employee: emp, tab: 'info' })}
               onChangePin={() => setModal({ type: 'edit', employee: emp, tab: 'pin' })}
               onHistory={() => setModal({ type: 'history', employee: emp })}

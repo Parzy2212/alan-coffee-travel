@@ -23,11 +23,12 @@ const WEAK_PINS = new Set(['0000','1111','2222','3333','4444','5555','6666','777
 
 interface AddEmployeeModalProps {
   shopId: string
+  roles: ('cashier' | 'manager')[]
   onSaved: () => void
   onClose: () => void
 }
 
-export function AddEmployeeModal({ shopId, onSaved, onClose }: AddEmployeeModalProps) {
+export function AddEmployeeModal({ shopId, roles, onSaved, onClose }: AddEmployeeModalProps) {
   const [name, setName]           = useState('')
   const [role, setRole]           = useState<'cashier' | 'manager'>('cashier')
   const [pin, setPin]             = useState('')
@@ -109,7 +110,7 @@ export function AddEmployeeModal({ shopId, onSaved, onClose }: AddEmployeeModalP
           <div>
             <label style={{ ...LABEL, marginBottom: 10 }}>บทบาท</label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              {([['cashier', '👨‍🍳', 'พนักงาน', 'รับออเดอร์ / ชำระเงิน'], ['manager', '👨‍💼', 'ผู้จัดการ', 'จัดการเมนูและรายงาน']] as const).map(([r, icon, label, sub]) => (
+              {([['cashier', '👨‍🍳', 'พนักงาน', 'รับออเดอร์ / ชำระเงิน'], ['manager', '👨‍💼', 'ผู้จัดการ', 'จัดการเมนูและรายงาน']] as const).filter(([r]) => roles.includes(r)).map(([r, icon, label, sub]) => (
                 <button key={r} onClick={() => setRole(r)} style={{
                   padding: '12px 14px', borderRadius: 10, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
                   backgroundColor: role === r ? 'rgba(201,168,76,0.08)' : 'rgba(255,255,255,0.02)',

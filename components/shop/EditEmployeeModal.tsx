@@ -30,14 +30,17 @@ export interface EmployeeRow {
   notes: string | null
 }
 
+const NO_RIGHT = 'บัญชีนี้ไม่มีสิทธิ์แก้พนักงานคนนี้ (เจ้าของร้านแก้ได้ทุกคน ผู้จัดการแก้ได้เฉพาะพนักงานขาย) — ไม่ได้บันทึก'
+
 interface EditEmployeeModalProps {
   employee: EmployeeRow
+  roles: EmployeeRow['role'][]
   onSaved: () => void
   onClose: () => void
   initialTab?: 'info' | 'pin'
 }
 
-export function EditEmployeeModal({ employee, onSaved, onClose, initialTab = 'info' }: EditEmployeeModalProps) {
+export function EditEmployeeModal({ employee, roles, onSaved, onClose, initialTab = 'info' }: EditEmployeeModalProps) {
   const [tab, setTab]             = useState<'info' | 'pin'>(initialTab)
   const [name, setName]           = useState(employee.name)
   const [role, setRole]           = useState<'cashier' | 'manager'>(employee.role)
@@ -69,7 +72,7 @@ export function EditEmployeeModal({ employee, onSaved, onClose, initialTab = 'in
         notes:       notes.trim() || null,
       }).eq('id', employee.id).select('id')
       if (err) throw err
-      if (!changed?.length) throw new Error('บัญชีนี้ไม่มีสิทธิ์แก้ข้อมูลพนักงาน (เฉพาะเจ้าของร้านหรือผู้จัดการ) — ไม่ได้บันทึก')
+      if (!changed?.length) throw new Error(NO_RIGHT)
       await logAccountEvent('shop_settings_updated' as never, `Employee updated: ${trimmedName}`)
       onSaved()
     } catch (e) {
@@ -93,7 +96,7 @@ export function EditEmployeeModal({ employee, onSaved, onClose, initialTab = 'in
         else throw err
         return
       }
-      if (!changed?.length) throw new Error('บัญชีนี้ไม่มีสิทธิ์แก้ข้อมูลพนักงาน (เฉพาะเจ้าของร้านหรือผู้จัดการ) — ไม่ได้บันทึก')
+      if (!changed?.length) throw new Error(NO_RIGHT)
       await logAccountEvent('shop_settings_updated' as never, `Employee PIN changed: ${employee.name}`)
       onSaved()
     } catch (e) {
@@ -136,7 +139,7 @@ export function EditEmployeeModal({ employee, onSaved, onClose, initialTab = 'in
             <div>
               <label style={{ ...LABEL, marginBottom: 10 }}>บทบาท</label>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                {([['cashier', '👨‍🍳', 'พนักงาน'], ['manager', '👨‍💼', 'ผู้จัดการ']] as const).map(([r, icon, label]) => (
+                {([['cashier', '👨‍🍳', 'พนักงาน'], ['manager', '👨‍💼', 'ผู้จัดการ']] as const).filter(([r]) => roles.includes(r)).map(([r, icon, label]) => (
                   <button key={r} onClick={() => setRole(r)} style={{
                     padding: '12px', borderRadius: 10, textAlign: 'center', cursor: 'pointer', fontFamily: 'inherit',
                     backgroundColor: role === r ? 'rgba(201,168,76,0.08)' : 'rgba(255,255,255,0.02)',
