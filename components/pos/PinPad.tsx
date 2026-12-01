@@ -5,7 +5,6 @@ import { verifyEmployeePin } from '@/lib/employee-pin'
 import type { ActiveEmployee } from '@/lib/active-employee'
 
 const GOLD = '#c9a84c'
-const RED  = '#ff6b6b'
 const PIN_LENGTH = 4
 
 const SHAKE_CSS = `
@@ -31,7 +30,6 @@ interface PinPadProps {
 }
 
 type PadStatus = 'idle' | 'checking' | 'error' | 'success'
-type RecoveryState = 'closed' | 'forgot' | 'master'
 
 const NUMPAD = ['1','2','3','4','5','6','7','8','9','','0','⌫'] as const
 
@@ -43,14 +41,7 @@ export function PinPad({ shopId, onClockIn }: PinPadProps) {
   const [problem, setProblem] = useState<string | null>(null)
   const submitLock            = useRef(false)
 
-  // Forgot PIN / master PIN recovery
-  const [recovery, setRecovery]     = useState<RecoveryState>('closed')
-  const [recErr,   setRecErr]       = useState('')
-  const [recBusy,  setRecBusy]      = useState(false)
-  const [masterInput, setMasterInput] = useState('')
-  // Hidden gesture: tap logo 5× to reveal master PIN entry
-  const logoTaps  = useRef(0)
-  const logoTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [forgotOpen, setForgotOpen] = useState(false)
 
   const handleKey = useCallback((key: string) => {
     if (status === 'checking' || status === 'success') return
@@ -152,34 +143,6 @@ export function PinPad({ shopId, onClockIn }: PinPadProps) {
     verify()
   }, [pin, shopId, onClockIn])
 
-  function handleLogoTap() {
-    logoTaps.current += 1
-    if (logoTimer.current) clearTimeout(logoTimer.current)
-    logoTimer.current = setTimeout(() => { logoTaps.current = 0 }, 2000)
-    if (logoTaps.current >= 5) {
-      logoTaps.current = 0
-      setRecovery('master')
-      setMasterInput('')
-      setRecErr('')
-    }
-  }
-
-  async function handleMasterPin() {
-    if (!masterInput) { setRecErr('กรุณาใส่ Master PIN'); return }
-    setRecBusy(true); setRecErr('')
-    try {
-      const res = await fetch('/api/pos/verify-master-pin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin: masterInput }),
-      })
-      const json = await res.json() as { ok?: boolean }
-      if (!res.ok || !json.ok) { setRecErr('Master PIN ไม่ถูกต้อง'); return }
-      setRecovery('closed')
-      onClockIn({ id: 'master-override', name: 'Manager', role: 'manager', shiftId: '', clockedInAt: new Date().toISOString(), shopId })
-    } catch { setRecErr('ไม่สามารถเชื่อมต่อได้') } finally { setRecBusy(false) }
-  }
-
   const dots = Array.from({ length: PIN_LENGTH }, (_, i) => i < pin.length)
 
   const dotColor = status === 'error'   ? '#ff6b6b'
@@ -204,12 +167,8 @@ export function PinPad({ shopId, onClockIn }: PinPadProps) {
         }} />
       )}
 
-      {/* Logo — tap 5× to access master PIN */}
       <div style={{ marginBottom: 48, textAlign: 'center' }}>
-        <div
-          onClick={handleLogoTap}
-          style={{ fontSize: 22, fontWeight: 800, color: 'white', letterSpacing: '-0.5px', cursor: 'default', userSelect: 'none' }}
-        >
+        <div style={{ fontSize: 22, fontWeight: 800, color: 'white', letterSpacing: '-0.5px', userSelect: 'none' }}>
           ALAN <span style={{ color: GOLD }}>Cafe OS</span>
         </div>
       </div>
@@ -318,7 +277,7 @@ export function PinPad({ shopId, onClockIn }: PinPadProps) {
       {/* Forgot PIN */}
       {status !== 'success' && (
         <button
-          onClick={() => setRecovery('forgot')}
+          onClick={() => setForgotOpen(true)}
           style={{
             marginTop: 28, background: 'none', border: 'none',
             color: 'rgba(255,255,255,0.22)', fontSize: 12, cursor: 'pointer',
@@ -329,8 +288,7 @@ export function PinPad({ shopId, onClockIn }: PinPadProps) {
         </button>
       )}
 
-      {/* ── Recovery modal ── */}
-      {recovery !== 'closed' && (
+      {forgotOpen && (
         <div style={{
           position: 'fixed', inset: 0, zIndex: 10000,
           backgroundColor: 'rgba(0,0,0,0.85)',
@@ -342,40 +300,12 @@ export function PinPad({ shopId, onClockIn }: PinPadProps) {
             fontFamily: 'inherit',
           }}>
 
-            {recovery === 'forgot' && (
-              <>
-                <div style={{ fontSize: 16, fontWeight: 700, color: 'white', marginBottom: 10 }}>ลืม PIN?</div>
-                <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', marginBottom: 20, lineHeight: 1.7 }}>
-                  ให้เจ้าของร้านตั้ง PIN ใหม่ให้ที่หลังบ้าน<br />
-                  <strong style={{ color: GOLD }}>ร้าน &gt; ทีม &gt; พนักงาน</strong> แล้วกดเปลี่ยน PIN ของคุณ
-                </div>
-                <button onClick={() => setRecovery('closed')} style={{ width: '100%', padding: '13px 0', borderRadius: 9, border: 'none', backgroundColor: GOLD, color: '#000', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>เข้าใจแล้ว</button>
-              </>
-            )}
-
-            {recovery === 'master' && (
-              <>
-                <div style={{ fontSize: 16, fontWeight: 700, color: 'white', marginBottom: 6 }}>Manager Override</div>
-                <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', marginBottom: 20 }}>ใส่ Master PIN เพื่อเข้าใช้งาน</div>
-                <input
-                  type="password"
-                  value={masterInput}
-                  onChange={e => setMasterInput(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') handleMasterPin() }}
-                  placeholder="Master PIN"
-                  autoFocus
-                  style={{ width: '100%', marginBottom: 16, padding: '10px 12px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.05)', color: 'white', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit' }}
-                />
-                {recErr && <div style={{ color: RED, fontSize: 12, marginBottom: 12, fontWeight: 600 }}>{recErr}</div>}
-                <div style={{ display: 'flex', gap: 10 }}>
-                  <button onClick={() => setRecovery('closed')} style={{ flex: 1, padding: '11px 0', borderRadius: 9, border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.5)', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>ยกเลิก</button>
-                  <button onClick={handleMasterPin} disabled={recBusy} style={{ flex: 1, padding: '11px 0', borderRadius: 9, border: 'none', backgroundColor: recBusy ? `${GOLD}55` : GOLD, color: '#000', fontSize: 14, fontWeight: 700, cursor: recBusy ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
-                    {recBusy ? 'กำลังตรวจสอบ...' : 'เข้าสู่ระบบ'}
-                  </button>
-                </div>
-              </>
-            )}
-
+            <div style={{ fontSize: 16, fontWeight: 700, color: 'white', marginBottom: 10 }}>ลืม PIN?</div>
+            <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', marginBottom: 20, lineHeight: 1.7 }}>
+              ให้เจ้าของร้านหรือผู้จัดการตั้ง PIN ใหม่ให้ที่หลังบ้าน<br />
+              <strong style={{ color: GOLD }}>ทีมงาน &gt; รายชื่อพนักงาน</strong> แล้วกดเปลี่ยน PIN ของคุณ
+            </div>
+            <button onClick={() => setForgotOpen(false)} style={{ width: '100%', padding: '13px 0', borderRadius: 9, border: 'none', backgroundColor: GOLD, color: '#000', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>เข้าใจแล้ว</button>
           </div>
         </div>
       )}
