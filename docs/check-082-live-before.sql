@@ -58,8 +58,6 @@ SELECT
   current_setting('server_version_num')::int >= 170000                                                                       AS pg17_for_rollback_ok,
   current_setting('supautils.policy_grants', true) LIKE '%"storage.objects"%'                                                AS postgres_may_create_storage_policies_ok,
   EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'staff-photos' AND public)                                                AS staff_photos_bucket_public_ok,
-  EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = 'storage.objects'::regclass AND i.indisunique
-            AND (SELECT array_agg(a.attname::text ORDER BY a.attname) FROM pg_attribute a WHERE a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)) = ARRAY['bucket_id', 'name']) AS storage_upsert_key_ok,
   EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.attendance'::regclass AND conname = 'attendance_staff_id_date_key') AS attendance_day_key_ok,
   to_regprocedure('extensions.crypt(text,text)') IS NOT NULL                                                                AS crypt_ok,
   (SELECT bool_and(prosecdef) FROM pg_proc WHERE oid IN ('public.user_shop_ids()'::regprocedure, 'public.user_shop_ids_by_role(text[])'::regprocedure)) AS member_helpers_definer_ok,

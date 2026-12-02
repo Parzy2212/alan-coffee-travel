@@ -85,10 +85,10 @@ BEGIN
   LOOP
     IF ((v_t, v_fp) IN (('public.verify_staff_pin(uuid,text)', '717f0db7014865f8657ec42444429dfb'), ('public.verify_staff_pin(uuid,text)', '966a25c72c3fc53a81f05bbbb63952b7'), ('public.verify_staff_pin(uuid,text)', 'b87646f686c2a57f3c646732f9ef5101'),
                            ('public.clock_in(uuid,numeric,numeric,text,numeric)', '8138947e0d478dc3f2f54709ea13c528'),
-                           ('public.get_staff_today_status()', 'dd1a13f9afdc634a0246d33c3abae916'), ('public.get_staff_today_status()', '2fac12dd1a413da3768f3e8f2f4c6fb8'), ('public.get_staff_today_status()', '78e02c918cb7d60d0f33cc44f38d88a0'),
-                           ('public.get_staff_analytics()', 'e41828282e990647de5de717d131c8b8'), ('public.get_staff_analytics()', '42c2bd98bc67df0acb6d424a33bb64bb'), ('public.get_staff_analytics()', 'be0b6e66e4404706a4b5b558df3f2a08'),
+                           ('public.get_staff_today_status()', 'dd1a13f9afdc634a0246d33c3abae916'), ('public.get_staff_today_status()', '2f2550add7359f8a2e6ef95268b3d01d'), ('public.get_staff_today_status()', '78e02c918cb7d60d0f33cc44f38d88a0'),
+                           ('public.get_staff_analytics()', 'e41828282e990647de5de717d131c8b8'), ('public.get_staff_analytics()', '4f71514d3ece01a35a5a5da13d6b9db6'), ('public.get_staff_analytics()', 'be0b6e66e4404706a4b5b558df3f2a08'),
                            ('public.get_staff_performance(uuid,integer)', 'f1832efcb70aaf1b3f991a4e3761d99b'), ('public.get_staff_performance(uuid,integer)', 'f7044af8df05645afea666cf9a4f244b'), ('public.get_staff_performance(uuid,integer)', '0e801b6d6273d841d601eec4a59483d7'),
-                           ('public.get_all_staff()', 'e60afbd18c1de56e0b0a93c233154ee2'), ('public.get_all_staff()', 'f958a23cf4a35edf686f177c25bcf653'), ('public.get_all_staff()', '879d7976f1243e43c2923fac8ee3667a'),
+                           ('public.get_all_staff()', 'e60afbd18c1de56e0b0a93c233154ee2'), ('public.get_all_staff()', '399155f9a9cd37ec1f83f849d4b6cad2'), ('public.get_all_staff()', '879d7976f1243e43c2923fac8ee3667a'),
                            ('public.user_shop_ids()', '76d1162592b7e657fa2e1c41474d2176'),
                            ('public.user_shop_ids_by_role(text[])', 'e85e7f54e38cce4a72b439eb834b4db8'),
                            ('public.pin_attempt_wait(text)', '83447306555645160017c5864745dc42'),
@@ -454,7 +454,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM public.user_shop_ids_by_role(ARRAY['owner', 'manager', 'cashier'])) THEN
+  IF NOT EXISTS (SELECT 1 FROM public.user_shop_ids_by_role(ARRAY['owner', 'manager', 'cashier']) s WHERE s IS NOT NULL) THEN
     RAISE EXCEPTION 'Only signed-in staff of a shop can open the kiosk' USING ERRCODE = '42501';
   END IF;
   RETURN QUERY
@@ -487,7 +487,7 @@ DECLARE
   v_in        timestamptz;
   v_closed    int;
 BEGIN
-  IF p_shop_id IS NULL OR p_shop_id NOT IN (SELECT public.user_shop_ids_by_role(ARRAY['owner', 'manager', 'cashier'])) THEN
+  IF p_shop_id IS NULL OR NOT EXISTS (SELECT 1 FROM public.user_shop_ids_by_role(ARRAY['owner', 'manager', 'cashier']) s WHERE s = p_shop_id) THEN
     RAISE EXCEPTION 'Only staff of this shop can start a POS shift' USING ERRCODE = '42501';
   END IF;
 
@@ -539,7 +539,7 @@ DECLARE
   v_shift public.employee_shifts%ROWTYPE;
 BEGIN
   SELECT * INTO v_shift FROM public.employee_shifts WHERE id = p_shift_id FOR UPDATE;
-  IF NOT FOUND OR v_shift.shop_id NOT IN (SELECT public.user_shop_ids_by_role(ARRAY['owner', 'manager', 'cashier'])) THEN
+  IF NOT FOUND OR NOT EXISTS (SELECT 1 FROM public.user_shop_ids_by_role(ARRAY['owner', 'manager', 'cashier']) s WHERE s = v_shift.shop_id) THEN
     RAISE EXCEPTION 'Only staff of this shop can end this shift' USING ERRCODE = '42501';
   END IF;
   IF v_shift.clocked_out IS NOT NULL THEN
@@ -559,7 +559,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 BEGIN
-  IF p_shop_id IS NULL OR p_shop_id NOT IN (SELECT public.user_shop_ids_by_role(ARRAY['owner'])) THEN
+  IF p_shop_id IS NULL OR NOT EXISTS (SELECT 1 FROM public.user_shop_ids_by_role(ARRAY['owner']) s WHERE s = p_shop_id) THEN
     RAISE EXCEPTION 'not allowed: sign in as the shop owner' USING ERRCODE = '42501';
   END IF;
   RETURN QUERY SELECT e.id, e.hourly_rate FROM public.employees e WHERE e.shop_id = p_shop_id ORDER BY e.name, e.id;
@@ -592,7 +592,7 @@ AS $$
 DECLARE
   v_today date := (now() AT TIME ZONE 'Asia/Vientiane')::date;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM public.user_shop_ids_by_role(ARRAY['owner', 'manager', 'cashier'])) THEN
+  IF NOT EXISTS (SELECT 1 FROM public.user_shop_ids_by_role(ARRAY['owner', 'manager', 'cashier']) s WHERE s IS NOT NULL) THEN
     RAISE EXCEPTION 'Only signed-in staff of a shop can read today''s attendance' USING ERRCODE = '42501';
   END IF;
   RETURN QUERY
@@ -629,7 +629,7 @@ DECLARE
   v_since date := (now() AT TIME ZONE 'Asia/Vientiane')::date - 29;
   v_today date := (now() AT TIME ZONE 'Asia/Vientiane')::date;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM public.user_shop_ids_by_role(ARRAY['owner', 'manager'])) THEN
+  IF NOT EXISTS (SELECT 1 FROM public.user_shop_ids_by_role(ARRAY['owner', 'manager']) s WHERE s IS NOT NULL) THEN
     RAISE EXCEPTION 'not allowed: sign in as the shop owner or manager' USING ERRCODE = '42501';
   END IF;
   RETURN QUERY
@@ -732,7 +732,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM public.user_shop_ids_by_role(ARRAY['owner', 'manager'])) THEN
+  IF NOT EXISTS (SELECT 1 FROM public.user_shop_ids_by_role(ARRAY['owner', 'manager']) s WHERE s IS NOT NULL) THEN
     RAISE EXCEPTION 'not allowed: sign in as the shop owner or manager' USING ERRCODE = '42501';
   END IF;
   RETURN QUERY
@@ -829,6 +829,13 @@ BEGIN
   IF NOT p_approve THEN
     UPDATE public.leave_requests SET status = 'rejected' WHERE id = p_leave_id;
     RETURN jsonb_build_object('status', 'rejected', 'kept', '[]'::jsonb);
+  END IF;
+
+  -- a mistyped year would write months of paid leave into attendance; such a request can still be rejected
+  -- (end before start is already refused by leave_requests_range_chk)
+  IF v_lv.end_date - v_lv.start_date >= 60 THEN
+    RAISE EXCEPTION 'Leave longer than 60 days cannot be approved (% to %)', v_lv.start_date, v_lv.end_date
+      USING ERRCODE = '22023';
   END IF;
 
   UPDATE public.leave_requests SET status = 'approved' WHERE id = p_leave_id;
