@@ -3,7 +3,11 @@
 -- This gives the copy storage.buckets / storage.objects with the live columns, RLS on, the
 -- grants Supabase gives anon / authenticated, the 5 live buckets (no files) and the 18 live
 -- policies on storage.objects (checked 2026-12-02: fingerprint 92aedc05ea957af7caa0186577517074).
--- Live triggers (protect_delete, update_updated_at) are not copied.
+-- Live trigger protect_objects_delete is copied (reported by the 082 review: BEFORE DELETE FOR EACH STATEMENT,
+-- 42501 'Direct deletion from storage tables is not allowed...' even when 0 rows match). Its function body
+-- here is Supabase storage's protect_delete() as published (lets a delete through only when the setting
+-- storage.allow_delete_query is 'true'); not compared with live, which could not be reached 2026-12-02.
+-- update_updated_at is not copied.
 -- docker exec -i pgf psql -U postgres -d <copy> -v ON_ERROR_STOP=1 < scripts/local-copy-storage-stub.sql
 BEGIN;
 CREATE SCHEMA IF NOT EXISTS storage;
@@ -66,4 +70,19 @@ CREATE POLICY "anon can upload purchase receipts" ON storage.objects FOR INSERT 
 CREATE POLICY "anon: read staff photos" ON storage.objects FOR SELECT TO anon USING (bucket_id = 'staff-photos');
 CREATE POLICY "anon: update staff photos" ON storage.objects FOR UPDATE TO anon USING (bucket_id = 'staff-photos');
 CREATE POLICY "anon: upload staff photos" ON storage.objects FOR INSERT TO anon WITH CHECK (bucket_id = 'staff-photos');
+CREATE OR REPLACE FUNCTION storage.protect_delete()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF COALESCE(current_setting('storage.allow_delete_query', true), 'false') <> 'true' THEN
+    RAISE EXCEPTION 'Direct deletion from storage tables is not allowed. Use the Storage API instead.'
+      USING HINT = 'This prevents accidental data loss from orphaned objects.',
+            ERRCODE = '42501';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+DROP TRIGGER IF EXISTS protect_objects_delete ON storage.objects;
+CREATE TRIGGER protect_objects_delete BEFORE DELETE ON storage.objects FOR EACH STATEMENT EXECUTE FUNCTION storage.protect_delete();
 COMMIT;

@@ -46,6 +46,16 @@ DECLARE
   v_late   int;
   lv_p     uuid;
   s_new    uuid;
+  e_pos    uuid;
+  s_pos    uuid;
+  v_pin    text;
+  v_ds     timestamptz := date_trunc('day', now() AT TIME ZONE 'Asia/Vientiane') AT TIME ZONE 'Asia/Vientiane';
+  sh_a     uuid;
+  sh_b     uuid;
+  sh_c     uuid;
+  sh_d     uuid;
+  v_r2     text;
+  v_r3     text;
 BEGIN
   -- runs one statement as anon (p_user NULL) or as a signed-in user; returns 'ok:<value or row count>'
   -- or 'E<sqlstate>:<message>[:<detail>]'
@@ -81,6 +91,7 @@ BEGIN
     RETURN CASE WHEN v_res LIKE p_like THEN '' ELSE ' [' || left(p_sql, 90) || ' => ' || left(v_res, 120) || ']' END;
   END $f$;
   -- count + md5 of every row of the 5 tables, staff photos and staff PIN counters, without the test rows
+  -- (POS PIN counters shop:<id> are left out: a test shift login resets / counts them, rolled back at the end)
   CREATE FUNCTION pg_temp.t_rows(p_staff uuid[]) RETURNS text LANGUAGE sql AS $f$
     SELECT concat_ws('|',
       (SELECT count(*) || ':' || COALESCE(md5(string_agg(t::text, ';' ORDER BY t.id)), '') FROM public.staff t WHERE NOT (t.id = ANY (p_staff))),
@@ -91,7 +102,7 @@ BEGIN
          FROM public.employee_shifts t WHERE t.employee_id NOT IN (SELECT s.employee_id FROM public.staff s WHERE s.id = ANY (p_staff) AND s.employee_id IS NOT NULL)),
       (SELECT count(*) || ':' || COALESCE(md5(string_agg(t.id::text || t.name || COALESCE(t.updated_at::text, ''), ';' ORDER BY t.id)), '') FROM storage.objects t WHERE t.name NOT LIKE '%\_\_082%'),
       (SELECT count(*) || ':' || COALESCE(md5(string_agg(t::text, ';' ORDER BY t.scope)), '') FROM public.pin_attempts t
-         WHERE NOT (t.scope = ANY (SELECT 'staff:' || x FROM unnest(p_staff) x))))
+         WHERE NOT (t.scope = ANY (SELECT 'staff:' || x FROM unnest(p_staff) x)) AND t.scope NOT LIKE 'shop:%'))
   $f$;
   v_rows0 := pg_temp.t_rows('{}');
 
@@ -127,19 +138,25 @@ BEGIN
 --      nobody signed in inserts or deletes staff rows (employees_sync_staff does, as since 056)
 --    * get_kiosk_staff(): owner / manager / cashier: active staff of their shop for the kiosk, incl.
 --      face_descriptor, the one HR column the kiosk needs (its face check runs in the browser)
---    * clock_in_with_pin / clock_out_with_pin: owner / manager / cashier of the staff's shop; the PIN is
---      checked here with the same counter as verify_staff_pin; a wrong PIN is counted (not an error, so
---      the count is kept), a locked counter raises PIN_LOCKED (DETAIL = seconds)
+--    * clock_in_with_pin / clock_out_with_pin / verify_staff_pin: owner / manager / cashier of the staff's
+--      shop; one PIN check, one counter; a wrong PIN is counted and returned (not an error, so the count is
+--      kept) with locked_seconds > 0 on the attempt that locks; a locked counter raises PIN_LOCKED
+--      (DETAIL = seconds); checks of one counter run one at a time (advisory lock)
 --    * attendance: owner + manager read; owner writes; everyone else only through the two RPCs and
 --      decide_leave_request
 --    * leave_requests: owner + manager read; any owner / manager / cashier adds 'pending' leave for
 --      their shop's staff; decide_leave_request() approves / rejects (owner: anyone, manager: cashiers),
 --      writing the leave days into attendance; owner may also update / delete on the table
 --    * staff_schedules: owner + manager read; owner writes any row, manager rows of cashiers
---    * employee_shifts: members read (as before), owner / manager / cashier insert / update, owner deletes
---    * staff-photos: owner / manager / cashier read + add attendance/<staff id>/<file> (no overwrite, so
---      earlier clock-in photos cannot be swapped); owner / manager read + add + overwrite
---      avatars/<staff id>_<file>; nobody signed in deletes
+--    * employee_shifts (worked time = pay: minutes x employees.hourly_rate): members read; only the owner
+--      inserts / updates / deletes on the table; the POS opens a shift with pos_shift_start (employee PIN
+--      checked here, same counter + limit as verify_employee_pin) and closes it with pos_shift_end; both
+--      set the times from the server clock
+--    * employees.hourly_rate: owner only (get_employee_hourly_rates / set_employee_hourly_rate); no signed-in
+--      user reads or writes the column on the table
+--    * staff-photos: owner / manager / cashier add attendance/<staff id>/<file> (no overwrite, so earlier
+--      clock-in photos cannot be swapped); only owner / manager read those; owner / manager read + add +
+--      overwrite avatars/<staff id>_<file>; nobody signed in deletes
 --    * set_staff_face(): owner / manager write avatar_url + face_descriptor of their shop's staff
 --  Not touched: the "Public Access ..." policies of the other buckets, sales-summary functions (item 5),
 --  orders (081), the get_my_role() policies of other tables, staff.pin_code / pin_hash.
@@ -153,17 +170,18 @@ DECLARE
   v_t  text;
 BEGIN
   FOR v_t, v_fp IN
-    SELECT t, (SELECT md5(string_agg(policyname || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
+    SELECT t, (SELECT md5(string_agg(policyname || '|' || permissive || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
                  FROM pg_policies WHERE schemaname = split_part(t, '.', 1) AND tablename = split_part(t, '.', 2))
     FROM unnest(ARRAY['public.staff', 'public.staff_schedules', 'public.attendance', 'public.leave_requests',
-                      'public.employee_shifts', 'storage.objects']) t
+                      'public.employee_shifts', 'storage.objects', 'public.employees']) t
   LOOP
-    IF ((v_t, v_fp) IN (('public.staff', '1667738bc0b2b3097adad706b1a1c368'), ('public.staff', '8e4b9b32d3b049e2596b72218a609683'),
-                           ('public.staff_schedules', '9aea2d92cf1cf5fe97ce303794888825'), ('public.staff_schedules', '1a60f8ff3af466c0a2dbc1b856b130dd'),
-                           ('public.attendance', 'ece223ba5ab5ea8c2a7e930ab413ec6c'), ('public.attendance', '5d3a5719bafed349947771ab117ea819'),
-                           ('public.leave_requests', '410db07ea15ee02256f047b94aaf3810'), ('public.leave_requests', 'e7d4062da7f71265f48306deb1329f60'),
-                           ('public.employee_shifts', '430808030d347c403e26d8e5f6bef963'), ('public.employee_shifts', 'f95df3cfe16738dcaee7557e0c5977f2'),
-                           ('storage.objects', '92aedc05ea957af7caa0186577517074'), ('storage.objects', '10da9d5473af507279ae240d4f4c0ce8'))) IS NOT TRUE THEN
+    IF ((v_t, v_fp) IN (('public.staff', '9d682d310019b270f256a4d6bbcdfbb8'), ('public.staff', '9eaff124f66a13fd8c8e72ff0046dfb7'),
+                           ('public.staff_schedules', '80d0c51b41539176fd9cd3cc53c7d972'), ('public.staff_schedules', 'a3cee20de914f999e275570608b2b8bb'),
+                           ('public.attendance', 'cd146412006da88849b490d980785ced'), ('public.attendance', 'f74f3fd9af2402b10363c46278dd0c49'),
+                           ('public.leave_requests', '5fb6ae9e951273f4671ff661c2538b43'), ('public.leave_requests', '729ea5ed155ce95acb06549ac6d45738'),
+                           ('public.employee_shifts', 'c42ef045cc85ff91460d73f25fff0357'), ('public.employee_shifts', 'eba4c038858659bdce5bc9118fca5096'),
+                           ('storage.objects', '3a6d5de5773efa6f9d9661ed869a805f'), ('storage.objects', '6d65eb81189d612c35842c922e4d0ad0'),
+                           ('public.employees', 'b57fc2279744125f72d6b5a9e9acd78e'))) IS NOT TRUE THEN
       RAISE EXCEPTION '082: % policies are not the expected ones, nothing changed (fingerprint %)', v_t, v_fp;
     END IF;
   END LOOP;
@@ -175,7 +193,7 @@ BEGIN
                       'public.pin_attempt_wait(text)', 'public.pin_attempt_record(text,boolean,integer,integer,integer)',
                       'public.compute_performance_score(uuid,date,date,boolean)', 'public.toggle_staff_active(uuid)']) f
   LOOP
-    IF ((v_t, v_fp) IN (('public.verify_staff_pin(uuid,text)', '717f0db7014865f8657ec42444429dfb'), ('public.verify_staff_pin(uuid,text)', 'f1d8aa100c9738e63a6e7ba8049c8362'), ('public.verify_staff_pin(uuid,text)', 'b87646f686c2a57f3c646732f9ef5101'),
+    IF ((v_t, v_fp) IN (('public.verify_staff_pin(uuid,text)', '717f0db7014865f8657ec42444429dfb'), ('public.verify_staff_pin(uuid,text)', '966a25c72c3fc53a81f05bbbb63952b7'), ('public.verify_staff_pin(uuid,text)', 'b87646f686c2a57f3c646732f9ef5101'),
                            ('public.clock_in(uuid,numeric,numeric,text,numeric)', '8138947e0d478dc3f2f54709ea13c528'),
                            ('public.get_staff_today_status()', 'dd1a13f9afdc634a0246d33c3abae916'), ('public.get_staff_today_status()', '2fac12dd1a413da3768f3e8f2f4c6fb8'), ('public.get_staff_today_status()', '78e02c918cb7d60d0f33cc44f38d88a0'),
                            ('public.get_staff_analytics()', 'e41828282e990647de5de717d131c8b8'), ('public.get_staff_analytics()', '42c2bd98bc67df0acb6d424a33bb64bb'), ('public.get_staff_analytics()', 'be0b6e66e4404706a4b5b558df3f2a08'),
@@ -322,7 +340,8 @@ DROP POLICY IF EXISTS schedules_managed_delete ON public.staff_schedules;
 CREATE POLICY schedules_managed_delete ON public.staff_schedules FOR DELETE TO authenticated
   USING (staff_id IN (SELECT public.my_managed_staff_ids()));
 
--- 6) employee_shifts (POS PIN shifts)
+-- 6) employee_shifts (POS PIN shifts). Worked time is pay, so like attendance only the owner edits
+--    the table; the POS goes through pos_shift_start / pos_shift_end (section 9b).
 DROP POLICY IF EXISTS shifts_anon_all ON public.employee_shifts;
 DROP POLICY IF EXISTS shifts_shop_member ON public.employee_shifts;
 REVOKE ALL ON public.employee_shifts FROM anon, authenticated;
@@ -331,19 +350,30 @@ DROP POLICY IF EXISTS shifts_member_select ON public.employee_shifts;
 CREATE POLICY shifts_member_select ON public.employee_shifts FOR SELECT TO authenticated
   USING (shop_id IN (SELECT public.user_shop_ids()));
 DROP POLICY IF EXISTS shifts_staff_insert ON public.employee_shifts;
-CREATE POLICY shifts_staff_insert ON public.employee_shifts FOR INSERT TO authenticated
-  WITH CHECK (shop_id IN (SELECT public.user_shop_ids_by_role(ARRAY['owner', 'manager', 'cashier'])));
 DROP POLICY IF EXISTS shifts_staff_update ON public.employee_shifts;
-CREATE POLICY shifts_staff_update ON public.employee_shifts FOR UPDATE TO authenticated
-  USING (shop_id IN (SELECT public.user_shop_ids_by_role(ARRAY['owner', 'manager', 'cashier'])))
-  WITH CHECK (shop_id IN (SELECT public.user_shop_ids_by_role(ARRAY['owner', 'manager', 'cashier'])));
+DROP POLICY IF EXISTS shifts_owner_insert ON public.employee_shifts;
+CREATE POLICY shifts_owner_insert ON public.employee_shifts FOR INSERT TO authenticated
+  WITH CHECK (shop_id IN (SELECT public.user_shop_ids_by_role(ARRAY['owner'])));
+DROP POLICY IF EXISTS shifts_owner_update ON public.employee_shifts;
+CREATE POLICY shifts_owner_update ON public.employee_shifts FOR UPDATE TO authenticated
+  USING (shop_id IN (SELECT public.user_shop_ids_by_role(ARRAY['owner'])))
+  WITH CHECK (shop_id IN (SELECT public.user_shop_ids_by_role(ARRAY['owner'])));
 DROP POLICY IF EXISTS shifts_owner_delete ON public.employee_shifts;
 CREATE POLICY shifts_owner_delete ON public.employee_shifts FOR DELETE TO authenticated
   USING (shop_id IN (SELECT public.user_shop_ids_by_role(ARRAY['owner'])));
 
+-- 6b) employees.hourly_rate (pay): no signed-in user reads or writes it on the table; the owner uses
+--     get_employee_hourly_rates / set_employee_hourly_rate. Every other right stays as 080 left it.
+REVOKE SELECT (hourly_rate) ON public.employees FROM authenticated;
+REVOKE INSERT, UPDATE ON public.employees FROM authenticated;
+GRANT INSERT (id, shop_id, name, photo_url, pin_hash, role, is_active, notes, created_at, updated_at),
+      UPDATE (id, shop_id, name, photo_url, pin_hash, role, is_active, notes, created_at, updated_at)
+  ON public.employees TO authenticated;
+
 -- 7) storage bucket staff-photos. The "Public Access ..." policies give anon every bucket, so a
 --    restrictive policy is what actually keeps anon out of this one. Public links still work: public
---    bucket downloads do not go through these policies.
+--    bucket downloads do not go through these policies. A cashier uploads kiosk photos with a plain
+--    insert; an upsert would also need read + update rights, which it does not get.
 DROP POLICY IF EXISTS "anon: upload staff photos" ON storage.objects;
 DROP POLICY IF EXISTS "anon: read staff photos" ON storage.objects;
 DROP POLICY IF EXISTS "anon: update staff photos" ON storage.objects;
@@ -353,7 +383,9 @@ CREATE POLICY staff_photos_no_anon ON storage.objects AS RESTRICTIVE FOR ALL TO 
   WITH CHECK (bucket_id IS DISTINCT FROM 'staff-photos');
 DROP POLICY IF EXISTS staff_photos_member_select ON storage.objects;
 CREATE POLICY staff_photos_member_select ON storage.objects FOR SELECT TO authenticated
-  USING (bucket_id = 'staff-photos' AND public.staff_photo_path_ok(name));
+  USING (bucket_id = 'staff-photos' AND public.staff_photo_path_ok(name)
+         AND (split_part(name, '/', 1) = 'avatars'
+              OR split_part(name, '/', 2) IN (SELECT x::text FROM public.my_staff_ids(ARRAY['owner', 'manager']) x)));
 DROP POLICY IF EXISTS staff_photos_member_insert ON storage.objects;
 CREATE POLICY staff_photos_member_insert ON storage.objects FOR INSERT TO authenticated
   WITH CHECK (bucket_id = 'staff-photos' AND public.staff_photo_path_ok(name));
@@ -381,6 +413,8 @@ BEGIN
     RETURN;
   END IF;
 
+  -- parallel calls must not get extra guesses before the counter is written
+  PERFORM pg_advisory_xact_lock(82, hashtext(v_scope));
   v_wait := public.pin_attempt_wait(v_scope);
   IF v_wait > 0 THEN
     RAISE EXCEPTION 'PIN_LOCKED'
@@ -401,16 +435,23 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.verify_staff_pin(p_staff_id uuid, p_pin text)
-RETURNS boolean
+-- returns {ok, locked_seconds}: the attempt that locks the counter says so (instead of an error that
+-- would roll the counted attempt back)
+DROP FUNCTION IF EXISTS public.verify_staff_pin(uuid, text);
+CREATE FUNCTION public.verify_staff_pin(p_staff_id uuid, p_pin text)
+RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, extensions, pg_temp
 AS $$
+DECLARE
+  v_ok   boolean;
+  v_lock int;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.my_staff_ids(ARRAY['owner', 'manager', 'cashier']) x WHERE x = p_staff_id) THEN
     RAISE EXCEPTION 'Only staff of this shop can check this PIN' USING ERRCODE = '42501';
   END IF;
-  RETURN (SELECT c.ok FROM public.staff_pin_check(p_staff_id, p_pin) c);
+  SELECT c.ok, c.locked_seconds INTO v_ok, v_lock FROM public.staff_pin_check(p_staff_id, p_pin) c;
+  RETURN jsonb_build_object('ok', v_ok, 'locked_seconds', v_lock);
 END;
 $$;
 
@@ -530,6 +571,123 @@ BEGIN
     WHERE s.is_active IS TRUE
       AND s.shop_id IN (SELECT public.user_shop_ids_by_role(ARRAY['owner', 'manager', 'cashier']))
     ORDER BY s.name;
+END;
+$$;
+
+-- 9b) POS shifts. Start: the employee PIN is checked here with verify_employee_pin's counter and limit
+--     (scope shop:<id>, 10 wrong -> 30 s doubling to 15 min); a wrong PIN is counted and returned, not
+--     raised. As the POS did before: one open shift per person; shifts left open on earlier days
+--     (Laos time) are closed as 0 minutes, today's first open shift is continued, other open shifts of
+--     today are closed as 0 minutes. End: no PIN (as before), server time, open shifts of the caller's shop.
+CREATE OR REPLACE FUNCTION public.pos_shift_start(p_shop_id uuid, p_pin text)
+RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
+DECLARE
+  v_scope     text := 'shop:' || p_shop_id::text;
+  v_wait      int;
+  v_lock      int;
+  v_emp       public.employees%ROWTYPE;
+  v_found     boolean;
+  v_day_start timestamptz := date_trunc('day', now() AT TIME ZONE 'Asia/Vientiane') AT TIME ZONE 'Asia/Vientiane';
+  v_shift_id  uuid;
+  v_in        timestamptz;
+  v_closed    int;
+BEGIN
+  IF p_shop_id IS NULL OR p_shop_id NOT IN (SELECT public.user_shop_ids_by_role(ARRAY['owner', 'manager', 'cashier'])) THEN
+    RAISE EXCEPTION 'Only staff of this shop can start a POS shift' USING ERRCODE = '42501';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(82, hashtext(v_scope));
+  v_wait := public.pin_attempt_wait(v_scope);
+  IF v_wait > 0 THEN
+    RAISE EXCEPTION 'PIN_LOCKED'
+      USING DETAIL = v_wait::text,
+            HINT = 'retry after ' || v_wait || ' seconds';
+  END IF;
+
+  SELECT * INTO v_emp FROM public.employees e
+  WHERE e.shop_id = p_shop_id AND e.is_active IS TRUE AND p_pin IS NOT NULL AND e.pin_hash = crypt(p_pin, e.pin_hash)
+  ORDER BY e.created_at, e.id
+  LIMIT 1;
+  v_found := FOUND;
+  v_lock := public.pin_attempt_record(v_scope, v_found, 10, 30, 900);
+  IF NOT v_found THEN
+    RETURN jsonb_build_object('success', false, 'error', 'PIN_WRONG', 'locked_seconds', v_lock);
+  END IF;
+
+  -- two devices entering the same PIN at once must not open two shifts
+  PERFORM pg_advisory_xact_lock(82, hashtext('shift:' || v_emp.id::text));
+  SELECT id, clocked_in INTO v_shift_id, v_in
+  FROM public.employee_shifts
+  WHERE shop_id = p_shop_id AND employee_id = v_emp.id AND clocked_out IS NULL AND clocked_in >= v_day_start
+  ORDER BY clocked_in, id
+  LIMIT 1;
+  UPDATE public.employee_shifts SET clocked_out = clocked_in
+  WHERE shop_id = p_shop_id AND employee_id = v_emp.id AND clocked_out IS NULL AND id IS DISTINCT FROM v_shift_id;
+  GET DIAGNOSTICS v_closed = ROW_COUNT;
+  IF v_shift_id IS NULL THEN
+    INSERT INTO public.employee_shifts (shop_id, employee_id) VALUES (p_shop_id, v_emp.id)
+    RETURNING id, clocked_in INTO v_shift_id, v_in;
+  END IF;
+
+  RETURN jsonb_build_object('success', true,
+                            'employee', jsonb_build_object('id', v_emp.id, 'name', v_emp.name, 'role', v_emp.role, 'photo_url', v_emp.photo_url),
+                            'shift_id', v_shift_id, 'clocked_in', v_in, 'closed_open_shifts', v_closed);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.pos_shift_end(p_shift_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_shift public.employee_shifts%ROWTYPE;
+BEGIN
+  SELECT * INTO v_shift FROM public.employee_shifts WHERE id = p_shift_id FOR UPDATE;
+  IF NOT FOUND OR v_shift.shop_id NOT IN (SELECT public.user_shop_ids_by_role(ARRAY['owner', 'manager', 'cashier'])) THEN
+    RAISE EXCEPTION 'Only staff of this shop can end this shift' USING ERRCODE = '42501';
+  END IF;
+  IF v_shift.clocked_out IS NOT NULL THEN
+    RETURN jsonb_build_object('success', false, 'error', 'ALREADY_CLOCKED_OUT',
+                              'clocked_out', v_shift.clocked_out, 'total_minutes', v_shift.total_minutes);
+  END IF;
+  UPDATE public.employee_shifts SET clocked_out = now() WHERE id = p_shift_id
+  RETURNING * INTO v_shift;
+  RETURN jsonb_build_object('success', true, 'clocked_out', v_shift.clocked_out, 'total_minutes', v_shift.total_minutes);
+END;
+$$;
+
+-- 9c) POS employees' hourly rate (pay): owner only
+CREATE OR REPLACE FUNCTION public.get_employee_hourly_rates(p_shop_id uuid)
+RETURNS TABLE(employee_id uuid, hourly_rate numeric)
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF p_shop_id IS NULL OR p_shop_id NOT IN (SELECT public.user_shop_ids_by_role(ARRAY['owner'])) THEN
+    RAISE EXCEPTION 'not allowed: sign in as the shop owner' USING ERRCODE = '42501';
+  END IF;
+  RETURN QUERY SELECT e.id, e.hourly_rate FROM public.employees e WHERE e.shop_id = p_shop_id ORDER BY e.name, e.id;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.set_employee_hourly_rate(p_employee_id uuid, p_hourly_rate numeric)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.employees e
+                 WHERE e.id = p_employee_id AND e.shop_id IN (SELECT public.user_shop_ids_by_role(ARRAY['owner']))) THEN
+    RAISE EXCEPTION 'not allowed: sign in as the shop owner' USING ERRCODE = '42501';
+  END IF;
+  IF p_hourly_rate IS NOT NULL AND (p_hourly_rate < 0 OR p_hourly_rate >= 100000000) THEN
+    RAISE EXCEPTION 'hourly_rate must be empty or between 0 and 99999999.99' USING ERRCODE = '22023';
+  END IF;
+  UPDATE public.employees SET hourly_rate = p_hourly_rate WHERE id = p_employee_id;
 END;
 $$;
 
@@ -814,6 +972,10 @@ REVOKE ALL ON FUNCTION public.get_all_staff() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.set_staff_face(uuid, text, jsonb) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.get_staff_private(uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.decide_leave_request(uuid, boolean) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.pos_shift_start(uuid, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.pos_shift_end(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_employee_hourly_rates(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.set_employee_hourly_rate(uuid, numeric) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.my_staff_ids(text[]) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.my_managed_staff_ids() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.staff_photo_path_ok(text) TO authenticated;
@@ -828,13 +990,17 @@ GRANT EXECUTE ON FUNCTION public.get_all_staff() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.set_staff_face(uuid, text, jsonb) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_staff_private(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.decide_leave_request(uuid, boolean) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.pos_shift_start(uuid, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.pos_shift_end(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_employee_hourly_rates(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.set_employee_hourly_rate(uuid, numeric) TO authenticated;
 REVOKE ALL ON FUNCTION public.staff_pin_check(uuid, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.clock_in(uuid, numeric, numeric, text, numeric) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.compute_performance_score(uuid, date, date, boolean) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.toggle_staff_active(uuid) FROM PUBLIC, anon, authenticated;
 $body$;
   -- md5 gate: the copy above must be exactly supabase/migrations/082_staff_data_shop_members_only.sql (LF)
-  IF md5(substr(v_body, 2)) IS DISTINCT FROM 'd6def5ccf902e23576e79d5da5340132' THEN
+  IF md5(substr(v_body, 2)) IS DISTINCT FROM 'c86040b6e11c6798d6ae56773c6f9051' THEN
     RAISE EXCEPTION '082 TEST: the embedded 082 is not the reviewed file (md5 %), nothing run', md5(substr(v_body, 2));
   END IF;
   EXECUTE v_body;
@@ -866,7 +1032,14 @@ $body$;
   SELECT id INTO s_cash FROM public.staff WHERE employee_id = e_cash;
   SELECT id INTO s_mgr FROM public.staff WHERE employee_id = e_mgr;
   INSERT INTO public.staff (name, role, is_active, shop_id, employee_id) VALUES ('__082 other', 'cashier', true, v_shop2, e_oth) RETURNING id INTO s_oth;
-  v_tests := ARRAY[s_cash, s_mgr, s_oth];
+  FOR v_n IN 0..60 LOOP
+    v_pin := lpad(((7319 + v_n * 137) % 10000)::text, 4, '0');
+    EXIT WHEN NOT EXISTS (SELECT 1 FROM public.employees e WHERE e.shop_id = c_real AND e.pin_hash = extensions.crypt(v_pin, e.pin_hash));
+  END LOOP;
+  INSERT INTO public.employees (shop_id, name, pin_hash, role, is_active)
+    VALUES (c_real, '__082 pos', extensions.crypt(v_pin, extensions.gen_salt('bf', 4)), 'cashier', true) RETURNING id INTO e_pos;
+  SELECT id INTO s_pos FROM public.staff WHERE employee_id = e_pos;
+  v_tests := ARRAY[s_cash, s_mgr, s_oth, s_pos];
   UPDATE public.staff SET salary = 1234567, salary_type = 'monthly', phone = '__082p' || s_cash, id_card_number = '__082id',
          address = '__082addr', emergency_contact = '__082em', notes = '__082note', face_descriptor = v_desc,
          scheduled_start_time = ((now() AT TIME ZONE 'Asia/Vientiane') - interval '30 minutes')::time
@@ -891,22 +1064,31 @@ $body$;
       AND NOT EXISTS (SELECT 1 FROM unnest(ARRAY['id', 'name', 'is_active', 'created_at', 'shop_id', 'employee_id', 'pin_code', 'pin_hash', 'performance_score']) c
                       WHERE has_column_privilege('authenticated', 'public.staff', c, 'UPDATE'))
       AND has_column_privilege('authenticated', 'public.staff', 'salary', 'UPDATE')
-      AND (SELECT bool_and(p.prosecdef AND p.proconfig @> ARRAY[CASE WHEN p.proname IN ('staff_pin_check', 'verify_staff_pin') THEN 'search_path=public, extensions, pg_temp' ELSE 'search_path=public, pg_temp' END]
+      AND (SELECT bool_and(p.prosecdef AND p.proconfig @> ARRAY[CASE WHEN p.proname IN ('staff_pin_check', 'verify_staff_pin', 'pos_shift_start') THEN 'search_path=public, extensions, pg_temp' ELSE 'search_path=public, pg_temp' END]
                            AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
                            AND has_function_privilege('authenticated', p.oid, 'EXECUTE') = (p.proname <> 'staff_pin_check'))
            FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('my_staff_ids', 'my_managed_staff_ids', 'staff_photo_path_ok',
              'staff_pin_check', 'verify_staff_pin', 'clock_in_with_pin', 'clock_out_with_pin', 'get_kiosk_staff', 'get_staff_today_status',
-             'get_staff_analytics', 'get_staff_performance', 'get_all_staff', 'get_staff_private', 'set_staff_face', 'decide_leave_request'))
+             'get_staff_analytics', 'get_staff_performance', 'get_all_staff', 'get_staff_private', 'set_staff_face', 'decide_leave_request',
+             'pos_shift_start', 'pos_shift_end', 'get_employee_hourly_rates', 'set_employee_hourly_rate'))
       AND (SELECT count(*) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('my_staff_ids', 'my_managed_staff_ids', 'staff_photo_path_ok',
              'staff_pin_check', 'verify_staff_pin', 'clock_in_with_pin', 'clock_out_with_pin', 'get_kiosk_staff', 'get_staff_today_status',
-             'get_staff_analytics', 'get_staff_performance', 'get_all_staff', 'get_staff_private', 'set_staff_face', 'decide_leave_request')) = 15
+             'get_staff_analytics', 'get_staff_performance', 'get_all_staff', 'get_staff_private', 'set_staff_face', 'decide_leave_request',
+             'pos_shift_start', 'pos_shift_end', 'get_employee_hourly_rates', 'set_employee_hourly_rate')) = 19
+      AND pg_get_function_result('public.verify_staff_pin(uuid,text)'::regprocedure) = 'jsonb'
+      AND NOT EXISTS (SELECT 1 FROM unnest(ARRAY['SELECT', 'INSERT', 'UPDATE']) x WHERE has_column_privilege('authenticated', 'public.employees', 'hourly_rate', x))
+      AND has_column_privilege('authenticated', 'public.employees', 'name', 'SELECT,INSERT,UPDATE')
+      AND has_column_privilege('authenticated', 'public.employees', 'pin_hash', 'INSERT,UPDATE')
+      AND has_table_privilege('authenticated', 'public.employees', 'DELETE')
+      AND (SELECT string_agg(policyname || ':' || cmd, ',' ORDER BY policyname) FROM pg_policies WHERE schemaname = 'public' AND tablename = 'employee_shifts')
+          = 'shifts_member_select:SELECT,shifts_owner_delete:DELETE,shifts_owner_insert:INSERT,shifts_owner_update:UPDATE'
       AND NOT EXISTS (SELECT 1 FROM unnest(ARRAY['public.clock_in(uuid,numeric,numeric,text,numeric)', 'public.compute_performance_score(uuid,date,date,boolean)',
                                                  'public.toggle_staff_active(uuid)']) f
                       WHERE has_function_privilege('anon', f, 'EXECUTE') OR has_function_privilege('authenticated', f, 'EXECUTE'))
       AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'staff_photos_no_anon'
                     AND permissive = 'RESTRICTIVE' AND roles = '{anon}' AND cmd = 'ALL')
       AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND policyname LIKE 'anon: % staff photos')
-    THEN E'\nPASS T1 no anon / get_my_role policy, RLS on, anon has no table or column right on the 5 tables, signed-in users read 12 non-HR staff columns only and cannot insert / delete staff or change id / name / shop / employee / PIN columns; 15 functions definer + search_path, anon none, staff_pin_check internal; old clock_in, compute_performance_score, toggle_staff_active nobody; staff-photos restrictive anon policy'
+    THEN E'\nPASS T1 no anon / get_my_role policy, RLS on, anon has no table or column right on the 5 tables, signed-in users read 12 non-HR staff columns only and cannot insert / delete staff or change id / name / shop / employee / PIN columns; employees.hourly_rate: no signed-in read / write on the table (other employee rights kept); POS shifts: only owner policies for insert / update / delete; verify_staff_pin returns jsonb; 19 functions definer + search_path, anon none, staff_pin_check internal; old clock_in, compute_performance_score, toggle_staff_active nobody; staff-photos restrictive anon policy'
     ELSE E'\nFAIL T1 structure / grants' END;
 
   -- T2 anon reads nothing
@@ -957,20 +1139,25 @@ $body$;
       format('SELECT count(*) FROM public.my_staff_ids(''{owner}'')'),
       format('SELECT count(*) FROM public.my_managed_staff_ids()'),
       format('SELECT public.staff_photo_path_ok(''x'')'),
-      format('SELECT ok FROM public.staff_pin_check(%L, ''1234'')', s_cash)] LOOP
+      format('SELECT ok FROM public.staff_pin_check(%L, ''1234'')', s_cash),
+      format('SELECT public.pos_shift_start(%L, ''1234'')', c_real),
+      format('SELECT public.pos_shift_end(%L)', gen_random_uuid()),
+      format('SELECT count(*) FROM public.get_employee_hourly_rates(%L)', c_real),
+      format('SELECT public.set_employee_hourly_rate(%L, 1)', e_cash)] LOOP
     v_log := v_log || pg_temp.t_exp(NULL, v_r, 'E42501:permission denied for function%');
   END LOOP;
-  report := report || CASE WHEN v_log = '' AND NOT EXISTS (SELECT 1 FROM public.pin_attempts WHERE scope = 'staff:' || s_cash)
-    THEN E'\nPASS T4 anon: all 18 staff functions refused (today status with GPS / photos, analytics, performance, kiosk list, HR list, private HR, PIN, clock in / out, face, leave, helpers); no PIN attempt counted'
+  report := report || CASE WHEN v_log = '' AND NOT EXISTS (SELECT 1 FROM public.pin_attempts WHERE scope IN ('staff:' || s_cash, 'shop:' || c_real) AND fail_count > 0 AND updated_at >= now())
+    THEN E'\nPASS T4 anon: all 22 staff functions refused (today status with GPS / photos, analytics, performance, kiosk list, HR list, private HR, PIN, clock in / out, face, leave, POS shift start / end, hourly rates, helpers); no PIN attempt counted'
     ELSE E'\nFAIL T4' || v_log END;
 
   -- T5 wrong PINs count against the 047 limit, shared by verify_staff_pin and the clock RPCs:
-  --    2 wrong (verify) + 3 wrong (clock in) = 5 -> locked 60 s; then even the right PIN is refused with the seconds
-  v_log := pg_temp.t_exp(c_cash, format('SELECT public.verify_staff_pin(%L, ''0000'')', s_cash), 'ok:false')
-        || pg_temp.t_exp(c_cash, format('SELECT public.verify_staff_pin(%L, ''0001'')', s_cash), 'ok:false')
-        || pg_temp.t_exp(c_cash, format('SELECT (r->>''success'') || ''/'' || (r->>''error'') || ''/'' || (r->>''locked_seconds'') FROM public.clock_in_with_pin(%L, ''0002'', 17.9, 102.6, ''p'', 5) t(r)', s_cash), 'ok:false/PIN_WRONG/0')
+  --    3 wrong (clock in) + 2 wrong (verify) = 5 -> the 5th answer says locked 60 s; then even the right PIN
+  --    is refused with the seconds
+  v_log := pg_temp.t_exp(c_cash, format('SELECT (r->>''success'') || ''/'' || (r->>''error'') || ''/'' || (r->>''locked_seconds'') FROM public.clock_in_with_pin(%L, ''0002'', 17.9, 102.6, ''p'', 5) t(r)', s_cash), 'ok:false/PIN_WRONG/0')
         || pg_temp.t_exp(c_cash, format('SELECT (r->>''error'') || ''/'' || (r->>''locked_seconds'') FROM public.clock_in_with_pin(%L, ''0003'') t(r)', s_cash), 'ok:PIN_WRONG/0')
-        || pg_temp.t_exp(c_cash, format('SELECT (r->>''error'') || ''/'' || (r->>''locked_seconds'') FROM public.clock_in_with_pin(%L, ''0004'') t(r)', s_cash), 'ok:PIN_WRONG/60');
+        || pg_temp.t_exp(c_cash, format('SELECT (r->>''error'') || ''/'' || (r->>''locked_seconds'') FROM public.clock_in_with_pin(%L, ''0004'') t(r)', s_cash), 'ok:PIN_WRONG/0')
+        || pg_temp.t_exp(c_cash, format('SELECT public.verify_staff_pin(%L, ''0000'')::text', s_cash), 'ok:{"ok": false, "locked_seconds": 0}')
+        || pg_temp.t_exp(c_cash, format('SELECT public.verify_staff_pin(%L, ''0001'')::text', s_cash), 'ok:{"ok": false, "locked_seconds": 60}');
   v_r := pg_temp.t_run(c_cash, format('SELECT public.clock_in_with_pin(%L, ''1234'')', s_cash));
   v_ok := v_r ~ '^EP0001:PIN_LOCKED:[0-9]+$' AND split_part(v_r, ':', 3)::int BETWEEN 1 AND 60;
   IF NOT v_ok THEN v_log := v_log || ' [right PIN while locked => ' || v_r || ']'; END IF;
@@ -980,7 +1167,7 @@ $body$;
   report := report || CASE WHEN v_log = ''
       AND NOT EXISTS (SELECT 1 FROM public.attendance WHERE staff_id = s_cash)
       AND (SELECT fail_count = 5 AND locked_until > now() FROM public.pin_attempts WHERE scope = 'staff:' || s_cash)
-    THEN E'\nPASS T5 cashier: wrong PIN refused and counted (2 via verify_staff_pin + 3 via clock_in_with_pin, PIN_WRONG with locked_seconds 0,0,60); then the right PIN is refused: PIN_LOCKED, DETAIL ' || split_part(v_r, ':', 3) || ' s (clock in, verify, clock out); nothing written'
+    THEN E'\nPASS T5 cashier: wrong PIN refused and counted (3 via clock_in_with_pin PIN_WRONG locked_seconds 0, then verify_staff_pin {ok:false} with locked_seconds 0 and 60 on the attempt that locks); then the right PIN is refused: PIN_LOCKED, DETAIL ' || split_part(v_r, ':', 3) || ' s (clock in, verify, clock out); nothing written'
     ELSE E'\nFAIL T5' || v_log END;
 
   -- T6 after the lock ends: one more wrong PIN locks 120 s (047 doubling kept); after that the right PIN
@@ -1184,22 +1371,62 @@ $body$;
     THEN E'\nPASS T15 analytics / performance: owner and manager of the shop (own staff only); other shop''s staff refused; other shop''s owner sees only its own; viewer and switched-off manager refused'
     ELSE E'\nFAIL T15' || v_log END;
 
-  -- T16 POS shifts: members read; owner / manager / cashier open and close; only the owner deletes
-  v_log := pg_temp.t_exp(c_cash, format('INSERT INTO public.employee_shifts (shop_id, employee_id) VALUES (%L, %L)', c_real, e_cash), 'ok:1')
-        || pg_temp.t_exp(c_cash, format('UPDATE public.employee_shifts SET clocked_out = now() WHERE employee_id = %L', e_cash), 'ok:1')
-        || pg_temp.t_exp(c_cash, format('DELETE FROM public.employee_shifts WHERE employee_id = %L', e_cash), 'ok:0')
-        || pg_temp.t_exp(c_mgr,  format('DELETE FROM public.employee_shifts WHERE employee_id = %L', e_cash), 'ok:0')
-        || pg_temp.t_exp(c_view, format('SELECT count(*) FROM public.employee_shifts WHERE employee_id = %L', e_cash), 'ok:1')
-        || pg_temp.t_exp(c_view, format('INSERT INTO public.employee_shifts (shop_id, employee_id) VALUES (%L, %L)', c_real, e_cash), 'E42501:%')
-        || pg_temp.t_exp(c_cash, format('INSERT INTO public.employee_shifts (shop_id, employee_id) VALUES (%L, %L)', v_shop2, e_oth), 'E42501:%')
-        || pg_temp.t_exp(c_none, format('SELECT count(*) FROM public.employee_shifts WHERE employee_id = %L', e_cash), 'ok:0')
-        || pg_temp.t_exp(c_own,  format('DELETE FROM public.employee_shifts WHERE employee_id = %L', e_cash), 'ok:1');
+  -- T16 POS shifts (worked time = pay): only the owner edits the table; the POS opens with pos_shift_start
+  --     (employee PIN checked on the server, counter shop:<id>: 10 wrong -> 30 s) and closes with pos_shift_end
+  INSERT INTO public.employee_shifts (shop_id, employee_id, clocked_in) VALUES (c_real, e_pos, now() - interval '2 days') RETURNING id INTO sh_a;
+  INSERT INTO public.employee_shifts (shop_id, employee_id, clocked_in) VALUES (c_real, e_pos, v_ds) RETURNING id INTO sh_b;
+  INSERT INTO public.employee_shifts (shop_id, employee_id, clocked_in) VALUES (c_real, e_pos, v_ds + (now() - v_ds) / 2) RETURNING id INTO sh_c;
+  v_log := pg_temp.t_exp(c_cash, format('INSERT INTO public.employee_shifts (shop_id, employee_id) VALUES (%L, %L)', c_real, e_pos), 'E42501:%')
+        || pg_temp.t_exp(c_cash, format('UPDATE public.employee_shifts SET clocked_in = now() - interval ''9 hours'' WHERE employee_id = %L', e_pos), 'ok:0')
+        || pg_temp.t_exp(c_mgr,  format('INSERT INTO public.employee_shifts (shop_id, employee_id) VALUES (%L, %L)', c_real, e_pos), 'E42501:%')
+        || pg_temp.t_exp(c_mgr,  format('UPDATE public.employee_shifts SET clocked_out = now() + interval ''9 hours'' WHERE employee_id = %L', e_pos), 'ok:0')
+        || pg_temp.t_exp(c_cash, format('DELETE FROM public.employee_shifts WHERE employee_id = %L', e_pos), 'ok:0')
+        || pg_temp.t_exp(c_mgr,  format('DELETE FROM public.employee_shifts WHERE employee_id = %L', e_pos), 'ok:0')
+        || pg_temp.t_exp(c_cash, format('SELECT (r->>''success'') || ''/'' || (r->>''shift_id'') || ''/'' || (r->>''closed_open_shifts'') || ''/'' || (r#>>''{employee,name}'') || ''/'' || (r#>>''{employee,role}'') FROM public.pos_shift_start(%L, %L) t(r)', c_real, v_pin),
+                         'ok:true/' || sh_b || '/2/__082 pos/cashier')
+        || pg_temp.t_exp(c_cash, format('SELECT (r->>''shift_id'') || ''/'' || (r->>''closed_open_shifts'') FROM public.pos_shift_start(%L, %L) t(r)', c_real, v_pin), 'ok:' || sh_b || '/0');
+  IF (SELECT clocked_out = clocked_in FROM public.employee_shifts WHERE id = sh_a) IS NOT TRUE
+     OR (SELECT clocked_out = clocked_in FROM public.employee_shifts WHERE id = sh_c) IS NOT TRUE
+     OR (SELECT clocked_out FROM public.employee_shifts WHERE id = sh_b) IS NOT NULL THEN
+    v_log := v_log || ' [old / extra open shifts not closed as 0 minutes, or today''s first closed]';
+  END IF;
+  v_log := v_log
+        || pg_temp.t_exp(c_cash, format('SELECT (r->>''success'') || ''/'' || (r->>''total_minutes'') FROM public.pos_shift_end(%L) t(r)', sh_b),
+                         'ok:true/' || (EXTRACT(epoch FROM now() - v_ds)::integer / 60))
+        || pg_temp.t_exp(c_cash, format('SELECT r->>''error'' FROM public.pos_shift_end(%L) t(r)', sh_b), 'ok:ALREADY_CLOCKED_OUT')
+        || pg_temp.t_exp(c_other, format('SELECT public.pos_shift_end(%L)', sh_b), 'E42501:Only staff of this shop can end this shift')
+        || pg_temp.t_exp(c_cash, format('SELECT public.pos_shift_end(%L)', gen_random_uuid()), 'E42501:%')
+        || pg_temp.t_exp(c_other, format('SELECT public.pos_shift_start(%L, %L)', c_real, v_pin), 'E42501:Only staff of this shop can start a POS shift')
+        || pg_temp.t_exp(c_view, format('SELECT public.pos_shift_start(%L, %L)', c_real, v_pin), 'E42501:%')
+        || pg_temp.t_exp(c_off,  format('SELECT public.pos_shift_start(%L, %L)', c_real, v_pin), 'E42501:%')
+        || pg_temp.t_exp(c_none, format('SELECT public.pos_shift_end(%L)', sh_b), 'E42501:%');
+  v_r := pg_temp.t_run(c_mgr, format('SELECT r->>''shift_id'' FROM public.pos_shift_start(%L, %L) t(r)', c_real, v_pin));
+  sh_d := CASE WHEN v_r ~ '^ok:[0-9a-f-]{36}$' THEN substr(v_r, 4)::uuid END;
+  IF sh_d IS NULL OR sh_d IN (sh_a, sh_b, sh_c) THEN v_log := v_log || ' [start after end => ' || v_r || ']'; END IF;
+  v_log := v_log
+        || pg_temp.t_exp(c_mgr,  format('SELECT r->>''success'' FROM public.pos_shift_end(%L) t(r)', sh_d), 'ok:true');
+  -- the other shop's counter: 9 wrong PINs answer locked_seconds 0, the 10th 30; then the right PIN is refused
+  FOR v_n IN 1..9 LOOP
+    v_log := v_log || pg_temp.t_exp(c_other, format('SELECT (r->>''error'') || ''/'' || (r->>''locked_seconds'') FROM public.pos_shift_start(%L, ''0000'') t(r)', v_shop2), 'ok:PIN_WRONG/0');
+  END LOOP;
+  v_log := v_log
+        || pg_temp.t_exp(c_other, format('SELECT (r->>''error'') || ''/'' || (r->>''locked_seconds'') FROM public.pos_shift_start(%L, ''0000'') t(r)', v_shop2), 'ok:PIN_WRONG/30')
+        || pg_temp.t_exp(c_other, format('SELECT public.pos_shift_start(%L, ''1234'')', v_shop2), 'EP0001:PIN_LOCKED:%')
+        || pg_temp.t_exp(c_view, format('SELECT count(*) FROM public.employee_shifts WHERE employee_id = %L', e_pos), 'ok:4')
+        || pg_temp.t_exp(c_cash, format('SELECT count(*) FROM public.employee_shifts WHERE employee_id = %L', e_pos), 'ok:4')
+        || pg_temp.t_exp(c_none, format('SELECT count(*) FROM public.employee_shifts WHERE employee_id = %L', e_pos), 'ok:0')
+        || pg_temp.t_exp(c_own,  format('UPDATE public.employee_shifts SET clocked_out = clocked_in + interval ''1 hour'' WHERE id = %L', sh_a), 'ok:1')
+        || pg_temp.t_exp(c_own,  format('INSERT INTO public.employee_shifts (shop_id, employee_id) VALUES (%L, %L)', c_real, e_pos), 'ok:1')
+        || pg_temp.t_exp(c_own,  format('INSERT INTO public.employee_shifts (shop_id, employee_id) VALUES (%L, %L)', v_shop2, e_oth), 'E42501:%')
+        || pg_temp.t_exp(c_own,  format('DELETE FROM public.employee_shifts WHERE employee_id = %L', e_pos), 'ok:5');
   report := report || CASE WHEN v_log = ''
-    THEN E'\nPASS T16 POS shifts: cashier opens / closes, cannot delete (manager neither); viewer reads but cannot open; other shop refused; non-member sees 0; owner deletes'
+      AND NOT EXISTS (SELECT 1 FROM public.employee_shifts WHERE employee_id = e_pos)
+      AND (SELECT fail_count = 10 AND locked_until > now() FROM public.pin_attempts WHERE scope = 'shop:' || v_shop2)
+    THEN E'\nPASS T16 POS shifts: cashier / manager cannot insert, change or delete shift rows (0 rows / refused); pos_shift_start with the employee PIN continues today''s first open shift and closes 2 others (earlier day, extra) as 0 minutes, again continues it; pos_shift_end uses server time (minutes match), again ALREADY_CLOCKED_OUT; other shop / viewer / switched-off manager / non-member / unknown id refused; a new start after the end opens a new shift; 10 wrong PINs: 10th answer locked 30 s, then the right PIN PIN_LOCKED; members read; owner edits / adds / deletes'
     ELSE E'\nFAIL T16' || v_log END;
 
-  -- T17 staff-photos: anon cannot list / upload / overwrite; members write their shop's paths
-  --     (kiosk: attendance/<staff>/..., face photo: avatars/<staff>_... owner / manager only)
+  -- T17 staff-photos: anon cannot list / upload / overwrite / delete; members add their shop's paths
+  --     (kiosk: attendance/<staff>/..., read by owner / manager only; face photo: avatars/<staff>_... owner / manager only)
   INSERT INTO storage.objects (bucket_id, name) VALUES
     ('staff-photos', 'attendance/' || s_oth || '/seed__082.jpg'),
     ('staff-photos', 'attendance/' || s_cash || '/seed__082.jpg');
@@ -1210,7 +1437,8 @@ $body$;
         || pg_temp.t_exp(c_cash, format('INSERT INTO storage.objects (bucket_id, name) VALUES (''staff-photos'', %L)', 'attendance/' || s_cash || '/in__082.jpg'), 'ok:1')
         || pg_temp.t_exp(c_cash, format('INSERT INTO storage.objects (bucket_id, name) VALUES (''staff-photos'', %L) ON CONFLICT (bucket_id, name) DO UPDATE SET metadata = ''{"x": 1}''', 'attendance/' || s_cash || '/in__082.jpg'), 'E42501:%')
         || pg_temp.t_exp(c_own, format('UPDATE storage.objects SET metadata = ''{"x": 1}'' WHERE name = %L', 'attendance/' || s_cash || '/seed__082.jpg'), 'ok:0')
-        || pg_temp.t_exp(c_cash, 'SELECT count(*) FROM storage.objects WHERE bucket_id = ''staff-photos'' AND name LIKE ''%\_\_082%''', 'ok:2')
+        || pg_temp.t_exp(c_cash, 'SELECT count(*) FROM storage.objects WHERE bucket_id = ''staff-photos'' AND name LIKE ''%\_\_082%''', 'ok:0')
+        || pg_temp.t_exp(c_mgr,  'SELECT count(*) FROM storage.objects WHERE bucket_id = ''staff-photos'' AND name LIKE ''attendance/%\_\_082%''', 'ok:2')
         || pg_temp.t_exp(c_cash, format('INSERT INTO storage.objects (bucket_id, name) VALUES (''staff-photos'', %L)', 'avatars/' || s_cash || '_c__082.jpg'), 'E42501:%')
         || pg_temp.t_exp(c_mgr,  format('INSERT INTO storage.objects (bucket_id, name) VALUES (''staff-photos'', %L)', 'avatars/' || s_cash || '_m__082.jpg'), 'ok:1')
         || pg_temp.t_exp(c_mgr,  format('INSERT INTO storage.objects (bucket_id, name) VALUES (''staff-photos'', %L) ON CONFLICT (bucket_id, name) DO UPDATE SET metadata = ''{"x": 1}'' RETURNING id', 'avatars/' || s_cash || '_m__082.jpg'), 'ok:1')
@@ -1221,32 +1449,70 @@ $body$;
         || pg_temp.t_exp(c_none, format('INSERT INTO storage.objects (bucket_id, name) VALUES (''staff-photos'', %L)', 'attendance/' || s_cash || '/z__082.jpg'), 'E42501:%')
         || pg_temp.t_exp(c_view, format('INSERT INTO storage.objects (bucket_id, name) VALUES (''staff-photos'', %L)', 'attendance/' || s_cash || '/v__082.jpg'), 'E42501:%')
         || pg_temp.t_exp(NULL, 'INSERT INTO storage.objects (bucket_id, name) VALUES (''site-assets'', ''probe__082.txt'')', 'ok:1');
-  v_log := v_log || pg_temp.t_exp(NULL, 'DELETE FROM storage.objects WHERE bucket_id = ''staff-photos''', 'ok:0');
+  -- live storage refuses every direct delete (trigger protect_objects_delete) unless storage.allow_delete_query
+  -- is 'true'; set it for this transaction so row security is what gets tested; either refusal is fine
+  PERFORM set_config('storage.allow_delete_query', 'true', true);
+  v_r  := pg_temp.t_run(NULL,   'DELETE FROM storage.objects WHERE bucket_id = ''staff-photos''');
+  v_r2 := pg_temp.t_run(c_cash, format('DELETE FROM storage.objects WHERE name = %L', 'attendance/' || s_cash || '/in__082.jpg'));
+  v_r3 := pg_temp.t_run(c_own,  format('DELETE FROM storage.objects WHERE name = %L', 'avatars/' || s_cash || '_m__082.jpg'));
+  PERFORM set_config('storage.allow_delete_query', '', true);
+  IF NOT (v_r = 'ok:0' OR v_r LIKE 'E42501:Direct deletion%') THEN v_log := v_log || ' [anon delete => ' || v_r || ']'; END IF;
+  IF NOT (v_r2 = 'ok:0' OR v_r2 LIKE 'E42501:Direct deletion%') THEN v_log := v_log || ' [cashier delete => ' || v_r2 || ']'; END IF;
+  IF NOT (v_r3 = 'ok:0' OR v_r3 LIKE 'E42501:Direct deletion%') THEN v_log := v_log || ' [owner delete => ' || v_r3 || ']'; END IF;
   report := report || CASE WHEN v_log = '' AND (SELECT metadata FROM storage.objects WHERE name = 'avatars/' || s_cash || '_m__082.jpg') = '{"x": 1}'::jsonb
       AND (SELECT metadata FROM storage.objects WHERE name = 'attendance/' || s_cash || '/in__082.jpg') IS DISTINCT FROM '{"x": 1}'::jsonb
       AND (SELECT count(*) FROM storage.objects WHERE bucket_id = 'staff-photos' AND name LIKE '%\_\_082%') = 4
-    THEN E'\nPASS T17 staff-photos: anon lists 0, upload / overwrite / upsert / delete refused; cashier uploads a kiosk photo of its shop''s staff and lists only those, cannot overwrite it (owner neither), cannot upload a face photo (manager uploads + overwrites one), another shop''s staff, a deeper or other path; other shop''s owner, non-member, viewer refused; other buckets unchanged for anon (site-assets upload still works)'
+    THEN E'\nPASS T17 staff-photos: anon lists 0, upload / overwrite / upsert refused; delete by anon / cashier / owner removes nothing ('
+         || CASE WHEN v_r = 'ok:0' THEN 'row security, 0 rows' ELSE 'refused by protect_delete' END
+         || E'); cashier uploads a kiosk photo of its shop''s staff (plain insert) but lists none (manager lists them), cannot overwrite it (owner neither), cannot upload a face photo (manager uploads + overwrites one), another shop''s staff, a deeper or other path; other shop''s owner, non-member, viewer refused; other buckets unchanged for anon (site-assets upload still works)'
     ELSE E'\nFAIL T17' || v_log END;
 
-  -- T18 running the migration again: no error, same fingerprints, grants kept
+  -- T18 employees.hourly_rate (pay) is the owner's only: nobody reads / writes it on the table; owner RPCs
+  UPDATE public.employees SET hourly_rate = 15000 WHERE id = e_cash;
+  v_log := pg_temp.t_exp(c_mgr,  format('SELECT hourly_rate FROM public.employees WHERE id = %L', e_cash), 'E42501:permission denied%')
+        || pg_temp.t_exp(c_own,  format('SELECT hourly_rate FROM public.employees WHERE id = %L', e_cash), 'E42501:permission denied%')
+        || pg_temp.t_exp(c_mgr,  format('SELECT name FROM public.employees WHERE id = %L', e_cash), 'ok:__082 cashier')
+        || pg_temp.t_exp(c_own,  format('SELECT hourly_rate FROM public.get_employee_hourly_rates(%L) WHERE employee_id = %L', c_real, e_cash), 'ok:15000.00')
+        || pg_temp.t_exp(c_mgr,  format('SELECT count(*) FROM public.get_employee_hourly_rates(%L)', c_real), 'E42501:%')
+        || pg_temp.t_exp(c_cash, format('SELECT count(*) FROM public.get_employee_hourly_rates(%L)', c_real), 'E42501:%')
+        || pg_temp.t_exp(c_other, format('SELECT count(*) FROM public.get_employee_hourly_rates(%L)', c_real), 'E42501:%')
+        || pg_temp.t_exp(c_own,  format('SELECT public.set_employee_hourly_rate(%L, 20000)::text', e_cash), 'ok:')
+        || pg_temp.t_exp(c_own,  format('SELECT public.set_employee_hourly_rate(%L, -1)', e_cash), 'E22023:%')
+        || pg_temp.t_exp(c_mgr,  format('SELECT public.set_employee_hourly_rate(%L, 1)', e_cash), 'E42501:%')
+        || pg_temp.t_exp(c_other, format('SELECT public.set_employee_hourly_rate(%L, 1)', e_cash), 'E42501:%')
+        || pg_temp.t_exp(c_mgr,  format('UPDATE public.employees SET hourly_rate = 1 WHERE id = %L', e_cash), 'E42501:%')
+        || pg_temp.t_exp(c_own,  format('UPDATE public.employees SET hourly_rate = 1 WHERE id = %L', e_cash), 'E42501:%')
+        || pg_temp.t_exp(c_mgr,  format('UPDATE public.employees SET notes = ''__082n'' WHERE id = %L', e_cash), 'ok:1')
+        || pg_temp.t_exp(c_mgr,  format('INSERT INTO public.employees (shop_id, name, pin_hash, role, hourly_rate) VALUES (%L, ''__082 m1'', ''m1__082'', ''cashier'', 1)', c_real), 'E42501:%')
+        || pg_temp.t_exp(c_mgr,  format('INSERT INTO public.employees (shop_id, name, pin_hash, role) VALUES (%L, ''__082 m2'', ''m2__082'', ''cashier'')', c_real), 'ok:1');
+  SELECT s.id INTO v_u FROM public.staff s JOIN public.employees e ON e.id = s.employee_id WHERE e.pin_hash = 'm2__082';
+  IF v_u IS NOT NULL THEN v_tests := v_tests || v_u; END IF;
+  report := report || CASE WHEN v_log = ''
+      AND (SELECT hourly_rate = 20000 AND notes = '__082n' FROM public.employees WHERE id = e_cash)
+    THEN E'\nPASS T18 POS hourly rate: manager and owner cannot read or write employees.hourly_rate on the table (other columns still work for the manager, e.g. notes, adding a cashier without a rate); owner reads it with get_employee_hourly_rates and sets it with set_employee_hourly_rate (negative 22023); manager / cashier / other shop refused'
+    ELSE E'\nFAIL T18' || v_log END;
+
+  -- T19 running the migration again: no error, same fingerprints, grants kept
   BEGIN
     EXECUTE v_body;
     report := report || CASE WHEN
         (SELECT string_agg(fp, ',' ORDER BY t) FROM (
-           SELECT t, (SELECT md5(string_agg(policyname || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
+           SELECT t, (SELECT md5(string_agg(policyname || '|' || permissive || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
                         FROM pg_policies WHERE schemaname = split_part(t, '.', 1) AND tablename = split_part(t, '.', 2)) fp
-           FROM unnest(ARRAY['public.staff', 'public.staff_schedules', 'public.attendance', 'public.leave_requests', 'public.employee_shifts', 'storage.objects']) t) x)
-          = '5d3a5719bafed349947771ab117ea819,f95df3cfe16738dcaee7557e0c5977f2,e7d4062da7f71265f48306deb1329f60,8e4b9b32d3b049e2596b72218a609683,1a60f8ff3af466c0a2dbc1b856b130dd,10da9d5473af507279ae240d4f4c0ce8'
-        AND (SELECT md5(prosrc) FROM pg_proc WHERE oid = 'public.verify_staff_pin(uuid,text)'::regprocedure) = 'f1d8aa100c9738e63a6e7ba8049c8362'
+           FROM unnest(ARRAY['public.staff', 'public.staff_schedules', 'public.attendance', 'public.leave_requests', 'public.employee_shifts', 'storage.objects', 'public.employees']) t) x)
+          = 'f74f3fd9af2402b10363c46278dd0c49,b57fc2279744125f72d6b5a9e9acd78e,eba4c038858659bdce5bc9118fca5096,729ea5ed155ce95acb06549ac6d45738,9eaff124f66a13fd8c8e72ff0046dfb7,a3cee20de914f999e275570608b2b8bb,6d65eb81189d612c35842c922e4d0ad0'
+        AND (SELECT md5(prosrc) FROM pg_proc WHERE oid = 'public.verify_staff_pin(uuid,text)'::regprocedure) = '966a25c72c3fc53a81f05bbbb63952b7'
+        AND (SELECT md5(prosrc) FROM pg_proc WHERE oid = 'public.pos_shift_start(uuid,text)'::regprocedure) = 'a0d5525838dacc8d36c9afcf8a82a682'
+        AND NOT has_column_privilege('authenticated', 'public.employees', 'hourly_rate', 'SELECT')
         AND (SELECT md5(prosrc) FROM pg_proc WHERE oid = 'public.clock_in_with_pin(uuid,text,numeric,numeric,text,numeric)'::regprocedure) = '174309e1781488e6f2ffd3e62a8a491b'
         AND (SELECT md5(prosrc) FROM pg_proc WHERE oid = 'public.get_all_staff()'::regprocedure) = 'f958a23cf4a35edf686f177c25bcf653'
         AND NOT has_function_privilege('anon', 'public.get_kiosk_staff()', 'EXECUTE')
         AND NOT has_table_privilege('anon', 'public.attendance', 'SELECT')
-      THEN E'\nPASS T18 second run changes nothing (082 fingerprints, grants kept)' ELSE E'\nFAIL T18 fingerprints after second run' END;
-  EXCEPTION WHEN OTHERS THEN report := report || E'\nFAIL T18 second run: ' || SQLERRM;
+      THEN E'\nPASS T19 second run changes nothing (082 fingerprints, grants kept)' ELSE E'\nFAIL T19 fingerprints after second run' END;
+  EXCEPTION WHEN OTHERS THEN report := report || E'\nFAIL T19 second run: ' || SQLERRM;
   END;
 
-  -- T19 the gates: an unexpected policy on a staff table or on storage.objects, or a changed function, stops 082
+  -- T20 the gates: an unexpected policy on a staff table or on storage.objects, or a changed function, stops 082
   v_n := 0;
   CREATE POLICY __082_extra ON public.staff FOR SELECT TO anon USING (true);
   BEGIN EXECUTE v_body; EXCEPTION WHEN OTHERS THEN IF SQLERRM LIKE '082: public.staff policies are not the expected ones%' THEN v_n := v_n + 1; END IF; END;
@@ -1261,16 +1527,16 @@ $body$;
     LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $f$ BEGIN RETURN; END; $f$;
   BEGIN EXECUTE v_body; EXCEPTION WHEN OTHERS THEN IF SQLERRM LIKE '082: public.get_staff_analytics() is not the expected one%' THEN v_n := v_n + 1; END IF; END;
   report := report || CASE WHEN v_n = 4 AND (SELECT prosrc FROM pg_proc WHERE oid = 'public.get_staff_analytics()'::regprocedure) LIKE '%RETURN;%'
-    THEN E'\nPASS T19 an unexpected policy (staff, leave_requests, storage.objects) or a changed function (get_staff_analytics) stops the migration before any change'
-    ELSE E'\nFAIL T19 gate refused ' || v_n || ' of 4' END;
+    THEN E'\nPASS T20 an unexpected policy (staff, leave_requests, storage.objects) or a changed function (get_staff_analytics) stops the migration before any change'
+    ELSE E'\nFAIL T20 gate refused ' || v_n || ' of 4' END;
 
-  -- T20 rows that existed before the test were not touched (count + md5 per table, PIN counters)
+  -- T21 rows that existed before the test were not touched (count + md5 per table, PIN counters)
   report := report || CASE WHEN pg_temp.t_rows(v_tests) = v_rows0
-    THEN E'\nPASS T20 existing rows unchanged: staff ' || split_part(split_part(v_rows0, '|', 1), ':', 1) || ', attendance ' || split_part(split_part(v_rows0, '|', 2), ':', 1)
+    THEN E'\nPASS T21 existing rows unchanged: staff ' || split_part(split_part(v_rows0, '|', 1), ':', 1) || ', attendance ' || split_part(split_part(v_rows0, '|', 2), ':', 1)
          || ', leave ' || split_part(split_part(v_rows0, '|', 3), ':', 1) || ', schedules ' || split_part(split_part(v_rows0, '|', 4), ':', 1)
          || ', POS shifts ' || split_part(split_part(v_rows0, '|', 5), ':', 1) || ', files ' || split_part(split_part(v_rows0, '|', 6), ':', 1)
          || ', PIN counters ' || split_part(split_part(v_rows0, '|', 7), ':', 1)
-    ELSE E'\nFAIL T20 existing rows changed' END;
+    ELSE E'\nFAIL T21 existing rows changed' END;
 
   RAISE EXCEPTION '082 TEST RESULTS (all rolled back, nothing changed):%', report;
 END

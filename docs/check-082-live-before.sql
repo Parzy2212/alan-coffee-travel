@@ -2,18 +2,27 @@
 -- Every "_ok" column should be true. "anon_*" columns show the holes 082 closes (expected true before 082).
 -- Counts only; no PIN, salary or personal data is shown.
 SELECT
-  (SELECT md5(string_agg(policyname || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
-     FROM pg_policies WHERE schemaname = 'public' AND tablename = 'staff') = '1667738bc0b2b3097adad706b1a1c368'            AS staff_policies_ok,
-  (SELECT md5(string_agg(policyname || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
-     FROM pg_policies WHERE schemaname = 'public' AND tablename = 'staff_schedules') = '9aea2d92cf1cf5fe97ce303794888825'  AS schedules_policies_ok,
-  (SELECT md5(string_agg(policyname || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
-     FROM pg_policies WHERE schemaname = 'public' AND tablename = 'attendance') = 'ece223ba5ab5ea8c2a7e930ab413ec6c'       AS attendance_policies_ok,
-  (SELECT md5(string_agg(policyname || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
-     FROM pg_policies WHERE schemaname = 'public' AND tablename = 'leave_requests') = '410db07ea15ee02256f047b94aaf3810'   AS leave_policies_ok,
-  (SELECT md5(string_agg(policyname || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
-     FROM pg_policies WHERE schemaname = 'public' AND tablename = 'employee_shifts') = '430808030d347c403e26d8e5f6bef963'  AS shifts_policies_ok,
-  (SELECT md5(string_agg(policyname || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
-     FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects') = '92aedc05ea957af7caa0186577517074'          AS storage_policies_ok,
+  (SELECT md5(string_agg(policyname || '|' || permissive || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
+     FROM pg_policies WHERE schemaname = 'public' AND tablename = 'staff') = '9d682d310019b270f256a4d6bbcdfbb8'            AS staff_policies_ok,
+  (SELECT md5(string_agg(policyname || '|' || permissive || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
+     FROM pg_policies WHERE schemaname = 'public' AND tablename = 'staff_schedules') = '80d0c51b41539176fd9cd3cc53c7d972'  AS schedules_policies_ok,
+  (SELECT md5(string_agg(policyname || '|' || permissive || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
+     FROM pg_policies WHERE schemaname = 'public' AND tablename = 'attendance') = 'cd146412006da88849b490d980785ced'       AS attendance_policies_ok,
+  (SELECT md5(string_agg(policyname || '|' || permissive || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
+     FROM pg_policies WHERE schemaname = 'public' AND tablename = 'leave_requests') = '5fb6ae9e951273f4671ff661c2538b43'   AS leave_policies_ok,
+  (SELECT md5(string_agg(policyname || '|' || permissive || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
+     FROM pg_policies WHERE schemaname = 'public' AND tablename = 'employee_shifts') = 'c42ef045cc85ff91460d73f25fff0357'  AS shifts_policies_ok,
+  (SELECT md5(string_agg(policyname || '|' || permissive || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
+     FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects') = '3a6d5de5773efa6f9d9661ed869a805f'          AS storage_policies_ok,
+  (SELECT md5(string_agg(policyname || '|' || permissive || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
+     FROM pg_policies WHERE schemaname = 'public' AND tablename = 'employees') = 'b57fc2279744125f72d6b5a9e9acd78e'          AS employees_policies_ok,
+  (SELECT string_agg(x.privilege_type || ':' || t.attname, ',' ORDER BY x.privilege_type, t.attname)
+     FROM pg_attribute t CROSS JOIN LATERAL aclexplode(t.attacl) x
+     WHERE t.attrelid = 'public.employees'::regclass AND x.grantee = 'authenticated'::regrole)
+    = 'SELECT:created_at,SELECT:hourly_rate,SELECT:id,SELECT:is_active,SELECT:name,SELECT:notes,SELECT:photo_url,SELECT:role,SELECT:shop_id,SELECT:updated_at' AS employees_column_grants_ok,
+  (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type) FROM pg_class c CROSS JOIN LATERAL aclexplode(c.relacl) a
+     WHERE c.oid = 'public.employees'::regclass AND a.grantee = 'authenticated'::regrole) = 'DELETE,INSERT,MAINTAIN,UPDATE' AS employees_table_grants_ok,
+  NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'employees' AND 'anon' = ANY (roles))       AS employees_no_anon_policy_ok,
   (SELECT bool_and((SELECT md5(prosrc) FROM pg_proc WHERE oid = to_regprocedure(f)) IS NOT DISTINCT FROM m)
      FROM (VALUES ('public.verify_staff_pin(uuid,text)', '717f0db7014865f8657ec42444429dfb'),
                   ('public.clock_in(uuid,numeric,numeric,text,numeric)', '8138947e0d478dc3f2f54709ea13c528'),
@@ -42,7 +51,10 @@ SELECT
                      'public.compute_performance_score(uuid,date,date,boolean)'::regprocedure, 'public.toggle_staff_active(uuid)'::regprocedure)
        AND a.grantee IN (0, 'anon'::regrole, 'authenticated'::regrole)) = '6ab6ce240f423ff2d544cf3ae2e0f662'                                        AS function_grants_ok,
   NOT EXISTS (SELECT 1 FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proname IN ('my_staff_ids', 'my_managed_staff_ids', 'staff_photo_path_ok',
-                'staff_pin_check', 'clock_in_with_pin', 'clock_out_with_pin', 'get_kiosk_staff', 'set_staff_face', 'decide_leave_request', 'get_staff_private')) AS no_new_functions_yet_ok,
+                'staff_pin_check', 'clock_in_with_pin', 'clock_out_with_pin', 'get_kiosk_staff', 'set_staff_face', 'decide_leave_request', 'get_staff_private',
+                'pos_shift_start', 'pos_shift_end', 'get_employee_hourly_rates', 'set_employee_hourly_rate')) AS no_new_functions_yet_ok,
+  pg_get_function_result('public.verify_staff_pin(uuid,text)'::regprocedure) = 'boolean'                                  AS verify_staff_pin_boolean_ok,
+  EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'storage.objects'::regclass AND tgname = 'protect_objects_delete')       AS storage_protect_delete_trigger,
   current_setting('server_version_num')::int >= 170000                                                                       AS pg17_for_rollback_ok,
   current_setting('supautils.policy_grants', true) LIKE '%"storage.objects"%'                                                AS postgres_may_create_storage_policies_ok,
   EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'staff-photos' AND public)                                                AS staff_photos_bucket_public_ok,
@@ -63,4 +75,6 @@ SELECT
   (SELECT count(*) FROM public.staff_schedules)                                                                              AS schedules_all,
   (SELECT count(*) FROM public.employee_shifts)                                                                              AS shifts_all,
   (SELECT count(*) FROM storage.objects WHERE bucket_id = 'staff-photos')                                                    AS staff_photo_files,
-  (SELECT count(*) FROM public.pin_attempts WHERE scope LIKE 'staff:%')                                                      AS staff_pin_counters;
+  (SELECT count(*) FROM public.pin_attempts WHERE scope LIKE 'staff:%')                                                      AS staff_pin_counters,
+  (SELECT count(*) FROM public.employees WHERE shop_id = '9afdd9eb-728d-4e36-8077-492c92dbef30')                             AS real_shop_employees,
+  (SELECT count(*) FROM public.employee_shifts WHERE clocked_out IS NULL)                                                   AS open_pos_shifts;

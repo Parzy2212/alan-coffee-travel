@@ -16,18 +16,68 @@ DECLARE
   v_t  text;
 BEGIN
   FOR v_t, v_fp IN
-    SELECT t, (SELECT md5(string_agg(policyname || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
+    SELECT t, (SELECT md5(string_agg(policyname || '|' || permissive || '|' || cmd || '|' || roles::text || '|' || COALESCE(qual, '') || '|' || COALESCE(with_check, ''), ';' ORDER BY policyname))
                  FROM pg_policies WHERE schemaname = split_part(t, '.', 1) AND tablename = split_part(t, '.', 2))
     FROM unnest(ARRAY['public.staff', 'public.staff_schedules', 'public.attendance', 'public.leave_requests',
-                      'public.employee_shifts', 'storage.objects']) t
+                      'public.employee_shifts', 'storage.objects', 'public.employees']) t
   LOOP
-    IF ((v_t, v_fp) IN (('public.staff', '1667738bc0b2b3097adad706b1a1c368'), ('public.staff', '8e4b9b32d3b049e2596b72218a609683'),
-                        ('public.staff_schedules', '9aea2d92cf1cf5fe97ce303794888825'), ('public.staff_schedules', '1a60f8ff3af466c0a2dbc1b856b130dd'),
-                        ('public.attendance', 'ece223ba5ab5ea8c2a7e930ab413ec6c'), ('public.attendance', '5d3a5719bafed349947771ab117ea819'),
-                        ('public.leave_requests', '410db07ea15ee02256f047b94aaf3810'), ('public.leave_requests', 'e7d4062da7f71265f48306deb1329f60'),
-                        ('public.employee_shifts', '430808030d347c403e26d8e5f6bef963'), ('public.employee_shifts', 'f95df3cfe16738dcaee7557e0c5977f2'),
-                        ('storage.objects', '92aedc05ea957af7caa0186577517074'), ('storage.objects', '10da9d5473af507279ae240d4f4c0ce8'))) IS NOT TRUE THEN
+    IF ((v_t, v_fp) IN (('public.staff', '9d682d310019b270f256a4d6bbcdfbb8'), ('public.staff', '9eaff124f66a13fd8c8e72ff0046dfb7'),
+                           ('public.staff_schedules', '80d0c51b41539176fd9cd3cc53c7d972'), ('public.staff_schedules', 'a3cee20de914f999e275570608b2b8bb'),
+                           ('public.attendance', 'cd146412006da88849b490d980785ced'), ('public.attendance', 'f74f3fd9af2402b10363c46278dd0c49'),
+                           ('public.leave_requests', '5fb6ae9e951273f4671ff661c2538b43'), ('public.leave_requests', '729ea5ed155ce95acb06549ac6d45738'),
+                           ('public.employee_shifts', 'c42ef045cc85ff91460d73f25fff0357'), ('public.employee_shifts', 'eba4c038858659bdce5bc9118fca5096'),
+                           ('storage.objects', '3a6d5de5773efa6f9d9661ed869a805f'), ('storage.objects', '6d65eb81189d612c35842c922e4d0ad0'),
+                           ('public.employees', 'b57fc2279744125f72d6b5a9e9acd78e'))) IS NOT TRUE THEN
       RAISE EXCEPTION 'rollback-082: % policies are neither the 082 nor the pre-082 ones, nothing changed (fingerprint %)', v_t, v_fp;
+    END IF;
+  END LOOP;
+  -- functions 082 adds: absent (before 082 / second rollback) or exactly 082's; functions 082 changes:
+  -- the pre-082 body, the body this file writes, or 082's
+  FOR v_t, v_fp IN
+    SELECT f, (SELECT md5(prosrc) FROM pg_proc WHERE oid = to_regprocedure(f))
+    FROM unnest(ARRAY['public.my_staff_ids(text[])', 'public.my_managed_staff_ids()', 'public.staff_photo_path_ok(text)',
+                      'public.staff_pin_check(uuid,text)', 'public.clock_in_with_pin(uuid,text,numeric,numeric,text,numeric)',
+                      'public.clock_out_with_pin(uuid,text,text)', 'public.get_kiosk_staff()', 'public.get_staff_private(uuid)',
+                      'public.set_staff_face(uuid,text,jsonb)', 'public.decide_leave_request(uuid,boolean)',
+                      'public.pos_shift_start(uuid,text)', 'public.pos_shift_end(uuid)', 'public.get_employee_hourly_rates(uuid)',
+                      'public.set_employee_hourly_rate(uuid,numeric)', 'public.verify_staff_pin(uuid,text)',
+                      'public.get_staff_today_status()', 'public.get_staff_analytics()', 'public.get_staff_performance(uuid,integer)',
+                      'public.get_all_staff()']) f
+  LOOP
+    IF v_fp IS NULL AND v_t NOT IN ('public.verify_staff_pin(uuid,text)', 'public.get_staff_today_status()', 'public.get_staff_analytics()',
+                                     'public.get_staff_performance(uuid,integer)', 'public.get_all_staff()') THEN
+      CONTINUE;
+    END IF;
+    IF ((v_t, v_fp) IN (('public.get_all_staff()', 'f958a23cf4a35edf686f177c25bcf653'),
+                        ('public.get_staff_analytics()', '42c2bd98bc67df0acb6d424a33bb64bb'),
+                        ('public.get_staff_performance(uuid,integer)', 'f7044af8df05645afea666cf9a4f244b'),
+                        ('public.get_staff_today_status()', '2fac12dd1a413da3768f3e8f2f4c6fb8'),
+                        ('public.my_staff_ids(text[])', 'a55eab6da7f5d59274215db8ae831397'),
+                        ('public.my_managed_staff_ids()', '8004fc0d98b69e16decb896ba7db8895'),
+                        ('public.staff_photo_path_ok(text)', '146cf833784aaab4812cb217f52f8700'),
+                        ('public.staff_pin_check(uuid,text)', '27bd2cc5656416e96773c3384002826d'),
+                        ('public.verify_staff_pin(uuid,text)', '966a25c72c3fc53a81f05bbbb63952b7'),
+                        ('public.clock_in_with_pin(uuid,text,numeric,numeric,text,numeric)', '174309e1781488e6f2ffd3e62a8a491b'),
+                        ('public.clock_out_with_pin(uuid,text,text)', '0049f5e01f7335e395cb17c88d8856cb'),
+                        ('public.get_kiosk_staff()', '60fbf350cf1d810b7a8df211b28b0a2d'),
+                        ('public.pos_shift_start(uuid,text)', 'a0d5525838dacc8d36c9afcf8a82a682'),
+                        ('public.pos_shift_end(uuid)', '81c3c5d38af9c6c461563375b4229d11'),
+                        ('public.get_employee_hourly_rates(uuid)', 'f57099c8313955b3ef2376357786e802'),
+                        ('public.set_employee_hourly_rate(uuid,numeric)', '0d0e049a5dc590686ba9f830f6c3acfb'),
+                        ('public.get_staff_private(uuid)', 'af36545d35876d1a0aaee5275078c714'),
+                        ('public.set_staff_face(uuid,text,jsonb)', '976cb47fbe57905927f7e625765750df'),
+                        ('public.decide_leave_request(uuid,boolean)', '374920e207c45823f1bbafe510e4965d'),
+                        ('public.verify_staff_pin(uuid,text)', '717f0db7014865f8657ec42444429dfb'),
+                        ('public.verify_staff_pin(uuid,text)', 'b87646f686c2a57f3c646732f9ef5101'),
+                        ('public.get_staff_today_status()', 'dd1a13f9afdc634a0246d33c3abae916'),
+                        ('public.get_staff_today_status()', '78e02c918cb7d60d0f33cc44f38d88a0'),
+                        ('public.get_staff_analytics()', 'e41828282e990647de5de717d131c8b8'),
+                        ('public.get_staff_analytics()', 'be0b6e66e4404706a4b5b558df3f2a08'),
+                        ('public.get_staff_performance(uuid,integer)', 'f1832efcb70aaf1b3f991a4e3761d99b'),
+                        ('public.get_staff_performance(uuid,integer)', '0e801b6d6273d841d601eec4a59483d7'),
+                        ('public.get_all_staff()', 'e60afbd18c1de56e0b0a93c233154ee2'),
+                        ('public.get_all_staff()', '879d7976f1243e43c2923fac8ee3667a'))) IS NOT TRUE THEN
+      RAISE EXCEPTION 'rollback-082: % is neither the 082 nor the pre-082 one, nothing changed (body md5 %)', v_t, v_fp;
     END IF;
   END LOOP;
 END
@@ -51,6 +101,8 @@ DROP POLICY IF EXISTS schedules_managed_delete ON public.staff_schedules;
 DROP POLICY IF EXISTS shifts_member_select ON public.employee_shifts;
 DROP POLICY IF EXISTS shifts_staff_insert ON public.employee_shifts;
 DROP POLICY IF EXISTS shifts_staff_update ON public.employee_shifts;
+DROP POLICY IF EXISTS shifts_owner_insert ON public.employee_shifts;
+DROP POLICY IF EXISTS shifts_owner_update ON public.employee_shifts;
 DROP POLICY IF EXISTS shifts_owner_delete ON public.employee_shifts;
 DROP POLICY IF EXISTS staff_photos_no_anon ON storage.objects;
 DROP POLICY IF EXISTS staff_photos_member_select ON storage.objects;
@@ -155,8 +207,13 @@ GRANT SELECT (id, name, role, photo_url, is_active, created_at, name_lo, name_th
               shop_id, employee_id) ON public.staff TO anon, authenticated;
 GRANT SELECT (phone, hourly_rate_lak, performance_score, salary, salary_type, start_date, skills, notes, rating,
               face_descriptor, hours_per_day) ON public.staff TO authenticated;
+-- employees as 080 left it (082 only took hourly_rate away)
+REVOKE INSERT, UPDATE ON public.employees FROM authenticated;
+GRANT INSERT, UPDATE ON public.employees TO authenticated;
+GRANT SELECT (hourly_rate) ON public.employees TO authenticated;
 
--- 4) the pre-082 function bodies
+-- 4) the pre-082 function bodies (082 changed verify_staff_pin's result type, so it is recreated)
+DROP FUNCTION IF EXISTS public.verify_staff_pin(uuid, text);
 CREATE OR REPLACE FUNCTION public.verify_staff_pin(p_staff_id uuid, p_pin text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -367,7 +424,7 @@ $function$
 ;
 
 -- 5) the pre-082 function grants
-GRANT EXECUTE ON FUNCTION public.verify_staff_pin(uuid, text) TO PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.verify_staff_pin(uuid, text) TO PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.clock_in(uuid, numeric, numeric, text, numeric) TO PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_staff_today_status() TO PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_staff_analytics() TO PUBLIC, anon, authenticated;
@@ -379,6 +436,10 @@ GRANT EXECUTE ON FUNCTION public.get_all_staff() TO authenticated;
 
 -- 6) the functions 082 added (no policy uses them any more)
 DROP FUNCTION IF EXISTS public.decide_leave_request(uuid, boolean);
+DROP FUNCTION IF EXISTS public.pos_shift_start(uuid, text);
+DROP FUNCTION IF EXISTS public.pos_shift_end(uuid);
+DROP FUNCTION IF EXISTS public.get_employee_hourly_rates(uuid);
+DROP FUNCTION IF EXISTS public.set_employee_hourly_rate(uuid, numeric);
 DROP FUNCTION IF EXISTS public.set_staff_face(uuid, text, jsonb);
 DROP FUNCTION IF EXISTS public.get_staff_private(uuid);
 DROP FUNCTION IF EXISTS public.get_kiosk_staff();
