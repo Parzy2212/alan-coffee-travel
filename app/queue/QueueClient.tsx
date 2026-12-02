@@ -228,7 +228,7 @@ function EmptySlot() {
     <div style={{
       position: 'absolute', inset: 0, pointerEvents: 'none', userSelect: 'none',
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-      textAlign: 'center', color: 'rgba(255,255,255,0.4)', padding: '0 8px',
+      textAlign: 'center', color: 'rgba(255,255,255,0.6)', padding: '0 8px',
     }}>
       <div style={{ fontSize: 'clamp(13px, 1.3vw, 20px)', fontWeight: 800, letterSpacing: '2px', textTransform: 'uppercase' }}>
         No orders

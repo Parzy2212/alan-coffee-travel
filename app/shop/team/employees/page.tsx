@@ -73,9 +73,16 @@ export default function EmployeesPage() {
     if (error || !changed?.length) { setToggleErr(`เปลี่ยนสถานะไม่สำเร็จ: ${error?.message ?? 'ไม่มีสิทธิ์ หรือหมดเวลาเข้าสู่ระบบ ให้เข้าสู่ระบบใหม่'}`); return }
     if (staffId) {
       const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Vientiane' })
-      const { error: schedErr } = await authClient.from('staff_schedules').delete()
+      // row security refuses by deleting 0 rows without an error, so compare with what was there
+      const { data: future, error: readErr } = await authClient.from('staff_schedules').select('id')
         .eq('staff_id', staffId).gte('date', today)
-      if (schedErr) setToggleErr(`ปิดใช้งานแล้ว แต่ลบกะล่วงหน้าในตารางงานไม่สำเร็จ: ${schedErr.message}`)
+      if (readErr) setToggleErr(`ปิดใช้งานแล้ว แต่อ่านกะล่วงหน้าในตารางงานไม่ได้ จึงยังไม่ได้ลบ: ${readErr.message}`)
+      else if (future?.length) {
+        const { data: gone, error: schedErr } = await authClient.from('staff_schedules').delete()
+          .eq('staff_id', staffId).gte('date', today).select('id')
+        if (schedErr) setToggleErr(`ปิดใช้งานแล้ว แต่ลบกะล่วงหน้าในตารางงานไม่สำเร็จ: ${schedErr.message}`)
+        else if ((gone?.length ?? 0) < future.length) setToggleErr(`ปิดใช้งานแล้ว แต่ลบกะล่วงหน้าได้ ${gone?.length ?? 0} จาก ${future.length} กะ (บัญชีนี้ไม่มีสิทธิ์ลบกะที่เหลือ ให้เจ้าของร้านลบในตารางงาน)`)
+      }
     }
     load()
   }
