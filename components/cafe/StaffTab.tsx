@@ -423,9 +423,10 @@ function LeavesView() {
   }, [])
 
   // decide_leave_request (082): 42501 = a manager on a non-cashier's leave or on leave that starts
-  // before today, P0001 'Leave request is no longer pending', P0002 = gone
+  // before today, P0001 'Leave request is no longer pending', P0002 = gone, 22023 = approving leave over 60 days
   function decideErrText(error: { code?: string; message: string }): string {
     if (error.code === '42501') return 'บัญชีนี้ตัดสินใบลานี้ไม่ได้: ผู้จัดการอนุมัติ/ปฏิเสธได้เฉพาะใบลาของแคชเชียร์ที่เริ่มวันนี้หรือหลังจากนี้ ใบอื่นให้เจ้าของร้านตัดสิน'
+    if (error.code === '22023' && error.message.startsWith('Leave longer than 60 days')) return 'ใบลานี้ยาวเกิน 60 วัน อนุมัติไม่ได้ (อาจใส่วันที่ผิด) — กดไม่อนุมัติ แล้วให้ส่งใบใหม่ที่วันที่ถูกต้อง'
     if (error.code === 'P0001' && error.message.startsWith('Leave request is no longer pending')) return 'ใบลานี้ถูกอนุมัติหรือปฏิเสธไปแล้ว'
     if (error.code === 'P0002') return 'ไม่พบใบลานี้ (อาจถูกลบไปแล้ว)'
     return dbErrorText(error)
