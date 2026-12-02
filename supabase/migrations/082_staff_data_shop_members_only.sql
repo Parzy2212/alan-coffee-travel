@@ -254,9 +254,11 @@ CREATE POLICY shifts_owner_delete ON public.employee_shifts FOR DELETE TO authen
 
 -- 6b) employees.hourly_rate (pay): no signed-in user reads or writes it on the table; the owner uses
 --     get_employee_hourly_rates / set_employee_hourly_rate. Every other right stays as 080 left it.
-REVOKE SELECT (hourly_rate) ON public.employees FROM authenticated;
-REVOKE INSERT, UPDATE ON public.employees FROM authenticated;
-GRANT INSERT (id, shop_id, name, photo_url, pin_hash, role, is_active, notes, created_at, updated_at),
+--     Table-wide rights are revoked too (a table-wide SELECT would still cover hourly_rate), then the
+--     columns are granted one by one.
+REVOKE SELECT, INSERT, UPDATE ON public.employees FROM authenticated;
+GRANT SELECT (id, shop_id, name, photo_url, role, is_active, notes, created_at, updated_at),
+      INSERT (id, shop_id, name, photo_url, pin_hash, role, is_active, notes, created_at, updated_at),
       UPDATE (id, shop_id, name, photo_url, pin_hash, role, is_active, notes, created_at, updated_at)
   ON public.employees TO authenticated;
 

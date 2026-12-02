@@ -111,7 +111,7 @@ BEGIN
 __BODY__
 $body$;
   -- md5 gate: the copy above must be exactly supabase/migrations/082_staff_data_shop_members_only.sql (LF)
-  IF md5(substr(v_body, 2)) IS DISTINCT FROM 'c86040b6e11c6798d6ae56773c6f9051' THEN
+  IF md5(substr(v_body, 2)) IS DISTINCT FROM 'e5a6e088ffe1159b9f3f2d8b240b7556' THEN
     RAISE EXCEPTION '082 TEST: the embedded 082 is not the reviewed file (md5 %), nothing run', md5(substr(v_body, 2));
   END IF;
   EXECUTE v_body;
@@ -603,7 +603,9 @@ $body$;
     THEN E'\nPASS T18 POS hourly rate: manager and owner cannot read or write employees.hourly_rate on the table (other columns still work for the manager, e.g. notes, adding a cashier without a rate); owner reads it with get_employee_hourly_rates and sets it with set_employee_hourly_rate (negative 22023); manager / cashier / other shop refused'
     ELSE E'\nFAIL T18' || v_log END;
 
-  -- T19 running the migration again: no error, same fingerprints, grants kept
+  -- T19 running the migration again: no error, same fingerprints, grants kept; a table-wide SELECT on
+  --     employees given in between (as Supabase's defaults would) does not keep hourly_rate readable
+  GRANT SELECT ON public.employees TO authenticated;
   BEGIN
     EXECUTE v_body;
     report := report || CASE WHEN
@@ -615,11 +617,14 @@ $body$;
         AND (SELECT md5(prosrc) FROM pg_proc WHERE oid = 'public.verify_staff_pin(uuid,text)'::regprocedure) = '966a25c72c3fc53a81f05bbbb63952b7'
         AND (SELECT md5(prosrc) FROM pg_proc WHERE oid = 'public.pos_shift_start(uuid,text)'::regprocedure) = 'a0d5525838dacc8d36c9afcf8a82a682'
         AND NOT has_column_privilege('authenticated', 'public.employees', 'hourly_rate', 'SELECT')
+        AND NOT has_table_privilege('authenticated', 'public.employees', 'SELECT')
+        AND pg_temp.t_run(c_own, format('SELECT hourly_rate FROM public.employees WHERE id = %L', e_cash)) LIKE 'E42501:permission denied%'
+        AND pg_temp.t_run(c_mgr, format('SELECT name FROM public.employees WHERE id = %L', e_cash)) = 'ok:__082 cashier'
         AND (SELECT md5(prosrc) FROM pg_proc WHERE oid = 'public.clock_in_with_pin(uuid,text,numeric,numeric,text,numeric)'::regprocedure) = '174309e1781488e6f2ffd3e62a8a491b'
         AND (SELECT md5(prosrc) FROM pg_proc WHERE oid = 'public.get_all_staff()'::regprocedure) = 'f958a23cf4a35edf686f177c25bcf653'
         AND NOT has_function_privilege('anon', 'public.get_kiosk_staff()', 'EXECUTE')
         AND NOT has_table_privilege('anon', 'public.attendance', 'SELECT')
-      THEN E'\nPASS T19 second run changes nothing (082 fingerprints, grants kept)' ELSE E'\nFAIL T19 fingerprints after second run' END;
+      THEN E'\nPASS T19 second run changes nothing (082 fingerprints, grants kept); a table-wide SELECT on employees given before it is taken back (owner SELECT hourly_rate denied, manager still reads names)' ELSE E'\nFAIL T19 fingerprints after second run' END;
   EXCEPTION WHEN OTHERS THEN report := report || E'\nFAIL T19 second run: ' || SQLERRM;
   END;
 

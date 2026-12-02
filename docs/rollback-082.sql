@@ -208,9 +208,9 @@ GRANT SELECT (id, name, role, photo_url, is_active, created_at, name_lo, name_th
 GRANT SELECT (phone, hourly_rate_lak, performance_score, salary, salary_type, start_date, skills, notes, rating,
               face_descriptor, hours_per_day) ON public.staff TO authenticated;
 -- employees as 080 left it (082 only took hourly_rate away)
-REVOKE INSERT, UPDATE ON public.employees FROM authenticated;
+REVOKE SELECT, INSERT, UPDATE ON public.employees FROM authenticated;
 GRANT INSERT, UPDATE ON public.employees TO authenticated;
-GRANT SELECT (hourly_rate) ON public.employees TO authenticated;
+GRANT SELECT (id, shop_id, name, photo_url, role, is_active, hourly_rate, notes, created_at, updated_at) ON public.employees TO authenticated;
 
 -- 4) the pre-082 function bodies (082 changed verify_staff_pin's result type, so it is recreated)
 DROP FUNCTION IF EXISTS public.verify_staff_pin(uuid, text);
