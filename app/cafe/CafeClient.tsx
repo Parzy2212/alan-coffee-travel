@@ -2835,13 +2835,20 @@ function ChatSection() {
           : 'สต็อกทุกรายการอยู่ในระดับปกติ',
         ``,
         `=== พนักงานวันนี้ ===`,
-        `เข้างาน: ${presentStaff.length} / ${staffToday.length} คน`,
-        lateStaff.length > 0
-          ? `มาสาย: ${lateStaff.map(s => `${s.name_th ?? s.name} (${s.late_minutes}นาที)`).join(', ')}`
-          : 'ไม่มีพนักงานมาสาย',
-        topPerformer
-          ? `Top performer 30วัน: ${topPerformer.name} — ${topPerformer.total_orders} orders, ${topPerformer.punctuality_pct?.toFixed(0)}% punctuality`
-          : '',
+        // without the data, "0 / 0 present, nobody late" would be read by the AI as fact
+        ...(stRes.error
+          ? [`ไม่มีข้อมูล: โหลดการลงเวลาวันนี้ไม่ได้ (${stRes.error.message})`]
+          : [
+              `เข้างาน: ${presentStaff.length} / ${staffToday.length} คน`,
+              lateStaff.length > 0
+                ? `มาสาย: ${lateStaff.map(s => `${s.name_th ?? s.name} (${s.late_minutes}นาที)`).join(', ')}`
+                : 'ไม่มีพนักงานมาสาย',
+            ]),
+        saRes.error
+          ? `ไม่มีข้อมูล: โหลดสถิติพนักงาน 30 วันไม่ได้ (${saRes.error.message})`
+          : topPerformer
+            ? `Top performer 30วัน: ${topPerformer.name} — ${topPerformer.total_orders} orders, ${topPerformer.punctuality_pct?.toFixed(0)}% punctuality`
+            : '',
         ``,
         `=== คิว ===`,
         queue

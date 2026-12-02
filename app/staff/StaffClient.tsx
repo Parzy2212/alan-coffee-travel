@@ -55,7 +55,8 @@ function kioskErrText(error: { code?: string; message: string }): string {
   if (isNetworkError(error)) return 'เชื่อมต่อไม่ได้ อินเทอร์เน็ตอาจหลุด'
   return error.message
 }
-// every PIN function raises PIN_LOCKED with the seconds left in DETAIL while the 047 counter is locked
+// every PIN function raises PIN_LOCKED with the seconds left in DETAIL while the 047 counter is locked;
+// the attempt that locks it is returned instead, with locked_seconds > 0
 function pinLockedSeconds(error: { message: string; details?: string | null }): number | null {
   if (error.message !== 'PIN_LOCKED') return null
   const s = Number(error.details)
@@ -63,9 +64,7 @@ function pinLockedSeconds(error: { message: string; details?: string | null }): 
 }
 function fmtCountdown(sec: number) { return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` }
 const LOCK_TEXT = 'ใส่ PIN ผิดหลายครั้ง ล็อกไว้ชั่วคราว'
-function clockErrText(error: { code?: string; message: string; details?: string | null }): string {
-  const locked = pinLockedSeconds(error)
-  if (locked !== null) return `${LOCK_TEXT} ลองใหม่ใน ${fmtCountdown(locked)}`
+function clockErrText(error: { code?: string; message: string }): string {
   return `บันทึกเวลาไม่สำเร็จ: ${kioskErrText(error)}`
 }
 function clockResultText(r: ClockResult | null): string {
@@ -671,8 +670,9 @@ export default function StaffClient() {
           p_staff_id: selected.id, p_pin: pin, p_lat: gpsCoords?.lat ?? null, p_lng: gpsCoords?.lng ?? null,
           p_photo: uploadedUrl, p_distance_meters: distanceM ?? null,
         })
-        if (error) { setErrMsg(clockErrText(error)); return }
+        if (error) { if (!lockFromError(selected.id, error)) setErrMsg(clockErrText(error)); return }
         const r = data as ClockResult | null
+        if (r?.error === 'PIN_WRONG' && lockPin(selected.id, r.locked_seconds)) return
         if (!r?.success) {
           setErrMsg(r?.error === 'ALREADY_CLOCKED_IN'
             ? `ลงเวลาเข้างานวันนี้ไปแล้ว${r.clock_in ? ` (${fmtTime(r.clock_in)})` : ''}`
@@ -686,8 +686,9 @@ export default function StaffClient() {
         void loadData()
       } else {
         const { data, error } = await authClient.rpc('clock_out_with_pin', { p_staff_id: selected.id, p_pin: pin, p_photo: uploadedUrl })
-        if (error) { setErrMsg(clockErrText(error)); return }
+        if (error) { if (!lockFromError(selected.id, error)) setErrMsg(clockErrText(error)); return }
         const r = data as ClockResult | null
+        if (r?.error === 'PIN_WRONG' && lockPin(selected.id, r.locked_seconds)) return
         if (!r?.success) {
           if (r?.error === 'NOT_CLOCKED_IN') setErrMsg('ไม่พบการลงเวลาเข้าของวันนี้ (ถ้าเข้างานก่อนเที่ยงคืน ให้แจ้งเจ้าของร้านแก้เวลา)')
           else if (r?.error === 'ALREADY_CLOCKED_OUT') setErrMsg(`ลงเวลาออกวันนี้ไปแล้ว${r.clock_out ? ` (${fmtTime(r.clock_out)})` : ''}`)
@@ -716,6 +717,17 @@ export default function StaffClient() {
     }, 1000)
     return () => clearInterval(id)
   }, [pinLock])
+  // shows the lock box with its countdown on the PIN screen; false = not a lock
+  function lockPin(staffId: string, seconds: number | null | undefined): boolean {
+    if (!seconds || seconds <= 0) return false
+    const t = Date.now()
+    setNowMs(t); setPinLock({ staffId, until: t + Math.ceil(seconds) * 1000 })
+    setPin(''); setPinErr(''); setErrMsg(''); setPhase('pin')
+    return true
+  }
+  function lockFromError(staffId: string, error: { message: string; details?: string | null }): boolean {
+    return lockPin(staffId, pinLockedSeconds(error))
+  }
   function pressPin(k: string) {
     if (lockLeft > 0) return
     if (k === '⌫') { setPin(p => p.slice(0, -1)); return }
@@ -726,15 +738,12 @@ export default function StaffClient() {
     if (!selected) return
     const { data, error } = await authClient.rpc('verify_staff_pin', { p_staff_id: selected.id, p_pin: code })
     if (error) {
-      const locked = pinLockedSeconds(error)
-      if (locked !== null) {
-        const t = Date.now()
-        setNowMs(t); setPinLock({ staffId: selected.id, until: t + locked * 1000 }); setPin(''); setPinErr('')
-        return
-      }
+      if (lockFromError(selected.id, error)) return
       setPinErr('ตรวจ PIN ไม่ได้: ' + kioskErrText(error)); setTimeout(() => { setPin(''); setPinErr('') }, 2500); return
     }
-    if (!data) { setPinErr('PIN ไม่ถูกต้อง'); setTimeout(() => { setPin(''); setPinErr('') }, 900); return }
+    const r = data as { ok: boolean; locked_seconds: number } | null
+    if (!r?.ok && lockPin(selected.id, r?.locked_seconds)) return
+    if (!r?.ok) { setPinErr('PIN ไม่ถูกต้อง'); setTimeout(() => { setPin(''); setPinErr('') }, 900); return }
     const today = todayMap[selected.id]
     setAction(!today?.clock_in ? 'in' : 'out')
     setPhotoBlob(null); setGpsStatus('idle'); setGpsCoords(null); setDistanceM(null); setErrMsg('')

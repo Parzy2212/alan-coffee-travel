@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { PinInput } from './PinInput'
 import { hashEmployeePin } from '@/lib/employee-pin'
 import { logAccountEvent } from '@/lib/account-events'
+import { parseHourlyRate, saveHourlyRate } from './EditEmployeeModal'
 
 const GOLD = '#c9a84c'
 const OVERLAY: React.CSSProperties = {
@@ -24,11 +25,14 @@ const WEAK_PINS = new Set(['0000','1111','2222','3333','4444','5555','6666','777
 interface AddEmployeeModalProps {
   shopId: string
   roles: ('cashier' | 'manager')[]
-  onSaved: () => void
+  // only the owner sets the hourly rate (082)
+  canSetRate: boolean
+  // warning = the employee was added but something after it failed
+  onSaved: (warning?: string) => void
   onClose: () => void
 }
 
-export function AddEmployeeModal({ shopId, roles, onSaved, onClose }: AddEmployeeModalProps) {
+export function AddEmployeeModal({ shopId, roles, canSetRate, onSaved, onClose }: AddEmployeeModalProps) {
   const [name, setName]           = useState('')
   const [role, setRole]           = useState<'cashier' | 'manager'>('cashier')
   const [pin, setPin]             = useState('')
@@ -57,6 +61,8 @@ export function AddEmployeeModal({ shopId, roles, onSaved, onClose }: AddEmploye
     if (!trimmedName) { setError('กรุณาใส่ชื่อพนักงาน'); return }
     const pErr = validatePin(pin)
     if (pErr) { setPinError(pErr); return }
+    const rate = canSetRate ? parseHourlyRate(hourlyRate) : null
+    if (rate === 'invalid') { setError('ค่าจ้างต่อชั่วโมงต้องเป็นตัวเลข 0 ถึง 99,999,999.99'); return }
 
     setSaving(true); setError(''); setPinError('')
     try {
@@ -64,14 +70,13 @@ export function AddEmployeeModal({ shopId, roles, onSaved, onClose }: AddEmploye
       if (!pinHash) throw new Error('ไม่สามารถเข้ารหัส PIN ได้')
 
       const { authClient } = await import('@/lib/supabase-auth')
-      const { error: insertErr } = await authClient.from('employees').insert({
+      const { data: added, error: insertErr } = await authClient.from('employees').insert({
         shop_id:     shopId,
         name:        trimmedName,
         role,
         pin_hash:    pinHash,
-        hourly_rate: hourlyRate ? parseFloat(hourlyRate) : null,
         notes:       notes.trim() || null,
-      })
+      }).select('id').single()
 
       if (insertErr) {
         if (insertErr.message.includes('unique')) {
@@ -83,7 +88,9 @@ export function AddEmployeeModal({ shopId, roles, onSaved, onClose }: AddEmploye
       }
 
       await logAccountEvent('shop_settings_updated' as never, `Employee added: ${trimmedName}`)
-      onSaved()
+      // saving again would add the employee twice, so a failed rate is reported on the list instead
+      const rateErr = rate !== null ? await saveHourlyRate((added as { id: string }).id, rate) : null
+      onSaved(rateErr ? `เพิ่ม ${trimmedName} แล้ว แต่บันทึกค่าจ้างไม่สำเร็จ: ${rateErr} (ตั้งค่าจ้างใหม่ที่ปุ่มแก้ไข)` : undefined)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'เกิดข้อผิดพลาด')
     } finally {
@@ -138,11 +145,12 @@ export function AddEmployeeModal({ shopId, roles, onSaved, onClose }: AddEmploye
             <div style={{ color: 'rgba(255,255,255,0.25)', fontSize: 11, marginTop: 6 }}>พนักงานใช้ PIN นี้ทั้งเข้าหน้าขายและลงเวลา</div>
           </div>
 
-          {/* Hourly rate */}
-          <div>
-            <label style={LABEL}>ค่าจ้างต่อชั่วโมง (LAK) <span style={{ color: 'rgba(255,255,255,0.25)', fontWeight: 400 }}>(ไม่บังคับ)</span></label>
-            <input type="number" min="0" value={hourlyRate} onChange={e => setHourlyRate(e.target.value)} placeholder="25000" style={INP} />
-          </div>
+          {canSetRate && (
+            <div>
+              <label style={LABEL}>ค่าจ้างต่อชั่วโมง (LAK) <span style={{ color: 'rgba(255,255,255,0.25)', fontWeight: 400 }}>(ไม่บังคับ)</span></label>
+              <input type="number" min="0" value={hourlyRate} onChange={e => setHourlyRate(e.target.value)} placeholder="25000" style={INP} />
+            </div>
+          )}
 
           {/* Notes */}
           <div>

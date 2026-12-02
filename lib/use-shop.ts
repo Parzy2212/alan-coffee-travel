@@ -45,9 +45,9 @@ export function useShop(allowManager = false) {
 
       if (cancelled) return
       if (suErr) { setError(`โหลดข้อมูลร้านไม่ได้ ตรวจอินเทอร์เน็ตแล้วโหลดหน้าใหม่ (${suErr.message})`); setLoading(false); return }
-      // owner rows count even when switched off (as before 2026-12-01); manager rows only while active
+      // active rows only, like the database (user_shop_ids_by_role): a switched-off row gets no rights there
       const picked = ((rows ?? []) as { shop_id: string; role: string; active: boolean }[])
-        .filter(r => r.role === 'owner' || r.active)
+        .filter(r => r.active)
       if (new Set(picked.map(r => r.shop_id)).size > 1) {
         setError('บัญชีนี้เป็นเจ้าของหรือผู้จัดการมากกว่าหนึ่งร้าน (เช่น เคยเปิดร้านของตัวเองตอนสมัคร แล้วรับคำเชิญร้านอื่น) ระบบยังเลือกร้านให้ไม่ได้ แจ้งเจ้าของร้านเพื่อปิดร้านที่ไม่ได้ใช้')
         setLoading(false); return

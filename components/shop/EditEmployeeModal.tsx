@@ -26,25 +26,44 @@ export interface EmployeeRow {
   name: string
   role: 'cashier' | 'manager'
   is_active: boolean
-  hourly_rate: number | null
   notes: string | null
+}
+
+// The hourly rate is pay: since 082 only the owner reads or sets it, through RPCs ('' = no rate)
+export function parseHourlyRate(text: string): number | null | 'invalid' {
+  if (!text.trim()) return null
+  const n = Number(text)
+  // same range as set_employee_hourly_rate (numeric(10,2))
+  return Number.isFinite(n) && n >= 0 && n < 100000000 ? n : 'invalid'
+}
+// returns an error text, or null when saved
+export async function saveHourlyRate(employeeId: string, rate: number | null): Promise<string | null> {
+  const { authClient, isNetworkError } = await import('@/lib/supabase-auth')
+  const { error } = await authClient.rpc('set_employee_hourly_rate', { p_employee_id: employeeId, p_hourly_rate: rate })
+  if (!error) return null
+  if (error.code === '42501') return 'ค่าจ้างตั้งได้เฉพาะเจ้าของร้าน (ถ้าเป็นเจ้าของ ให้ออกจากระบบแล้วเข้าใหม่)'
+  if (error.code === '22023') return 'ค่าจ้างต่อชั่วโมงต้องอยู่ระหว่าง 0 ถึง 99,999,999.99'
+  if (isNetworkError(error)) return 'เชื่อมต่อไม่ได้ อินเทอร์เน็ตอาจหลุด'
+  return error.message
 }
 
 const NO_RIGHT = 'บัญชีนี้ไม่มีสิทธิ์แก้พนักงานคนนี้ (เจ้าของร้านแก้ได้ทุกคน ผู้จัดการแก้ได้เฉพาะพนักงานขาย) — ไม่ได้บันทึก'
 
 interface EditEmployeeModalProps {
   employee: EmployeeRow
+  // null = this account does not set rates (manager), or the rates did not load
+  hourlyRate: { value: number | null } | null
   roles: EmployeeRow['role'][]
   onSaved: () => void
   onClose: () => void
   initialTab?: 'info' | 'pin'
 }
 
-export function EditEmployeeModal({ employee, roles, onSaved, onClose, initialTab = 'info' }: EditEmployeeModalProps) {
+export function EditEmployeeModal({ employee, hourlyRate: rate, roles, onSaved, onClose, initialTab = 'info' }: EditEmployeeModalProps) {
   const [tab, setTab]             = useState<'info' | 'pin'>(initialTab)
   const [name, setName]           = useState(employee.name)
   const [role, setRole]           = useState<'cashier' | 'manager'>(employee.role)
-  const [hourlyRate, setHourlyRate] = useState(employee.hourly_rate ? String(employee.hourly_rate) : '')
+  const [hourlyRate, setHourlyRate] = useState(rate?.value != null ? String(rate.value) : '')
   const [notes, setNotes]         = useState(employee.notes ?? '')
   const [pin, setPin]             = useState('')
   const [pinVisible, setPinVisible] = useState(false)
@@ -52,27 +71,36 @@ export function EditEmployeeModal({ employee, roles, onSaved, onClose, initialTa
   const [saving, setSaving]       = useState(false)
   const [error, setError]         = useState('')
   const overlayRef                = useRef<HTMLDivElement>(null)
+  // name/role/notes were saved but the rate was not: closing must still refresh the list
+  const infoSaved                 = useRef(false)
+  const close = () => { if (infoSaved.current) onSaved(); else onClose() }
 
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [onClose])
+  })
 
   const handleSaveInfo = async () => {
     const trimmedName = name.trim()
     if (!trimmedName) { setError('กรุณาใส่ชื่อพนักงาน'); return }
+    const newRate = parseHourlyRate(hourlyRate)
+    if (newRate === 'invalid') { setError('ค่าจ้างต่อชั่วโมงต้องเป็นตัวเลข 0 ถึง 99,999,999.99'); return }
     setSaving(true); setError('')
     try {
       const { authClient } = await import('@/lib/supabase-auth')
       const { data: changed, error: err } = await authClient.from('employees').update({
         name:        trimmedName,
         role,
-        hourly_rate: hourlyRate ? parseFloat(hourlyRate) : null,
         notes:       notes.trim() || null,
       }).eq('id', employee.id).select('id')
       if (err) throw err
       if (!changed?.length) throw new Error(NO_RIGHT)
+      // the info save above can be repeated safely, so on failure the modal stays open for a retry
+      if (rate && newRate !== rate.value) {
+        const rateErr = await saveHourlyRate(employee.id, newRate)
+        if (rateErr) { infoSaved.current = true; throw new Error(`บันทึกข้อมูลแล้ว แต่บันทึกค่าจ้างไม่สำเร็จ: ${rateErr}`) }
+      }
       await logAccountEvent('shop_settings_updated' as never, `Employee updated: ${trimmedName}`)
       onSaved()
     } catch (e) {
@@ -107,11 +135,11 @@ export function EditEmployeeModal({ employee, roles, onSaved, onClose, initialTa
   }
 
   return (
-    <div ref={overlayRef} style={OVERLAY} onClick={e => { if (e.target === overlayRef.current) onClose() }}>
+    <div ref={overlayRef} style={OVERLAY} onClick={e => { if (e.target === overlayRef.current) close() }}>
       <div style={CARD}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
           <div style={{ fontSize: 17, fontWeight: 700, color: 'white' }}>แก้ไขพนักงาน</div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.35)', fontSize: 20, cursor: 'pointer', lineHeight: 1, padding: 4 }}>×</button>
+          <button onClick={close} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.35)', fontSize: 20, cursor: 'pointer', lineHeight: 1, padding: 4 }}>×</button>
         </div>
 
         {/* Tab bar */}
@@ -152,17 +180,19 @@ export function EditEmployeeModal({ employee, roles, onSaved, onClose, initialTa
                 ))}
               </div>
             </div>
-            <div>
-              <label style={LABEL}>ค่าจ้างต่อชั่วโมง (LAK)</label>
-              <input type="number" min="0" value={hourlyRate} onChange={e => setHourlyRate(e.target.value)} placeholder="25000" style={INP} />
-            </div>
+            {rate && (
+              <div>
+                <label style={LABEL}>ค่าจ้างต่อชั่วโมง (LAK)</label>
+                <input type="number" min="0" value={hourlyRate} onChange={e => setHourlyRate(e.target.value)} placeholder="25000" style={INP} />
+              </div>
+            )}
             <div>
               <label style={LABEL}>หมายเหตุ</label>
               <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} style={{ ...INP, resize: 'vertical', lineHeight: 1.6 }} />
             </div>
             {error && <div style={{ backgroundColor: 'rgba(255,77,77,0.08)', border: '1px solid rgba(255,77,77,0.2)', borderRadius: 8, padding: '10px 14px', color: '#ff6b6b', fontSize: 13 }}>{error}</div>}
             <div style={{ display: 'flex', gap: 10 }}>
-              <button onClick={onClose} style={{ flex: 1, padding: '12px 0', borderRadius: 9, border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.5)', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>ยกเลิก</button>
+              <button onClick={close} style={{ flex: 1, padding: '12px 0', borderRadius: 9, border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.5)', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>ยกเลิก</button>
               <button onClick={handleSaveInfo} disabled={saving || !name.trim()} style={{ flex: 2, padding: '12px 0', borderRadius: 9, border: 'none', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', backgroundColor: (saving || !name.trim()) ? 'rgba(201,168,76,0.3)' : GOLD, color: (saving || !name.trim()) ? 'rgba(255,255,255,0.3)' : '#000', cursor: (saving || !name.trim()) ? 'not-allowed' : 'pointer' }}>
                 {saving ? 'กำลังบันทึก...' : 'บันทึก'}
               </button>
@@ -185,7 +215,7 @@ export function EditEmployeeModal({ employee, roles, onSaved, onClose, initialTa
             </div>
             {error && <div style={{ backgroundColor: 'rgba(255,77,77,0.08)', border: '1px solid rgba(255,77,77,0.2)', borderRadius: 8, padding: '10px 14px', color: '#ff6b6b', fontSize: 13 }}>{error}</div>}
             <div style={{ display: 'flex', gap: 10 }}>
-              <button onClick={onClose} style={{ flex: 1, padding: '12px 0', borderRadius: 9, border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.5)', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>ยกเลิก</button>
+              <button onClick={close} style={{ flex: 1, padding: '12px 0', borderRadius: 9, border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.5)', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>ยกเลิก</button>
               <button onClick={handleSavePin} disabled={saving || pin.length !== 4} style={{ flex: 2, padding: '12px 0', borderRadius: 9, border: 'none', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', backgroundColor: (saving || pin.length !== 4) ? 'rgba(201,168,76,0.3)' : GOLD, color: (saving || pin.length !== 4) ? 'rgba(255,255,255,0.3)' : '#000', cursor: (saving || pin.length !== 4) ? 'not-allowed' : 'pointer' }}>
                 {saving ? 'กำลังบันทึก...' : 'เปลี่ยน PIN'}
               </button>

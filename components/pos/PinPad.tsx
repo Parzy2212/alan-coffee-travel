@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { verifyEmployeePin } from '@/lib/employee-pin'
+import { pinErrorText, pinWaitText } from '@/lib/employee-pin'
 import type { ActiveEmployee } from '@/lib/active-employee'
 
 const GOLD = '#c9a84c'
@@ -30,6 +30,10 @@ interface PinPadProps {
 }
 
 type PadStatus = 'idle' | 'checking' | 'error' | 'success'
+
+type ShiftStart =
+  | { success: true; employee: { id: string; name: string; role: string; photo_url: string | null }; shift_id: string; clocked_in: string; closed_open_shifts: number }
+  | { success: false; error: 'PIN_WRONG'; locked_seconds: number }
 
 const NUMPAD = ['1','2','3','4','5','6','7','8','9','','0','⌫'] as const
 
@@ -75,65 +79,45 @@ export function PinPad({ shopId, onClockIn }: PinPadProps) {
 
     const verify = async () => {
       setStatus('checking')
-      const check = await verifyEmployeePin(shopId, pin)
-      const emp = check.employee
-      if (!emp) {
-        setProblem(check.problem)
+      const { authClient } = await import('@/lib/supabase-auth')
+      // the server checks the PIN and opens (or continues today's) shift in one step
+      const { data, error } = await authClient.rpc('pos_shift_start', { p_shop_id: shopId, p_pin: pin })
+        .abortSignal(AbortSignal.timeout(10000))
+      const res = error ? null : data as ShiftStart
+      if (!res?.success) {
+        const text = error
+          ? error.code === '42501'
+            ? 'บัญชีบนเครื่องนี้ไม่มีสิทธิ์เข้ากะของร้านนี้ (หลุดจากระบบ หรือบัญชีถูกปิด) ให้ผู้จัดการเข้าสู่ระบบใหม่ด้วยบัญชีแคชเชียร์ของร้าน'
+            : pinErrorText(error)
+          : res && res.locked_seconds > 0 ? `PIN ไม่ถูกต้อง ใส่ผิดหลายครั้ง รอ ${pinWaitText(res.locked_seconds)} แล้วลองใหม่` : null
+        setProblem(text)
         setStatus('error')
         setShake(true)
         setTimeout(() => setShake(false), 600)
         // a lock or network message stays until the next key press; "wrong PIN" clears itself.
         // Clear the dots at once for those, so a key pressed right away isn't wiped by the delayed clear.
-        if (check.problem) setPin('')
+        if (text) setPin('')
         else setTimeout(() => { setPin(''); setStatus('idle') }, 800)
         submitLock.current = false
         return
       }
 
+      const emp = res.employee
       setStatus('success')
       setGreeting(`สวัสดี ${emp.name}!`)
-
-      const { authClient } = await import('@/lib/supabase-auth')
-      // One open shift per person. Shifts left open on earlier days are closed as 0 minutes
-      // (nobody knows when they really ended). A PIN entry on the same day (page reload, second
-      // device) continues today's first shift; extra open shifts of today are closed as 0 minutes.
-      // A failure here must not stop the cashier from selling.
-      let shiftData: { id: string; clocked_in: string } | null = null
-      try {
-        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Vientiane' })
-        const dayStart = new Date(`${today}T00:00:00+07:00`).getTime()
-        const { data: openShifts, error: openErr } = await authClient
-          .from('employee_shifts')
-          .select('id, clocked_in')
-          .eq('shop_id', shopId).eq('employee_id', emp.id).is('clocked_out', null)
-          .order('clocked_in', { ascending: true })
-        if (openErr) throw openErr
-        const open = (openShifts ?? []) as { id: string; clocked_in: string }[]
-        const current = open.find(s => new Date(s.clocked_in).getTime() >= dayStart)
-        for (const s of open) {
-          if (s.id === current?.id) continue
-          // row security refuses by changing 0 rows without an error, so ask for the row back
-          const { data: closed, error } = await authClient.from('employee_shifts').update({ clocked_out: s.clocked_in }).eq('id', s.id).is('clocked_out', null).select('id')
-          if (error || !closed?.length) console.warn('[PinPad] could not close old shift', error?.message ?? 'no row changed')
-        }
-        if (current) shiftData = current
-        else {
-          const { data, error } = await authClient.from('employee_shifts').insert({ shop_id: shopId, employee_id: emp.id }).select('id, clocked_in').single()
-          if (error) throw error
-          // device time, so a device clock that differs from the server cannot look like "another day"
-          shiftData = { id: (data as { id: string }).id, clocked_in: new Date().toISOString() }
-        }
-      } catch (e) {
-        console.warn('[PinPad] shift not recorded', e)
-      }
+      const vientianeDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Vientiane' })
+      // POSClient asks for the PIN again when this time is not "today" on the device clock, so a
+      // device clock set to another day must not get the server time, or it would ask every minute
+      const serverIn = new Date(res.clocked_in)
+      const clockedInAt = vientianeDay(serverIn) === vientianeDay(new Date()) ? res.clocked_in : new Date().toISOString()
 
       setTimeout(() => {
         onClockIn({
           id:          emp.id,
           name:        emp.name,
           role:        emp.role,
-          shiftId:     shiftData?.id ?? '',
-          clockedInAt: shiftData?.clocked_in ?? new Date().toISOString(),
+          shiftId:     res.shift_id,
+          clockedInAt,
           shopId,
         })
         submitLock.current = false

@@ -28,23 +28,17 @@ export function ActiveEmployeeBadge({ employee, onClockOut }: ActiveEmployeeBadg
     setLoading(true); setErr('')
     const { authClient } = await import('@/lib/supabase-auth')
     const { data, error } = await authClient
-      .from('employee_shifts')
-      .update({ clocked_out: new Date().toISOString() })
-      .eq('id', employee.shiftId)
-      .is('clocked_out', null)
-      .select('id')
+      .rpc('pos_shift_end', { p_shift_id: employee.shiftId })
       .abortSignal(AbortSignal.timeout(10000))
     setLoading(false)
-    if (error) { setErr(error.code ? `บันทึกเวลาออกไม่ได้ (${error.message})` : 'บันทึกเวลาออกไม่ได้เพราะเน็ตหลุด'); return }
-    if (!data?.length) {
-      // 0 rows = already closed on another device (fine) or refused by row security (hours lost)
-      const { data: row, error: readErr } = await authClient
-        .from('employee_shifts').select('clocked_out').eq('id', employee.shiftId).maybeSingle()
-      if (readErr || !row?.clocked_out) {
-        setErr(readErr ? `บันทึกเวลาออกไม่ได้ (${readErr.message})` : 'บันทึกเวลาออกไม่ได้: ระบบไม่ยอมให้บันทึก แจ้งผู้จัดการ')
-        return
-      }
+    if (error) {
+      setErr(error.code === '42501' ? 'บันทึกเวลาออกไม่ได้: ไม่พบกะนี้ หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์ (หลุดจากระบบ/บัญชีถูกปิด) แจ้งผู้จัดการ'
+        : error.code ? `บันทึกเวลาออกไม่ได้ (${error.message})` : 'บันทึกเวลาออกไม่ได้เพราะเน็ตหลุด')
+      return
     }
+    // ALREADY_CLOCKED_OUT = closed on another device: the hours are saved, so leaving is fine
+    const res = data as { success: boolean; error?: string }
+    if (!res.success && res.error !== 'ALREADY_CLOCKED_OUT') { setErr(`บันทึกเวลาออกไม่ได้ (${res.error ?? 'ไม่ทราบสาเหตุ'})`); return }
     onClockOut()
   }
 

@@ -23,6 +23,7 @@ type Shift = {
 interface EmployeeHistoryModalProps {
   employeeId: string
   employeeName: string
+  // earnings (minutes x rate) are pay: only the owner gets a rate; null = no earnings shown
   hourlyRate: number | null
   onClose: () => void
 }
@@ -42,6 +43,7 @@ function fmtHours(mins: number) {
 export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, onClose }: EmployeeHistoryModalProps) {
   const [shifts, setShifts]   = useState<Shift[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadErr, setLoadErr] = useState('')
   const overlayRef            = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -52,15 +54,16 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, onC
 
   useEffect(() => {
     const load = async () => {
-      const { authClient } = await import('@/lib/supabase-auth')
+      const { authClient, dbErrorText } = await import('@/lib/supabase-auth')
       const since = new Date()
       since.setDate(since.getDate() - 30)
-      const { data } = await authClient
+      const { data, error } = await authClient
         .from('employee_shifts')
         .select('id, clocked_in, clocked_out, total_minutes')
         .eq('employee_id', employeeId)
         .gte('clocked_in', since.toISOString())
         .order('clocked_in', { ascending: false })
+      if (error) setLoadErr(`โหลดประวัติกะไม่ได้: ${dbErrorText(error)}`)
       setShifts((data as Shift[]) ?? [])
       setLoading(false)
     }
@@ -85,7 +88,7 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, onC
         </div>
 
         {/* Summary */}
-        {!loading && (
+        {!loading && !loadErr && (
           <div style={{ padding: '14px 24px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', gap: 24, flexShrink: 0 }}>
             <div>
               <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>กะทั้งหมด</div>
@@ -110,6 +113,8 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, onC
             <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
               {[1,2,3].map(i => <div key={i} style={{ height: 52, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.04)' }} />)}
             </div>
+          ) : loadErr ? (
+            <div role="alert" style={{ margin: 24, padding: '10px 14px', borderRadius: 9, border: '1px solid rgba(255,77,77,0.3)', backgroundColor: 'rgba(255,77,77,0.08)', color: '#ff8080', fontSize: 13 }}>{loadErr}</div>
           ) : shifts.length === 0 ? (
             <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.3)', fontSize: 14 }}>
               ยังไม่มีประวัติกะ
