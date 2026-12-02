@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { supabase } from '@/lib/supabase'
-import { authClient } from '@/lib/supabase-auth'
+import { authClient, dbErrorText } from '@/lib/supabase-auth'
 import { getFaceApi } from '@/lib/faceapi'
+import { useShop } from '@/lib/use-shop'
 import { MoneyInput } from '@/components/MoneyInput'
 import {
   GOLD, BLACK, CARD, BORDER, RED, GREEN, ORANGE,
@@ -94,17 +94,19 @@ function roleLabel(role: string | null): string {
 function StaffTodayView() {
   const [rows,    setRows]    = useState<StaffToday[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadErr, setLoadErr] = useState('')
 
   useEffect(() => {
-    supabase.rpc('get_staff_today_status').then(({ data }) => {
+    authClient.rpc('get_staff_today_status').then(({ data, error }) => {
+      setLoadErr(error ? `โหลดการลงเวลาวันนี้ไม่ได้: ${dbErrorText(error)}` : '')
       setRows((data ?? []) as StaffToday[])
       setLoading(false)
     })
   }, [])
 
-  const present = rows.filter(r => r.status === 'present' || r.status === 'late').length
-  const absent  = rows.filter(r => r.status === 'absent').length
-  const onTime  = rows.filter(r => r.status === 'present').length
+  const present = rows.filter(r => r.today_status === 'present' || r.today_status === 'late').length
+  const absent  = rows.filter(r => r.today_status === 'absent').length
+  const onTime  = rows.filter(r => r.today_status === 'present').length
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -123,12 +125,14 @@ function StaffTodayView() {
 
       {loading ? (
         <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 13 }}>กำลังโหลด...</div>
+      ) : loadErr ? (
+        <div role="alert" style={{ padding: 16, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontSize: 13 }}>{loadErr}</div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {rows.map(r => (
             <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px',
               backgroundColor: CARD, borderRadius: 10, border: `1px solid ${BORDER}` }}>
-              <StaffAvatar name={r.name} avatarUrl={r.avatar_url} size={40} />
+              <StaffAvatar name={r.name} avatarUrl={r.photo_url} size={40} />
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 14, fontWeight: 600 }}>{r.name}{r.name_th ? ` · ${r.name_th}` : ''}</div>
                 <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 1 }}>
@@ -138,8 +142,8 @@ function StaffTodayView() {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                 <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99,
-                  color: staffStatusColor(r.status), backgroundColor: `${staffStatusColor(r.status)}18` }}>
-                  {staffStatusLabel(r.status)}
+                  color: staffStatusColor(r.today_status), backgroundColor: `${staffStatusColor(r.today_status)}18` }}>
+                  {staffStatusLabel(r.today_status)}
                 </span>
                 {r.late_minutes && r.late_minutes > 0
                   ? <span style={{ fontSize: 10, color: ORANGE }}>สาย {r.late_minutes} นาที</span>
@@ -158,28 +162,31 @@ function StaffTodayView() {
 function StaffPerfView() {
   const [rows,    setRows]    = useState<StaffAnalytics[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadErr, setLoadErr] = useState('')
 
   useEffect(() => {
-    supabase.rpc('get_staff_analytics').then(({ data }) => {
+    authClient.rpc('get_staff_analytics').then(({ data, error }) => {
+      setLoadErr(error ? `โหลดประสิทธิภาพพนักงานไม่ได้: ${dbErrorText(error)}` : '')
       setRows((data ?? []) as StaffAnalytics[])
       setLoading(false)
     })
   }, [])
 
   if (loading) return <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 13 }}>กำลังโหลด...</div>
+  if (loadErr) return <div role="alert" style={{ padding: 16, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontSize: 13 }}>{loadErr}</div>
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginBottom: 4 }}>ประสิทธิภาพ 30 วันล่าสุด</div>
       {rows.map((r, i) => (
-        <div key={r.id ?? i} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px',
+        <div key={r.staff_id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px',
           backgroundColor: CARD, borderRadius: 12, border: `1px solid ${BORDER}` }}>
           <div style={{ fontSize: 18, fontWeight: 800, color: 'rgba(255,255,255,0.2)', width: 28 }}>#{i + 1}</div>
-          <StaffAvatar name={r.name} avatarUrl={r.avatar_url} size={40} />
+          <StaffAvatar name={r.name} avatarUrl={r.photo_url} size={40} />
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 14, fontWeight: 600 }}>{r.name}{r.name_th ? ` · ${r.name_th}` : ''}</div>
+            <div style={{ fontSize: 14, fontWeight: 600 }}>{r.name}</div>
             <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 2 }}>
-              {r.days_present} วัน · {r.total_hours.toFixed(0)} ชม. · {r.orders_served} ออเดอร์
+              {r.days_present} วัน · {r.total_hours.toFixed(0)} ชม. · {r.total_orders} ออเดอร์
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
@@ -274,15 +281,15 @@ function FaceEnrollModal({ staff, onClose, onSaved }: { staff: StaffMember; onCl
       console.log('Uploading photo...')
       setSaveStep('กำลังอัปโหลดรูป...')
       const path = `avatars/${staff.id}_${Date.now()}.jpg`
-      const { error: upErr } = await supabase.storage.from('staff-photos').upload(path, photoBlob, { upsert: true, contentType: 'image/jpeg' })
-      if (upErr) { console.error('Upload error:', upErr.message); setErrMsg(upErr.message); setStatus('captured'); setSaveStep(''); return }
-      const url = supabase.storage.from('staff-photos').getPublicUrl(path).data?.publicUrl
+      const { error: upErr } = await authClient.storage.from('staff-photos').upload(path, photoBlob, { upsert: true, contentType: 'image/jpeg' })
+      if (upErr) { console.error('Upload error:', upErr.message); setErrMsg(`อัปโหลดรูปไม่สำเร็จ: ${dbErrorText(upErr)}`); setStatus('captured'); setSaveStep(''); return }
+      const url = authClient.storage.from('staff-photos').getPublicUrl(path).data?.publicUrl
       console.log('Uploaded:', url)
 
       console.log('Saving to DB...')
       setSaveStep('กำลังบันทึก...')
-      const { error: dbErr } = await supabase.from('staff').update({ avatar_url: url, face_descriptor: descriptor }).eq('id', staff.id)
-      if (dbErr) { console.error('DB error:', dbErr.message); setErrMsg(dbErr.message); setStatus('captured'); setSaveStep(''); return }
+      const { error: dbErr } = await authClient.rpc('set_staff_face', { p_staff_id: staff.id, p_avatar_url: url, p_face_descriptor: descriptor })
+      if (dbErr) { console.error('DB error:', dbErr.message); setErrMsg(`บันทึกใบหน้าไม่สำเร็จ: ${dbErrorText(dbErr)}`); setStatus('captured'); setSaveStep(''); return }
 
       console.log('Done!')
       setSaveStep(''); setStatus('saved')
@@ -401,16 +408,28 @@ function LeavesView() {
     else setNotifyErr('')
   }
 
+  const [loadErr,    setLoadErr]    = useState('')
+
   const load = useCallback(async () => {
-    const { data, error } = await supabase
+    const { data, error } = await authClient
       .from('leave_requests')
       .select('*, staff:staff_id(name)')
       .order('created_at', { ascending: false })
       .limit(200)
-    if ((error as { code?: string } | null)?.code === '42P01') { setNoTable(true); setLoading(false); return }
+    if (error?.code === '42P01') { setNoTable(true); setLoading(false); return }
+    setLoadErr(error ? `โหลดคำขอลาไม่ได้: ${dbErrorText(error)}` : '')
     setLeaves((data as LeaveRequest[]) ?? [])
     setLoading(false)
   }, [])
+
+  // decide_leave_request (082): 42501 = a manager on a non-cashier's leave or on leave that starts
+  // before today, P0001 'Leave request is no longer pending', P0002 = gone
+  function decideErrText(error: { code?: string; message: string }): string {
+    if (error.code === '42501') return 'บัญชีนี้ตัดสินใบลานี้ไม่ได้: ผู้จัดการอนุมัติ/ปฏิเสธได้เฉพาะใบลาของแคชเชียร์ที่เริ่มวันนี้หรือหลังจากนี้ ใบอื่นให้เจ้าของร้านตัดสิน'
+    if (error.code === 'P0001' && error.message.startsWith('Leave request is no longer pending')) return 'ใบลานี้ถูกอนุมัติหรือปฏิเสธไปแล้ว'
+    if (error.code === 'P0002') return 'ไม่พบใบลานี้ (อาจถูกลบไปแล้ว)'
+    return dbErrorText(error)
+  }
 
   useEffect(() => {
     void load()
@@ -423,46 +442,19 @@ function LeavesView() {
   async function approve(lv: LeaveRequest) {
     setActingId(lv.id)
     setActErr('')
-    const { data: done, error } = await supabase.from('leave_requests').update({ status: 'approved' }).eq('id', lv.id).select('id')
-    if (error || !done?.length) {
-      setActErr(`อนุมัติไม่สำเร็จ: ${error?.message ?? 'ไม่พบใบลานี้ (อาจถูกแก้ไปแล้ว) หรือไม่มีสิทธิ์แก้'}`)
+    // decide_leave_request also writes the leave days into attendance (owner decision 2026-11-18):
+    // an "absent" day becomes leave, a day with a real clock-in (or any other status) is kept and listed.
+    const { data, error } = await authClient.rpc('decide_leave_request', { p_leave_id: lv.id, p_approve: true })
+    if (error) {
+      setActErr(`อนุมัติไม่สำเร็จ: ${decideErrText(error)}`)
       await load()
       setActingId(null)
       return
     }
-
-    // Leave days into attendance (owner decision 2026-11-18): an "absent" day becomes leave,
-    // a day with a real clock-in (or any other existing status) is kept and listed for the manager.
-    const dates: string[] = []
-    for (let d = new Date(lv.start_date); d <= new Date(lv.end_date); d.setDate(d.getDate() + 1)) {
-      dates.push(d.toISOString().slice(0, 10))
-    }
-    const { data: existing, error: readErr } = await supabase.from('attendance')
-      .select('date, status, clock_in').eq('staff_id', lv.staff_id).in('date', dates)
-    if (readErr) {
-      setActErr(`อนุมัติแล้ว แต่อ่านตารางเวลาเข้างานไม่ได้ จึงยังไม่ได้ลงวันลา: ${readErr.message}`)
-    } else {
-      const byDate = new Map((existing ?? []).map(r => [r.date as string, r as { status: string | null; clock_in: string | null }]))
-      const toInsert = dates.filter(d => !byDate.has(d))
-      const toLeave  = dates.filter(d => { const r = byDate.get(d); return !!r && !r.clock_in && r.status === 'absent' })
-      const kept     = dates.filter(d => { const r = byDate.get(d); return !!r && r.status !== 'leave' && !toLeave.includes(d) })
-      const errs: string[] = []
-      if (toInsert.length) {
-        const { error } = await supabase.from('attendance').upsert(
-          toInsert.map(date => ({ staff_id: lv.staff_id, date, status: 'leave', leave_type: lv.leave_type })),
-          { onConflict: 'staff_id,date', ignoreDuplicates: true })
-        if (error) errs.push(error.message)
-      }
-      if (toLeave.length) {
-        const { error } = await supabase.from('attendance').update({ status: 'leave', leave_type: lv.leave_type })
-          .eq('staff_id', lv.staff_id).in('date', toLeave).is('clock_in', null).eq('status', 'absent')
-        if (error) errs.push(error.message)
-      }
-      if (errs.length) setActErr(`อนุมัติแล้ว แต่ลงวันลาในตารางเวลาเข้างานไม่สำเร็จ: ${errs.join('; ')}`)
-      else if (kept.length) {
-        const list = kept.map(d => { const r = byDate.get(d)!; return `${d} (${r.clock_in ? 'มีเวลาเข้างานจริง' : staffStatusLabel(r.status ?? '')})` })
-        setActErr(`อนุมัติแล้ว แต่วันเหล่านี้มีข้อมูลเข้างานอยู่แล้ว จึงไม่ได้เปลี่ยนเป็นวันลา: ${list.join(', ')}`)
-      }
+    const kept = ((data as { kept?: { date: string; status: string | null; has_clock_in: boolean }[] } | null)?.kept ?? [])
+    if (kept.length) {
+      const list = kept.map(k => `${k.date} (${k.has_clock_in ? 'มีเวลาเข้างานจริง' : staffStatusLabel(k.status ?? '')})`)
+      setActErr(`อนุมัติแล้ว แต่วันเหล่านี้มีข้อมูลเข้างานอยู่แล้ว จึงไม่ได้เปลี่ยนเป็นวันลา: ${list.join(', ')}`)
     }
 
     // Telegram notification to manager
@@ -476,8 +468,8 @@ function LeavesView() {
     setActingId(id)
     setNotifyErr('')
     setActErr('')
-    const { data: done, error } = await supabase.from('leave_requests').update({ status: 'rejected' }).eq('id', id).select('id')
-    if (error || !done?.length) setActErr(`ปฏิเสธไม่สำเร็จ: ${error?.message ?? 'ไม่พบใบลานี้ (อาจถูกแก้ไปแล้ว) หรือไม่มีสิทธิ์แก้'}`)
+    const { error } = await authClient.rpc('decide_leave_request', { p_leave_id: id, p_approve: false })
+    if (error) setActErr(`ปฏิเสธไม่สำเร็จ: ${decideErrText(error)}`)
     await load()
     setActingId(null)
   }
@@ -492,11 +484,12 @@ function LeavesView() {
     const requestedDays = daysBetween(form.start_date, form.end_date)
 
     // Calculate used leave days for this staff
-    const { data: usedRows } = await supabase
+    const { data: usedRows, error: usedErr } = await authClient
       .from('leave_requests')
       .select('start_date, end_date')
       .eq('staff_id', form.staff_id)
       .eq('status', 'approved')
+    if (usedErr) return setFormErr(`ตรวจวันลาคงเหลือไม่ได้: ${dbErrorText(usedErr)}`)
     const usedDays = (usedRows ?? []).reduce((sum, r) => sum + daysBetween((r as {start_date:string;end_date:string}).start_date, (r as {start_date:string;end_date:string}).end_date), 0)
     const remaining = 30 - usedDays
     if (requestedDays > remaining) {
@@ -504,7 +497,7 @@ function LeavesView() {
     }
 
     setSubmitting(true)
-    const { error } = await supabase.from('leave_requests').insert({
+    const { error } = await authClient.from('leave_requests').insert({
       staff_id: form.staff_id,
       leave_type: form.leave_type,
       start_date: form.start_date,
@@ -512,7 +505,7 @@ function LeavesView() {
       reason: form.reason || null,
       status: 'pending',
     })
-    if (error) { setFormErr(error.message); setSubmitting(false); return }
+    if (error) { setFormErr(`ส่งคำขอลาไม่สำเร็จ: ${dbErrorText(error)}`); setSubmitting(false); return }
 
     const staffName = staffList.find(s => s.id === form.staff_id)?.name ?? 'พนักงาน'
     await notifyTelegram(`📋 <b>คำขอลาใหม่</b>\n${staffName} — ${leaveLabel(form.leave_type)}\n${form.start_date} ถึง ${form.end_date} (${requestedDays} วัน)${form.reason ? '\nเหตุผล: ' + form.reason : ''}`)
@@ -619,7 +612,9 @@ function LeavesView() {
         {notifyErr && <div role="alert" style={{ fontSize: 12, color: ORANGE }}>{notifyErr}</div>}
         {actErr && <div role="alert" style={{ fontSize: 12, color: RED }}>{actErr}</div>}
 
-        {loading ? <LoadingSpinner /> : leaves.length === 0 ? (
+        {loading ? <LoadingSpinner /> : loadErr ? (
+          <div role="alert" style={{ padding: 16, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontSize: 13 }}>{loadErr}</div>
+        ) : leaves.length === 0 ? (
           <div style={{ textAlign: 'center', padding: 60, color: 'rgba(255,255,255,0.2)' }}>ไม่มีคำขอลา</div>
         ) : (
           leaves.map(lv => (
@@ -666,15 +661,18 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
   const [loading,   setLoading]   = useState(true)
   const [inactiveExpanded, setInactiveExpanded] = useState(false)
   const [listErr,   setListErr]   = useState('')
+  const [sideErr,   setSideErr]   = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
     const [staffRes, todayRes, perfRes] = await Promise.all([
       authClient.rpc('get_all_staff'),
-      supabase.rpc('get_staff_today_status'),
-      supabase.rpc('get_staff_analytics'),
+      authClient.rpc('get_staff_today_status'),
+      authClient.rpc('get_staff_analytics'),
     ])
     setListErr(staffRes.error ? staffListError(staffRes.error) : '')
+    const sideError = todayRes.error ?? perfRes.error
+    setSideErr(sideError ? `โหลดสถานะวันนี้/สถิติไม่ได้ ตัวเลขบนการ์ดอาจไม่ครบ: ${dbErrorText(sideError)}` : '')
     const staff = (staffRes.data ?? []) as StaffWithRole[]
     const today = (todayRes.data ?? []) as StaffToday[]
     const perf  = (perfRes.data ?? []) as StaffAnalytics[]
@@ -683,7 +681,7 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
     today.forEach(t => { todayMapBuilt[t.id] = t })
 
     const perfMapBuilt: Record<string, PerfMapEntry> = {}
-    perf.forEach(p => { perfMapBuilt[p.id] = { days_present: p.days_present, punctuality_pct: p.punctuality_pct } })
+    perf.forEach(p => { perfMapBuilt[p.staff_id] = { days_present: p.days_present, punctuality_pct: p.punctuality_pct } })
 
     setStaffList(staff)
     setTodayMap(todayMapBuilt)
@@ -696,9 +694,9 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
   function cardBarColor(s: StaffWithRole, t: StaffToday | undefined): string {
     if (!s.is_active) return RED
     if (!t) return '#f0a500'
-    if (t.status === 'present') return GREEN
-    if (t.status === 'late')    return ORANGE
-    if (t.status === 'absent')  return RED
+    if (t.today_status === 'present') return GREEN
+    if (t.today_status === 'late')    return ORANGE
+    if (t.today_status === 'absent')  return RED
     return '#f0a500'
   }
 
@@ -714,8 +712,8 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
       statusBadgeLabel = 'ปิดใช้งาน'
       statusBadgeColor = RED
     } else if (t) {
-      statusBadgeLabel = staffStatusLabel(t.status)
-      statusBadgeColor = staffStatusColor(t.status)
+      statusBadgeLabel = staffStatusLabel(t.today_status)
+      statusBadgeColor = staffStatusColor(t.today_status)
     }
 
     return (
@@ -793,6 +791,7 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
 
   return (
     <div>
+      {sideErr && <div role="alert" style={{ fontSize: 12, color: ORANGE, marginBottom: 12 }}>{sideErr}</div>}
       {/* Active staff */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginBottom: 16 }}>
         {activeStaff.map(s => renderCard(s))}
@@ -838,12 +837,14 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
 // ─── StaffProfileView ─────────────────────────────────────────────────────────
 
 function StaffProfileView({
-  staff, onEnroll, onRefresh,
+  staff, isOwner, onEnroll, onRefresh,
 }: {
   staff: StaffWithRole
+  isOwner: boolean
   onEnroll: () => void
   onRefresh: () => void
 }) {
+  const [loadErr,      setLoadErr]      = useState('')
   const [perf,         setPerf]         = useState<StaffPerf | null>(null)
   const [attendance,   setAttendance]   = useState<AttendanceLog[]>([])
   const [loadingPerf,  setLoadingPerf]  = useState(true)
@@ -870,11 +871,13 @@ function StaffProfileView({
     const currentYear = now.getFullYear()
 
     Promise.all([
-      supabase.rpc('get_staff_performance', { p_staff_id: staff.id, p_days: 30 }),
-      supabase.from('attendance').select('*').eq('staff_id', staff.id).order('date', { ascending: false }).limit(7),
-      supabase.from('leave_requests').select('start_date, end_date').eq('staff_id', staff.id).eq('status', 'approved'),
-      supabase.from('staff_schedules').select('date, shift').eq('staff_id', staff.id).gte('date', mondayStr).lte('date', sundayStr),
+      authClient.rpc('get_staff_performance', { p_staff_id: staff.id, p_days: 30 }),
+      authClient.from('attendance').select('*').eq('staff_id', staff.id).order('date', { ascending: false }).limit(7),
+      authClient.from('leave_requests').select('start_date, end_date').eq('staff_id', staff.id).eq('status', 'approved'),
+      authClient.from('staff_schedules').select('date, shift').eq('staff_id', staff.id).gte('date', mondayStr).lte('date', sundayStr),
     ]).then(([perfRes, attRes, leaveRes, shiftsRes]) => {
+      const firstErr = perfRes.error ?? attRes.error ?? leaveRes.error ?? shiftsRes.error
+      setLoadErr(firstErr ? `โหลดประวัติพนักงานไม่ครบ ตัวเลขด้านล่างอาจไม่ถูกต้อง: ${dbErrorText(firstErr)}` : '')
       const d = perfRes.data
       if (d && typeof d === 'object' && !Array.isArray(d)) {
         setPerf(d as StaffPerf)
@@ -945,8 +948,10 @@ function StaffProfileView({
         skills: skillsArr.length ? skillsArr : null,
         notes: form.notes || null,
       }
-      const { error } = await supabase.from('staff').update(payload).eq('id', staff.id)
-      if (error) { setErrMsg(error.message); return }
+      // row security refuses by changing 0 rows without an error, so ask for the row back
+      const { data: changed, error } = await authClient.from('staff').update(payload).eq('id', staff.id).select('id')
+      if (error) { setErrMsg(`บันทึกไม่สำเร็จ: ${dbErrorText(error)}`); return }
+      if (!changed?.length) { setErrMsg('บันทึกไม่สำเร็จ: ข้อมูลพนักงานแก้ได้เฉพาะเจ้าของร้าน'); return }
       setShowEdit(false)
       onRefresh()
     } finally {
@@ -998,6 +1003,8 @@ function StaffProfileView({
         </div>
       </div>
 
+      {loadErr && <div role="alert" style={{ padding: 12, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontSize: 13 }}>{loadErr}</div>}
+
       {/* Stats grid */}
       {loadingPerf ? (
         <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13 }}>กำลังโหลดข้อมูล...</div>
@@ -1017,16 +1024,18 @@ function StaffProfileView({
         </div>
       )}
 
-      {/* Salary */}
-      <div style={{ backgroundColor: CARD, borderRadius: 12, padding: '14px 16px', border: `1px solid ${BORDER}` }}>
-        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 6 }}>เงินเดือน</div>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-          <span style={{ fontSize: 22, fontWeight: 800, color: GOLD }}>
-            {staff.salary ? new Intl.NumberFormat('lo-LA').format(staff.salary) : '—'} ₭
-          </span>
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>{salaryTypeLabel(staff.salary_type)}</span>
+      {/* Salary: owner only (082 gives a manager NULL pay data) */}
+      {isOwner && (
+        <div style={{ backgroundColor: CARD, borderRadius: 12, padding: '14px 16px', border: `1px solid ${BORDER}` }}>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 6 }}>เงินเดือน</div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+            <span style={{ fontSize: 22, fontWeight: 800, color: GOLD }}>
+              {staff.salary ? new Intl.NumberFormat('lo-LA').format(staff.salary) : '—'} ₭
+            </span>
+            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>{salaryTypeLabel(staff.salary_type)}</span>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Leave balance */}
       {!loadingPerf && (
@@ -1138,10 +1147,12 @@ function StaffProfileView({
       {/* Action buttons */}
       {!showEdit && (
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button onClick={openEdit}
-            style={{ padding: '10px 18px', borderRadius: 9, border: `1px solid ${GOLD}44`, background: `${GOLD}10`, color: GOLD, fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
-            แก้ไขข้อมูล
-          </button>
+          {isOwner && (
+            <button onClick={openEdit}
+              style={{ padding: '10px 18px', borderRadius: 9, border: `1px solid ${GOLD}44`, background: `${GOLD}10`, color: GOLD, fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
+              แก้ไขข้อมูล
+            </button>
+          )}
           <button onClick={onEnroll}
             style={{ padding: '10px 18px', borderRadius: 9, border: `1px solid ${BORDER}`, background: 'none', color: 'rgba(255,255,255,0.55)', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
             ถ่ายรูปหน้า
@@ -1163,6 +1174,9 @@ export default function StaffTab() {
   const [enrollTarget, setEnrollTarget] = useState<StaffMember | null>(null)
   const [refreshKey,   setRefreshKey]   = useState(0)
   const [csvErr,       setCsvErr]       = useState('')
+  // pay / HR data is owner only (082); a manager sees attendance, leave and shifts
+  const { role, error: roleErr } = useShop(true)
+  const isOwner = role === 'owner'
 
   const subNavTabs: { id: 'list' | 'today' | 'perf' | 'leaves'; label: string }[] = [
     { id: 'list',   label: '📋 รายชื่อ' },
@@ -1202,6 +1216,8 @@ export default function StaffTab() {
         />
       )}
 
+      {roleErr && <div role="alert" style={{ fontSize: 12, color: RED, marginBottom: 12 }}>{roleErr}</div>}
+
       {/* Sub-nav */}
       {showSubNav && (
         <div style={{ display: 'flex', gap: 0, marginBottom: 28, borderBottom: `1px solid ${BORDER}` }}>
@@ -1218,7 +1234,7 @@ export default function StaffTab() {
             </button>
           ))}
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button
+            {isOwner && <button
               onClick={async () => {
                 const { data, error } = await authClient.rpc('get_all_staff')
                 setCsvErr(error ? staffListError(error) : '')
@@ -1244,7 +1260,7 @@ export default function StaffTab() {
               style={{ fontSize: 11, color: GREEN, background: 'none', border: `1px solid ${GREEN}44`, borderRadius: 6, padding: '4px 10px', cursor: 'pointer' }}
             >
               ⬇ CSV
-            </button>
+            </button>}
             {csvErr && <span role="alert" style={{ fontSize: 11, color: RED }}>{csvErr}</span>}
             <a href="/staff"
               style={{ fontSize: 11, color: GOLD, textDecoration: 'none', padding: '4px 10px', border: `1px solid ${GOLD}44`, borderRadius: 6 }}>
@@ -1270,6 +1286,7 @@ export default function StaffTab() {
           </button>
           <StaffProfileView
             staff={selectedStaff}
+            isOwner={isOwner}
             onEnroll={() => setEnrollTarget(selectedStaff)}
             onRefresh={handleRefresh}
           />

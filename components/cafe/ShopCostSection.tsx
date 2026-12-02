@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { authClient } from '@/lib/supabase-auth'
 import { MoneyInput } from '@/components/MoneyInput'
+import { useShop } from '@/lib/use-shop'
 import { GOLD, CARD, CARD2, BORDER, RED, GREEN, ORANGE, inputStyle, btnStyleSm, staffListError } from '@/components/cafe/shared'
 
 // Shop cost inputs (site_settings keys) used by RecipeCostTab to add packaging, ice and overhead to each cup.
@@ -102,6 +103,8 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
   const [loadingSalary,    setLoadingSalary]    = useState(false)
   const [salaryErr,        setSalaryErr]        = useState('')
   const [salaryBreakdown,  setSalaryBreakdown]  = useState<SalaryBreakdownItem[]>([])
+  // get_all_staff gives a manager NULL pay (082), which would fill the total with 0
+  const { role, error: roleErr } = useShop(true)
   const set = (k: keyof CostSettings) =>
     (e: React.ChangeEvent<HTMLInputElement>) => onChange({ ...settings, [k]: e.target.value })
   const n = (k: keyof CostSettings, def = 0) => parseFloat(settings[k] as string) || def
@@ -345,10 +348,14 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 10, alignItems: 'center', marginBottom: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>👥 เงินเดือนรวม</span>
-            <button type="button" onClick={loadSalaries} disabled={loadingSalary}
-              style={{ fontSize: 10, padding: '2px 8px', borderRadius: 10, border: `1px solid ${GOLD}44`, backgroundColor: 'transparent', color: GOLD, cursor: 'pointer', opacity: loadingSalary ? 0.5 : 1 }}>
-              {loadingSalary ? '...' : '↓ ดึงอัตโนมัติ'}
-            </button>
+            {role === 'owner' && (
+              <button type="button" onClick={loadSalaries} disabled={loadingSalary}
+                style={{ fontSize: 10, padding: '2px 8px', borderRadius: 10, border: `1px solid ${GOLD}44`, backgroundColor: 'transparent', color: GOLD, cursor: 'pointer', opacity: loadingSalary ? 0.5 : 1 }}>
+                {loadingSalary ? '...' : '↓ ดึงอัตโนมัติ'}
+              </button>
+            )}
+            {role === 'manager' && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)' }}>เจ้าของเท่านั้น</span>}
+            {roleErr && <span role="alert" style={{ fontSize: 11, color: RED }}>{roleErr}</span>}
             {salaryErr && <span role="alert" style={{ fontSize: 11, color: RED }}>{salaryErr}</span>}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

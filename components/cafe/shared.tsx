@@ -233,16 +233,17 @@ export type StaffMember = {
   skills: string[] | null; notes: string | null
 }
 
+// rows of get_staff_today_status() / get_staff_analytics() (shapes as in migration 082)
 export type StaffToday = {
-  id: string; name: string; name_th: string | null; avatar_url: string | null
+  id: string; name: string; name_th: string | null; photo_url: string | null
   clock_in: string | null; clock_out: string | null
-  status: string; late_minutes: number | null; scheduled_start: string | null
+  today_status: string; late_minutes: number | null
 }
 
 export type StaffAnalytics = {
-  id: string; name: string; name_th: string | null; avatar_url: string | null
-  days_present: number; days_late: number; total_hours: number
-  punctuality_pct: number; orders_served: number
+  staff_id: string; name: string; photo_url: string | null
+  days_present: number; total_hours: number
+  punctuality_pct: number; total_orders: number
 }
 
 export type AttendanceRow = {

@@ -2278,7 +2278,7 @@ export default function POSClient() {
       if (day(new Date(activeEmployee.clockedInAt)) === day(new Date())) return
       // only when the server answers: the PIN pad needs the internet, and a shop that opens
       // without it must still be able to sell
-      const { error } = await supabase.from('employee_shifts').select('id').limit(1).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
+      const { error } = await authClient.from('employee_shifts').select('id').limit(1).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
       if (!error) clockOut()
     }
     void check()

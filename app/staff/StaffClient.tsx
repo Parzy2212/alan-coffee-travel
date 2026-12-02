@@ -2,9 +2,9 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
-import { authClient, dbErrorText } from '@/lib/supabase-auth'
+import { authClient, isNetworkError } from '@/lib/supabase-auth'
 import { getFaceApi } from '@/lib/faceapi'
-import { todayVientiane } from '@/components/cafe/shared'
+import { useShop } from '@/lib/use-shop'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -28,6 +28,11 @@ type StaffEntry = {
 // Same main name as the POS list (employees); the Thai name is extra
 const staffLabel = (s: StaffEntry) => s.name_th ? `${s.name} · ${s.name_th}` : s.name
 type TodayRecord = { clock_in: string | null; clock_out: string | null; status: string | null }
+type PinLock = { staffId: string; until: number }
+type ClockResult = {
+  success: boolean; error?: string; locked_seconds?: number
+  clock_in?: string; clock_out?: string; hours_worked?: number
+}
 type SuccessInfo = { action: 'in' | 'out'; name: string; time: string; hours_worked?: number; photo_failed?: boolean }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -43,6 +48,30 @@ function haversine(lat1: number, lng1: number, lat2: number, lng2: number): numb
 }
 type GpsResult = { lat: number; lng: number } | 'denied' | 'unavailable'
 const NET_HINT = 'เช็คว่าเครื่องต่ออินเทอร์เน็ตอยู่ แล้วกด "ลองใหม่" ถ้ายังไม่ได้ ให้แจ้งผู้จัดการ'
+// The kiosk runs on the shop's cashier account, so 42501 means the signed-in account is not staff of
+// this shop (dbErrorText's text asks for an owner / manager, which is wrong here).
+function kioskErrText(error: { code?: string; message: string }): string {
+  if (error.code === '42501') return 'บัญชีที่เข้าสู่ระบบบนเครื่องนี้ไม่ใช่บัญชีพนักงานของร้าน ให้ผู้จัดการเข้าสู่ระบบด้วยบัญชีแคชเชียร์ของร้าน'
+  if (isNetworkError(error)) return 'เชื่อมต่อไม่ได้ อินเทอร์เน็ตอาจหลุด'
+  return error.message
+}
+// every PIN function raises PIN_LOCKED with the seconds left in DETAIL while the 047 counter is locked
+function pinLockedSeconds(error: { message: string; details?: string | null }): number | null {
+  if (error.message !== 'PIN_LOCKED') return null
+  const s = Number(error.details)
+  return Number.isFinite(s) && s > 0 ? Math.ceil(s) : null
+}
+function fmtCountdown(sec: number) { return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` }
+const LOCK_TEXT = 'ใส่ PIN ผิดหลายครั้ง ล็อกไว้ชั่วคราว'
+function clockErrText(error: { code?: string; message: string; details?: string | null }): string {
+  const locked = pinLockedSeconds(error)
+  if (locked !== null) return `${LOCK_TEXT} ลองใหม่ใน ${fmtCountdown(locked)}`
+  return `บันทึกเวลาไม่สำเร็จ: ${kioskErrText(error)}`
+}
+function clockResultText(r: ClockResult | null): string {
+  if (r?.error === 'PIN_WRONG') return 'PIN ไม่ถูกต้อง (อาจถูกเปลี่ยนระหว่างนี้) กด "← กลับ" แล้วใส่ PIN ใหม่'
+  return `บันทึกเวลาไม่สำเร็จ${r?.error ? ` (${r.error})` : ''}`
+}
 async function getGPS() {
   return new Promise<GpsResult>(resolve => {
     if (!navigator.geolocation) { resolve('unavailable'); return }
@@ -57,9 +86,10 @@ async function getGPS() {
 async function uploadPhotoBlob(staffId: string, action: 'in' | 'out', blob: Blob): Promise<{ url: string | null; failed: boolean }> {
   try {
     const path = `attendance/${staffId}/${action}_${Date.now()}.jpg`
-    const { error } = await supabase.storage.from('staff-photos').upload(path, blob, { upsert: true, contentType: 'image/jpeg' })
+    // no upsert: the kiosk account may add clock-in photos but not overwrite earlier ones (082)
+    const { error } = await authClient.storage.from('staff-photos').upload(path, blob, { contentType: 'image/jpeg' })
     if (error) { console.warn('[Upload]', error.message); return { url: null, failed: true } }
-    return { url: supabase.storage.from('staff-photos').getPublicUrl(path).data?.publicUrl ?? null, failed: false }
+    return { url: authClient.storage.from('staff-photos').getPublicUrl(path).data?.publicUrl ?? null, failed: false }
   } catch (e) { console.warn('[Upload]', e); return { url: null, failed: true } }
 }
 
@@ -553,6 +583,9 @@ export default function StaffClient() {
   const [selected, setSelected] = useState<StaffEntry | null>(null)
   const [pin,      setPin]      = useState('')
   const [pinErr,   setPinErr]   = useState('')
+  const [pinLock,  setPinLock]  = useState<PinLock | null>(null)
+  const [nowMs,    setNowMs]    = useState(() => Date.now())
+  const { role: shopRole } = useShop(true)
 
   // ── Action phase ──
   const [action,     setAction]     = useState<'in' | 'out'>('in')
@@ -572,12 +605,12 @@ export default function StaffClient() {
     setLoading(true); setLoadErr(null)
     try {
       const [{ data: allStaff, error: e1 }, { data: todayData, error: e2 }, { data: settingsData, error: e3 }] = await Promise.all([
-        authClient.from('staff').select('id,name,name_th,avatar_url,scheduled_start_time,face_descriptor').eq('is_active', true),
-        supabase.rpc('get_staff_today_status'),
+        authClient.rpc('get_kiosk_staff'),
+        authClient.rpc('get_staff_today_status'),
         supabase.rpc('get_site_settings'),
       ])
       const listErr = e1 ?? e2
-      if (listErr) { setLoadErr({ msg: `โหลดรายชื่อพนักงานไม่ได้ (${dbErrorText(listErr)})`, next: NET_HINT }); return }
+      if (listErr) { setLoadErr({ msg: `โหลดรายชื่อพนักงานไม่ได้ (${kioskErrText(listErr)})`, next: NET_HINT }); return }
       type StaffRow = Omit<StaffEntry, 'face_descriptor'> & { face_descriptor: unknown }
       const list: StaffEntry[] = ((allStaff ?? []) as StaffRow[]).map(s => ({
         id: s.id, name: s.name, name_th: s.name_th ?? null,
@@ -587,12 +620,13 @@ export default function StaffClient() {
       setStaffList(list)
 
       const map: Record<string, TodayRecord> = {}
-      for (const r of (todayData ?? [])) map[r.id] = { clock_in: r.clock_in ?? null, clock_out: r.clock_out ?? null, status: r.status ?? null }
+      type TodayRow = { id: string; clock_in: string | null; clock_out: string | null; today_status: string | null }
+      for (const r of ((todayData ?? []) as TodayRow[])) map[r.id] = { clock_in: r.clock_in, clock_out: r.clock_out, status: r.today_status }
       setTodayMap(map)
 
       // without the shop location the distance check would be skipped without anyone knowing, so clock-in
       // waits for it; clock-out never uses it
-      if (e3) { setShopErr({ msg: `โหลดตำแหน่งร้านไม่ได้ จึงยังเข้างานไม่ได้ (${dbErrorText(e3)})`, next: NET_HINT }); return }
+      if (e3) { setShopErr({ msg: `โหลดตำแหน่งร้านไม่ได้ จึงยังเข้างานไม่ได้ (${kioskErrText(e3)})`, next: NET_HINT }); return }
       const latText = String(settingsData?.shop_lat ?? '').trim(), lngText = String(settingsData?.shop_lng ?? '').trim()
       const lat = Number(latText), lng = Number(lngText)
       const valid = latText !== '' && lngText !== '' && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
@@ -633,28 +667,38 @@ export default function StaffClient() {
       const photo = photoBlob ? await uploadPhotoBlob(selected.id, action, photoBlob) : { url: null, failed: false }
       const uploadedUrl = photo.url
       if (action === 'in') {
-        const { data, error } = await supabase.rpc('clock_in', {
-          p_staff_id: selected.id, p_lat: gpsCoords?.lat ?? null, p_lng: gpsCoords?.lng ?? null,
+        const { data, error } = await authClient.rpc('clock_in_with_pin', {
+          p_staff_id: selected.id, p_pin: pin, p_lat: gpsCoords?.lat ?? null, p_lng: gpsCoords?.lng ?? null,
           p_photo: uploadedUrl, p_distance_meters: distanceM ?? null,
         })
-        if (error) { setErrMsg(error.message); return }
-        const r = data as { success?: boolean; error?: string } | null
-        if (!r?.success) { setErrMsg(r?.error ?? 'เกิดข้อผิดพลาด'); return }
+        if (error) { setErrMsg(clockErrText(error)); return }
+        const r = data as ClockResult | null
+        if (!r?.success) {
+          setErrMsg(r?.error === 'ALREADY_CLOCKED_IN'
+            ? `ลงเวลาเข้างานวันนี้ไปแล้ว${r.clock_in ? ` (${fmtTime(r.clock_in)})` : ''}`
+            : clockResultText(r))
+          return
+        }
         setSuccessInfo({ action: 'in', name: selected.name, time: fmtTime(new Date().toISOString()), photo_failed: photo.failed })
+        // a staff member who walks away from the dashboard must not leave a usable PIN behind
+        setPin('')
         setPhase('dashboard')
         void loadData()
       } else {
-        // clock_in stores the Laos date; UTC is still yesterday before 07:00 in Laos
-        const { data: closed, error } = await supabase.from('attendance').update({
-          clock_out: new Date().toISOString(),
-          clock_out_photo: uploadedUrl,
-        }).eq('staff_id', selected.id).eq('date', todayVientiane()).is('clock_out', null).select('id')
-        if (error) { setErrMsg(dbErrorText(error)); return }
-        if (!closed?.length) { setErrMsg('ไม่พบการลงเวลาเข้าของวันนี้ที่ยังไม่ได้ลงเวลาออก (ถ้าเข้างานก่อนเที่ยงคืน ให้แจ้งผู้จัดการแก้เวลา)'); return }
-        setSuccessInfo({ action: 'out', name: selected.name, time: fmtTime(new Date().toISOString()), photo_failed: photo.failed })
+        const { data, error } = await authClient.rpc('clock_out_with_pin', { p_staff_id: selected.id, p_pin: pin, p_photo: uploadedUrl })
+        if (error) { setErrMsg(clockErrText(error)); return }
+        const r = data as ClockResult | null
+        if (!r?.success) {
+          if (r?.error === 'NOT_CLOCKED_IN') setErrMsg('ไม่พบการลงเวลาเข้าของวันนี้ (ถ้าเข้างานก่อนเที่ยงคืน ให้แจ้งเจ้าของร้านแก้เวลา)')
+          else if (r?.error === 'ALREADY_CLOCKED_OUT') setErrMsg(`ลงเวลาออกวันนี้ไปแล้ว${r.clock_out ? ` (${fmtTime(r.clock_out)})` : ''}`)
+          else setErrMsg(clockResultText(r))
+          return
+        }
+        setSuccessInfo({ action: 'out', name: selected.name, time: fmtTime(r.clock_out ?? new Date().toISOString()),
+          hours_worked: typeof r.hours_worked === 'number' ? r.hours_worked : undefined, photo_failed: photo.failed })
         setPhase('success')
         setTimeout(() => {
-          setPhase('select'); setSelected(null); setSuccessInfo(null); void loadData()
+          setPhase('select'); setSelected(null); setSuccessInfo(null); setPin(''); void loadData()
         }, 3000)
       }
     } finally { setSubmitting(false) }
@@ -662,15 +706,34 @@ export default function StaffClient() {
 
   // ── Select → PIN ──
   function selectStaff(s: StaffEntry) { setSelected(s); setPin(''); setPinErr(''); setPhase('pin') }
+  const lockLeft = pinLock && selected && pinLock.staffId === selected.id ? Math.max(0, Math.ceil((pinLock.until - nowMs) / 1000)) : 0
+  useEffect(() => {
+    if (!pinLock) return
+    const id = setInterval(() => {
+      const t = Date.now()
+      setNowMs(t)
+      if (t >= pinLock.until) setPinLock(null)
+    }, 1000)
+    return () => clearInterval(id)
+  }, [pinLock])
   function pressPin(k: string) {
+    if (lockLeft > 0) return
     if (k === '⌫') { setPin(p => p.slice(0, -1)); return }
     if (pin.length >= 4) return
     const next = pin + k; setPin(next); if (next.length >= 4) void verifyPin(next)
   }
   async function verifyPin(code: string) {
     if (!selected) return
-    const { data, error } = await supabase.rpc('verify_staff_pin', { p_staff_id: selected.id, p_pin: code })
-    if (error) { setPinErr('ตรวจ PIN ไม่ได้: ' + dbErrorText(error)); setTimeout(() => { setPin(''); setPinErr('') }, 2500); return }
+    const { data, error } = await authClient.rpc('verify_staff_pin', { p_staff_id: selected.id, p_pin: code })
+    if (error) {
+      const locked = pinLockedSeconds(error)
+      if (locked !== null) {
+        const t = Date.now()
+        setNowMs(t); setPinLock({ staffId: selected.id, until: t + locked * 1000 }); setPin(''); setPinErr('')
+        return
+      }
+      setPinErr('ตรวจ PIN ไม่ได้: ' + kioskErrText(error)); setTimeout(() => { setPin(''); setPinErr('') }, 2500); return
+    }
     if (!data) { setPinErr('PIN ไม่ถูกต้อง'); setTimeout(() => { setPin(''); setPinErr('') }, 900); return }
     const today = todayMap[selected.id]
     setAction(!today?.clock_in ? 'in' : 'out')
@@ -697,7 +760,10 @@ export default function StaffClient() {
           <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 900, fontSize: 22, color: '#fff', letterSpacing: '-0.5px' }}>ALAN</div>
           <div style={{ fontSize: 10, color: GOLD, letterSpacing: '4px', textTransform: 'uppercase' }}>STAFF KIOSK</div>
         </div>
-        <a href="/cafe" style={{ fontSize: 12, color: 'rgba(255,255,255,0.25)', textDecoration: 'none' }}>← Admin</a>
+        {/* the back office is for owner / manager; the shop devices run on the cashier account */}
+        {(shopRole === 'owner' || shopRole === 'manager') && (
+          <a href="/cafe" style={{ fontSize: 12, color: 'rgba(255,255,255,0.25)', textDecoration: 'none' }}>← Admin</a>
+        )}
       </div>
 
       {/* ── PHASE: select ── */}
@@ -747,11 +813,18 @@ export default function StaffClient() {
               <div key={i} style={{ width: 16, height: 16, borderRadius: '50%', backgroundColor: pin.length > i ? GOLD : 'rgba(255,255,255,0.12)', transition: 'background-color .15s' }} />
             ))}
           </div>
-          {pinErr && <div style={{ color: RED, fontSize: 13, fontWeight: 600 }}>{pinErr}</div>}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 11, width: '100%' }}>
+          {lockLeft > 0 ? (
+            <div role="alert" style={{ width: '100%', padding: '12px 14px', borderRadius: 10, backgroundColor: `${RED}0f`, border: `1px solid ${RED}44`, textAlign: 'center' }}>
+              <div style={{ color: RED, fontSize: 14, fontWeight: 600 }}>{LOCK_TEXT}</div>
+              <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13, marginTop: 4 }}>
+                ลองใหม่ใน <b style={{ color: '#fff', fontSize: 18, fontVariantNumeric: 'tabular-nums', margin: '0 2px' }}>{fmtCountdown(lockLeft)}</b>
+              </div>
+            </div>
+          ) : pinErr && <div style={{ color: RED, fontSize: 13, fontWeight: 600 }}>{pinErr}</div>}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 11, width: '100%', opacity: lockLeft > 0 ? 0.3 : 1 }}>
             {['1','2','3','4','5','6','7','8','9','','0','⌫'].map((k, i) => (
-              <button key={i} onClick={() => k && pressPin(k)} disabled={!k}
-                style={{ height: 62, borderRadius: 11, border: `1px solid ${BORDER}`, cursor: k ? 'pointer' : 'default',
+              <button key={i} onClick={() => k && pressPin(k)} disabled={!k || lockLeft > 0}
+                style={{ height: 62, borderRadius: 11, border: `1px solid ${BORDER}`, cursor: k && lockLeft === 0 ? 'pointer' : 'default',
                   backgroundColor: k === '⌫' ? 'rgba(255,77,77,0.08)' : CARD,
                   color: k === '⌫' ? RED : '#fff', fontSize: k === '⌫' ? 20 : 22, fontWeight: 600,
                   opacity: k ? 1 : 0, transition: 'all .1s' }}>
@@ -850,7 +923,7 @@ export default function StaffClient() {
       {phase === 'dashboard' && selected && successInfo && (
         <div style={{ width: '100%', maxWidth: 480, padding: '28px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
           {/* Logout */}
-          <button onClick={() => { setPhase('select'); setSelected(null); setSuccessInfo(null) }}
+          <button onClick={() => { setPhase('select'); setSelected(null); setSuccessInfo(null); setPin('') }}
             style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'rgba(255,255,255,0.3)', cursor: 'pointer', fontSize: 12 }}>
             ← ออกจากระบบ
           </button>
@@ -881,10 +954,7 @@ export default function StaffClient() {
           {(() => {
             const rec = todayMap[selected.id]
             if (rec?.clock_in && !rec?.clock_out) return (
-              <button onClick={() => {
-                setAction('out'); setPhotoBlob(null); setGpsStatus('idle'); setGpsCoords(null); setDistanceM(null); setErrMsg('')
-                setPhase('action')
-              }}
+              <button onClick={() => selectStaff(selected)}
                 style={{ padding: '16px', borderRadius: 14, border: 'none', backgroundColor: ORANGE, color: '#fff', cursor: 'pointer', fontSize: 16, fontWeight: 800 }}>
                 🚪 ออกงาน
               </button>
@@ -935,7 +1005,8 @@ function LeaveRequestForm({ selected, onBack }: { selected: StaffEntry; onBack: 
     if (!startDate || !endDate) { setMsg('กรุณาเลือกวันที่เริ่มต้นและสิ้นสุด'); return }
     if (endDate < startDate) { setMsg('วันสิ้นสุดต้องไม่ก่อนวันเริ่มต้น'); return }
     setSaving(true); setMsg('')
-    const { error } = await supabase.from('leave_requests').insert({
+    // no .select(): the cashier account may add leave but not read it back (082)
+    const { error } = await authClient.from('leave_requests').insert({
       staff_id:   selected.id,
       leave_type: leaveType,
       start_date: startDate,
@@ -944,7 +1015,7 @@ function LeaveRequestForm({ selected, onBack }: { selected: StaffEntry; onBack: 
       status:     'pending',
     })
     setSaving(false)
-    if (error) { setMsg(error.message); return }
+    if (error) { setMsg(`ส่งคำขอลาไม่สำเร็จ: ${kioskErrText(error)}`); return }
     setDone(true)
     setTimeout(onBack, 2200)
   }

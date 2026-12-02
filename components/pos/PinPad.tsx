@@ -93,7 +93,7 @@ export function PinPad({ shopId, onClockIn }: PinPadProps) {
       setStatus('success')
       setGreeting(`สวัสดี ${emp.name}!`)
 
-      const { supabase } = await import('@/lib/supabase')
+      const { authClient } = await import('@/lib/supabase-auth')
       // One open shift per person. Shifts left open on earlier days are closed as 0 minutes
       // (nobody knows when they really ended). A PIN entry on the same day (page reload, second
       // device) continues today's first shift; extra open shifts of today are closed as 0 minutes.
@@ -102,7 +102,7 @@ export function PinPad({ shopId, onClockIn }: PinPadProps) {
       try {
         const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Vientiane' })
         const dayStart = new Date(`${today}T00:00:00+07:00`).getTime()
-        const { data: openShifts, error: openErr } = await supabase
+        const { data: openShifts, error: openErr } = await authClient
           .from('employee_shifts')
           .select('id, clocked_in')
           .eq('shop_id', shopId).eq('employee_id', emp.id).is('clocked_out', null)
@@ -113,12 +113,12 @@ export function PinPad({ shopId, onClockIn }: PinPadProps) {
         for (const s of open) {
           if (s.id === current?.id) continue
           // row security refuses by changing 0 rows without an error, so ask for the row back
-          const { data: closed, error } = await supabase.from('employee_shifts').update({ clocked_out: s.clocked_in }).eq('id', s.id).is('clocked_out', null).select('id')
+          const { data: closed, error } = await authClient.from('employee_shifts').update({ clocked_out: s.clocked_in }).eq('id', s.id).is('clocked_out', null).select('id')
           if (error || !closed?.length) console.warn('[PinPad] could not close old shift', error?.message ?? 'no row changed')
         }
         if (current) shiftData = current
         else {
-          const { data, error } = await supabase.from('employee_shifts').insert({ shop_id: shopId, employee_id: emp.id }).select('id, clocked_in').single()
+          const { data, error } = await authClient.from('employee_shifts').insert({ shop_id: shopId, employee_id: emp.id }).select('id, clocked_in').single()
           if (error) throw error
           // device time, so a device clock that differs from the server cannot look like "another day"
           shiftData = { id: (data as { id: string }).id, clocked_in: new Date().toISOString() }

@@ -181,12 +181,13 @@ function OrderCard({
 // ─── Column ───────────────────────────────────────────────────────────────────
 
 function QueueColumn({
-  orders, color, newIds, last,
+  orders, color, newIds, last, loaded,
 }: {
   orders: QueueOrder[]
   color: string
   newIds: Set<string>
   last: boolean
+  loaded: boolean
 }) {
   const endRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -198,6 +199,7 @@ function QueueColumn({
       style={{
         flex: 1,
         minWidth: 0,
+        position: 'relative',
         borderRight: last ? undefined : '1px solid rgba(255,255,255,0.06)',
         padding: '24px 20px',
         overflowY: 'auto',
@@ -210,7 +212,7 @@ function QueueColumn({
       } as React.CSSProperties}
     >
       {orders.length === 0
-        ? <EmptySlot />
+        ? loaded && <EmptySlot />
         : orders.map(o => <OrderCard key={o.key} order={o} color={color} isNew={newIds.has(o.key)} />)
       }
       <div ref={endRef} />
@@ -220,17 +222,20 @@ function QueueColumn({
 
 // ─── Empty State ──────────────────────────────────────────────────────────────
 
+// shown only after the first successful poll, so an empty column never flashes while loading
 function EmptySlot() {
   return (
     <div style={{
-      width: '100%', flex: 1,
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      color: 'rgba(255,255,255,0.05)',
-      fontFamily: 'var(--font-heading)',
-      fontSize: 'clamp(60px, 9vw, 120px)',
-      fontWeight: 900, letterSpacing: '-4px', userSelect: 'none',
+      position: 'absolute', inset: 0, pointerEvents: 'none', userSelect: 'none',
+      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+      textAlign: 'center', color: 'rgba(255,255,255,0.4)', padding: '0 8px',
     }}>
-      —
+      <div style={{ fontSize: 'clamp(13px, 1.3vw, 20px)', fontWeight: 800, letterSpacing: '2px', textTransform: 'uppercase' }}>
+        No orders
+      </div>
+      <div style={{ marginTop: 4, fontSize: 'clamp(11px, 1vw, 15px)', fontWeight: 600 }}>
+        ยังไม่มีคิว · ຍັງບໍ່ມີຄິວ
+      </div>
     </div>
   )
 }
@@ -245,6 +250,7 @@ export default function QueueClient() {
   const [now,      setNow]      = useState<Date | null>(null)
   const [newlyReadyIds, setNewlyReadyIds] = useState<Set<string>>(new Set())
   const [pollFailed, setPollFailed] = useState(false)
+  const [loaded,     setLoaded]     = useState(false)
 
   const fetchCountRef     = useRef(0)
   const prevReadyIdsRef   = useRef<Set<string>>(new Set())
@@ -287,6 +293,7 @@ export default function QueueClient() {
         failed = false
         setPollFailed(false)
         setOrders((data as QueueOrder[] | null) ?? [])
+        setLoaded(true)
         fetchCountRef.current += 1
       }
       timer = setTimeout(poll, POLL_MS)
@@ -499,6 +506,7 @@ export default function QueueClient() {
               color={c.color}
               newIds={c.status === 'ready' ? newlyReadyIds : NO_IDS}
               last={i === COLUMNS.length - 1}
+              loaded={loaded}
             />
           ))}
         </div>

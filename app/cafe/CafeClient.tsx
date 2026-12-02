@@ -13,6 +13,7 @@ import { CurrencySection } from '@/components/shop/CurrencySection'
 import { DEFAULT_RATES, parseRates, parseDisplayCurrencies } from '@/lib/currency'
 import { RECEIPT_LAYOUT_DEFAULTS, SHOP_DEVICE_KEYS, applyShopSettingsToDevice, readDeviceShopSetting } from '@/lib/shop-device-settings'
 import { COST_KEYS } from '@/components/cafe/ShopCostSection'
+import type { StaffToday, StaffAnalytics } from '@/components/cafe/shared'
 import { AvatarDropdown } from '@/components/AvatarDropdown'
 import { useAuth } from '@/contexts/AuthContext'
 
@@ -203,20 +204,6 @@ type PaymentBank = {
   account_number: string
   account_name: string
   color: string
-}
-
-// ─── Staff Types ──────────────────────────────────────────────────────────────
-
-type StaffToday = {
-  id: string; name: string; name_th: string | null; avatar_url: string | null
-  clock_in: string | null; clock_out: string | null
-  status: string; late_minutes: number | null; scheduled_start: string | null
-}
-
-type StaffAnalytics = {
-  id: string; name: string; name_th: string | null; avatar_url: string | null
-  days_present: number; days_late: number; total_hours: number
-  punctuality_pct: number; orders_served: number
 }
 
 const ICON_OPTIONS = [
@@ -2776,8 +2763,8 @@ function ChatSection() {
         supabase.rpc('get_dashboard_stats'),
         supabase.rpc('get_menu_performance', { p_days: 30 }),
         supabase.rpc('get_stock_detail'),
-        supabase.rpc('get_staff_today_status'),
-        supabase.rpc('get_staff_analytics'),
+        authClient.rpc('get_staff_today_status'),
+        authClient.rpc('get_staff_analytics'),
         authClient.rpc('get_cashflow_summary', { p_days: 30 }),
         authClient.rpc('get_queue_performance', { p_days: 1 }),
         authClient.rpc('get_current_cash_balance'),
@@ -2811,7 +2798,7 @@ function ChatSection() {
       const lowStock   = stock.filter(s => s.reorder_point != null && s.current_qty <= s.reorder_point)
       const presentStaff = staffToday.filter(s => s.clock_in)
       const lateStaff    = staffToday.filter(s => s.late_minutes && s.late_minutes > 0)
-      const topPerformer = [...staffAna].sort((a, b) => b.orders_served - a.orders_served)[0]
+      const topPerformer = [...staffAna].sort((a, b) => b.total_orders - a.total_orders)[0]
       const revenue30    = cashflow.reduce((sum, r) => sum + (r.system_sales ?? 0), 0)
 
       const lines = [
@@ -2853,7 +2840,7 @@ function ChatSection() {
           ? `มาสาย: ${lateStaff.map(s => `${s.name_th ?? s.name} (${s.late_minutes}นาที)`).join(', ')}`
           : 'ไม่มีพนักงานมาสาย',
         topPerformer
-          ? `Top performer 30วัน: ${topPerformer.name_th ?? topPerformer.name} — ${topPerformer.orders_served} orders, ${topPerformer.punctuality_pct?.toFixed(0)}% punctuality`
+          ? `Top performer 30วัน: ${topPerformer.name} — ${topPerformer.total_orders} orders, ${topPerformer.punctuality_pct?.toFixed(0)}% punctuality`
           : '',
         ``,
         `=== คิว ===`,

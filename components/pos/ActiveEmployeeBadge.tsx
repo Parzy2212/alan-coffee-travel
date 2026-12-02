@@ -26,8 +26,8 @@ export function ActiveEmployeeBadge({ employee, onClockOut }: ActiveEmployeeBadg
   const handleClockOut = async () => {
     if (!employee.shiftId) { onClockOut(); return }
     setLoading(true); setErr('')
-    const { supabase } = await import('@/lib/supabase')
-    const { data, error } = await supabase
+    const { authClient } = await import('@/lib/supabase-auth')
+    const { data, error } = await authClient
       .from('employee_shifts')
       .update({ clocked_out: new Date().toISOString() })
       .eq('id', employee.shiftId)
@@ -38,7 +38,7 @@ export function ActiveEmployeeBadge({ employee, onClockOut }: ActiveEmployeeBadg
     if (error) { setErr(error.code ? `บันทึกเวลาออกไม่ได้ (${error.message})` : 'บันทึกเวลาออกไม่ได้เพราะเน็ตหลุด'); return }
     if (!data?.length) {
       // 0 rows = already closed on another device (fine) or refused by row security (hours lost)
-      const { data: row, error: readErr } = await supabase
+      const { data: row, error: readErr } = await authClient
         .from('employee_shifts').select('clocked_out').eq('id', employee.shiftId).maybeSingle()
       if (readErr || !row?.clocked_out) {
         setErr(readErr ? `บันทึกเวลาออกไม่ได้ (${readErr.message})` : 'บันทึกเวลาออกไม่ได้: ระบบไม่ยอมให้บันทึก แจ้งผู้จัดการ')

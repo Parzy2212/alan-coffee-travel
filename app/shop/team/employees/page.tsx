@@ -56,14 +56,13 @@ export default function EmployeesPage() {
   const handleToggleActive = async (emp: Employee) => {
     setToggleErr('')
     const { authClient } = await import('@/lib/supabase-auth')
-    const { supabase } = await import('@/lib/supabase')
     let staffId: string | null = null
     if (emp.is_active) {
-      const { data: hr, error: hrErr } = await supabase.from('staff').select('id').eq('employee_id', emp.id).maybeSingle()
+      const { data: hr, error: hrErr } = await authClient.from('staff').select('id').eq('employee_id', emp.id).maybeSingle()
       if (hrErr) { setToggleErr(`ปิดใช้งานไม่ได้: ตรวจการลงเวลาไม่สำเร็จ (${hrErr.message})`); return }
       staffId = (hr as { id: string } | null)?.id ?? null
       if (staffId) {
-        const { data: today, error: todayErr } = await supabase.rpc('get_staff_today_status')
+        const { data: today, error: todayErr } = await authClient.rpc('get_staff_today_status')
         if (todayErr) { setToggleErr(`ปิดใช้งานไม่ได้: ตรวจการลงเวลาไม่สำเร็จ (${todayErr.message})`); return }
         const t = ((today ?? []) as { id: string; clock_in: string | null; clock_out: string | null }[]).find(r => r.id === staffId)
         if (t?.clock_in && !t.clock_out) { setToggleErr(`ปิดใช้งาน ${emp.name} ไม่ได้: ยังลงเวลาเข้างานอยู่ ให้ลงเวลาออกก่อน`); return }
@@ -74,7 +73,7 @@ export default function EmployeesPage() {
     if (error || !changed?.length) { setToggleErr(`เปลี่ยนสถานะไม่สำเร็จ: ${error?.message ?? 'ไม่มีสิทธิ์ หรือหมดเวลาเข้าสู่ระบบ ให้เข้าสู่ระบบใหม่'}`); return }
     if (staffId) {
       const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Vientiane' })
-      const { error: schedErr } = await supabase.from('staff_schedules').delete()
+      const { error: schedErr } = await authClient.from('staff_schedules').delete()
         .eq('staff_id', staffId).gte('date', today)
       if (schedErr) setToggleErr(`ปิดใช้งานแล้ว แต่ลบกะล่วงหน้าในตารางงานไม่สำเร็จ: ${schedErr.message}`)
     }

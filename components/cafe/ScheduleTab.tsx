@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { supabase } from '@/lib/supabase'
+import { authClient, dbErrorText } from '@/lib/supabase-auth'
 import { GOLD, CARD, BORDER, RED, GREEN, ORANGE } from '@/components/cafe/shared'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -85,13 +85,14 @@ function StaffAvatar({ name, avatarUrl, size = 26 }: { name: string; avatarUrl: 
 // ─── Staff Picker Popup ───────────────────────────────────────────────────────
 
 function StaffPickerPopup({
-  staff, assigned, label, saving, onToggle, onClose,
+  staff, assigned, label, saving, error, onToggle, onClose,
   allSchedules, pickerDate, pickerShift,
 }: {
   staff: Staff[]
   assigned: string[]
   label: string
   saving: boolean
+  error: string
   onToggle: (staffId: string) => void
   onClose: () => void
   allSchedules: Schedule[]
@@ -119,6 +120,8 @@ function StaffPickerPopup({
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', fontSize: 22, cursor: 'pointer', lineHeight: 1, padding: '0 4px' }}>×</button>
         </div>
+
+        {error && <div role="alert" style={{ fontSize: 12, color: RED }}>{error}</div>}
 
         <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
           {staff.map(s => {
@@ -161,6 +164,12 @@ function StaffPickerPopup({
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
+// 082: a manager may schedule cashiers only; the owner anyone
+const MANAGER_ONLY_CASHIERS = 'ผู้จัดการจัดตารางได้เฉพาะแคชเชียร์ พนักงานคนอื่นให้เจ้าของร้านจัด'
+function scheduleErrText(error: { code?: string; message: string }): string {
+  return error.code === '42501' ? MANAGER_ONLY_CASHIERS : dbErrorText(error)
+}
+
 export default function ScheduleTab() {
   const [staff,       setStaff]       = useState<Staff[]>([])
   const [schedules,   setSchedules]   = useState<Schedule[]>([])
@@ -169,6 +178,8 @@ export default function ScheduleTab() {
   const [picker,      setPicker]      = useState<{ date: string; shift: Shift } | null>(null)
   const [saving,      setSaving]      = useState(false)
   const [copyingWeek, setCopyingWeek] = useState(false)
+  const [loadErr,     setLoadErr]     = useState('')
+  const [saveErr,     setSaveErr]     = useState('')
 
   const weekDays = getWeekDays(weekStart)
 
@@ -179,11 +190,13 @@ export default function ScheduleTab() {
     const endDate   = formatDate(days[6])
 
     const [staffRes, schedRes] = await Promise.all([
-      supabase.from('staff').select('id, name, name_th, avatar_url')
+      authClient.from('staff').select('id, name, name_th, avatar_url')
         .eq('is_active', true).order('name'),
-      supabase.from('staff_schedules').select('id, staff_id, date, shift')
+      authClient.from('staff_schedules').select('id, staff_id, date, shift')
         .gte('date', startDate).lte('date', endDate),
     ])
+    const err = staffRes.error ?? schedRes.error
+    setLoadErr(err ? `โหลดตารางงานไม่ได้: ${dbErrorText(err)}` : '')
 
     setStaff((staffRes.data ?? []) as Staff[])
     setSchedules((schedRes.data ?? []) as Schedule[])
@@ -214,17 +227,21 @@ export default function ScheduleTab() {
     const { date, shift } = picker
     const existing = schedules.find(sc => sc.staff_id === staffId && sc.date === date && sc.shift === shift)
 
-    setSaving(true)
+    setSaving(true); setSaveErr('')
     if (existing) {
-      await supabase.from('staff_schedules').delete().eq('id', existing.id)
-      setSchedules(prev => prev.filter(sc => sc.id !== existing.id))
+      // row security refuses by deleting 0 rows without an error, so ask for the row back
+      const { data: gone, error } = await authClient.from('staff_schedules').delete().eq('id', existing.id).select('id')
+      if (error) setSaveErr(`เอาออกจากกะไม่สำเร็จ: ${scheduleErrText(error)}`)
+      else if (!gone?.length) { setSaveErr(`เอาออกจากกะไม่สำเร็จ: กะนี้อาจถูกเอาออกไปแล้วจากเครื่องอื่น หรือบัญชีนี้ไม่มีสิทธิ์ (${MANAGER_ONLY_CASHIERS})`); void loadData() }
+      else setSchedules(prev => prev.filter(sc => sc.id !== existing.id))
     } else {
-      const { data } = await supabase
+      const { data, error } = await authClient
         .from('staff_schedules')
         .insert({ staff_id: staffId, date, shift })
         .select('id, staff_id, date, shift')
         .single()
-      if (data) setSchedules(prev => [...prev, data as Schedule])
+      if (error) setSaveErr(`ลงกะไม่สำเร็จ: ${scheduleErrText(error)}`)
+      else setSchedules(prev => [...prev, data as Schedule])
     }
     setSaving(false)
   }
@@ -235,9 +252,11 @@ export default function ScheduleTab() {
     const prevDays = getWeekDays(prevWeekStart)
     const prevStart = formatDate(prevDays[0])
     const prevEnd   = formatDate(prevDays[6])
-    const { data: prevSchedules } = await supabase
+    setSaveErr('')
+    const { data: prevSchedules, error: readErr } = await authClient
       .from('staff_schedules').select('staff_id, date, shift')
       .gte('date', prevStart).lte('date', prevEnd)
+    if (readErr) { setSaveErr(`คัดลอกไม่สำเร็จ: ${scheduleErrText(readErr)}`); setCopyingWeek(false); return }
     if (!prevSchedules || prevSchedules.length === 0) { setCopyingWeek(false); return }
     // Map each prev schedule to current week (add 7 days)
     const toInsert = prevSchedules.map((s: { staff_id: string; date: string; shift: string }) => ({
@@ -246,12 +265,16 @@ export default function ScheduleTab() {
       shift: s.shift,
     }))
     // Only insert ones that don't already exist
+    let failed = 0
+    let firstErr: { code?: string; message: string } | null = null
     for (const row of toInsert) {
       const exists = schedules.find(sc => sc.staff_id === row.staff_id && sc.date === row.date && sc.shift === row.shift)
       if (!exists) {
-        await supabase.from('staff_schedules').insert(row)
+        const { error } = await authClient.from('staff_schedules').insert(row)
+        if (error) { failed++; firstErr ??= error }
       }
     }
+    if (firstErr) setSaveErr(`คัดลอกไม่ครบ ${failed} กะ: ${scheduleErrText(firstErr)}`)
     await loadData()
     setCopyingWeek(false)
   }
@@ -302,12 +325,19 @@ export default function ScheduleTab() {
           assigned={pickerAssigned}
           label={`${pickerDay} · ${pickerShift?.icon} ${pickerShift?.label}`}
           saving={saving}
+          error={saveErr}
           onToggle={toggleStaff}
-          onClose={() => !saving && setPicker(null)}
+          onClose={() => { if (!saving) { setPicker(null); setSaveErr('') } }}
           allSchedules={schedules}
           pickerDate={picker.date}
           pickerShift={picker.shift}
         />
+      )}
+
+      {(loadErr || (saveErr && !picker)) && (
+        <div role="alert" style={{ padding: 12, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontSize: 13 }}>
+          {loadErr || saveErr}
+        </div>
       )}
 
       {/* Header row */}
