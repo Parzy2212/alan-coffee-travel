@@ -59,6 +59,8 @@ DECLARE
   v_r2     text;
   v_r3     text;
 BEGIN
+  -- this test locks staff tables and storage.objects; give up after 5 s rather than queue the app behind it
+  PERFORM set_config('lock_timeout', '5s', true);
   -- runs one statement as anon (p_user NULL) or as a signed-in user; returns 'ok:<value or row count>'
   -- or 'E<sqlstate>:<message>[:<detail>]'
   CREATE FUNCTION pg_temp.t_run(p_user uuid, p_sql text) RETURNS text LANGUAGE plpgsql AS $f$
