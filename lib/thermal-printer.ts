@@ -260,6 +260,13 @@ export function getPaperWidth(): 58 | 80 {
   try { return localStorage.getItem(PAPER_WIDTH_KEY) === '58' ? 58 : 80 } catch { return 80 }
 }
 
+/** Per-device switch in POS settings: receipt after payment and close-shift summary print on their own.
+ *  Off on a device with no printer, so the browser's print dialog doesn't cover the screen. */
+export const AUTO_PRINT_KEY = 'pos_auto_print'
+export function isAutoPrintOn(): boolean {
+  try { return localStorage.getItem(AUTO_PRINT_KEY) !== 'false' } catch { return true }
+}
+
 function charWidth(mm: 58 | 80): number {
   return mm === 80 ? WIDTH_80 : WIDTH_58
 }

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from '@/lib/supabase-auth'
 import { printHtmlViaBrowser, esc } from '@/lib/receipt-print'
-import { getPaperWidth } from '@/lib/thermal-printer'
+import { getPaperWidth, isAutoPrintOn } from '@/lib/thermal-printer'
 
 const GOLD  = '#c9a84c'
 const BLACK = '#0f0f0f'
@@ -17,6 +17,7 @@ const ORANGE = '#f59e0b'
 const MUTED = 'rgba(255,255,255,0.45)'
 const PANEL = '#1a1a1a'
 const LINE  = 'rgba(255,255,255,0.08)'
+const AUTO_PRINT_OFF = 'ไม่ได้พิมพ์อัตโนมัติ (ปิดไว้ในตั้งค่าเครื่องนี้)'
 const KEYS  = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '00', '0', '⌫'] as const
 
 const OUT_CATEGORIES = ['ซื้อน้ำแข็ง', 'ซื้อนม/วัตถุดิบ', 'ค่าส่งของ', 'อื่นๆ']
@@ -259,7 +260,8 @@ export function CashDrawer({ shopId, onClose }: { shopId: string | null; onClose
     if (!r) return
     const s = r as unknown as Summary
     setSummary(s)
-    void printSummary(s)
+    if (isAutoPrintOn()) void printSummary(s)
+    else setPrintMsg(AUTO_PRINT_OFF)
   }
 
   async function printSummary(s: Summary) {
@@ -343,7 +345,7 @@ export function CashDrawer({ shopId, onClose }: { shopId: string | null; onClose
           </div>
         </>, d === 0 ? `${GREEN}55` : `${RED}55`)}
         {printMsg && <div style={{ fontSize: 13, color: printMsg.startsWith('พิมพ์ไม่สำเร็จ') ? RED : MUTED }}>{printMsg}</div>}
-        {secondary('พิมพ์ใบสรุปอีกครั้ง', () => void printSummary(summary))}
+        {secondary(printMsg === AUTO_PRINT_OFF ? '🖨 พิมพ์ใบสรุป' : 'พิมพ์ใบสรุปอีกครั้ง', () => void printSummary(summary))}
         {primary('เสร็จ', onClose)}
       </>
     )

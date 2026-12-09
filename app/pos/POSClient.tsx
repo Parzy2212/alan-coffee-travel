@@ -30,7 +30,7 @@ import { AppNav } from '@/components/AppNav'
 import { getMenuName } from '@/lib/menu-i18n'
 import { formatSecondary } from '@/lib/currency'
 import {
-  printReceipt as thermalPrint, testPrint as thermalTestPrint,
+  printReceipt as thermalPrint, testPrint as thermalTestPrint, isAutoPrintOn, AUTO_PRINT_KEY,
   setPrinterName as saveServerPrinterName, getPrinterName as getSavedPrinterName, getPrinterIp, setPrinterIp,
   getReceiptDesign,
   effectivePrintLang, hasDismissedFallbackWarning, dismissFallbackWarning,
@@ -1540,7 +1540,7 @@ function SettingsPopup({ onClose, shop }: {
   const { shopName, footerText, phone, address } = shop
 
   const [paperWidth, setPaperWidth] = useState<'58' | '80'>(() => ls('pos_paper_width', '80') === '80' ? '80' : '58')
-  const [autoPrint,  setAutoPrint]  = useState(() => ls('pos_auto_print', 'true') !== 'false')
+  const [autoPrint,  setAutoPrint]  = useState(isAutoPrintOn)
 
   const [showPreview,    setShowPreview]    = useState(false)
   const [previewLang,    setPreviewLang]    = useState<ReceiptLang>('th')
@@ -1576,7 +1576,7 @@ function SettingsPopup({ onClose, shop }: {
   function save() {
     try {
       localStorage.setItem('pos_paper_width', paperWidth)
-      localStorage.setItem('pos_auto_print',  String(autoPrint))
+      localStorage.setItem(AUTO_PRINT_KEY,    String(autoPrint))
       saveServerPrinterName('')
       setPrinterIp('')
       RETIRED_DEVICE_KEYS.forEach(k => localStorage.removeItem(k))
@@ -1637,11 +1637,11 @@ function SettingsPopup({ onClose, shop }: {
                 color: autoPrint ? GOLD : 'rgba(255,255,255,0.45)',
                 fontSize: 13, fontWeight: autoPrint ? 700 : 400, display: 'flex', justifyContent: 'space-between',
               }}>
-                <span>{autoPrint ? '✓ ' : '○ '}พิมพ์ใบเสร็จทันทีหลังรับเงิน</span>
+                <span>{autoPrint ? '✓ ' : '○ '}พิมพ์อัตโนมัติ (ใบเสร็จหลังรับเงิน + ใบสรุปปิดกะ)</span>
                 <span style={{ fontSize: 11, opacity: 0.6, fontWeight: 400 }}>{autoPrint ? 'เปิดอยู่' : 'ปิดอยู่'}</span>
               </button>
               <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)', marginTop: 4 }}>
-                ปิดอยู่ก็พิมพ์ได้จาก &quot;คิว &amp; ออเดอร์&quot; → 🖨
+                ยังไม่ได้ต่อเครื่องพิมพ์ ให้ปิดไว้ · ปิดอยู่ก็พิมพ์ได้จาก &quot;คิว &amp; ออเดอร์&quot; → 🖨 และปุ่มพิมพ์ใบสรุปตอนปิดกะ
               </div>
             </div>
 
@@ -2727,9 +2727,7 @@ export default function POSClient() {
     saveForReprint(printData)
     printFnRef.current = () => thermalPrint(printData)
     setShowOrderSuccess(true)
-    let autoPrintOff = false
-    try { autoPrintOff = localStorage.getItem('pos_auto_print') === 'false' } catch { /* storage blocked: print */ }
-    if (autoPrintOff) { setPrintStatus('off'); return }
+    if (!isAutoPrintOn()) { setPrintStatus('off'); return }
     runPrint()
   }
 
