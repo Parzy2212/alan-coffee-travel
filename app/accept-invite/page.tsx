@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { getInvitationDetails, acceptInvitation, roleLabel, isExpired, type InvitationDetails } from '@/lib/invitations'
 import { RoleBadge } from '@/components/shop/RoleBadge'
 import Link from 'next/link'
+import { homePathFor } from '@/lib/home-path'
 
 const GOLD = '#c9a84c'
 
@@ -65,7 +66,8 @@ export default function AcceptInvitePage() {
       return
     }
     setPageState('done')
-    setTimeout(() => router.replace('/cafe'), 2000)
+    const [path] = await Promise.all([homePathFor(user.id), new Promise(r => setTimeout(r, 2000))])
+    router.replace(path)
   }
 
   const Logo = () => (

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { getInvitationDetails } from '@/lib/invitations'
 import Link from 'next/link'
+import { homePathFor } from '@/lib/home-path'
 
 const GOLD = '#c9a84c'
 
@@ -38,12 +39,11 @@ export default function LoginPage() {
   const [resetSuccess, setResetSuccess] = useState(false)
   const [inviteToken, setInviteToken] = useState('')
   const [inviteShopName, setInviteShopName] = useState('')
-  const [nextPath, setNextPath] = useState<string | null>(null)
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const redirectedFor = useRef<string | null>(null)
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    setNextPath(safeNext(params.get('next')))
     if (params.get('reset') === 'success') {
       setResetSuccess(true)
       toastTimer.current = setTimeout(() => setResetSuccess(false), 5000)
@@ -57,11 +57,24 @@ export default function LoginPage() {
     return () => { if (toastTimer.current) clearTimeout(toastTimer.current) }
   }, [])
 
+  // The one place that leaves the page once signed in: after the form's signIn, onAuthStateChange
+  // sets the session and lands here, the same as opening /login while already signed in.
+  // invite/next are read from the URL here, not from state: when the session is already known on the
+  // first render, this runs before the effect above has stored them.
+  // Keyed on the user id: if someone else signs in on this page while the previous account's role
+  // lookup is still running, the newer account decides where to go.
   useEffect(() => {
-    if (!authLoading && session) {
-      router.replace(inviteToken ? `/accept-invite?token=${encodeURIComponent(inviteToken)}` : (nextPath ?? '/cafe'))
-    }
-  }, [session, authLoading, router, inviteToken, nextPath])
+    if (authLoading || !session) return
+    const uid = session.user.id
+    if (redirectedFor.current === uid) return
+    redirectedFor.current = uid
+    const params = new URLSearchParams(window.location.search)
+    const invite = params.get('invite')
+    const next = safeNext(params.get('next'))
+    if (invite) { router.replace(`/accept-invite?token=${encodeURIComponent(invite)}`); return }
+    if (next) { router.replace(next); return }
+    homePathFor(uid).then(path => { if (redirectedFor.current === uid) router.replace(path) })
+  }, [session, authLoading, router])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -72,8 +85,6 @@ export default function LoginPage() {
     if (error) {
       setError(error.includes('Invalid') ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : error)
       setLoading(false)
-    } else {
-      router.replace(inviteToken ? `/accept-invite?token=${encodeURIComponent(inviteToken)}` : (nextPath ?? '/cafe'))
     }
   }
 
