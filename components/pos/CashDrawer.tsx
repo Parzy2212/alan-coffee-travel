@@ -478,7 +478,7 @@ export function CashDrawer({ shopId, onClose }: { shopId: string | null; onClose
         {numpad}
         <div style={{ fontSize: 11, color: MUTED }}>ระบบ PIN เดียวกับการยกเลิกบิล ใส่ผิด 5 ครั้งถูกล็อกชั่วคราว</div>
         {errBox}
-        {primary('ยืนยันปิดกะ และพิมพ์ใบสรุป', () => void closeDrawer(false))}
+        {primary(isAutoPrintOn() ? 'ยืนยันปิดกะ และพิมพ์ใบสรุป' : 'ยืนยันปิดกะ', () => void closeDrawer(false))}
         {secondary('อยู่คนเดียว: ปิดกะโดยไม่มีคนตรวจ', () => void closeDrawer(true), GOLD)}
         {secondary('ผู้จัดการนับซ้ำ', () => resetInputs('recount'))}
         <div style={{ fontSize: 11, color: MUTED }}>ไม่มีคนตรวจ = จดว่า &quot;ไม่มีผู้ตรวจ&quot; และแจ้งเจ้าของร้าน · ยอดที่นับได้ยกไปเป็นเงินเปิดกะถัดไป</div>
