@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getPendingOrders, isStuck, removeOrder, retryOrder, type OfflineOrder } from '@/lib/offline-queue'
 import { pinErrorText } from '@/lib/employee-pin'
+import { authClient, isNotShopStaff } from '@/lib/supabase-auth'
 
 const RED  = '#e05555'
 const GOLD = '#c9a84c'
@@ -24,6 +25,7 @@ function reasonText(msg: string): string {
   if (msg.includes('menu item not available')) return 'เมนูในบิลนี้ถูกลบหรือปิดขายไปแล้ว ต้องขายใหม่ด้วยเมนูที่ยังมี'
   if (msg.includes('cash received is less')) return 'ราคาเมนูขึ้นหลังขาย เงินที่รับไว้น้อยกว่ายอดใหม่'
   if (msg.includes('discount must be')) return 'ราคาเมนูลดหลังขาย ส่วนลดมากกว่ายอดใหม่'
+  if (isNotShopStaff(msg)) return 'เครื่องนี้หลุดจากระบบ หรือเข้าสู่ระบบด้วยบัญชีที่ไม่ใช่ของร้าน ระบบจึงยังไม่รับบิล (ไม่ใช่ปัญหาของบิล) ให้ผู้จัดการเข้าสู่ระบบด้วยบัญชีของร้าน แล้วกด "ส่งอีกครั้ง" — อย่าขายบิลนี้ใหม่'
   if (msg.includes('shop not found')) return 'ระบบไม่ยอมบันทึกบิลนี้ ถ่ายรูปส่งเจ้าของร้าน'
   if (msg.includes('JWT') || msg.includes('permission') || msg.includes('Could not find the function')) return 'ระบบไม่ยอมบันทึกบิลนี้ ถ่ายรูปส่งเจ้าของร้าน'
   return 'ระบบไม่รับบิลนี้ ถ่ายรูปส่งเจ้าของร้าน'
@@ -86,8 +88,7 @@ export function StuckBillsBanner({ shopId }: { shopId: string | null }) {
     if (!shopId || !/^\d{4}$/.test(pin)) { setMsg('ใส่ PIN ผู้จัดการ 4 หลัก'); return }
     setBusy(true); setMsg('')
     try {
-      const { supabase } = await import('@/lib/supabase')
-      const { data, error } = await supabase.rpc('verify_employee_pin', { p_shop_id: shopId, p_pin: pin })
+      const { data, error } = await authClient.rpc('verify_employee_pin', { p_shop_id: shopId, p_pin: pin })
       if (error) {
         setMsg(pinErrorText(error))
         return

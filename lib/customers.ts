@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { authClient } from './supabase-auth'
+import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from './supabase-auth'
 
 export type VipTier = 'regular' | 'silver' | 'gold' | 'platinum'
 
@@ -55,6 +55,7 @@ export type LoyaltySettings = {
 // ── Queries ────────────────────────────────────────────────────────────────────
 
 function customerError(e: { code?: string; message: string }): Error {
+  if (isNotShopStaff(e.message)) return new Error(NOT_SHOP_STAFF_TEXT)
   if (e.code === '42501') return new Error('ต้องล็อกอินเป็นเจ้าของหรือผู้จัดการร้าน ลองออกจากระบบแล้วเข้าใหม่')
   if (e.message.includes('CUSTOMER_EXISTS')) return new Error('เบอร์นี้เป็นลูกค้าอยู่แล้ว ค้นหาด้วยเบอร์แทนการเพิ่มใหม่')
   if (e.message.includes('PHONE_TOO_SHORT')) return new Error('พิมพ์เบอร์โทรให้ครบ')
@@ -76,7 +77,7 @@ export async function listCustomers(q: string, limit = 100): Promise<Customer[]>
 
 // POS: full phone number only, one customer or null.
 export async function findCustomerByPhone(phone: string): Promise<PosCustomer | null> {
-  const { data, error } = await supabase.rpc('pos_find_customer', { p_phone: phone })
+  const { data, error } = await authClient.rpc('pos_find_customer', { p_phone: phone })
   if (error) throw customerError(error)
   return (data ?? null) as PosCustomer | null
 }
@@ -143,7 +144,7 @@ export async function createCustomer(fields: {
   nationality?: string
   shop_id?: string
 }): Promise<Customer | null> {
-  // authClient: the owner (signed in) may update an existing phone; at the POS it runs as anon
+  // owner / manager may update an existing phone; a cashier only adds a new one (065)
   const { data, error } = await authClient.rpc('crm_upsert_customer', {
     p_phone:       fields.phone,
     p_name:        fields.name,

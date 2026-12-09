@@ -709,7 +709,7 @@ export default function StockTab() {
 
   // only the first load shows the spinner: a reload replacing the list would close open panels and lose a count in progress
   const load = useCallback(async () => {
-    const { data, error } = await supabase.rpc('get_stock_detail')
+    const { data, error } = await authClient.rpc('get_stock_detail')
     setLoadErr(error ? dbErrorText(error) : null)
     if (!error) setItems((data as StockDetail[]) ?? [])
     setLoading(false)

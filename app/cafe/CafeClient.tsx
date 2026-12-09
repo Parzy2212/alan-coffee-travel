@@ -454,12 +454,12 @@ function DashboardTab() {
       const pDays = period === 'today' ? 1 : period === 'week' ? 7 : 30
 
       const [sRes, hRes, mRes, cRes, qRes, svRes] = await Promise.all([
-        supabase.rpc('get_dashboard_stats'),
-        supabase.rpc('get_hourly_sales', { p_date: today }),
-        supabase.rpc('get_menu_performance', { p_days: pDays }),
-        supabase.rpc('get_customization_stats', { p_days: pDays }),
+        authClient.rpc('get_dashboard_stats'),
+        authClient.rpc('get_hourly_sales', { p_date: today }),
+        authClient.rpc('get_menu_performance', { p_days: pDays }),
+        authClient.rpc('get_customization_stats', { p_days: pDays }),
         authClient.rpc('get_queue_performance', { p_days: pDays }),
-        supabase.rpc('get_stock_value'),
+        authClient.rpc('get_stock_value'),
       ])
 
       const firstError = [sRes, hRes, mRes, cRes, qRes, svRes].find(r => r.error)?.error
@@ -492,8 +492,8 @@ function DashboardTab() {
     const ch = authClient
       .channel('dashboard_orders')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
-        supabase.rpc('get_dashboard_stats').then(({ data, error }) => { if (error) setRpcErr(dbErrorText(error)); else if (data) setStats(data as ExtDashStats) })
-        supabase.rpc('get_hourly_sales', { p_date: todayVientiane() }).then(({ data, error }) => { if (error) setRpcErr(dbErrorText(error)); else setHourly((data as HourlySale[]) ?? []) })
+        authClient.rpc('get_dashboard_stats').then(({ data, error }) => { if (error) setRpcErr(dbErrorText(error)); else if (data) setStats(data as ExtDashStats) })
+        authClient.rpc('get_hourly_sales', { p_date: todayVientiane() }).then(({ data, error }) => { if (error) setRpcErr(dbErrorText(error)); else setHourly((data as HourlySale[]) ?? []) })
       })
       .subscribe()
     return () => { authClient.removeChannel(ch) }
@@ -1129,7 +1129,7 @@ function CategoriesTab() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    const { data, error } = await supabase.rpc('get_categories_tree')
+    const { data, error } = await authClient.rpc('get_categories_tree')
     if (error) { showMsg('โหลดหมวดหมู่ไม่ได้: ' + dbErrorText(error)); setLoading(false); return }
     const flat = (data as CatNode[]) ?? []
     setAllFlat(flat)
@@ -2760,9 +2760,9 @@ function ChatSection() {
       const isWeekend = dow === 'Sat' || dow === 'Sun'
 
       const [sRes, mRes, sdRes, stRes, saRes, cfRes, qRes, cashRes, budgetRes] = await Promise.all([
-        supabase.rpc('get_dashboard_stats'),
-        supabase.rpc('get_menu_performance', { p_days: 30 }),
-        supabase.rpc('get_stock_detail'),
+        authClient.rpc('get_dashboard_stats'),
+        authClient.rpc('get_menu_performance', { p_days: 30 }),
+        authClient.rpc('get_stock_detail'),
         authClient.rpc('get_staff_today_status'),
         authClient.rpc('get_staff_analytics'),
         authClient.rpc('get_cashflow_summary', { p_days: 30 }),

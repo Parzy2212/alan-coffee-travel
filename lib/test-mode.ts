@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabase'
+import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from '@/lib/supabase-auth'
 
 // Holds the end time of the test window THIS device opened. The window itself lives in the
 // database (060, per shop), so another tablet never turns test mode on just because one is open.
@@ -31,7 +31,7 @@ export function useTestMode(shopId: string | null) {
     const mine = readUntil()
     if (mine <= Date.now()) { off(); return }
     let alive = true
-    supabase.rpc('pos_test_mode_state', { p_shop_id: shopId }).then(({ data, error }) => {
+    authClient.rpc('pos_test_mode_state', { p_shop_id: shopId }).then(({ data, error }) => {
       if (!alive) return
       // can't confirm the window (offline or refused) -> sell as real; a test bill would be refused anyway
       const on = !error && (data as { on?: boolean } | null)?.on === true
@@ -48,8 +48,8 @@ export function useTestMode(shopId: string | null) {
 
   const start = useCallback(async (managerPin: string): Promise<TestModeStartResult> => {
     if (!shopId) return { ok: false, error: 'ยังไม่รู้ว่าเป็นร้านไหน รอสักครู่' }
-    const { data, error } = await supabase.rpc('pos_test_mode_start', { p_shop_id: shopId, p_manager_pin: managerPin })
-    if (error) return { ok: false, error: /fetch|network|timeout|abort/i.test(error.message) ? 'ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่' : error.message }
+    const { data, error } = await authClient.rpc('pos_test_mode_start', { p_shop_id: shopId, p_manager_pin: managerPin })
+    if (error) return { ok: false, error: isNotShopStaff(error.message) ? NOT_SHOP_STAFF_TEXT : /fetch|network|timeout|abort/i.test(error.message) ? 'ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่' : error.message }
     const r = data as { ok: boolean; until?: string; error?: string; wait?: number }
     if (!r.ok || !r.until) {
       return { ok: false, error: r.error === 'locked' ? `ใส่ PIN ผิดหลายครั้ง รอ ${r.wait ?? 60} วินาที` : 'PIN ผู้จัดการไม่ถูกต้อง' }
@@ -64,7 +64,7 @@ export function useTestMode(shopId: string | null) {
     if (!shopId) return
     // Safe to ignore a failure here: this device already stopped sending test bills, and the
     // window only lets a device that asks for a test bill have one; it ends by itself (30 min).
-    await supabase.rpc('pos_test_mode_stop', { p_shop_id: shopId })
+    await authClient.rpc('pos_test_mode_stop', { p_shop_id: shopId })
   }, [shopId, off])
 
   return { enabled: until > 0, until, start, stop, off }

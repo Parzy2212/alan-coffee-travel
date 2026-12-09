@@ -21,6 +21,15 @@ export function isNetworkError(error: { code?: string; message: string }): boole
   return !error.code && /Failed to fetch|NetworkError|network error|Load failed/i.test(error.message)
 }
 
+export const NOT_SHOP_STAFF_TEXT = 'เครื่องนี้ยังไม่ได้เข้าสู่ระบบ หรือบัญชีที่เข้าสู่ระบบไม่ใช่พนักงานของร้าน — เข้าสู่ระบบด้วยบัญชีของร้าน'
+
+// POS functions (083) refuse an account that is not owner / manager / cashier of the shop with NOT_SHOP_STAFF,
+// and a device signed out (public key) with "permission denied for function". Matched on the text because
+// some of these functions also use 42501 for other refusals (TEST_MODE_OFF, DISCOUNT_NEEDS_PIN ...).
+export function isNotShopStaff(message: string): boolean {
+  return /NOT_SHOP_STAFF|permission denied for function/.test(message)
+}
+
 // 42501 = the database refused the caller (not signed in as the shop owner / manager).
 // Neutral on purpose: callers that write say themselves whether a retry could save twice.
 export function dbErrorText(error: { code?: string; message: string }): string {

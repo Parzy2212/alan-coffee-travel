@@ -1,3 +1,5 @@
+import { isNotShopStaff, NOT_SHOP_STAFF_TEXT } from './supabase-auth'
+
 // the server reports how long the PIN lock still lasts, in seconds
 export function pinWaitText(seconds: unknown): string {
   const s = Math.ceil(Number(seconds))
@@ -8,6 +10,7 @@ export function pinWaitText(seconds: unknown): string {
 // A wrong PIN is not an error. An error is a lock, a server refusal or no network,
 // and must not read "wrong PIN": the cashier would retry and make the lock longer.
 export function pinErrorText(e: { message: string; code?: string; details?: string }): string {
+  if (isNotShopStaff(e.message)) return NOT_SHOP_STAFF_TEXT
   if (e.message.includes('PIN_LOCKED')) return `ใส่ PIN ผิดหลายครั้ง รอ ${pinWaitText(e.details)} แล้วลองใหม่`
   if (e.code) return `ตรวจ PIN ไม่ได้ ถ่ายรูปหน้านี้ส่งเจ้าของร้าน (${e.message})`
   return 'ตรวจ PIN ไม่ได้เพราะเน็ตหลุด ต่อเน็ตแล้วลองใหม่'

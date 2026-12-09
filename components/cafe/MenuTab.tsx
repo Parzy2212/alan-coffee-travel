@@ -496,9 +496,11 @@ function RecipeCard({
   async function loadHistory() {
     if (history !== null) return
     setHistLoading(true)
-    const { data } = await supabase.rpc('get_recipe_sales_history', { p_recipe_id: r.id, p_days: 7 })
-    setHistory((data as DaySale[]) ?? [])
+    const { data, error } = await authClient.rpc('get_recipe_sales_history', { p_recipe_id: r.id, p_days: 7 })
     setHistLoading(false)
+    // left null on failure so opening the card again retries
+    if (error) { showMsg('โหลดยอดขาย 7 วันไม่ได้: ' + dbErrorText(error)); return }
+    setHistory((data as DaySale[]) ?? [])
   }
 
   function handleExpand() {
@@ -875,7 +877,7 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
   // the spinner only on the first load: a reload after a save must keep the open cards open
   const load = useCallback(async () => {
     const [rRes, cRes, vRes, mcRes] = await Promise.all([
-      supabase.rpc('get_menu_with_stats'),
+      authClient.rpc('get_menu_with_stats'),
       supabase.from('categories').select('id, name, name_th, name_lo, parent_id').eq('is_active', true).order('sort_order'),
       supabase.from('menu_variants').select('id, recipe_id, kind, price_lak, is_active'),
       authClient.rpc('get_menu_costs'),
@@ -883,7 +885,8 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
     // owner / manager only (42501 for anyone else: they see "—"); any other failure is shown
     setCosts(mcRes.error ? null : (mcRes.data as MenuCostRow[]) ?? [])
     setCostsErr(mcRes.error && mcRes.error.code !== '42501' ? dbErrorText(mcRes.error) : null)
-    setRecipes((rRes.data as RecipeFull[]) ?? [])
+    if (rRes.error) showMsg('โหลดเมนูไม่ได้: ' + dbErrorText(rRes.error))
+    else setRecipes((rRes.data as RecipeFull[]) ?? [])
     setVariants((vRes.data as MenuVariantRow[]) ?? [])
     setVariantsErr(vRes.error ? dbErrorText(vRes.error) : null)
     setCategories((cRes.data as Category[]) ?? [])

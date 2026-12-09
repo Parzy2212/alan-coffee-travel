@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '@/lib/supabase'
-import { authClient, isNetworkError } from '@/lib/supabase-auth'
+import { authClient, isNetworkError, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from '@/lib/supabase-auth'
 import { MoneyInput } from '@/components/MoneyInput'
 import { PinPad } from '@/components/pos/PinPad'
 import { CashDrawer } from '@/components/pos/CashDrawer'
@@ -270,7 +270,7 @@ function nextOfflineQueueNumber(): number {
 // 42501: the account signed in on this device is not a shop owner / manager / cashier (076)
 // queue / today's bills are readable only by a signed-in member of the shop (081)
 function queueErrText(error: { code?: string; message: string }): string {
-  if (error.code === '42501') return 'บัญชีที่เข้าสู่ระบบบนเครื่องนี้ไม่ใช่พนักงานของร้าน — เข้าสู่ระบบด้วยบัญชีของร้าน'
+  if (error.code === '42501') return NOT_SHOP_STAFF_TEXT
   if (isNetworkError(error)) return 'เชื่อมต่อไม่ได้ อินเทอร์เน็ตอาจหลุด'
   return error.message
 }
@@ -302,6 +302,7 @@ function offlineCheckoutArgs(payload: Record<string, unknown>, order: OfflineOrd
 }
 
 function translateError(msg: string): string {
+  if (isNotShopStaff(msg)) return NOT_SHOP_STAFF_TEXT
   if (msg.includes('DISCOUNT_NEEDS_PIN')) return 'ส่วนลดเกินเพดาน ต้องใช้ PIN ผู้จัดการ'
   if (msg.includes('TEST_MODE_OFF')) return 'โหมดทดสอบหมดเวลาหรือถูกปิดแล้ว กดคิดเงินอีกครั้ง บิลนี้จะเป็นบิลจริง'
   if (msg.includes('PRICE_CHANGED')) return 'ราคาเมนูเปลี่ยนแล้ว กด F5 โหลดหน้าใหม่ (ยอดในตะกร้าจะเป็นราคาใหม่) แล้วคิดเงินอีกครั้ง'
@@ -1037,7 +1038,7 @@ function ChargePopup({ subtotal, cartPayload, discount, discountCapLak, vipPct, 
     // above the cap the manager approves this bill id first (061); a replay of it later still passes
     if (needsMgrPin && approvedDiscount.current < sentDiscount) {
       if (mgrPin.length !== 4) { setErrMsg('ส่วนลดเกินเพดาน ใส่ PIN ผู้จัดการ 4 หลัก'); setLoading(false); return }
-      const { data: ap, error: apErr } = await supabase.rpc('pos_discount_approve', {
+      const { data: ap, error: apErr } = await authClient.rpc('pos_discount_approve', {
         p_shop_id: shopId, p_client_uuid: clientUuid.current, p_discount_lak: sentDiscount, p_manager_pin: mgrPin,
       }).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
       if (apErr) {
@@ -1093,14 +1094,14 @@ function ChargePopup({ subtotal, cartPayload, discount, discountCapLak, vipPct, 
     if (!navigator.onLine) { await saveOffline(); return }
 
     if (!customerId && customer.trim() && phone.trim()) {
-      const { data: custData } = await supabase.rpc('upsert_customer', {
+      const { data: custData } = await authClient.rpc('upsert_customer', {
         p_phone: phone.trim(),
         p_name:  customer.trim(),
       }).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
       if (custData?.id) { customerId = custData.id as string; args.p_customer_id = customerId }
     }
 
-    const { data, error, status } = await supabase.rpc('checkout_order', args).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
+    const { data, error, status } = await authClient.rpc('checkout_order', args).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
     // status 0 = no reply (network down or timed out); 502-504 = gateway down. Not a rejected checkout.
     if (error && (status === 0 || status === 502 || status === 503 || status === 504)) { await saveOffline(); return }
     if (error) {
@@ -1769,6 +1770,7 @@ function SettingsPopup({ onClose, shop }: {
 // Error text for void_order_with_approval (migration 053)
 function voidErrorText(e: { message?: string; details?: string; code?: string }): string {
   const msg = e.message ?? ''
+  if (isNotShopStaff(msg)) return NOT_SHOP_STAFF_TEXT
   if (msg.includes('PIN_LOCKED')) return `ใส่ PIN ผิดหลายครั้ง รอ ${pinWaitText(e.details)} แล้วลองใหม่`
   if (msg.includes('order not found')) return 'ไม่พบบิลนี้'
   if (msg.includes('another shop')) return 'บิลนี้เป็นของร้านอื่น'
@@ -1796,7 +1798,7 @@ function VoidRow({ order, shopId, onVoided }: { order: TodayOrder; shopId: strin
     if (pin.length !== 4) { setErrMsg('ใส่ PIN ผู้จัดการ 4 หลัก'); return }
     busy.current = true; setLoading(true); setErrMsg('')
     try {
-      const { data, error } = await supabase.rpc('void_order_with_approval', {
+      const { data, error } = await authClient.rpc('void_order_with_approval', {
         p_order_id: order.id, p_shop_id: shopId, p_manager_pin: pin, p_reason: reason.trim(),
       })
       if (error) {
@@ -2436,12 +2438,14 @@ export default function POSClient() {
       if (running) return
       running = true
       replayQueue(async (payload, order) => {
-        const { error, status } = await supabase.rpc('checkout_order', offlineCheckoutArgs(payload, order, shopId)).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
+        const { error, status } = await authClient.rpc('checkout_order', offlineCheckoutArgs(payload, order, shopId)).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
         if (!error) return 'ok'
         // A Postgres error code means the database read the bill and refused it: sending again cannot
         // work (some refusals come back as HTTP 500, so the status is no guide). Connection, overload,
         // read-only, lock, deadlock and timeout classes are temporary. No Postgres code (gateway page, captive portal,
         // PostgREST's own PGRST errors) = try later; StuckBillsBanner shows the bill if that drags on.
+        // not a refusal of the bill: the device lost its sign-in (e.g. a token refresh failed); it sends by itself once signed in again
+        if (isNotShopStaff(error.message)) return 'retry'
         const code = (error as { code?: string }).code ?? ''
         const refused = /^[0-9A-Z]{5}$/.test(code) && !/^(08|25|40|53|55|57|58|XX)/.test(code) && status !== 408 && status !== 429
         return refused ? { rejected: error.message } : 'retry'

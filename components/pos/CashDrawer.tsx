@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from '@/lib/supabase-auth'
 import { printHtmlViaBrowser, esc } from '@/lib/receipt-print'
 import { getPaperWidth } from '@/lib/thermal-printer'
 
@@ -63,6 +64,7 @@ const dateTime = (iso: string | null | undefined) => iso
   : ''
 
 function rpcErrorText(msg: string): string {
+  if (isNotShopStaff(msg))                   return NOT_SHOP_STAFF_TEXT
   if (msg.includes('SESSION_ALREADY_OPEN'))  return 'มีกะเปิดอยู่แล้ว (อาจเปิดจากอีกเครื่อง) — โหลดข้อมูลใหม่แล้ว'
   if (msg.includes('REASON_REQUIRED'))       return 'ต้องใส่เหตุผล'
   if (msg.includes('NO_OPEN_SESSION'))       return 'ยังไม่ได้เปิดกะ หรือกะนี้นับเงินไปแล้ว — โหลดข้อมูลใหม่แล้ว'
@@ -150,7 +152,7 @@ export function CashDrawer({ shopId, onClose }: { shopId: string | null; onClose
   const load = useCallback(async () => {
     if (!shopId) { setLoadErr('ยังไม่รู้ว่าเป็นร้านไหน — รอสักครู่แล้วเปิดใหม่'); return }
     setLoadErr('')
-    const { data, error } = await supabase.rpc('cash_session_state', { p_shop_id: shopId })
+    const { data, error } = await authClient.rpc('cash_session_state', { p_shop_id: shopId })
     if (error) { setLoadErr(rpcErrorText(error.message)); return }
     const s = data as DrawerState
     setSt(s)
@@ -182,7 +184,7 @@ export function CashDrawer({ shopId, onClose }: { shopId: string | null; onClose
     inFlight.current = true
     setBusy(true); setErr('')
     try {
-      const { data, error } = await supabase.rpc(fn, args)
+      const { data, error } = await authClient.rpc(fn, args)
       if (error) {
         setErr(rpcErrorText(error.message))
         if (/SESSION_ALREADY_OPEN|NO_OPEN_SESSION|NOT_COUNTED|ALREADY_COUNTED|already counted/.test(error.message)) void load()
