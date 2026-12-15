@@ -211,7 +211,7 @@ export default function StaffClient() {
     if (phase !== 'face_verify' && phase !== 'action' && phase !== 'qr') return
     const id = setTimeout(goHome, IDLE_HOME_MS)
     return () => clearTimeout(id)
-  }, [phase, live, goHome])
+  }, [phase, live, submitting, goHome])
   const showResult = useCallback((value: KioskResult, again: boolean) => {
     setResult(prev => ({ n: (prev?.n ?? 0) + 1, value, again })); setPhase('result')
   }, [])
@@ -303,19 +303,20 @@ export default function StaffClient() {
   async function verifyPin(code: string) {
     if (!selected) return
     const me = flow.current
+    const clearPinAfter = (ms: number) => setTimeout(() => { if (me === flow.current) { setPin(''); setPinErr('') } }, ms)
     const { data, error } = await authClient.rpc('verify_staff_pin', { p_staff_id: selected.id, p_pin: code })
     if (me !== flow.current) return
     if (error) {
       if (lockFromError(selected.id, error)) return
-      setPinErr('ตรวจ PIN ไม่ได้: ' + kioskErrText(error)); setTimeout(() => { setPin(''); setPinErr('') }, 2500); return
+      setPinErr('ตรวจ PIN ไม่ได้: ' + kioskErrText(error)); clearPinAfter(2500); return
     }
     const r = data as { ok: boolean; locked_seconds: number } | null
     if (!r?.ok && lockPin(selected.id, r?.locked_seconds)) return
-    if (!r?.ok) { setPinErr('PIN ไม่ถูกต้อง'); setTimeout(() => { setPin(''); setPinErr('') }, 900); return }
+    if (!r?.ok) { setPinErr('PIN ไม่ถูกต้อง'); clearPinAfter(900); return }
     // asked again: the list on screen can be from yesterday, or from before a clock-in finished on a phone
     const { data: rows, error: todayError } = await authClient.rpc('get_staff_today_status')
     if (me !== flow.current) return
-    if (todayError) { setPinErr('ดูสถานะวันนี้ไม่ได้: ' + kioskErrText(todayError)); setTimeout(() => { setPin(''); setPinErr('') }, 2500); return }
+    if (todayError) { setPinErr('ดูสถานะวันนี้ไม่ได้: ' + kioskErrText(todayError)); clearPinAfter(2500); return }
     const fresh = toTodayMap(rows)
     setTodayMap(fresh)
     const today = fresh[selected.id]
