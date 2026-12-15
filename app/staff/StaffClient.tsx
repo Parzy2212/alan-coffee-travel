@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { authClient, isNetworkError } from '@/lib/supabase-auth'
 import { getFaceApi } from '@/lib/faceapi'
+import { cameraErrorText } from '@/lib/camera-error'
 import { useShop } from '@/lib/use-shop'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -115,7 +116,7 @@ function CameraCapture({ onCapture }: { onCapture: (b: Blob) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [stream,  setStream]  = useState<MediaStream | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
-  const [camErr,  setCamErr]  = useState(false)
+  const [camErr,  setCamErr]  = useState('')
 
   // Callback ref: binds stream as soon as video element mounts
   const setVideoRef = useCallback((node: HTMLVideoElement | null) => {
@@ -127,11 +128,12 @@ function CameraCapture({ onCapture }: { onCapture: (b: Blob) => void }) {
   }, [])
 
   async function start() {
+    setCamErr('')
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
       streamRef.current = s
       setStream(s)
-    } catch (e) { console.warn('[CameraCapture] getUserMedia failed:', e); setCamErr(true) }
+    } catch (e) { console.warn('[CameraCapture] getUserMedia failed:', e); setCamErr(cameraErrorText(e)) }
   }
   function stop(s: MediaStream | null) { s?.getTracks().forEach(t => t.stop()) }
   function shoot() {
@@ -169,12 +171,19 @@ function CameraCapture({ onCapture }: { onCapture: (b: Blob) => void }) {
     </div>
   )
   if (camErr) return (
-    <label style={{ display: 'block', padding: 10, borderRadius: 8, border: `1px solid ${GOLD}44`, backgroundColor: `${GOLD}10`, color: GOLD, fontSize: 12, cursor: 'pointer', textAlign: 'center' }}>
-      อัปโหลดรูปภาพ
-      <input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => {
-        const f = e.target.files?.[0]; if (!f) return; setPreview(URL.createObjectURL(f)); onCapture(f)
-      }} />
-    </label>
+    <div>
+      <div style={{ marginBottom: 6, color: RED, fontSize: 12, lineHeight: 1.5 }}>{camErr}</div>
+      <button onClick={() => void start()}
+        style={{ width: '100%', marginBottom: 6, padding: 8, borderRadius: 8, border: `1px solid ${BORDER}`, background: 'none', color: 'rgba(255,255,255,0.6)', fontSize: 12, cursor: 'pointer' }}>
+        ลองใหม่
+      </button>
+      <label style={{ display: 'block', padding: 10, borderRadius: 8, border: `1px solid ${GOLD}44`, backgroundColor: `${GOLD}10`, color: GOLD, fontSize: 12, cursor: 'pointer', textAlign: 'center' }}>
+        อัปโหลดรูปภาพ
+        <input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => {
+          const f = e.target.files?.[0]; if (!f) return; setPreview(URL.createObjectURL(f)); onCapture(f)
+        }} />
+      </label>
+    </div>
   )
   return (
     <button onClick={() => void start()}
@@ -241,11 +250,13 @@ function FaceVerify({ staff, onPass, onBack }: {
     }
     let cancelled = false
     void (async () => {
+      let stage: 'models' | 'camera' = 'models'
       try {
         console.log('[FaceVerify] Loading models...')
         await getFaceApi()
         if (cancelled) return
         console.log('[FaceVerify] Opening camera...')
+        stage = 'camera'
         const s = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
         })
@@ -253,7 +264,11 @@ function FaceVerify({ staff, onPass, onBack }: {
         streamRef.current = s
         setStatus('live')
       } catch (e) {
-        if (!cancelled) { setErrMsg(String(e)); setStatus('error') }
+        console.warn(`[FaceVerify] ${stage} failed:`, e)
+        if (cancelled) return
+        // a failed model load stays cached in getFaceApi, so only a page reload can recover from it
+        setErrMsg(stage === 'camera' ? cameraErrorText(e) : 'โหลดระบบตรวจใบหน้าไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่')
+        setStatus('error')
       }
     })()
     return () => {
@@ -379,7 +394,7 @@ function FaceVerify({ staff, onPass, onBack }: {
         }
       } catch (e) {
         console.error('[FaceVerify]', e)
-        setErrMsg(String(e)); setStatus('error')
+        setErrMsg('ตรวจใบหน้าไม่สำเร็จ กดลองใหม่'); setStatus('error')
       }
     })()
   }, [status, preview])
@@ -393,7 +408,7 @@ function FaceVerify({ staff, onPass, onBack }: {
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
       streamRef.current = s
       setStatus('live')
-    } catch (e) { setErrMsg(String(e)); setStatus('error') }
+    } catch (e) { console.warn('[FaceVerify] camera failed:', e); setErrMsg(cameraErrorText(e)); setStatus('error') }
   }
 
   const accuracy = distance !== null ? Math.round(Math.max(0, (1 - distance / 0.8)) * 100) : null

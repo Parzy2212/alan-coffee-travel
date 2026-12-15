@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
 import { getFaceApi } from '@/lib/faceapi'
+import { cameraErrorText } from '@/lib/camera-error'
 import { useShop } from '@/lib/use-shop'
 import { MoneyInput } from '@/components/MoneyInput'
 import {
@@ -230,7 +231,7 @@ function FaceEnrollModal({ staff, onClose, onSaved }: { staff: StaffMember; onCl
       setStatus('live')
     } catch (e) {
       console.warn('[PhotoEnroll] Camera failed:', e)
-      setErrMsg('ไม่สามารถเปิดกล้องได้')
+      setErrMsg(cameraErrorText(e))
       setStatus('error')
     }
   }
@@ -329,7 +330,13 @@ function FaceEnrollModal({ staff, onClose, onSaved }: { staff: StaffMember; onCl
           </div>
         )}
         {status === 'error' && (
-          <div style={{ textAlign: 'center', padding: '40px 0', color: RED, fontSize: 13 }}>{errMsg || 'เกิดข้อผิดพลาด'}</div>
+          <div style={{ textAlign: 'center', padding: '40px 0' }}>
+            <div style={{ color: RED, fontSize: 13, lineHeight: 1.5 }}>{errMsg || 'เกิดข้อผิดพลาด'}</div>
+            <button onClick={() => { setErrMsg(''); void openCamera() }}
+              style={{ marginTop: 14, padding: '8px 22px', borderRadius: 8, border: `1px solid ${GOLD}44`, backgroundColor: `${GOLD}10`, color: GOLD, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+              ลองใหม่
+            </button>
+          </div>
         )}
         <canvas ref={canvasRef} style={{ display: 'none' }} />
 
