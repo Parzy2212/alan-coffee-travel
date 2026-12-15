@@ -263,7 +263,8 @@ function FaceEnrollModal({ staff, onClose, onSaved }: { staff: StaffMember; onCl
     try {
       console.log('Loading face-api models...')
       setSaveStep('กำลังโหลด AI...')
-      const fa = await getFaceApi()
+      const fa = await getFaceApi().catch(e => { console.error('Models failed:', e); return null })
+      if (!fa) { setErrMsg('โหลดระบบตรวจใบหน้าไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วกดบันทึกอีกครั้ง'); setStatus('captured'); setSaveStep(''); return }
 
       console.log('Detecting face...')
       setSaveStep('กำลังตรวจจับใบหน้า...')

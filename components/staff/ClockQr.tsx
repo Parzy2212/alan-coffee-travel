@@ -125,7 +125,7 @@ export function ClockResult({ label, result, byPhone, busy, onAgain, onHome }: {
   const ok = typeof result === 'object' && 'result' in result && result.result === 'ok' ? result : null
   const [until] = useState(() => Date.now() + (ok ? HOME_AFTER_OK_S : HOME_AFTER_FAIL_S) * 1000)
   const left = useSecondsLeft(until)
-  useEffect(() => { if (left === 0 && !busy) onHome() }, [left, busy, onHome])
+  useEffect(() => { if (left === 0) onHome() }, [left, onHome])
 
   let title = 'ยังลงเวลาไม่ได้', reason = ''
   if (result === 'expired') {
@@ -163,7 +163,7 @@ export function ClockResult({ label, result, byPhone, busy, onAgain, onHome }: {
             <ReasonBox>{reason}</ReasonBox>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', marginTop: 24 }}>
               {onAgain && <button onClick={onAgain} disabled={busy} style={{ ...goldButton, opacity: busy ? 0.6 : 1 }}>{busy ? 'กำลังสร้าง QR...' : result === 'expired' ? 'สร้าง QR ใหม่' : byPhone ? 'เริ่มใหม่' : 'ใช้มือถือยืนยันแทน'}</button>}
-              <button onClick={onHome} disabled={busy} style={lineButton}>กลับหน้าแรก</button>
+              <button onClick={onHome} style={lineButton}>กลับหน้าแรก</button>
             </div>
           </>
         )}

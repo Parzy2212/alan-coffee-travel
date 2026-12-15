@@ -74,7 +74,6 @@ export function useFaceCheck(descriptor: number[] | null, onPass: (photo: Blob) 
       fa = await getFaceApi()
     } catch (e) {
       console.warn('[face] models failed:', e)
-      // the failed load stays cached in getFaceApi: only a page reload recovers, so the screens offer that
       if (current()) fail('models', MODELS_ERROR_TEXT)
       return
     }

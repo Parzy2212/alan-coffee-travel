@@ -20,6 +20,7 @@ type StaffEntry = {
 }
 // Same main name as the POS list (employees); the Thai name is extra
 const staffLabel = (s: StaffEntry) => s.name_th ? `${s.name} · ${s.name_th}` : s.name
+type TodayRow = { id: string; clock_in: string | null; clock_out: string | null; today_status: string | null }
 type TodayRecord = { clock_in: string | null; clock_out: string | null; status: string | null }
 type PinLock = { staffId: string; until: number }
 
@@ -40,6 +41,11 @@ function pinLockedSeconds(error: { message: string; details?: string | null }): 
   const s = Number(error.details)
   return Number.isFinite(s) && s > 0 ? Math.ceil(s) : null
 }
+function toTodayMap(rows: TodayRow[] | null): Record<string, TodayRecord> {
+  return Object.fromEntries((rows ?? []).map(r => [r.id, { clock_in: r.clock_in, clock_out: r.clock_out, status: r.today_status }]))
+}
+// a PIN kept for the next step must not wait on the shop device for whoever comes next
+const IDLE_HOME_MS = 180_000
 const LOCK_TEXT = 'ใส่ PIN ผิดหลายครั้ง ล็อกไว้ชั่วคราว'
 function clockErrText(error: { code?: string; message: string }): string {
   return `บันทึกเวลาไม่สำเร็จ: ${kioskErrText(error)}`
@@ -67,8 +73,6 @@ function FaceVerify({ staff, onPass, onBack, onUsePhone, phoneBusy }: {
 
   return (
     <div style={{ width: '100%', maxWidth: 440, padding: '36px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
-
       <button onClick={onBack} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: 13 }}>← กลับ</button>
       <div>
         <div style={{ fontSize: 17, fontWeight: 700 }}>ยืนยันตัวตนด้วยใบหน้า</div>
@@ -184,10 +188,7 @@ export default function StaffClient() {
       }))
       setStaffList(list)
 
-      const map: Record<string, TodayRecord> = {}
-      type TodayRow = { id: string; clock_in: string | null; clock_out: string | null; today_status: string | null }
-      for (const r of ((todayData ?? []) as TodayRow[])) map[r.id] = { clock_in: r.clock_in, clock_out: r.clock_out, status: r.today_status }
-      setTodayMap(map)
+      setTodayMap(toTodayMap(todayData))
     } finally { setLoading(false) }
   }, [])
 
@@ -206,6 +207,11 @@ export default function StaffClient() {
     setPhase('select'); setSelected(null); setPin(''); setLive(null); setResult(null); setPhotoBlob(null); setSubmitting(false)
     void loadData()
   }, [loadData])
+  useEffect(() => {
+    if (phase !== 'face_verify' && phase !== 'action' && phase !== 'qr') return
+    const id = setTimeout(goHome, IDLE_HOME_MS)
+    return () => clearTimeout(id)
+  }, [phase, live, goHome])
   const showResult = useCallback((value: KioskResult, again: boolean) => {
     setResult(prev => ({ n: (prev?.n ?? 0) + 1, value, again })); setPhase('result')
   }, [])
@@ -290,8 +296,8 @@ export default function StaffClient() {
   }
   function pressPin(k: string) {
     if (lockLeft > 0) return
+    if (pin.length >= 4) return  // being checked: the later steps send this PIN again
     if (k === '⌫') { setPin(p => p.slice(0, -1)); return }
-    if (pin.length >= 4) return
     const next = pin + k; setPin(next); if (next.length >= 4) void verifyPin(next)
   }
   async function verifyPin(code: string) {
@@ -306,7 +312,13 @@ export default function StaffClient() {
     const r = data as { ok: boolean; locked_seconds: number } | null
     if (!r?.ok && lockPin(selected.id, r?.locked_seconds)) return
     if (!r?.ok) { setPinErr('PIN ไม่ถูกต้อง'); setTimeout(() => { setPin(''); setPinErr('') }, 900); return }
-    const today = todayMap[selected.id]
+    // asked again: the list on screen can be from yesterday, or from before a clock-in finished on a phone
+    const { data: rows, error: todayError } = await authClient.rpc('get_staff_today_status')
+    if (me !== flow.current) return
+    if (todayError) { setPinErr('ดูสถานะวันนี้ไม่ได้: ' + kioskErrText(todayError)); setTimeout(() => { setPin(''); setPinErr('') }, 2500); return }
+    const fresh = toTodayMap(rows)
+    setTodayMap(fresh)
+    const today = fresh[selected.id]
     const act: ClockAction = today?.clock_in ? 'out' : 'in'
     setAction(act); setPhotoBlob(null); setErrMsg('')
     const camera = await hasCamera()
@@ -395,7 +407,8 @@ export default function StaffClient() {
                 ลองใหม่ใน <b style={{ color: '#fff', fontSize: 18, fontVariantNumeric: 'tabular-nums', margin: '0 2px' }}>{fmtCountdown(lockLeft)}</b>
               </div>
             </div>
-          ) : pinErr && <div style={{ color: RED, fontSize: 13, fontWeight: 600 }}>{pinErr}</div>}
+          ) : pinErr ? <div style={{ color: RED, fontSize: 13, fontWeight: 600 }}>{pinErr}</div>
+            : pin.length === 4 && <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, color: GOLD, fontSize: 13 }}><Spinner />กำลังตรวจ PIN...</div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 11, width: '100%', opacity: lockLeft > 0 ? 0.3 : 1 }}>
             {['1','2','3','4','5','6','7','8','9','','0','⌫'].map((k, i) => (
               <button key={i} onClick={() => k && pressPin(k)} disabled={!k || lockLeft > 0}

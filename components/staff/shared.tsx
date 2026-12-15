@@ -24,7 +24,7 @@ export function Avatar({ name, url, size = 56 }: { name: string; url: string | n
 }
 
 export function Spinner() {
-  return <span style={{ display: 'inline-block', width: 16, height: 16, border: `2px solid ${GOLD}`, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin .8s linear infinite', flexShrink: 0 }} />
+  return <><style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style><span style={{ display: 'inline-block', width: 16, height: 16, border: `2px solid ${GOLD}`, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin .8s linear infinite', flexShrink: 0 }} /></>
 }
 
 /** Whole seconds left until `until` (ms since 1970). */

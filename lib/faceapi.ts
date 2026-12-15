@@ -2,7 +2,7 @@
  * Shared face-api.js loader — client-side only.
  * Dynamic import is used so the library never runs during SSR.
  * Models are loaded from /public/models (served as /models/).
- * The singleton ensures models are only loaded once per page session.
+ * The singleton ensures models are only loaded once per page session; a failed load is forgotten, so the next call tries again.
  */
 
 type FaceApi = typeof import('face-api.js')
@@ -29,6 +29,7 @@ export function getFaceApi(): Promise<FaceApi> {
     console.log('[FaceAPI] All models ready.')
     return fa
   })()
+  _promise.catch(() => { _promise = null })
   return _promise
 }
 

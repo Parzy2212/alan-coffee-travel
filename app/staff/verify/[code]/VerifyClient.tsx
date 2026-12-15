@@ -27,7 +27,7 @@ const netText = (e: { code?: string; message: string }) =>
 function Shell({ corner, children }: { corner: React.ReactNode; children: React.ReactNode }) {
   return (
     <main style={{ minHeight: '100dvh', backgroundColor: BLACK, color: '#fff', fontFamily: 'var(--font-body, Inter, sans-serif)' }}>
-      <style>{`@keyframes spin{to{transform:rotate(360deg)}}.v-h1{font-size:22px;line-height:1.35;font-weight:700;margin:0}`}</style>
+      <style>{`.v-h1{font-size:22px;line-height:1.35;font-weight:700;margin:0}`}</style>
       <div style={{ maxWidth: 480, minHeight: '100dvh', margin: '0 auto', padding: '18px 20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <b style={{ fontFamily: 'var(--font-heading)', fontWeight: 900, fontSize: 18 }}>ALAN</b>
@@ -109,14 +109,15 @@ function Check({ code, opened, onDead, onOutcome }: {
   const [settled, setSettled] = useState(false)
   const gps = useGps()
   const face = useFaceCheck(opened.face_descriptor, setPhoto)
+  const hasFix = gps.fix !== null
   const name = opened.name_th ?? opened.name
 
   // once the face passes, a still coarse GPS gets GPS_SETTLE_MS to improve
   useEffect(() => {
-    if (!photo) return
+    if (!photo || !hasFix) return
     const id = setTimeout(() => setSettled(true), GPS_SETTLE_MS)
     return () => clearTimeout(id)
-  }, [photo])
+  }, [photo, hasFix])
 
   const send = useCallback(async (blob: Blob, fix: GpsFix) => {
     setSending(true); setSendErr('')
@@ -136,8 +137,8 @@ function Check({ code, opened, onDead, onOutcome }: {
     void send(photo, gps.fix)
   }, [photo, gps.fix, goodFix, settled, send])
 
-  // the server decides whether it is too late, so a submit already on its way is left alone
-  useEffect(() => { if (left === 0 && !sending) onDead('CODE_EXPIRED') }, [left, sending, onDead])
+  // a submit on its way, or one whose answer was lost, may have gone through: only the server can say
+  useEffect(() => { if (left === 0 && !sending && !sendErr) onDead('CODE_EXPIRED') }, [left, sending, sendErr, onDead])
 
   function begin() {
     setStarted(true); setPhoto(null); setSettled(false)
