@@ -56,6 +56,9 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return
   if (url.protocol === 'chrome-extension:') return
 
+  // One-time clock-in links: each is used once and useless offline, so keep none of them
+  if (url.pathname.startsWith('/staff/verify/')) return
+
   // Cache-first for static assets
   if (STATIC_PATTERNS.some(p => p.test(request.url))) {
     event.respondWith(cacheFirst(event, STATIC_CACHE))

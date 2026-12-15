@@ -1,25 +1,17 @@
 'use client'
 
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { supabase } from '@/lib/supabase'
 import { authClient, isNetworkError } from '@/lib/supabase-auth'
-import { getFaceApi } from '@/lib/faceapi'
-import { cameraErrorText } from '@/lib/camera-error'
 import { useShop } from '@/lib/use-shop'
-
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-const GOLD   = '#c9a84c'
-const BLACK  = '#0a0a0a'
-const CARD   = '#161616'
-const BORDER = 'rgba(201,168,76,0.18)'
-const GREEN  = '#4cba7f'
-const RED    = '#ff4d4d'
-const ORANGE = '#ff9933'
+import { REQUIRED_BLINKS, hasCamera, useFaceCheck } from '@/lib/use-face-check'
+import { GPS_DENIED_TEXT, GPS_UNAVAILABLE_TEXT, useGps } from '@/lib/use-gps'
+import { MAX_GPS_ERROR_M, actionLabel, codeRefusalText, fmtCountdown, fmtDistance, fmtTime, submitClock, type ClockAction, type ClockCode, type ClockOutcome } from '@/lib/clock-verify'
+import { Avatar, BLACK, BORDER, CARD, GOLD, GREEN, ORANGE, RED, Spinner, lineButton } from '@/components/staff/shared'
+import { ClockQr, ClockResult, type KioskResult, type LiveCode } from '@/components/staff/ClockQr'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type Phase = 'select' | 'pin' | 'face_verify' | 'action' | 'dashboard' | 'success' | 'leave_request'
+type Phase = 'select' | 'pin' | 'face_verify' | 'action' | 'qr' | 'result' | 'dashboard' | 'leave_request'
 
 type StaffEntry = {
   id: string; name: string; name_th: string | null
@@ -30,24 +22,9 @@ type StaffEntry = {
 const staffLabel = (s: StaffEntry) => s.name_th ? `${s.name} · ${s.name_th}` : s.name
 type TodayRecord = { clock_in: string | null; clock_out: string | null; status: string | null }
 type PinLock = { staffId: string; until: number }
-type ClockResult = {
-  success: boolean; error?: string; locked_seconds?: number
-  clock_in?: string; clock_out?: string; hours_worked?: number
-}
-type SuccessInfo = { action: 'in' | 'out'; name: string; time: string; hours_worked?: number; photo_failed?: boolean }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function initials(n: string) { return n.split(' ').map(w => w[0] ?? '').join('').slice(0, 2).toUpperCase() }
-function fmtTime(iso: string) {
-  return new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Vientiane' })
-}
-function haversine(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const R = 6371000, dLat = (lat2 - lat1) * Math.PI / 180, dLng = (lng2 - lng1) * Math.PI / 180
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-}
-type GpsResult = { lat: number; lng: number } | 'denied' | 'unavailable'
 const NET_HINT = 'เช็คว่าเครื่องต่ออินเทอร์เน็ตอยู่ แล้วกด "ลองใหม่" ถ้ายังไม่ได้ ให้แจ้งผู้จัดการ'
 // The kiosk runs on the shop's cashier account, so 42501 means the signed-in account is not staff of
 // this shop (dbErrorText's text asks for an owner / manager, which is wrong here).
@@ -63,519 +40,94 @@ function pinLockedSeconds(error: { message: string; details?: string | null }): 
   const s = Number(error.details)
   return Number.isFinite(s) && s > 0 ? Math.ceil(s) : null
 }
-function fmtCountdown(sec: number) { return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` }
 const LOCK_TEXT = 'ใส่ PIN ผิดหลายครั้ง ล็อกไว้ชั่วคราว'
 function clockErrText(error: { code?: string; message: string }): string {
   return `บันทึกเวลาไม่สำเร็จ: ${kioskErrText(error)}`
 }
-function clockResultText(r: ClockResult | null): string {
-  if (r?.error === 'PIN_WRONG') return 'PIN ไม่ถูกต้อง (อาจถูกเปลี่ยนระหว่างนี้) กด "← กลับ" แล้วใส่ PIN ใหม่'
-  return `บันทึกเวลาไม่สำเร็จ${r?.error ? ` (${r.error})` : ''}`
-}
-async function getGPS() {
-  return new Promise<GpsResult>(resolve => {
-    if (!navigator.geolocation) { resolve('unavailable'); return }
-    navigator.geolocation.getCurrentPosition(
-      p => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
-      e => resolve(e.code === e.PERMISSION_DENIED ? 'denied' : 'unavailable'),
-      { timeout: 8000, enableHighAccuracy: true },
-    )
-  })
-}
-// a failed photo must not stop clocking in, but the screen says the photo is missing
-async function uploadPhotoBlob(staffId: string, action: 'in' | 'out', blob: Blob): Promise<{ url: string | null; failed: boolean }> {
-  try {
-    const path = `attendance/${staffId}/${action}_${Date.now()}.jpg`
-    // no upsert: the kiosk account may add clock-in photos but not overwrite earlier ones (082)
-    const { error } = await authClient.storage.from('staff-photos').upload(path, blob, { contentType: 'image/jpeg' })
-    if (error) { console.warn('[Upload]', error.message); return { url: null, failed: true } }
-    return { url: authClient.storage.from('staff-photos').getPublicUrl(path).data?.publicUrl ?? null, failed: false }
-  } catch (e) { console.warn('[Upload]', e); return { url: null, failed: true } }
-}
-
-// ─── Avatar ───────────────────────────────────────────────────────────────────
-
-function Avatar({ name, url, size = 56 }: { name: string; url: string | null; size?: number }) {
-  const [err, setErr] = useState(false)
-  return (
-    <div style={{ width: size, height: size, borderRadius: '50%', overflow: 'hidden', flexShrink: 0,
-      backgroundColor: `${GOLD}22`, border: `2px solid ${BORDER}`,
-      display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      {url && !err
-        ? <img src={url} alt={name} style={{ width: size, height: size, objectFit: 'cover' }} onError={() => setErr(true)} />
-        : <span style={{ fontSize: size * 0.35, fontWeight: 700, color: GOLD }}>{initials(name)}</span>}
-    </div>
-  )
-}
-
-// ─── CameraCapture (action phase) ────────────────────────────────────────────
-
-function CameraCapture({ onCapture }: { onCapture: (b: Blob) => void }) {
-  const streamRef = useRef<MediaStream | null>(null)
-  const videoRef  = useRef<HTMLVideoElement | null>(null)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [stream,  setStream]  = useState<MediaStream | null>(null)
-  const [preview, setPreview] = useState<string | null>(null)
-  const [camErr,  setCamErr]  = useState('')
-
-  // Callback ref: binds stream as soon as video element mounts
-  const setVideoRef = useCallback((node: HTMLVideoElement | null) => {
-    videoRef.current = node
-    if (node && streamRef.current) {
-      node.srcObject = streamRef.current
-      node.onloadedmetadata = () => { node.play().catch(() => {}) }
-    }
-  }, [])
-
-  async function start() {
-    setCamErr('')
-    try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
-      streamRef.current = s
-      setStream(s)
-    } catch (e) { console.warn('[CameraCapture] getUserMedia failed:', e); setCamErr(cameraErrorText(e)) }
-  }
-  function stop(s: MediaStream | null) { s?.getTracks().forEach(t => t.stop()) }
-  function shoot() {
-    const v = videoRef.current, c = canvasRef.current; if (!v || !c) return
-    c.width = v.videoWidth || 640; c.height = v.videoHeight || 480
-    c.getContext('2d')?.drawImage(v, 0, 0)
-    c.toBlob(b => {
-      if (!b) return
-      setPreview(c.toDataURL())
-      stop(stream); setStream(null); streamRef.current = null
-      onCapture(b)
-    }, 'image/jpeg', 0.85)
-  }
-  useEffect(() => () => stop(stream), [stream])
-
-  if (preview) return (
-    <div>
-      <img src={preview} alt="รูปที่ถ่าย" style={{ width: '100%', height: 130, objectFit: 'cover', borderRadius: 8 }} />
-      <button onClick={() => { setPreview(null); void start() }}
-        style={{ marginTop: 6, width: '100%', padding: 6, borderRadius: 7, border: `1px solid ${BORDER}`,
-          background: 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: 12 }}>
-        ถ่ายใหม่
-      </button>
-    </div>
-  )
-  if (stream) return (
-    <div>
-      <video ref={setVideoRef} autoPlay playsInline muted
-        style={{ width: '100%', height: 160, objectFit: 'cover', borderRadius: 8, backgroundColor: '#000' }} />
-      <canvas ref={canvasRef} style={{ display: 'none' }} />
-      <button onClick={shoot}
-        style={{ marginTop: 6, width: '100%', padding: 9, borderRadius: 8, border: 'none', backgroundColor: GOLD, color: BLACK, fontWeight: 700, cursor: 'pointer', fontSize: 13 }}>
-        📷 ถ่ายรูป
-      </button>
-    </div>
-  )
-  if (camErr) return (
-    <div>
-      <div style={{ marginBottom: 6, color: RED, fontSize: 12, lineHeight: 1.5 }}>{camErr}</div>
-      <button onClick={() => void start()}
-        style={{ width: '100%', marginBottom: 6, padding: 8, borderRadius: 8, border: `1px solid ${BORDER}`, background: 'none', color: 'rgba(255,255,255,0.6)', fontSize: 12, cursor: 'pointer' }}>
-        ลองใหม่
-      </button>
-      <label style={{ display: 'block', padding: 10, borderRadius: 8, border: `1px solid ${GOLD}44`, backgroundColor: `${GOLD}10`, color: GOLD, fontSize: 12, cursor: 'pointer', textAlign: 'center' }}>
-        อัปโหลดรูปภาพ
-        <input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => {
-          const f = e.target.files?.[0]; if (!f) return; setPreview(URL.createObjectURL(f)); onCapture(f)
-        }} />
-      </label>
-    </div>
-  )
-  return (
-    <button onClick={() => void start()}
-      style={{ width: '100%', padding: 9, borderRadius: 8, border: `1px solid ${GOLD}44`, backgroundColor: `${GOLD}10`, color: GOLD, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
-      📷 ถ่ายรูปยืนยัน (ไม่บังคับ)
-    </button>
-  )
-}
 
 // ─── Face Verify (Liveness via Blink Detection) ──────────────────────────────
 
-type VerifyStatus = 'loading' | 'live' | 'verifying' | 'pass' | 'fail' | 'no_face' | 'no_descriptor' | 'error'
-
-const REQUIRED_BLINKS = 2
-
-function ptDist(a: { x: number; y: number }, b: { x: number; y: number }) {
-  return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2)
-}
-// pts = full landmarks array, start = 36 (left) or 42 (right)
-function eyeEAR(pts: { x: number; y: number }[], start: number): number {
-  return (ptDist(pts[start + 1], pts[start + 5]) + ptDist(pts[start + 2], pts[start + 4])) /
-    (2 * ptDist(pts[start], pts[start + 3]))
-}
-
-function Spinner() {
-  return <span style={{ display: 'inline-block', width: 16, height: 16, border: `2px solid ${GOLD}`, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin .8s linear infinite', flexShrink: 0 }} />
-}
-
-function FaceVerify({ staff, onPass, onBack }: {
+function FaceVerify({ staff, onPass, onBack, onUsePhone, phoneBusy }: {
   staff: StaffEntry
   onPass: (blob: Blob) => void
   onBack: () => void
+  onUsePhone: () => void
+  phoneBusy: boolean
 }) {
-  const streamRef     = useRef<MediaStream | null>(null)
-  const videoRef      = useRef<HTMLVideoElement | null>(null)
-  const overlayRef    = useRef<HTMLCanvasElement>(null)
-  const captureRef    = useRef<HTMLCanvasElement>(null)
-  const intervalRef   = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
-  const earBelowRef   = useRef(false)
-  const blinkCountRef = useRef(0)
-  const capturingRef  = useRef(false)
-
-  const [status,     setStatus]     = useState<VerifyStatus>('loading')
-  const [blinkCount, setBlinkCount] = useState(0)
-  const [earVal,     setEarVal]     = useState<number | null>(null)
-  const [faceFound,  setFaceFound]  = useState(false)
-  const [preview,    setPreview]    = useState<string | null>(null)
-  const [distance,   setDistance]   = useState<number | null>(null)
-  const [errMsg,     setErrMsg]     = useState('')
-
-  // Callback ref — binds stream once video element mounts
-  const setVideoRef = useCallback((node: HTMLVideoElement | null) => {
-    videoRef.current = node
-    if (node && streamRef.current) {
-      node.srcObject = streamRef.current
-      node.onloadedmetadata = () => { node.play().catch(() => {}) }
-    }
-  }, [])
-
-  // ── Init: load models + open camera ──
-  useEffect(() => {
-    if (!staff.face_descriptor || staff.face_descriptor.length !== 128) {
-      setStatus('no_descriptor'); return
-    }
-    let cancelled = false
-    void (async () => {
-      let stage: 'models' | 'camera' = 'models'
-      try {
-        console.log('[FaceVerify] Loading models...')
-        await getFaceApi()
-        if (cancelled) return
-        console.log('[FaceVerify] Opening camera...')
-        stage = 'camera'
-        const s = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-        })
-        if (cancelled) { s.getTracks().forEach(t => t.stop()); return }
-        streamRef.current = s
-        setStatus('live')
-      } catch (e) {
-        console.warn(`[FaceVerify] ${stage} failed:`, e)
-        if (cancelled) return
-        // a failed model load stays cached in getFaceApi, so only a page reload can recover from it
-        setErrMsg(stage === 'camera' ? cameraErrorText(e) : 'โหลดระบบตรวจใบหน้าไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่')
-        setStatus('error')
-      }
-    })()
-    return () => {
-      cancelled = true
-      clearInterval(intervalRef.current)
-      streamRef.current?.getTracks().forEach(t => t.stop())
-    }
-  }, [staff])
-
-  // ── Detection loop: runs while status === 'live' ──
-  useEffect(() => {
-    if (status !== 'live') return
-    blinkCountRef.current = 0
-    earBelowRef.current = false
-    capturingRef.current = false
-
-    intervalRef.current = setInterval(() => {
-      void (async () => {
-        const fa = await getFaceApi()
-        const video = videoRef.current
-        const over  = overlayRef.current
-        if (!video || video.readyState < 2 || video.videoWidth === 0 || !over) return
-
-        // Sync overlay size to video
-        if (over.width !== video.videoWidth) {
-          over.width  = video.videoWidth
-          over.height = video.videoHeight
-        }
-        const ctx = over.getContext('2d')
-        if (!ctx) return
-        ctx.clearRect(0, 0, over.width, over.height)
-
-        let det
-        try {
-          det = await fa.detectSingleFace(video, new fa.TinyFaceDetectorOptions({ scoreThreshold: 0.5 }))
-            .withFaceLandmarks()
-            .withFaceDescriptor()
-        } catch { return }
-
-        if (!det) { setFaceFound(false); setEarVal(null); return }
-        setFaceFound(true)
-
-        // Draw face box
-        const { x, y, width: w, height: h } = det.detection.box
-        const ear = (eyeEAR(det.landmarks.positions, 36) + eyeEAR(det.landmarks.positions, 42)) / 2
-        ctx.strokeStyle = ear < 0.25 ? GOLD : GREEN
-        ctx.lineWidth   = 2.5
-        ctx.strokeRect(x, y, w, h)
-
-        // Draw eye landmarks
-        ctx.fillStyle = ear < 0.25 ? `${GOLD}cc` : `${GREEN}99`
-        for (let i = 36; i < 48; i++) {
-          ctx.beginPath()
-          ctx.arc(det.landmarks.positions[i].x, det.landmarks.positions[i].y, 2.2, 0, Math.PI * 2)
-          ctx.fill()
-        }
-
-        const earRound = Math.round(ear * 100) / 100
-        setEarVal(earRound)
-
-        // ── Blink state machine ──
-        if (ear < 0.25) {
-          earBelowRef.current = true
-        } else if (earBelowRef.current) {
-          // Eyes reopened → blink complete
-          earBelowRef.current = false
-          blinkCountRef.current += 1
-          setBlinkCount(blinkCountRef.current)
-          console.log('[FaceVerify] Blink', blinkCountRef.current, '/', REQUIRED_BLINKS)
-
-          if (blinkCountRef.current >= REQUIRED_BLINKS && !capturingRef.current) {
-            capturingRef.current = true
-            clearInterval(intervalRef.current)
-
-            // Capture current video frame
-            const cap = captureRef.current
-            if (cap) {
-              cap.width  = video.videoWidth
-              cap.height = video.videoHeight
-              cap.getContext('2d')?.drawImage(video, 0, 0)
-              const dataUrl = cap.toDataURL('image/jpeg', 0.88)
-              setPreview(dataUrl)
-            }
-            streamRef.current?.getTracks().forEach(t => t.stop())
-            streamRef.current = null
-            setStatus('verifying')
-          }
-        }
-      })()
-    }, 200)
-
-    return () => clearInterval(intervalRef.current)
-  }, [status])
-
-  // ── Face recognition after liveness pass ──
-  // Latest props through a ref: the parent passes a new onPass on every render, and re-running
-  // the check on that would recognise (and pass) the same face twice.
-  const latest = useRef({ onPass, descriptor: staff.face_descriptor })
-  useEffect(() => { latest.current = { onPass, descriptor: staff.face_descriptor } })
-  useEffect(() => {
-    if (status !== 'verifying' || !preview) return
-    void (async () => {
-      try {
-        console.log('[FaceVerify] Recognizing face...')
-        const fa  = await getFaceApi()
-        const img = document.createElement('img')
-        img.src   = preview
-        await new Promise<void>(r => { img.onload = () => r() })
-        const det = await fa.detectSingleFace(img, new fa.TinyFaceDetectorOptions())
-          .withFaceLandmarks().withFaceDescriptor()
-        if (!det) { setStatus('no_face'); return }
-        const dist: number = fa.euclideanDistance(
-          Array.from(det.descriptor as Float32Array),
-          Array.from(new Float32Array(latest.current.descriptor!))
-        )
-        console.log('[FaceVerify] Distance:', dist.toFixed(3), dist < 0.5 ? '→ PASS' : '→ FAIL')
-        setDistance(dist)
-        if (dist < 0.5) {
-          setStatus('pass')
-          captureRef.current?.toBlob(b => { if (b) setTimeout(() => latest.current.onPass(b), 1200) }, 'image/jpeg', 0.85)
-        } else {
-          setStatus('fail')
-        }
-      } catch (e) {
-        console.error('[FaceVerify]', e)
-        setErrMsg('ตรวจใบหน้าไม่สำเร็จ กดลองใหม่'); setStatus('error')
-      }
-    })()
-  }, [status, preview])
-
-  async function retry() {
-    clearInterval(intervalRef.current)
-    setPreview(null); setErrMsg(''); setDistance(null)
-    setBlinkCount(0); setFaceFound(false); setEarVal(null)
-    blinkCountRef.current = 0; earBelowRef.current = false; capturingRef.current = false
-    try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
-      streamRef.current = s
-      setStatus('live')
-    } catch (e) { console.warn('[FaceVerify] camera failed:', e); setErrMsg(cameraErrorText(e)); setStatus('error') }
-  }
+  const registered = staff.face_descriptor?.length === 128
+  const { status, blinks, faceFound, preview, distance, error, videoRef, start } = useFaceCheck(staff.face_descriptor, onPass)
+  useEffect(() => { if (registered) void start() }, [registered, start])
 
   const accuracy = distance !== null ? Math.round(Math.max(0, (1 - distance / 0.8)) * 100) : null
-
-  // Step indicator data
-  const STEPS = [
-    { key: 'loading',   icon: '⏳', label: 'โหลด AI' },
-    { key: 'live',      icon: '👁', label: 'กระพริบตา' },
-    { key: 'verifying', icon: '🔍', label: 'ตรวจสอบ' },
-  ]
-  const stepIdx = status === 'loading' ? 0 : status === 'live' ? 1 : status === 'verifying' ? 2 : -1
+  const problem =
+    status === 'error' && error ? { color: RED, text: error.text }
+    : status === 'fail' ? { color: RED, text: `ใบหน้าไม่ตรง กรุณาลองใหม่${accuracy !== null ? ` (ตรงกัน ${accuracy}%)` : ''}` }
+    : status === 'no_face' ? { color: ORANGE, text: 'ไม่พบใบหน้าในภาพ กรุณาลองใหม่' }
+    : null
 
   return (
     <div style={{ width: '100%', maxWidth: 440, padding: '36px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <style>{`@keyframes spin{to{transform:rotate(360deg)}}@keyframes fadeIn{from{opacity:0}to{opacity:1}}`}</style>
+      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
 
       <button onClick={onBack} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: 13 }}>← กลับ</button>
       <div>
         <div style={{ fontSize: 17, fontWeight: 700 }}>ยืนยันตัวตนด้วยใบหน้า</div>
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginTop: 4 }}>
-          {status === 'live' ? 'กระพริบตา 2 ครั้ง เพื่อยืนยันว่าเป็นบุคคลจริง' : 'กำลังดำเนินการ...'}
-        </div>
+        {registered && <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', marginTop: 4 }}>กะพริบตา 2 ครั้ง เพื่อยืนยันว่าเป็นบุคคลจริง</div>}
       </div>
 
-      {/* Step indicator */}
-      {stepIdx >= 0 && (
-        <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-          {STEPS.map((s, i) => {
-            const done   = i < stepIdx
-            const active = i === stepIdx
-            return (
-              <div key={s.key} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, position: 'relative' }}>
-                {i < STEPS.length - 1 && (
-                  <div style={{ position: 'absolute', top: 13, left: '50%', width: '100%', height: 2,
-                    backgroundColor: done ? GOLD : 'rgba(255,255,255,0.07)', zIndex: 0 }} />
-                )}
-                <div style={{ width: 26, height: 26, borderRadius: '50%', zIndex: 1, position: 'relative',
-                  border: `2px solid ${active ? GOLD : done ? GOLD : 'rgba(255,255,255,0.12)'}`,
-                  backgroundColor: done ? GOLD : active ? `${GOLD}20` : 'transparent',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {active && i === 0 ? <Spinner /> : <span style={{ fontSize: 11 }}>{done ? '✓' : s.icon}</span>}
-                </div>
-                <div style={{ fontSize: 9, color: active ? GOLD : done ? `${GOLD}80` : 'rgba(255,255,255,0.18)', textAlign: 'center' }}>{s.label}</div>
-              </div>
-            )
-          })}
-        </div>
-      )}
-
-      {/* Hidden canvases — always mounted */}
-      <canvas ref={captureRef} style={{ display: 'none' }} />
-
-      {/* ── no_descriptor ── */}
-      {status === 'no_descriptor' && (
+      {!registered && (
         <div style={{ padding: 24, borderRadius: 12, border: `1px solid ${RED}44`, backgroundColor: `${RED}08`, textAlign: 'center' }}>
           <div style={{ fontSize: 36, marginBottom: 10 }}>⚠️</div>
           <div style={{ fontSize: 14, color: RED, fontWeight: 600 }}>ยังไม่ได้บันทึกใบหน้า</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 6 }}>กรุณาติดต่อผู้จัดการเพื่อบันทึกใบหน้าก่อนใช้งาน</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', marginTop: 6 }}>กรุณาติดต่อผู้จัดการเพื่อบันทึกใบหน้าก่อนใช้งาน</div>
         </div>
       )}
 
-      {/* ── loading ── */}
-      {status === 'loading' && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 20px', borderRadius: 10, backgroundColor: `${GOLD}10`, border: `1px solid ${GOLD}22` }}>
+      {(status === 'loading' || status === 'verifying') && (
+        <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 20px', borderRadius: 10, backgroundColor: `${GOLD}10`, border: `1px solid ${GOLD}22` }}>
           <Spinner />
-          <span style={{ fontSize: 13, color: GOLD }}>กำลังโหลด AI Model...</span>
+          <span style={{ fontSize: 13, color: GOLD }}>{status === 'loading' ? 'กำลังเปิดกล้องและระบบตรวจใบหน้า...' : 'กำลังตรวจสอบใบหน้า...'}</span>
         </div>
       )}
 
-      {/* ── live: video + overlay + blink progress ── */}
       {status === 'live' && (
         <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', backgroundColor: '#000',
           border: `2px solid ${faceFound ? GREEN : BORDER}`, transition: 'border-color .3s' }}>
-          <video ref={setVideoRef} autoPlay playsInline muted
-            style={{ width: '100%', display: 'block', maxHeight: 300, objectFit: 'cover' }} />
-          <canvas ref={overlayRef}
-            style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
-
-          {/* Bottom HUD */}
-          <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '20px 16px 14px',
-            background: 'linear-gradient(transparent, rgba(0,0,0,0.82))' }}>
-
-            {/* Blink dots */}
+          <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', display: 'block', maxHeight: 300, objectFit: 'cover' }} />
+          <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '20px 16px 14px', background: 'linear-gradient(transparent, rgba(0,0,0,0.82))' }}>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginBottom: 8 }}>
               {Array.from({ length: REQUIRED_BLINKS }).map((_, i) => {
-                const done = blinkCount > i
-                const next = blinkCount === i
+                const done = blinks > i, next = blinks === i
                 return (
                   <div key={i} style={{ width: 28, height: 28, borderRadius: '50%',
                     backgroundColor: done ? GREEN : next ? `${GOLD}33` : 'rgba(255,255,255,0.1)',
                     border: `2px solid ${done ? GREEN : next ? GOLD : 'rgba(255,255,255,0.2)'}`,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 13, transition: 'all .2s',
-                    animation: next && faceFound ? 'pulse 1s ease-in-out infinite' : 'none' }}>
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, transition: 'all .2s' }}>
                     {done ? '✓' : ''}
                   </div>
                 )
               })}
             </div>
-
-            {/* Status text */}
-            <div style={{ textAlign: 'center', fontSize: 13, fontWeight: 600,
-              color: !faceFound ? 'rgba(255,255,255,0.4)' : blinkCount >= REQUIRED_BLINKS ? GREEN : '#fff' }}>
-              {!faceFound
-                ? 'ไม่พบใบหน้า — เข้ามาในกรอบ'
-                : blinkCount >= REQUIRED_BLINKS
-                  ? '✓ กระพริบครบแล้ว! กำลังบันทึก...'
-                  : `กระพริบตา ${blinkCount}/${REQUIRED_BLINKS} ครั้ง`}
+            <div role="status" style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, color: faceFound ? '#fff' : 'rgba(255,255,255,0.6)' }}>
+              {faceFound ? `กะพริบตา ${blinks}/${REQUIRED_BLINKS} ครั้ง` : 'ไม่พบใบหน้า — เข้ามาในกรอบ'}
             </div>
-
-            {/* EAR debug */}
-            {earVal !== null && (
-              <div style={{ textAlign: 'right', fontSize: 9, color: 'rgba(255,255,255,0.2)', marginTop: 4 }}>
-                EAR: {earVal.toFixed(2)}
-              </div>
-            )}
           </div>
         </div>
       )}
 
-      {/* ── captured preview ── */}
-      {preview && status !== 'live' && (
-        <img src={preview} alt="รูปที่ถ่าย" style={{ width: '100%', borderRadius: 12, maxHeight: 240, objectFit: 'cover', animation: 'fadeIn .3s' }} />
-      )}
+      {preview && <img src={preview} alt="รูปที่ถ่าย" style={{ width: '100%', borderRadius: 12, maxHeight: 240, objectFit: 'cover' }} />}
 
-      {/* ── verifying ── */}
-      {status === 'verifying' && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 18px', borderRadius: 10, backgroundColor: `${GOLD}10`, border: `1px solid ${GOLD}22` }}>
-          <Spinner />
-          <span style={{ fontSize: 13, color: GOLD, fontWeight: 600 }}>🔍 กำลังตรวจสอบใบหน้า...</span>
+      {problem && (
+        <div role="alert" style={{ padding: 18, borderRadius: 10, border: `1px solid ${problem.color}44`, backgroundColor: `${problem.color}08`, textAlign: 'center' }}>
+          <div style={{ color: problem.color, fontSize: 14, lineHeight: 1.5, marginBottom: 14 }}>{problem.text}</div>
+          {error?.kind === 'models'
+            ? <button onClick={() => window.location.reload()} style={lineButton}>โหลดหน้าใหม่</button>
+            : <button onClick={() => void start()} style={lineButton}>ลองใหม่</button>}
         </div>
       )}
 
-      {/* ── pass ── */}
-      {status === 'pass' && (
-        <div style={{ textAlign: 'center', padding: '8px 0', animation: 'fadeIn .3s' }}>
-          <div style={{ fontSize: 52, marginBottom: 8 }}>✅</div>
-          <div style={{ color: GREEN, fontSize: 17, fontWeight: 800 }}>ยืนยันตัวตนสำเร็จ!</div>
-          {accuracy !== null && <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 6 }}>ความแม่นยำ: {accuracy}%</div>}
-        </div>
-      )}
-
-      {/* ── fail ── */}
-      {status === 'fail' && (
-        <div style={{ padding: 18, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}08`, textAlign: 'center' }}>
-          <div style={{ fontSize: 40, marginBottom: 8 }}>❌</div>
-          <div style={{ color: RED, fontSize: 14, fontWeight: 700, marginBottom: 4 }}>ใบหน้าไม่ตรง กรุณาลองใหม่</div>
-          {accuracy !== null && <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginBottom: 14 }}>ความแม่นยำ: {accuracy}%</div>}
-          <button onClick={() => void retry()} style={{ padding: '9px 24px', borderRadius: 8, border: `1px solid ${GOLD}44`, backgroundColor: `${GOLD}10`, color: GOLD, fontSize: 13, cursor: 'pointer', fontWeight: 600 }}>ลองใหม่</button>
-        </div>
-      )}
-
-      {/* ── no_face ── */}
-      {status === 'no_face' && (
-        <div style={{ padding: 18, borderRadius: 10, border: `1px solid ${ORANGE}44`, backgroundColor: `${ORANGE}08`, textAlign: 'center' }}>
-          <div style={{ fontSize: 40, marginBottom: 8 }}>🙈</div>
-          <div style={{ color: ORANGE, fontSize: 14, fontWeight: 700, marginBottom: 14 }}>ไม่พบใบหน้าในภาพ กรุณาลองใหม่</div>
-          <button onClick={() => void retry()} style={{ padding: '9px 24px', borderRadius: 8, border: `1px solid ${GOLD}44`, backgroundColor: `${GOLD}10`, color: GOLD, fontSize: 13, cursor: 'pointer', fontWeight: 600 }}>ลองใหม่</button>
-        </div>
-      )}
-
-      {/* ── error ── */}
-      {status === 'error' && (
-        <div style={{ padding: 18, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}08`, textAlign: 'center' }}>
-          <div style={{ color: RED, fontSize: 13, marginBottom: 14 }}>{errMsg || 'เกิดข้อผิดพลาด'}</div>
-          <button onClick={() => void retry()} style={{ padding: '9px 24px', borderRadius: 8, border: `1px solid ${GOLD}44`, backgroundColor: `${GOLD}10`, color: GOLD, fontSize: 13, cursor: 'pointer', fontWeight: 600 }}>ลองใหม่</button>
-        </div>
+      {registered && (
+        <button onClick={onUsePhone} disabled={phoneBusy} style={{ ...lineButton, opacity: phoneBusy ? 0.6 : 1 }}>{phoneBusy ? 'กำลังสร้าง QR...' : 'ใช้มือถือยืนยันแทน'}</button>
       )}
     </div>
   )
@@ -590,7 +142,6 @@ export default function StaffClient() {
   // ── Staff data ──
   const [staffList,  setStaffList]  = useState<StaffEntry[]>([])
   const [todayMap,   setTodayMap]   = useState<Record<string, TodayRecord>>({})
-  const [shopCoords, setShopCoords] = useState<{ lat: number; lng: number } | null>(null)
   const [loading,    setLoading]    = useState(true)
 
   // ── PIN ──
@@ -601,27 +152,27 @@ export default function StaffClient() {
   const [nowMs,    setNowMs]    = useState(() => Date.now())
   const { role: shopRole } = useShop(true)
 
-  // ── Action phase ──
-  const [action,     setAction]     = useState<'in' | 'out'>('in')
-  const [gpsStatus,  setGpsStatus]  = useState<'idle' | 'loading' | 'ok' | 'denied' | 'unavailable'>('idle')
-  const gpsRun = useRef(0)
-  const [gpsCoords,  setGpsCoords]  = useState<{ lat: number; lng: number } | null>(null)
-  const [distanceM,  setDistanceM]  = useState<number | null>(null)
+  // ── Clock in / out: a one-time code for either device (084) ──
+  const [action,     setAction]     = useState<ClockAction>('in')
+  const [noCamera,   setNoCamera]   = useState(false)
+  const [byPhone,    setByPhone]    = useState(false)
+  const [live,       setLive]       = useState<LiveCode | null>(null)
+  const [result,     setResult]     = useState<{ n: number; value: KioskResult; again: boolean } | null>(null)
   const [photoBlob,  setPhotoBlob]  = useState<Blob | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [errMsg,     setErrMsg]     = useState('')
-  const [successInfo,setSuccessInfo]= useState<SuccessInfo | null>(null)
+  const [clockedIn,  setClockedIn]  = useState('')  // time shown on the dashboard
+  // goes up when the person leaves: an answer that arrives later must not pull the kiosk back into their flow
+  const flow = useRef(0)
   const [loadErr,    setLoadErr]    = useState<{ msg: string; next: string } | null>(null)
-  const [shopErr,    setShopErr]    = useState<{ msg: string; next: string } | null>(null)
 
-  // ── Load staff + shop coords ──
+  // ── Load staff ──
   const loadData = useCallback(async () => {
     setLoading(true); setLoadErr(null)
     try {
-      const [{ data: allStaff, error: e1 }, { data: todayData, error: e2 }, { data: settingsData, error: e3 }] = await Promise.all([
+      const [{ data: allStaff, error: e1 }, { data: todayData, error: e2 }] = await Promise.all([
         authClient.rpc('get_kiosk_staff'),
         authClient.rpc('get_staff_today_status'),
-        supabase.rpc('get_site_settings'),
       ])
       const listErr = e1 ?? e2
       if (listErr) { setLoadErr({ msg: `โหลดรายชื่อพนักงานไม่ได้ (${kioskErrText(listErr)})`, next: NET_HINT }); return }
@@ -637,91 +188,85 @@ export default function StaffClient() {
       type TodayRow = { id: string; clock_in: string | null; clock_out: string | null; today_status: string | null }
       for (const r of ((todayData ?? []) as TodayRow[])) map[r.id] = { clock_in: r.clock_in, clock_out: r.clock_out, status: r.today_status }
       setTodayMap(map)
-
-      // without the shop location the distance check would be skipped without anyone knowing, so clock-in
-      // waits for it; clock-out never uses it
-      if (e3) { setShopErr({ msg: `โหลดตำแหน่งร้านไม่ได้ จึงยังเข้างานไม่ได้ (${kioskErrText(e3)})`, next: NET_HINT }); return }
-      const latText = String(settingsData?.shop_lat ?? '').trim(), lngText = String(settingsData?.shop_lng ?? '').trim()
-      const lat = Number(latText), lng = Number(lngText)
-      const valid = latText !== '' && lngText !== '' && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
-      if (!valid) {
-        setShopErr({ msg: 'ยังไม่ได้ตั้งตำแหน่งร้าน (หรือตั้งผิด) จึงยังเข้างานไม่ได้', next: 'ให้เจ้าของร้านตั้งที่ /cafe → ตั้งค่า → ตำแหน่งร้าน แล้วกด "ลองใหม่"' })
-        return
-      }
-      setShopErr(null)
-      setShopCoords(prev => prev && prev.lat === lat && prev.lng === lng ? prev : { lat, lng })
     } finally { setLoading(false) }
   }, [])
 
   useEffect(() => { void loadData() }, [loadData])
 
-
-  // ── GPS on action phase ──
-  const locate = useCallback(() => {
-    const run = ++gpsRun.current
-    setGpsStatus('loading'); setGpsCoords(null); setDistanceM(null)
-    void getGPS().then(pos => {
-      // an older request (retry pressed twice, or the screen was left) must not overwrite a newer one
-      if (run !== gpsRun.current) return
-      if (typeof pos === 'string') { setGpsStatus(pos); return }
-      setGpsCoords(pos); setGpsStatus('ok')
-      if (shopCoords) setDistanceM(Math.round(haversine(pos.lat, pos.lng, shopCoords.lat, shopCoords.lng)))
-    })
-  }, [shopCoords])
+  const { status: gpsStatus, fix: gpsFix, start: startGps, stop: stopGps } = useGps()
+  const goodFix = gpsFix !== null && gpsFix.accuracy <= MAX_GPS_ERROR_M
   useEffect(() => {
-    if (phase === 'action' && action === 'in') locate()
-    else gpsRun.current++
-  }, [phase, action, locate])
+    if (phase !== 'action') return
+    startGps()
+    return stopGps
+  }, [phase, startGps, stopGps])
 
-  // ── Submit ──
+  const goHome = useCallback(() => {
+    flow.current++
+    setPhase('select'); setSelected(null); setPin(''); setLive(null); setResult(null); setPhotoBlob(null); setSubmitting(false)
+    void loadData()
+  }, [loadData])
+  const showResult = useCallback((value: KioskResult, again: boolean) => {
+    setResult(prev => ({ n: (prev?.n ?? 0) + 1, value, again })); setPhase('result')
+  }, [])
+
+  // ── One-time code ──
+  async function newCode(staff: StaffEntry, act: ClockAction, code: string): Promise<{ code: ClockCode } | { locked: true } | { message: string; again: boolean }> {
+    const { data, error } = await authClient.rpc('clock_code_create', { p_staff_id: staff.id, p_pin: code, p_action: act })
+    if (error) return lockFromError(staff.id, error) ? { locked: true } : { message: clockErrText(error), again: true }
+    if (data.success) return { code: data as ClockCode }
+    if (data.error === 'PIN_WRONG') {
+      return lockPin(staff.id, data.locked_seconds) ? { locked: true } : { message: 'PIN ไม่ถูกต้อง (อาจถูกเปลี่ยนระหว่างนี้) กลับหน้าแรกแล้วใส่ PIN ใหม่', again: false }
+    }
+    return { message: codeRefusalText(data.error) ?? `บันทึกเวลาไม่สำเร็จ (${data.error})`, again: false }
+  }
+
+  async function startQr(staff: StaffEntry, act: ClockAction, code: string) {
+    const me = flow.current
+    setSubmitting(true)
+    const r = await newCode(staff, act, code)
+    if (me !== flow.current) return
+    setSubmitting(false); setByPhone(true)
+    if ('message' in r) showResult({ message: r.message }, r.again)
+    else if ('code' in r) { setLive({ ...r.code, action: act, until: Date.now() + r.code.seconds_left * 1000 }); setPhase('qr') }
+  }
+  const qrDone = useCallback((outcome: ClockOutcome | 'expired') => {
+    showResult(outcome, outcome === 'expired' || outcome.result === 'out_of_range' || outcome.result === 'gps_inaccurate')
+  }, [showResult])
+
+  // ── Submit from this device's own camera ──
   async function submitAction() {
-    if (!selected || (action === 'in' && shopErr)) return
+    if (!selected || !photoBlob || !gpsFix || !goodFix) return
+    const me = flow.current
     setSubmitting(true); setErrMsg('')
-    try {
-      const photo = photoBlob ? await uploadPhotoBlob(selected.id, action, photoBlob) : { url: null, failed: false }
-      const uploadedUrl = photo.url
-      if (action === 'in') {
-        const { data, error } = await authClient.rpc('clock_in_with_pin', {
-          p_staff_id: selected.id, p_pin: pin, p_lat: gpsCoords?.lat ?? null, p_lng: gpsCoords?.lng ?? null,
-          p_photo: uploadedUrl, p_distance_meters: distanceM ?? null,
-        })
-        if (error) { if (!lockFromError(selected.id, error)) setErrMsg(clockErrText(error)); return }
-        const r = data as ClockResult | null
-        if (r?.error === 'PIN_WRONG' && lockPin(selected.id, r.locked_seconds)) return
-        if (!r?.success) {
-          setErrMsg(r?.error === 'ALREADY_CLOCKED_IN'
-            ? `ลงเวลาเข้างานวันนี้ไปแล้ว${r.clock_in ? ` (${fmtTime(r.clock_in)})` : ''}`
-            : clockResultText(r))
-          return
-        }
-        setSuccessInfo({ action: 'in', name: selected.name, time: fmtTime(new Date().toISOString()), photo_failed: photo.failed })
-        // a staff member who walks away from the dashboard must not leave a usable PIN behind
-        setPin('')
-        setPhase('dashboard')
-        void loadData()
-      } else {
-        const { data, error } = await authClient.rpc('clock_out_with_pin', { p_staff_id: selected.id, p_pin: pin, p_photo: uploadedUrl })
-        if (error) { if (!lockFromError(selected.id, error)) setErrMsg(clockErrText(error)); return }
-        const r = data as ClockResult | null
-        if (r?.error === 'PIN_WRONG' && lockPin(selected.id, r.locked_seconds)) return
-        if (!r?.success) {
-          if (r?.error === 'NOT_CLOCKED_IN') setErrMsg('ไม่พบการลงเวลาเข้าของวันนี้ (ถ้าเข้างานก่อนเที่ยงคืน ให้แจ้งเจ้าของร้านแก้เวลา)')
-          else if (r?.error === 'ALREADY_CLOCKED_OUT') setErrMsg(`ลงเวลาออกวันนี้ไปแล้ว${r.clock_out ? ` (${fmtTime(r.clock_out)})` : ''}`)
-          else setErrMsg(clockResultText(r))
-          return
-        }
-        setSuccessInfo({ action: 'out', name: selected.name, time: fmtTime(r.clock_out ?? new Date().toISOString()),
-          hours_worked: typeof r.hours_worked === 'number' ? r.hours_worked : undefined, photo_failed: photo.failed })
-        setPhase('success')
-        setTimeout(() => {
-          setPhase('select'); setSelected(null); setSuccessInfo(null); setPin(''); void loadData()
-        }, 3000)
-      }
-    } finally { setSubmitting(false) }
+    const r = await newCode(selected, action, pin)
+    if (me !== flow.current) return
+    if (!('code' in r)) { setSubmitting(false); if ('message' in r) setErrMsg(r.message); return }
+    let answer = await submitClock(authClient, r.code, photoBlob, gpsFix)
+    if ('refused' in answer && answer.refused === 'CODE_USED') {
+      // nobody else has this code: a lost answer made the browser send it twice, so ask what the first one did
+      const { data, error } = await authClient.rpc('clock_code_status', { p_id: r.code.id })
+      answer = error ? { error } : { outcome: data as ClockOutcome }
+    }
+    if (me !== flow.current) return
+    setSubmitting(false)
+    if ('error' in answer) { setErrMsg(clockErrText(answer.error)); return }
+    if ('refused' in answer) { setErrMsg(answer.refused === 'PHOTO_MISSING' ? 'ส่งรูปไม่สำเร็จ ยังไม่ได้ลงเวลา กดอีกครั้ง' : `บันทึกเวลาไม่สำเร็จ (${answer.refused}) กดอีกครั้ง`); return }
+    const { outcome } = answer
+    if (outcome.result === 'ok' && outcome.action === 'in') {
+      setClockedIn(fmtTime(outcome.time))
+      // a staff member who walks away from the dashboard must not leave a usable PIN behind
+      setPin('')
+      setPhase('dashboard')
+      void loadData()
+      return
+    }
+    setByPhone(false)
+    showResult(outcome, outcome.result === 'out_of_range' || outcome.result === 'gps_inaccurate')
   }
 
   // ── Select → PIN ──
-  function selectStaff(s: StaffEntry) { setSelected(s); setPin(''); setPinErr(''); setPhase('pin') }
+  function selectStaff(s: StaffEntry) { flow.current++; setSelected(s); setPin(''); setPinErr(''); setPhase('pin') }
   const lockLeft = pinLock && selected && pinLock.staffId === selected.id ? Math.max(0, Math.ceil((pinLock.until - nowMs) / 1000)) : 0
   useEffect(() => {
     if (!pinLock) return
@@ -751,7 +296,9 @@ export default function StaffClient() {
   }
   async function verifyPin(code: string) {
     if (!selected) return
+    const me = flow.current
     const { data, error } = await authClient.rpc('verify_staff_pin', { p_staff_id: selected.id, p_pin: code })
+    if (me !== flow.current) return
     if (error) {
       if (lockFromError(selected.id, error)) return
       setPinErr('ตรวจ PIN ไม่ได้: ' + kioskErrText(error)); setTimeout(() => { setPin(''); setPinErr('') }, 2500); return
@@ -760,9 +307,13 @@ export default function StaffClient() {
     if (!r?.ok && lockPin(selected.id, r?.locked_seconds)) return
     if (!r?.ok) { setPinErr('PIN ไม่ถูกต้อง'); setTimeout(() => { setPin(''); setPinErr('') }, 900); return }
     const today = todayMap[selected.id]
-    setAction(!today?.clock_in ? 'in' : 'out')
-    setPhotoBlob(null); setGpsStatus('idle'); setGpsCoords(null); setDistanceM(null); setErrMsg('')
-    setPhase('face_verify')
+    const act: ClockAction = today?.clock_in ? 'out' : 'in'
+    setAction(act); setPhotoBlob(null); setErrMsg('')
+    const camera = await hasCamera()
+    if (me !== flow.current) return
+    setNoCamera(!camera)
+    if (camera) setPhase('face_verify')
+    else await startQr(selected, act, code)
   }
 
   function StatusBadge({ staffId }: { staffId: string }) {
@@ -826,7 +377,7 @@ export default function StaffClient() {
       {/* ── PHASE: pin ── */}
       {phase === 'pin' && selected && (
         <div style={{ width: '100%', maxWidth: 380, padding: '36px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22 }}>
-          <button onClick={() => setPhase('select')} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: 13 }}>← กลับ</button>
+          <button onClick={goHome} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: 13 }}>← กลับ</button>
           <Avatar name={selected.name} url={selected.avatar_url} size={80} />
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontSize: 18, fontWeight: 700 }}>{staffLabel(selected)}</div>
@@ -864,90 +415,69 @@ export default function StaffClient() {
         <FaceVerify
           staff={selected}
           onPass={blob => { setPhotoBlob(blob); setPhase('action') }}
-          onBack={() => setPhase('select')}
+          onBack={goHome}
+          onUsePhone={() => void startQr(selected, action, pin)}
+          phoneBusy={submitting}
         />
+      )}
+
+      {/* ── PHASE: qr / result ── */}
+      {phase === 'qr' && selected && live && (
+        <ClockQr name={selected.name} label={staffLabel(selected)} avatarUrl={selected.avatar_url} noCamera={noCamera} live={live} onBack={goHome} onDone={qrDone} />
+      )}
+      {phase === 'result' && selected && result && (
+        <ClockResult key={result.n} label={staffLabel(selected)} result={result.value} byPhone={byPhone} busy={submitting}
+          onAgain={result.again ? () => void startQr(selected, action, pin) : null} onHome={goHome} />
       )}
 
       {/* ── PHASE: action ── */}
       {phase === 'action' && selected && (
         <div style={{ width: '100%', maxWidth: 460, padding: '36px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <button onClick={() => setPhase('select')} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: 13 }}>← กลับ</button>
+          <button onClick={goHome} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: 13 }}>← กลับ</button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 18px', backgroundColor: CARD, borderRadius: 14, border: `1px solid ${BORDER}` }}>
             <Avatar name={selected.name} url={selected.avatar_url} size={52} />
             <div>
               <div style={{ fontSize: 17, fontWeight: 700 }}>{staffLabel(selected)}</div>
               <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginTop: 2 }}>
-                {action === 'in' ? 'เข้างาน' : 'ออกงาน'} — {new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}
+                {actionLabel(action)} — {new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}
               </div>
             </div>
           </div>
 
-          {action === 'in' && shopErr && (
-            <div style={{ padding: 16, borderRadius: 10, backgroundColor: `${RED}10`, border: `1px solid ${RED}44` }}>
-              <div style={{ color: RED, fontSize: 14, fontWeight: 600, marginBottom: 6 }}>{(loadErr ?? shopErr).msg}</div>
-              <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, marginBottom: 10 }}>{(loadErr ?? shopErr).next}</div>
-              <button onClick={() => void loadData()} disabled={loading} style={{ padding: '7px 20px', borderRadius: 8, border: `1px solid ${GOLD}44`, backgroundColor: `${GOLD}10`, color: GOLD, fontSize: 13, cursor: loading ? 'default' : 'pointer', fontWeight: 600 }}>{loading ? 'กำลังโหลด...' : 'ลองใหม่'}</button>
-            </div>
-          )}
+          <div style={{ padding: '12px 16px', backgroundColor: CARD, borderRadius: 10, border: `1px solid ${BORDER}`, fontSize: 13, color: GREEN }}>✓ ใบหน้าตรงกัน</div>
 
-          {/* GPS: only clock-in stores the position */}
-          {action === 'in' && !shopErr && <div style={{ padding: '12px 16px', backgroundColor: CARD, borderRadius: 10, border: `1px solid ${BORDER}` }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span>📍</span>
-              <div style={{ flex: 1, fontSize: 13, color: gpsStatus === 'ok' ? GREEN : gpsStatus === 'loading' ? GOLD : 'rgba(255,255,255,0.35)' }}>
-                {gpsStatus === 'loading' && 'กำลังระบุตำแหน่ง...'}
-                {gpsStatus === 'ok' && gpsCoords && `${gpsCoords.lat.toFixed(5)}, ${gpsCoords.lng.toFixed(5)}`}
-                {(gpsStatus === 'denied' || gpsStatus === 'unavailable') && 'ไม่สามารถระบุตำแหน่งได้'}
-                {gpsStatus === 'idle' && '—'}
-              </div>
-              {distanceM !== null && (
-                <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 99,
-                  color: distanceM <= 200 ? GREEN : ORANGE, backgroundColor: distanceM <= 200 ? `${GREEN}18` : `${ORANGE}18` }}>
-                  {distanceM} ม.
-                </span>
-              )}
-            </div>
-            {(gpsStatus === 'denied' || gpsStatus === 'unavailable') && (
-              <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <div style={{ flex: '1 1 200px', fontSize: 12, color: ORANGE }}>
-                  {gpsStatus === 'denied'
-                    ? 'เว็บนี้ถูกปิดสิทธิ์ใช้ตำแหน่ง: กดรูปแม่กุญแจข้างช่องที่อยู่เว็บ เปิด "ตำแหน่ง" (Location) แล้วกด "ลองใหม่"'
-                    : 'หาตำแหน่งไม่เจอ: เปิด GPS (ตำแหน่ง) ของเครื่อง หรือขยับไปใกล้หน้าต่าง แล้วกด "ลองใหม่"'}
-                  {' '}ถ้ายังไม่ได้ ให้แจ้งผู้จัดการ — กดเข้างานได้เลย แต่จะไม่มีตำแหน่งในบันทึก
-                </div>
-                <button onClick={locate} style={{ padding: '6px 16px', borderRadius: 8, border: `1px solid ${GOLD}44`, backgroundColor: `${GOLD}10`, color: GOLD, fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>ลองใหม่</button>
+          <div role="status" style={{ padding: '12px 16px', backgroundColor: CARD, borderRadius: 10, border: `1px solid ${BORDER}`, fontSize: 13, lineHeight: 1.6,
+            color: goodFix ? GREEN : gpsStatus === 'loading' ? GOLD : ORANGE }}>
+            {gpsStatus === 'denied' ? GPS_DENIED_TEXT
+              : gpsStatus === 'unavailable' ? GPS_UNAVAILABLE_TEXT
+              : !gpsFix ? 'กำลังระบุตำแหน่ง...'
+              : goodFix ? `✓ ได้ตำแหน่งแล้ว · แม่นยำประมาณ ${fmtDistance(Math.round(gpsFix.accuracy))}`
+              : `ตำแหน่งยังไม่ชัด คลาดเคลื่อนได้ถึง ${fmtDistance(Math.round(gpsFix.accuracy))} (ต้องไม่เกิน 100 เมตร) คอมมักไม่มี GPS ในตัว ให้ใช้มือถือยืนยันแทน`}
+            {(gpsStatus === 'denied' || gpsStatus === 'unavailable' || (gpsFix && !goodFix)) && (
+              <div style={{ marginTop: 10, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <button onClick={startGps} style={lineButton}>ลองใหม่</button>
+                <button onClick={() => void startQr(selected, action, pin)} disabled={submitting} style={lineButton}>ใช้มือถือยืนยันแทน</button>
               </div>
             )}
-            {distanceM !== null && distanceM > 200 && (
-              <div style={{ marginTop: 8, fontSize: 12, color: ORANGE, padding: '6px 10px', borderRadius: 7, backgroundColor: `${ORANGE}10` }}>
-                ⚠️ คุณอยู่ห่างจากร้าน {distanceM} เมตร — ยังสามารถ clock-in ได้
-              </div>
-            )}
-          </div>}
-
-          {/* Camera */}
-          <div style={{ padding: '14px 16px', backgroundColor: CARD, borderRadius: 10, border: `1px solid ${BORDER}` }}>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginBottom: 10 }}>ถ่ายรูปยืนยัน (ไม่บังคับ)</div>
-            <CameraCapture onCapture={b => setPhotoBlob(b)} />
           </div>
 
           {errMsg && <div style={{ color: RED, fontSize: 13 }}>{errMsg}</div>}
 
-          <button onClick={() => void submitAction()} disabled={submitting || gpsStatus === 'loading' || (action === 'in' && !!shopErr)}
+          <button onClick={() => void submitAction()} disabled={submitting || !goodFix}
             style={{ padding: 18, borderRadius: 14, border: 'none', cursor: 'pointer', fontSize: 18, fontWeight: 800,
               backgroundColor: action === 'in' ? GREEN : ORANGE, color: '#fff',
-              opacity: (submitting || gpsStatus === 'loading' || (action === 'in' && shopErr)) ? 0.6 : 1, transition: 'all .15s' }}>
-            {submitting ? 'กำลังบันทึก...' : action === 'in' ? '✓ เข้างาน' : '✓ ออกงาน'}
+              opacity: submitting || !goodFix ? 0.6 : 1, transition: 'all .15s' }}>
+            {submitting ? 'กำลังบันทึก...' : `✓ ${actionLabel(action)}`}
           </button>
         </div>
       )}
 
       {/* ── PHASE: dashboard ── */}
-      {phase === 'dashboard' && selected && successInfo && (
+      {phase === 'dashboard' && selected && (
         <div style={{ width: '100%', maxWidth: 480, padding: '28px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
           {/* Logout */}
-          <button onClick={() => { setPhase('select'); setSelected(null); setSuccessInfo(null); setPin('') }}
+          <button onClick={goHome}
             style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'rgba(255,255,255,0.3)', cursor: 'pointer', fontSize: 12 }}>
             ← ออกจากระบบ
           </button>
@@ -959,9 +489,8 @@ export default function StaffClient() {
               <div style={{ fontSize: 20, fontWeight: 800 }}>{staffLabel(selected)}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
                 <span style={{ fontSize: 11, padding: '3px 10px', borderRadius: 99, backgroundColor: `${GREEN}18`, color: GREEN, fontWeight: 600 }}>● ออนดิวตี้</span>
-                <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>เข้างาน {successInfo.time}</span>
+                <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>เข้างาน {clockedIn}</span>
               </div>
-              {successInfo.photo_failed && <div style={{ fontSize: 12, color: ORANGE, marginTop: 6 }}>บันทึกเวลาแล้ว แต่อัปโหลดรูปไม่สำเร็จ</div>}
             </div>
           </div>
 
@@ -985,22 +514,6 @@ export default function StaffClient() {
             )
             return null
           })()}
-        </div>
-      )}
-
-      {/* ── PHASE: success (clock-out) ── */}
-      {phase === 'success' && successInfo && (
-        <div style={{ width: '100%', maxWidth: 400, padding: '80px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20, textAlign: 'center' }}>
-          <div style={{ fontSize: 64 }}>👋</div>
-          <div style={{ fontSize: 26, fontWeight: 800 }}>ออกงานสำเร็จ!</div>
-          <div style={{ fontSize: 16, color: 'rgba(255,255,255,0.6)' }}>{successInfo.name} — {successInfo.time}</div>
-          {successInfo.photo_failed && <div style={{ fontSize: 13, color: ORANGE }}>บันทึกเวลาแล้ว แต่อัปโหลดรูปไม่สำเร็จ</div>}
-          {successInfo.hours_worked !== undefined && (
-            <div style={{ padding: '10px 20px', borderRadius: 99, backgroundColor: `${GREEN}18`, color: GREEN, fontSize: 14, fontWeight: 600 }}>
-              ทำงาน {successInfo.hours_worked.toFixed(1)} ชั่วโมง
-            </div>
-          )}
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.25)', marginTop: 8 }}>กลับหน้าหลักใน 3 วินาที...</div>
         </div>
       )}
 

@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
 import { getFaceApi } from '@/lib/faceapi'
 import { cameraErrorText } from '@/lib/camera-error'
+import { ClockProofs } from '@/components/staff/ClockProofs'
 import { useShop } from '@/lib/use-shop'
 import { MoneyInput } from '@/components/MoneyInput'
 import {
@@ -1098,6 +1099,8 @@ function StaffProfileView({
           </div>
         </div>
       )}
+
+      {isOwner && <ClockProofs staffId={staff.id} />}
 
       {/* Edit form */}
       {showEdit && (
