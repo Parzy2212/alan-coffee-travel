@@ -66,7 +66,7 @@ export default function VerifyClient({ code }: { code: string }) {
   }, [code])
   useEffect(() => {
     void open()
-    // 7 MB of models: start now, while the person reads. A failure is shown when the check itself asks for them.
+    // 7 MB of models, the small ones first: start now, while the person reads. A failure is shown when the check itself asks for them.
     getFaceApi().catch(e => console.warn('[verify] preload:', e))
   }, [open])
 
@@ -176,8 +176,7 @@ function Check({ code, opened, onDead, onOutcome }: {
   const faceMsg =
     sending ? 'กำลังส่ง...'
     : photo ? (gps.fix ? 'ใบหน้าตรงกัน กำลังรอตำแหน่งที่แม่นขึ้น...' : 'ใบหน้าตรงกัน รอตำแหน่งของมือถือ')
-    : face.status === 'verifying' ? 'กำลังตรวจใบหน้า...'
-    : face.status === 'loading' ? 'กำลังเปิดกล้องและระบบตรวจใบหน้า...'
+    : face.waitText ? face.waitText
     : !face.faceFound ? 'ไม่พบใบหน้า เข้ามาในกรอบ'
     : `เจอใบหน้าแล้ว กะพริบตาอีก ${REQUIRED_BLINKS - face.blinks} ครั้ง`
   const problem =
@@ -197,7 +196,7 @@ function Check({ code, opened, onDead, onOutcome }: {
       <h1 className="v-h1">กะพริบตา 2 ครั้ง</h1>
       {/* height limit: the GPS line below must stay on screen on a short phone */}
       <div style={{ position: 'relative', borderRadius: 16, overflow: 'hidden', aspectRatio: '3 / 4', maxHeight: '62dvh', backgroundColor: '#0c0c0c', border: `2px solid ${frame}` }}>
-        {face.status === 'live' && <video ref={face.videoRef} autoPlay playsInline muted style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} />}
+        {face.cameraOn && <video ref={face.videoRef} autoPlay playsInline muted style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} />}
         {face.preview && <img src={face.preview} alt="รูปที่ถ่าย" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} />}
         <div aria-hidden style={{ position: 'absolute', left: '50%', top: '44%', height: '58%', aspectRatio: '3 / 4', transform: 'translate(-50%, -50%)', border: `3px solid ${frame}`, borderRadius: '50%' }} />
         {!problem && <div role="status" style={{ position: 'absolute', left: 12, right: 12, bottom: 12, padding: '10px 12px', borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.7)', fontSize: 14, textAlign: 'center' }}>{faceMsg}</div>}

@@ -61,7 +61,7 @@ function FaceVerify({ staff, onPass, onBack, onUsePhone, phoneBusy }: {
   phoneBusy: boolean
 }) {
   const registered = staff.face_descriptor?.length === 128
-  const { status, blinks, faceFound, preview, distance, error, videoRef, start } = useFaceCheck(staff.face_descriptor, onPass)
+  const { status, cameraOn, waitText, blinks, faceFound, preview, distance, error, videoRef, start } = useFaceCheck(staff.face_descriptor, onPass)
   useEffect(() => { if (registered) void start() }, [registered, start])
 
   const accuracy = distance !== null ? Math.round(Math.max(0, (1 - distance / 0.8)) * 100) : null
@@ -90,11 +90,11 @@ function FaceVerify({ staff, onPass, onBack, onUsePhone, phoneBusy }: {
       {(status === 'loading' || status === 'verifying') && (
         <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 20px', borderRadius: 10, backgroundColor: `${GOLD}10`, border: `1px solid ${GOLD}22` }}>
           <Spinner />
-          <span style={{ fontSize: 13, color: GOLD }}>{status === 'loading' ? 'กำลังเปิดกล้องและระบบตรวจใบหน้า...' : 'กำลังตรวจสอบใบหน้า...'}</span>
+          <span style={{ fontSize: 13, color: GOLD }}>{waitText}</span>
         </div>
       )}
 
-      {status === 'live' && (
+      {cameraOn && (
         <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', backgroundColor: '#000',
           border: `2px solid ${faceFound ? GREEN : BORDER}`, transition: 'border-color .3s' }}>
           <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', display: 'block', maxHeight: 300, objectFit: 'cover' }} />
@@ -113,7 +113,7 @@ function FaceVerify({ staff, onPass, onBack, onUsePhone, phoneBusy }: {
               })}
             </div>
             <div role="status" style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, color: faceFound ? '#fff' : 'rgba(255,255,255,0.6)' }}>
-              {faceFound ? `กะพริบตา ${blinks}/${REQUIRED_BLINKS} ครั้ง` : 'ไม่พบใบหน้า — เข้ามาในกรอบ'}
+              {waitText ?? (faceFound ? `กะพริบตา ${blinks}/${REQUIRED_BLINKS} ครั้ง` : 'ไม่พบใบหน้า — เข้ามาในกรอบ')}
             </div>
           </div>
         </div>
