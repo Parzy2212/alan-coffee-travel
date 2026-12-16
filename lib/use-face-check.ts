@@ -101,7 +101,8 @@ export function useFaceCheck(descriptor: number[] | null, onPass: (photo: Blob) 
         await new Promise(r => setTimeout(r, 60))
         if (!current()) return
         const v = video.current
-        if (!v || v.readyState < 2 || v.videoWidth === 0) {
+        // below 3 the library waits for an event a video never sends, so the check would hang without a word
+        if (!v || v.readyState < 3 || v.videoWidth === 0) {
           if (Date.now() - lastPicture > NO_PICTURE_MS) { fail('camera', CAMERA_ERROR_GENERIC); return }
           continue
         }

@@ -60,7 +60,7 @@ async function download(url: string, onBytes: (n: number) => void): Promise<Uint
 const count = (w: Weight) => w.shape.reduce((a, b) => a * b, 1)
 const byteSize = (w: Weight) => count(w) * (w.quantization ? 1 : 4)
 
-// The library's own decoder calls a function per number (6.4 million): with the browser slowed 6 times, 15 s of frozen screen against 0.2 s here
+// The library's own decoder calls a function per number (5.6 million): with the browser slowed 6 times, 15 s of frozen screen against 0.2 s here
 function decode(fa: FaceApi, weights: Weight[], bytes: Uint8Array): WeightMap {
   const map: WeightMap = {}
   let at = 0
@@ -81,8 +81,9 @@ function decode(fa: FaceApi, weights: Weight[], bytes: Uint8Array): WeightMap {
 }
 
 async function loadStep(fa: FaceApi, step: FaceStep): Promise<void> {
-  const p = progress[step]
-  p.done = 0; p.total = 0; changed()
+  // a new object: what is left of a failed attempt must not add to this one's count
+  const p = progress[step] = { done: 0, total: 0 }
+  changed()
   const manifests = await Promise.all(MODELS[step].map(async name => {
     const json = new TextDecoder().decode(await download(`/models/${name}-weights_manifest.json`, () => {}))
     return (JSON.parse(json) as { weights: Weight[] }[]).flatMap(g => g.weights)
