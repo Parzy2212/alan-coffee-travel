@@ -47,6 +47,9 @@ function toTodayMap(rows: TodayRow[] | null): Record<string, TodayRecord> {
 // a PIN kept for the next step must not wait on the shop device for whoever comes next
 const IDLE_HOME_MS = 180_000
 const LOCK_TEXT = 'ใส่ PIN ผิดหลายครั้ง ล็อกไว้ชั่วคราว'
+// checking a PIN is two quick reads; past this the network is not coming back in time
+const PIN_CHECK_MS = 20_000
+const PIN_SLOW_TEXT = 'ตรวจ PIN ไม่ทันเวลา อินเทอร์เน็ตอาจช้าหรือหลุด ลองใส่ PIN ใหม่ ถ้ายังไม่ได้ให้แจ้งผู้จัดการ'
 function clockErrText(error: { code?: string; message: string }): string {
   return `บันทึกเวลาไม่สำเร็จ: ${kioskErrText(error)}`
 }
@@ -63,8 +66,8 @@ const SAVE_TIMEOUT_NOT_SAVED: KioskResult = {
 
 // No state is touched here: the caller applies the answer only if the same person is still on screen.
 type CodeAnswer = { code: ClockCode } | { lockSeconds: number } | { message: string; again: boolean }
-async function newCode(staff: StaffEntry, act: ClockAction, code: string): Promise<CodeAnswer> {
-  const { data, error } = await authClient.rpc('clock_code_create', { p_staff_id: staff.id, p_pin: code, p_action: act })
+async function newCode(staff: StaffEntry, act: ClockAction, code: string, signal: AbortSignal): Promise<CodeAnswer> {
+  const { data, error } = await authClient.rpc('clock_code_create', { p_staff_id: staff.id, p_pin: code, p_action: act }).abortSignal(signal)
   if (error) {
     const lockSeconds = pinLockedSeconds(error)
     return lockSeconds ? { lockSeconds } : { message: clockErrText(error), again: true }
@@ -191,8 +194,10 @@ export default function StaffClient() {
   const [submitting, setSubmitting] = useState(false)
   const [errMsg,     setErrMsg]     = useState('')
   const [clockedIn,  setClockedIn]  = useState('')  // time shown on the dashboard
-  // goes up when the person leaves: an answer that arrives later must not pull the kiosk back into their flow
-  const flow = useRef(0)
+  // one per person on screen: replaced (and its requests cancelled) when they leave, so an answer that
+  // arrives later can neither pull the kiosk back into their flow nor still be sent
+  const flow = useRef(new AbortController())
+  const newFlow = useCallback(() => { flow.current.abort(); flow.current = new AbortController() }, [])
   const [loadErr,    setLoadErr]    = useState<{ msg: string; next: string } | null>(null)
 
   // ── Load staff ──
@@ -228,31 +233,43 @@ export default function StaffClient() {
   }, [phase, startGps, stopGps])
 
   const goHome = useCallback(() => {
-    flow.current++
+    newFlow()
     setPhase('select'); setSelected(null); setPin(''); setLive(null); setResult(null); setPhotoBlob(null); setSubmitting(false)
     void loadData()
-  }, [loadData])
+  }, [loadData, newFlow])
+  // stable: the leave form's own timer would restart on every render of this page otherwise
+  const backToDashboard = useCallback(() => setPhase('dashboard'), [])
   const showResult = useCallback((value: KioskResult, again: boolean) => {
     setResult(prev => ({ n: (prev?.n ?? 0) + 1, value, again })); setPhase('result')
   }, [])
   // a save still waiting at the limit: the person is told, and the answer that comes later is dropped
   const giveUpSave = useCallback((sending: boolean) => {
-    flow.current++
+    newFlow()
     setSubmitting(false); setPin(''); setPhotoBlob(null)
     showResult(sending ? SAVE_TIMEOUT_UNKNOWN : SAVE_TIMEOUT_NOT_SAVED, false)
-  }, [showResult])
+  }, [newFlow, showResult])
   useEffect(() => {
     // a save in flight is limited on any screen (a no-camera device makes its code from the PIN screen, a retry from the result)
-    if (!submitting && phase !== 'face_verify' && phase !== 'action' && phase !== 'qr') return
-    const id = setTimeout(submitting ? () => giveUpSave(phase === 'action') : goHome, IDLE_HOME_MS)
-    return () => clearTimeout(id)
+    if (submitting) {
+      const id = setTimeout(() => giveUpSave(phase === 'action'), IDLE_HOME_MS)
+      return () => clearTimeout(id)
+    }
+    if (phase !== 'face_verify' && phase !== 'action' && phase !== 'qr' && phase !== 'dashboard' && phase !== 'leave_request') return
+    let id = setTimeout(goHome, IDLE_HOME_MS)
+    // screens that still hold the PIN keep a fixed limit; after the clock-in (PIN cleared) a touch means the
+    // person is still there, e.g. filling in a leave request
+    if (phase !== 'dashboard' && phase !== 'leave_request') return () => clearTimeout(id)
+    const touched = () => { clearTimeout(id); id = setTimeout(goHome, IDLE_HOME_MS) }
+    window.addEventListener('pointerdown', touched)
+    window.addEventListener('keydown', touched)
+    return () => { clearTimeout(id); window.removeEventListener('pointerdown', touched); window.removeEventListener('keydown', touched) }
   }, [phase, live, submitting, goHome, giveUpSave])
 
   // ── One-time code ──
   async function startQr(staff: StaffEntry, act: ClockAction, code: string) {
     const me = flow.current
     setSubmitting(true)
-    const r = await newCode(staff, act, code)
+    const r = await newCode(staff, act, code, me.signal)
     if (me !== flow.current) return
     setSubmitting(false)
     if ('lockSeconds' in r) { lockPin(staff.id, r.lockSeconds); return }
@@ -269,13 +286,13 @@ export default function StaffClient() {
     if (!selected || !photoBlob || !gpsFix || !goodFix) return
     const me = flow.current
     setSubmitting(true); setErrMsg('')
-    const r = await newCode(selected, action, pin)
+    const r = await newCode(selected, action, pin, me.signal)
     if (me !== flow.current) return
     if (!('code' in r)) { setSubmitting(false); if ('message' in r) setErrMsg(r.message); else lockPin(selected.id, r.lockSeconds); return }
-    let answer = await submitClock(authClient, r.code, photoBlob, gpsFix)
+    let answer = await submitClock(authClient, r.code, photoBlob, gpsFix, me.signal)
     if ('refused' in answer && answer.refused === 'CODE_USED') {
       // nobody else has this code: a lost answer made the browser send it twice, so ask what the first one did
-      const { data, error } = await authClient.rpc('clock_code_status', { p_id: r.code.id })
+      const { data, error } = await authClient.rpc('clock_code_status', { p_id: r.code.id }).abortSignal(me.signal)
       answer = error ? { error } : { outcome: data as ClockOutcome }
     }
     if (me !== flow.current) return
@@ -296,7 +313,7 @@ export default function StaffClient() {
   }
 
   // ── Select → PIN ──
-  function selectStaff(s: StaffEntry) { flow.current++; setSelected(s); setPin(''); setPinErr(''); setPhase('pin') }
+  function selectStaff(s: StaffEntry) { newFlow(); setSelected(s); setPin(''); setPinErr(''); setPhase('pin') }
   const lockLeft = pinLock && selected && pinLock.staffId === selected.id ? Math.max(0, Math.ceil((pinLock.until - nowMs) / 1000)) : 0
   useEffect(() => {
     if (!pinLock) return
@@ -321,36 +338,48 @@ export default function StaffClient() {
   function pressPin(k: string) {
     if (lockLeft > 0) return
     if (pin.length >= 4) return  // being checked: the later steps send this PIN again
+    setPinErr('')
     if (k === '⌫') { setPin(p => p.slice(0, -1)); return }
     const next = pin + k; setPin(next); if (next.length >= 4) void verifyPin(next)
   }
   async function verifyPin(code: string) {
     if (!selected) return
+    const staff = selected
     const me = flow.current
+    const limit = setTimeout(() => {
+      if (me !== flow.current) return
+      newFlow(); setPin(''); setPinErr(PIN_SLOW_TEXT)
+    }, PIN_CHECK_MS)
+    let next: { act: ClockAction; camera: boolean } | null
+    try { next = await checkPin(staff, code, me) } finally { clearTimeout(limit) }
+    if (!next || me !== flow.current) return
+    setNoCamera(!next.camera)
+    if (next.camera) setPhase('face_verify')
+    else await startQr(staff, next.act, code)
+  }
+  // null = stop here (wrong PIN, lock, error shown, or the person left)
+  async function checkPin(staff: StaffEntry, code: string, me: AbortController): Promise<{ act: ClockAction; camera: boolean } | null> {
     const clearPinAfter = (ms: number) => setTimeout(() => { if (me === flow.current) { setPin(''); setPinErr('') } }, ms)
-    const { data, error } = await authClient.rpc('verify_staff_pin', { p_staff_id: selected.id, p_pin: code })
-    if (me !== flow.current) return
+    const { data, error } = await authClient.rpc('verify_staff_pin', { p_staff_id: staff.id, p_pin: code }).abortSignal(me.signal)
+    if (me !== flow.current) return null
     if (error) {
-      if (lockFromError(selected.id, error)) return
-      setPinErr('ตรวจ PIN ไม่ได้: ' + kioskErrText(error)); clearPinAfter(2500); return
+      if (lockFromError(staff.id, error)) return null
+      setPinErr('ตรวจ PIN ไม่ได้: ' + kioskErrText(error)); clearPinAfter(2500); return null
     }
     const r = data as { ok: boolean; locked_seconds: number } | null
-    if (!r?.ok && lockPin(selected.id, r?.locked_seconds)) return
-    if (!r?.ok) { setPinErr('PIN ไม่ถูกต้อง'); clearPinAfter(900); return }
+    if (!r?.ok && lockPin(staff.id, r?.locked_seconds)) return null
+    if (!r?.ok) { setPinErr('PIN ไม่ถูกต้อง'); clearPinAfter(900); return null }
     // asked again: the list on screen can be from yesterday, or from before a clock-in finished on a phone
-    const { data: rows, error: todayError } = await authClient.rpc('get_staff_today_status')
-    if (me !== flow.current) return
-    if (todayError) { setPinErr('ดูสถานะวันนี้ไม่ได้: ' + kioskErrText(todayError)); clearPinAfter(2500); return }
+    const { data: rows, error: todayError } = await authClient.rpc('get_staff_today_status').abortSignal(me.signal)
+    if (me !== flow.current) return null
+    if (todayError) { setPinErr('ดูสถานะวันนี้ไม่ได้: ' + kioskErrText(todayError)); clearPinAfter(2500); return null }
     const fresh = toTodayMap(rows)
     setTodayMap(fresh)
-    const today = fresh[selected.id]
-    const act: ClockAction = today?.clock_in ? 'out' : 'in'
+    const act: ClockAction = fresh[staff.id]?.clock_in ? 'out' : 'in'
     setAction(act); setPhotoBlob(null); setErrMsg('')
     const camera = await hasCamera()
-    if (me !== flow.current) return
-    setNoCamera(!camera)
-    if (camera) setPhase('face_verify')
-    else await startQr(selected, act, code)
+    if (me !== flow.current) return null
+    return { act, camera }
   }
 
   function StatusBadge({ staffId }: { staffId: string }) {
@@ -557,7 +586,7 @@ export default function StaffClient() {
 
       {/* ── PHASE: leave_request ── */}
       {phase === 'leave_request' && selected && (
-        <LeaveRequestForm selected={selected} onBack={() => setPhase('dashboard')} />
+        <LeaveRequestForm selected={selected} onBack={backToDashboard} />
       )}
 
       <style>{`@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}@keyframes fadeIn{from{opacity:0}to{opacity:1}}`}</style>
@@ -592,8 +621,13 @@ function LeaveRequestForm({ selected, onBack }: { selected: StaffEntry; onBack: 
     setSaving(false)
     if (error) { setMsg(`ส่งคำขอลาไม่สำเร็จ: ${kioskErrText(error)}`); return }
     setDone(true)
-    setTimeout(onBack, 2200)
   }
+  // owned by the form: gone with it, so a send that finishes after the person left cannot open a dashboard
+  useEffect(() => {
+    if (!done) return
+    const id = setTimeout(onBack, 2200)
+    return () => clearTimeout(id)
+  }, [done, onBack])
 
   return (
     <div style={{ width: '100%', maxWidth: 460, padding: '36px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
