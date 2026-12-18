@@ -111,7 +111,7 @@ export function ClockQr({ name, label, avatarUrl, noCamera, live, onBack, onDone
 const HOME_AFTER_OK_S = 3
 const HOME_AFTER_FAIL_S = 60
 
-export type KioskResult = ClockOutcome | 'expired' | { message: string }
+export type KioskResult = ClockOutcome | 'expired' | { message: string; title?: string }
 
 /** Kiosk: how it ended. */
 export function ClockResult({ label, result, byPhone, busy, onAgain, onHome }: {
@@ -125,13 +125,17 @@ export function ClockResult({ label, result, byPhone, busy, onAgain, onHome }: {
   const ok = typeof result === 'object' && 'result' in result && result.result === 'ok' ? result : null
   const [until] = useState(() => Date.now() + (ok ? HOME_AFTER_OK_S : HOME_AFTER_FAIL_S) * 1000)
   const left = useSecondsLeft(until)
-  useEffect(() => { if (left === 0) onHome() }, [left, onHome])
+  // a retry in flight is the kiosk's to time out (StaffClient's save limit), not this countdown's
+  useEffect(() => { if (left === 0 && !busy) onHome() }, [left, busy, onHome])
 
   let title = 'ยังลงเวลาไม่ได้', reason = ''
   if (result === 'expired') {
     title = 'QR หมดอายุแล้ว'
     reason = 'ไม่ได้ยืนยันจากมือถือภายใน 2 นาที ยังไม่ได้ลงเวลา กด "สร้าง QR ใหม่" แล้วสแกนอีกครั้ง'
-  } else if ('message' in result) reason = result.message
+  } else if ('message' in result) {
+    reason = result.message
+    if (result.title) title = result.title
+  }
   else if (ok) title = `ลงเวลา${actionLabel(ok.action)}แล้ว`
   else ({ title, reason } = outcomeText(result, byPhone ? 'มือถือ' : 'เครื่องนี้'))
 

@@ -50,6 +50,31 @@ const LOCK_TEXT = 'ใส่ PIN ผิดหลายครั้ง ล็อ�
 function clockErrText(error: { code?: string; message: string }): string {
   return `บันทึกเวลาไม่สำเร็จ: ${kioskErrText(error)}`
 }
+// only the send from the action screen can have saved a time; before it, only a one-time code was being made.
+// When it may have saved, a blind retry could turn a clock-in that went through into a clock-out.
+const SAVE_TIMEOUT_UNKNOWN: KioskResult = {
+  title: 'ไม่ได้รับคำตอบจากระบบ',
+  message: 'รอเกิน 3 นาทีแล้ว ยังไม่รู้ว่าบันทึกเวลาสำเร็จหรือไม่ ดูสถานะที่ชื่อของคุณในหน้ารายชื่อก่อน ถ้ายังไม่ได้ลงเวลา ให้ลองใหม่ หรือแจ้งผู้จัดการ',
+}
+const SAVE_TIMEOUT_NOT_SAVED: KioskResult = {
+  title: 'ไม่ได้รับคำตอบจากระบบ',
+  message: 'รอเกิน 3 นาทีแล้ว ยังไม่ได้ลงเวลา ให้ลองใหม่ หรือแจ้งผู้จัดการ',
+}
+
+// No state is touched here: the caller applies the answer only if the same person is still on screen.
+type CodeAnswer = { code: ClockCode } | { lockSeconds: number } | { message: string; again: boolean }
+async function newCode(staff: StaffEntry, act: ClockAction, code: string): Promise<CodeAnswer> {
+  const { data, error } = await authClient.rpc('clock_code_create', { p_staff_id: staff.id, p_pin: code, p_action: act })
+  if (error) {
+    const lockSeconds = pinLockedSeconds(error)
+    return lockSeconds ? { lockSeconds } : { message: clockErrText(error), again: true }
+  }
+  if (data.success) return { code: data as ClockCode }
+  if (data.error === 'PIN_WRONG') {
+    return data.locked_seconds > 0 ? { lockSeconds: data.locked_seconds } : { message: 'PIN ไม่ถูกต้อง (อาจถูกเปลี่ยนระหว่างนี้) กลับหน้าแรกแล้วใส่ PIN ใหม่', again: false }
+  }
+  return { message: codeRefusalText(data.error) ?? `บันทึกเวลาไม่สำเร็จ (${data.error})`, again: false }
+}
 
 // ─── Face Verify (Liveness via Blink Detection) ──────────────────────────────
 
@@ -207,32 +232,31 @@ export default function StaffClient() {
     setPhase('select'); setSelected(null); setPin(''); setLive(null); setResult(null); setPhotoBlob(null); setSubmitting(false)
     void loadData()
   }, [loadData])
-  useEffect(() => {
-    if (phase !== 'face_verify' && phase !== 'action' && phase !== 'qr') return
-    const id = setTimeout(goHome, IDLE_HOME_MS)
-    return () => clearTimeout(id)
-  }, [phase, live, submitting, goHome])
   const showResult = useCallback((value: KioskResult, again: boolean) => {
     setResult(prev => ({ n: (prev?.n ?? 0) + 1, value, again })); setPhase('result')
   }, [])
+  // a save still waiting at the limit: the person is told, and the answer that comes later is dropped
+  const giveUpSave = useCallback((sending: boolean) => {
+    flow.current++
+    setSubmitting(false); setPin(''); setPhotoBlob(null)
+    showResult(sending ? SAVE_TIMEOUT_UNKNOWN : SAVE_TIMEOUT_NOT_SAVED, false)
+  }, [showResult])
+  useEffect(() => {
+    // a save in flight is limited on any screen (a no-camera device makes its code from the PIN screen, a retry from the result)
+    if (!submitting && phase !== 'face_verify' && phase !== 'action' && phase !== 'qr') return
+    const id = setTimeout(submitting ? () => giveUpSave(phase === 'action') : goHome, IDLE_HOME_MS)
+    return () => clearTimeout(id)
+  }, [phase, live, submitting, goHome, giveUpSave])
 
   // ── One-time code ──
-  async function newCode(staff: StaffEntry, act: ClockAction, code: string): Promise<{ code: ClockCode } | { locked: true } | { message: string; again: boolean }> {
-    const { data, error } = await authClient.rpc('clock_code_create', { p_staff_id: staff.id, p_pin: code, p_action: act })
-    if (error) return lockFromError(staff.id, error) ? { locked: true } : { message: clockErrText(error), again: true }
-    if (data.success) return { code: data as ClockCode }
-    if (data.error === 'PIN_WRONG') {
-      return lockPin(staff.id, data.locked_seconds) ? { locked: true } : { message: 'PIN ไม่ถูกต้อง (อาจถูกเปลี่ยนระหว่างนี้) กลับหน้าแรกแล้วใส่ PIN ใหม่', again: false }
-    }
-    return { message: codeRefusalText(data.error) ?? `บันทึกเวลาไม่สำเร็จ (${data.error})`, again: false }
-  }
-
   async function startQr(staff: StaffEntry, act: ClockAction, code: string) {
     const me = flow.current
     setSubmitting(true)
     const r = await newCode(staff, act, code)
     if (me !== flow.current) return
-    setSubmitting(false); setByPhone(true)
+    setSubmitting(false)
+    if ('lockSeconds' in r) { lockPin(staff.id, r.lockSeconds); return }
+    setByPhone(true)
     if ('message' in r) showResult({ message: r.message }, r.again)
     else if ('code' in r) { setLive({ ...r.code, action: act, until: Date.now() + r.code.seconds_left * 1000 }); setPhase('qr') }
   }
@@ -247,7 +271,7 @@ export default function StaffClient() {
     setSubmitting(true); setErrMsg('')
     const r = await newCode(selected, action, pin)
     if (me !== flow.current) return
-    if (!('code' in r)) { setSubmitting(false); if ('message' in r) setErrMsg(r.message); return }
+    if (!('code' in r)) { setSubmitting(false); if ('message' in r) setErrMsg(r.message); else lockPin(selected.id, r.lockSeconds); return }
     let answer = await submitClock(authClient, r.code, photoBlob, gpsFix)
     if ('refused' in answer && answer.refused === 'CODE_USED') {
       // nobody else has this code: a lost answer made the browser send it twice, so ask what the first one did
