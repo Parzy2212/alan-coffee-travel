@@ -62,13 +62,16 @@ export type SubmitAnswer =
 
 /** Uploads the face photo to the code's own path, then asks the server to decide. Safe to call again after `error`. */
 export async function submitClock(
-  client: SupabaseClient, code: { code: string; photo_path: string }, photo: Blob, fix: GpsFix, signal?: AbortSignal,
+  client: SupabaseClient, code: { code: string; photo_path: string }, photo: Blob, fix: GpsFix,
+  { signal, onSend }: { signal?: AbortSignal; onSend?: () => void } = {},
 ): Promise<SubmitAnswer> {
   const up = await client.storage.from('clock-proofs').upload(code.photo_path, photo, { contentType: 'image/jpeg' })
   // not the end: on a second try the photo is already there, and for a dead code the server names the reason
   if (up.error) console.warn('[clock] photo upload:', up.error.message)
   // the upload takes no signal; a cancel during it still stops here, before anything is recorded
   const submit = client.rpc('clock_code_submit', { p_code: code.code, p_lat: fix.lat, p_lng: fix.lng, p_accuracy: fix.accuracy })
+  // from here the server may record a time even if the answer never comes back
+  if (!signal?.aborted) onSend?.()
   const { data, error } = await (signal ? submit.abortSignal(signal) : submit)
   if (error) return { error }
   return data.result ? { outcome: data as ClockOutcome } : { refused: data.error }

@@ -29,7 +29,7 @@ const leaks = [], stubbed = [], errors = [], aborted = []
 const OK_CODE = { success: true, id: 'c0de0000-0000-0000-0000-000000000001', code: 'k', photo_path: 'p/x.jpg', token: 't', seconds_left: 120 }
 
 // hold: request paths whose answers wait for the test (held[], in order); everything else is answered at once
-async function open(browser, size, { clock = false, hold = ['/rest/v1/rpc/clock_code_create'], face = null } = {}) {
+async function open(browser, size, { clock = false, hold = ['/rest/v1/rpc/clock_code_create'], face = null, brokenCamera = false } = {}) {
   const c = await browser.newContext({ viewport: size, serviceWorkers: 'block', isMobile: size.width < 500, hasTouch: size.width < 500, deviceScaleFactor: size.width < 500 ? 2 : 1,
     permissions: ['geolocation'], geolocation: { latitude: 14.8228, longitude: 106.8113, accuracy: 12 } })
   const held = []
@@ -47,7 +47,7 @@ async function open(browser, size, { clock = false, hold = ['/rest/v1/rpc/clock_
     stubbed.push(u.pathname)
     const json = (body, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
     if (u.pathname === '/auth/v1/user') return json(USER)
-    if (hold.includes(u.pathname)) return new Promise(done => held.push(answer => done((answer ? json(answer.body, answer.status) : r.abort()).catch(() => {}))))
+    if (hold.some(h => u.pathname.startsWith(h))) return new Promise(done => held.push(answer => done((answer ? json(answer.body, answer.status) : r.abort()).catch(() => {}))))
     if (u.pathname === '/rest/v1/rpc/get_kiosk_staff') return json([face ? { ...A, face_descriptor: face } : A, B])
     if (u.pathname === '/rest/v1/rpc/get_staff_today_status') return json([])
     if (u.pathname === '/rest/v1/rpc/verify_staff_pin') return json({ ok: true, locked_seconds: 0 })
@@ -63,6 +63,7 @@ async function open(browser, size, { clock = false, hold = ['/rest/v1/rpc/clock_
   })
   const p = await c.newPage()
   if (clock) await p.clock.install()
+  if (brokenCamera) await p.addInitScript(() => { navigator.mediaDevices.enumerateDevices = () => Promise.reject(new DOMException('test', 'AbortError')) })
   await p.addInitScript(s => localStorage.setItem('alan_pos_session', s), JSON.stringify(SESSION))
   await p.goto(APP + '/staff', { timeout: 120000 })
   await p.getByText('เลือกชื่อพนักงาน').waitFor({ timeout: 60000 })
@@ -75,8 +76,8 @@ const goldDots = p => p.evaluate(() => [...document.querySelectorAll('div')].fil
 const until = async (fn, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn()) return true; await new Promise(r => setTimeout(r, 100)) } return false }
 const settle = () => new Promise(r => setTimeout(r, 800))
 const text = async p => (await p.locator('body').innerText()).replace(/\s+/g, ' ')
-// A through the face check and the clock-in, to the dashboard
-async function toDashboard(p) {
+// A through the face check to the action screen (location found)
+async function toAction(p) {
   await pick(p, A); await typePin(p, '1234')
   for (let i = 0; i < 6; i++) {
     const r = await Promise.race([
@@ -88,6 +89,10 @@ async function toDashboard(p) {
     await p.getByRole('button', { name: 'ลองใหม่' }).click()
   }
   await p.getByText('ได้ตำแหน่งแล้ว').waitFor({ timeout: 30000 })
+}
+// ... and the clock-in, to the dashboard
+async function toDashboard(p) {
+  await toAction(p)
   await p.getByRole('button', { name: /✓ เข้างาน/ }).click()
   await p.getByRole('button', { name: /ขอลา/ }).waitFor({ timeout: 30000 }).catch(async () => { throw new Error('no dashboard after clock-in: ' + (await text(p)).slice(-300)) })
 }
@@ -231,7 +236,7 @@ for (const [size, tag] of [[PC, '1366'], [PH, '390']]) {
   check('[pin check] request is waiting', await until(() => held.length === 1))
   await p.clock.fastForward('00:21'); await settle()
   const body = await text(p)
-  check('[pin check] tells the person', /ตรวจ PIN ไม่ทันเวลา/.test(body) && /แจ้งผู้จัดการ/.test(body), body.slice(0, 200))
+  check('[pin check] tells the person', /ตรวจ PIN ไม่ทันเวลา/.test(body) && /แจ้งผู้จัดการ/.test(body) && !/AbortError/.test(body), body.slice(0, 200))
   check('[pin check] PIN cleared, still on the PIN screen', await goldDots(p) === 0 && /กรอก PIN ของคุณ/.test(body))
   check('[pin check] request cancelled', await until(() => aborted.slice(before).includes('/rest/v1/rpc/verify_staff_pin')), aborted.slice(before).join(' '))
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/pin-check-1366.png` })
@@ -274,6 +279,24 @@ for (const [size, tag] of [[PC, '1366'], [PH, '390']]) {
   check('[qr idle] back on the list at 3 min despite a touch', /เลือกชื่อพนักงาน/.test(await text(p)))
   await c.close()
 }
+// 7. a no-camera device making its code from the PIN screen says so
+{
+  const { c, p, held } = await open(nocam, PH)
+  await pick(p, A); await typePin(p, '1234')
+  await until(() => held.length === 1); await settle()
+  const body = await text(p)
+  check('[qr label] says the QR is being made, not the PIN checked', /กำลังสร้าง QR/.test(body) && !/กำลังตรวจ PIN/.test(body), body.slice(0, 160))
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/qr-making-390.png` })
+  await c.close()
+}
+// 8. a device that cannot list its cameras still gets on: the phone QR, and the screen says why
+{
+  const { c, p } = await open(nocam, PC, { hold: [], brokenCamera: true })
+  await pick(p, A); await typePin(p, '1234')
+  const shown = await p.locator('svg[role=img]').waitFor({ timeout: 10000 }).then(() => true, () => false)
+  check('[camera check fails] QR shown, not stuck', shown && /เครื่องนี้ไม่มีกล้อง/.test(await text(p)), (await text(p)).slice(0, 160))
+  await c.close()
+}
 if (!FACE) console.log('SKIP leave request / dashboard cases: FACE_CAM and FACE_JSON not set')
 else {
   // 3. A sends a leave request on a slow line, goes back and logs out, B starts a PIN; then A's request succeeds
@@ -307,6 +330,54 @@ else {
     held.shift()({ status: 201, body: '' })
     check('[leave in time] success shown', await until(async () => /ส่งคำขอลาสำเร็จ/.test(await text(p))))
     check('[leave in time] back on the dashboard', await until(async () => /ออนดิวตี้/.test(await text(p)) && !/ส่งคำขอลาสำเร็จ/.test(await text(p)), 6000))
+    await c.close()
+  }
+  // 9. a leave request with no answer: a time limit and a message, the button usable again
+  for (const [size, tag] of [[PC, '1366'], [PH, '390']]) {
+    const { c, p, held } = await open(faceCam, size, { hold: ['/rest/v1/leave_requests'], face: FACE })
+    await toDashboard(p)
+    await p.clock.install()
+    await p.getByRole('button', { name: /ขอลา/ }).click()
+    const dates = p.locator('input[type=date]')
+    await dates.nth(0).fill('2026-12-20'); await dates.nth(1).fill('2026-12-21')
+    await p.getByRole('button', { name: /ยืนยันการขอลา/ }).click()
+    await until(() => held.length === 1)
+    await p.clock.fastForward('00:31'); await settle()
+    const body = await text(p)
+    check(`[leave slow ${tag}] message shown`, /ส่งคำขอลาไม่ทันเวลา/.test(body) && /แจ้งผู้จัดการ/.test(body), body.slice(0, 200))
+    check(`[leave slow ${tag}] send button usable again`, await p.getByRole('button', { name: /ยืนยันการขอลา/ }).isEnabled({ timeout: 2000 }).catch(() => false))
+    const overflow = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    check(`[leave slow ${tag}] no sideways scroll`, overflow <= 0, `overflow=${overflow}`)
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/leave-slow-${tag}.png`, fullPage: true })
+    await c.close()
+  }
+  // 10. a save that times out says "not clocked in" while only the photo was going, "unknown" once the send went out
+  for (const [hold, tag, expect] of [['/storage/v1/object/', 'during upload', b => /รอเกิน 3 นาทีแล้ว ยังไม่ได้ลงเวลา/.test(b) && !/ยังไม่รู้/.test(b)], ['/rest/v1/rpc/clock_code_submit', 'after send', b => /ยังไม่รู้ว่าบันทึกเวลาสำเร็จหรือไม่/.test(b)]]) {
+    const { c, p, held } = await open(faceCam, PC, { hold: [hold], face: FACE })
+    await toAction(p)
+    await p.clock.install()
+    await p.getByRole('button', { name: /✓ เข้างาน/ }).click()
+    await until(() => held.length === 1)
+    await p.clock.fastForward('03:01'); await settle()
+    const body = await text(p)
+    check(`[save timeout ${tag}] right message`, expect(body) && !/AbortError/.test(body), body.slice(0, 220))
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/save-timeout-${tag.replace(' ', '-')}-1366.png` })
+    await c.close()
+  }
+  // 10b. the send went out but its answer was lost; a second try then hangs: the time may already be recorded
+  {
+    const { c, p, held } = await open(faceCam, PC, { hold: ['/rest/v1/rpc/clock_code_create', '/rest/v1/rpc/clock_code_submit'], face: FACE })
+    await toAction(p)
+    await p.clock.install()
+    await p.getByRole('button', { name: /✓ เข้างาน/ }).click()
+    await until(() => held.length === 1); held.shift()({ body: OK_CODE })
+    await until(() => held.length === 1); held.shift()(null)
+    await p.getByText('บันทึกเวลาไม่สำเร็จ').waitFor({ timeout: 10000 })
+    await p.getByRole('button', { name: /✓ เข้างาน/ }).click()
+    await until(() => held.length === 1)
+    await p.clock.fastForward('03:01'); await settle()
+    const body = await text(p)
+    check('[lost answer then hang] says the outcome is unknown, not "not clocked in"', /ยังไม่รู้ว่าบันทึกเวลาสำเร็จหรือไม่/.test(body), body.slice(0, 220))
     await c.close()
   }
   // 6. the dashboard goes back to the list when nobody touches it; a touch restarts the wait

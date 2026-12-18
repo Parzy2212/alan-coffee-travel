@@ -47,14 +47,17 @@ function toTodayMap(rows: TodayRow[] | null): Record<string, TodayRecord> {
 // a PIN kept for the next step must not wait on the shop device for whoever comes next
 const IDLE_HOME_MS = 180_000
 const LOCK_TEXT = 'ใส่ PIN ผิดหลายครั้ง ล็อกไว้ชั่วคราว'
+// one small insert; the request is cancelled at the limit, but it may already have reached the server
+const LEAVE_SEND_MS = 30_000
+const LEAVE_SLOW_TEXT = 'ส่งคำขอลาไม่ทันเวลา อินเทอร์เน็ตอาจช้าหรือหลุด ยังไม่รู้ว่าส่งถึงหรือไม่ ให้แจ้งผู้จัดการตรวจก่อนส่งซ้ำ'
 // checking a PIN is two quick reads; past this the network is not coming back in time
 const PIN_CHECK_MS = 20_000
 const PIN_SLOW_TEXT = 'ตรวจ PIN ไม่ทันเวลา อินเทอร์เน็ตอาจช้าหรือหลุด ลองใส่ PIN ใหม่ ถ้ายังไม่ได้ให้แจ้งผู้จัดการ'
 function clockErrText(error: { code?: string; message: string }): string {
   return `บันทึกเวลาไม่สำเร็จ: ${kioskErrText(error)}`
 }
-// only the send from the action screen can have saved a time; before it, only a one-time code was being made.
-// When it may have saved, a blind retry could turn a clock-in that went through into a clock-out.
+// making a code or uploading the photo records nothing; once any clock_code_submit of this person's turn went out,
+// a time may have been recorded, and a blind retry could turn a clock-in that went through into a clock-out.
 const SAVE_TIMEOUT_UNKNOWN: KioskResult = {
   title: 'ไม่ได้รับคำตอบจากระบบ',
   message: 'รอเกิน 3 นาทีแล้ว ยังไม่รู้ว่าบันทึกเวลาสำเร็จหรือไม่ ดูสถานะที่ชื่อของคุณในหน้ารายชื่อก่อน ถ้ายังไม่ได้ลงเวลา ให้ลองใหม่ หรือแจ้งผู้จัดการ',
@@ -197,7 +200,10 @@ export default function StaffClient() {
   // one per person on screen: replaced (and its requests cancelled) when they leave, so an answer that
   // arrives later can neither pull the kiosk back into their flow nor still be sent
   const flow = useRef(new AbortController())
-  const newFlow = useCallback(() => { flow.current.abort(); flow.current = new AbortController() }, [])
+  // true once any clock_code_submit of this person's turn has gone out, until they leave: a later timeout then says
+  // "unknown", even when that send was answered (cautious: an earlier lost answer could still have recorded a time)
+  const sent = useRef(false)
+  const newFlow = useCallback(() => { flow.current.abort(); flow.current = new AbortController(); sent.current = false }, [])
   const [loadErr,    setLoadErr]    = useState<{ msg: string; next: string } | null>(null)
 
   // ── Load staff ──
@@ -249,11 +255,7 @@ export default function StaffClient() {
     showResult(sending ? SAVE_TIMEOUT_UNKNOWN : SAVE_TIMEOUT_NOT_SAVED, false)
   }, [newFlow, showResult])
   useEffect(() => {
-    // a save in flight is limited on any screen (a no-camera device makes its code from the PIN screen, a retry from the result)
-    if (submitting) {
-      const id = setTimeout(() => giveUpSave(phase === 'action'), IDLE_HOME_MS)
-      return () => clearTimeout(id)
-    }
+    if (submitting) return
     if (phase !== 'face_verify' && phase !== 'action' && phase !== 'qr' && phase !== 'dashboard' && phase !== 'leave_request') return
     let id = setTimeout(goHome, IDLE_HOME_MS)
     // screens that still hold the PIN keep a fixed limit; after the clock-in (PIN cleared) a touch means the
@@ -263,7 +265,14 @@ export default function StaffClient() {
     window.addEventListener('pointerdown', touched)
     window.addEventListener('keydown', touched)
     return () => { clearTimeout(id); window.removeEventListener('pointerdown', touched); window.removeEventListener('keydown', touched) }
-  }, [phase, live, submitting, goHome, giveUpSave])
+  }, [phase, live, submitting, goHome])
+  // a save in flight is limited on any screen (a no-camera device makes its code from the PIN screen, a retry from
+  // the result); counted from when it started, whatever screen it moves through
+  useEffect(() => {
+    if (!submitting) return
+    const id = setTimeout(() => giveUpSave(sent.current), IDLE_HOME_MS)
+    return () => clearTimeout(id)
+  }, [submitting, giveUpSave])
 
   // ── One-time code ──
   async function startQr(staff: StaffEntry, act: ClockAction, code: string) {
@@ -289,7 +298,7 @@ export default function StaffClient() {
     const r = await newCode(selected, action, pin, me.signal)
     if (me !== flow.current) return
     if (!('code' in r)) { setSubmitting(false); if ('message' in r) setErrMsg(r.message); else lockPin(selected.id, r.lockSeconds); return }
-    let answer = await submitClock(authClient, r.code, photoBlob, gpsFix, me.signal)
+    let answer = await submitClock(authClient, r.code, photoBlob, gpsFix, { signal: me.signal, onSend: () => { sent.current = true } })
     if ('refused' in answer && answer.refused === 'CODE_USED') {
       // nobody else has this code: a lost answer made the browser send it twice, so ask what the first one did
       const { data, error } = await authClient.rpc('clock_code_status', { p_id: r.code.id }).abortSignal(me.signal)
@@ -377,7 +386,8 @@ export default function StaffClient() {
     setTodayMap(fresh)
     const act: ClockAction = fresh[staff.id]?.clock_in ? 'out' : 'in'
     setAction(act); setPhotoBlob(null); setErrMsg('')
-    const camera = await hasCamera()
+    // a device that cannot list its cameras still clocks in: the phone QR needs no camera here
+    const camera = await hasCamera().catch((e: unknown) => { console.warn('[staff] camera check failed, using phone QR:', e); return false })
     if (me !== flow.current) return null
     return { act, camera }
   }
@@ -462,7 +472,7 @@ export default function StaffClient() {
               </div>
             </div>
           ) : pinErr ? <div style={{ color: RED, fontSize: 13, fontWeight: 600 }}>{pinErr}</div>
-            : pin.length === 4 && <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, color: GOLD, fontSize: 13 }}><Spinner />กำลังตรวจ PIN...</div>}
+            : pin.length === 4 && <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, color: GOLD, fontSize: 13 }}><Spinner />{submitting ? 'กำลังสร้าง QR...' : 'กำลังตรวจ PIN...'}</div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 11, width: '100%', opacity: lockLeft > 0 ? 0.3 : 1 }}>
             {['1','2','3','4','5','6','7','8','9','','0','⌫'].map((k, i) => (
               <button key={i} onClick={() => k && pressPin(k)} disabled={!k || lockLeft > 0}
@@ -609,6 +619,8 @@ function LeaveRequestForm({ selected, onBack }: { selected: StaffEntry; onBack: 
     if (!startDate || !endDate) { setMsg('กรุณาเลือกวันที่เริ่มต้นและสิ้นสุด'); return }
     if (endDate < startDate) { setMsg('วันสิ้นสุดต้องไม่ก่อนวันเริ่มต้น'); return }
     setSaving(true); setMsg('')
+    const limit = new AbortController()
+    const timer = setTimeout(() => limit.abort(), LEAVE_SEND_MS)
     // no .select(): the cashier account may add leave but not read it back (082)
     const { error } = await authClient.from('leave_requests').insert({
       staff_id:   selected.id,
@@ -617,9 +629,10 @@ function LeaveRequestForm({ selected, onBack }: { selected: StaffEntry; onBack: 
       end_date:   endDate,
       reason:     reason || null,
       status:     'pending',
-    })
+    }).abortSignal(limit.signal)
+    clearTimeout(timer)
     setSaving(false)
-    if (error) { setMsg(`ส่งคำขอลาไม่สำเร็จ: ${kioskErrText(error)}`); return }
+    if (error) { setMsg(limit.signal.aborted ? LEAVE_SLOW_TEXT : `ส่งคำขอลาไม่สำเร็จ: ${kioskErrText(error)}`); return }
     setDone(true)
   }
   // owned by the form: gone with it, so a send that finishes after the person left cannot open a dashboard
