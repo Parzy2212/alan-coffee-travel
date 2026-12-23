@@ -1,6 +1,8 @@
 // The print method of this device and the direct (Bluetooth) printers it has saved.
 // Nothing here depends on a printer model: everything is a setting of the saved printer.
 
+import { appBridge } from '@/lib/print/app-bridge'
+
 export type PrintMethod = 'windows' | 'system' | 'bluetooth' | 'app'
 export type Transport = 'bluetooth' | 'app'
 // only receipts print today; the other roles are room for a kitchen or label printer
@@ -38,6 +40,7 @@ function read(key: string): string | null {
 }
 
 export function getPrintMethod(): PrintMethod {
+  if (appBridge()) return 'app'   // inside the app window.print does nothing and says nothing
   const v = read(METHOD_KEY)
   return v === 'system' || v === 'bluetooth' || v === 'app' ? v : 'windows'
 }

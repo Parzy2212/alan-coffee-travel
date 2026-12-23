@@ -67,7 +67,7 @@ const fakeApp = () => {
   const say = v => JSON.stringify(v)
   window.PosPrinterApp = {
     list: () => { window.__app.calls.push('list'); return say({ ok: true, printers: [{ id: 'AA:BB', name: 'Paired Printer' }, { id: 'CC:DD', name: 'Second Printer' }] }) },
-    connect: id => { window.__app.calls.push('connect ' + id); return say(window.__app.fail ? { ok: false, error: 'printer is off' } : { ok: true }) },
+    connect: id => { window.__app.calls.push('connect ' + id); return say(window.__app.fail || { ok: true }) },
     send: (id, base64, options) => { window.__app.calls.push('send ' + id); window.__app.sent.push({ id, base64, options: JSON.parse(options) }); return say({ ok: true }) },
     status: () => say({ ok: true, connected: true }),
   }
@@ -189,7 +189,8 @@ for (const [lang, dots] of [['th', 384], ['th', 576], ['th', 832], ['th', 448], 
 {
   const x = await openPos(browser, APP, { look: 'new', size: PHONE, init: fakeApp }), { page: p } = x
   await openSettings(p)
-  await p.locator('[data-method="app"]').click()
+  // window.print does nothing inside the app, so a new device must not start on it or be offered it
+  check('inside the app, printing through the app is the only choice and already on', await p.locator('[data-method]').count() === 1 && await p.locator('[data-method="app"]').getAttribute('aria-pressed') === 'true')
   await b(p, 'ดูเครื่องที่จับคู่ไว้').click()
   await b(p, 'เพิ่ม Paired Printer').click()
   await b(p, 'ดูเครื่องที่จับคู่ไว้').click()
@@ -203,10 +204,17 @@ for (const [lang, dots] of [['th', 384], ['th', 576], ['th', 832], ['th', 448], 
   check('the app gets a whole picture', sent.length === 1 && save('app-ruler', [...Buffer.from(sent[0].base64, 'base64')]).width === 384)
   await p.locator('[data-printer="CC:DD"]').getByRole('button', { name: 'ลบ' }).click()
   check('a printer can be removed', await p.locator('[data-printer]').count() === 1)
-  await p.evaluate(() => { window.__app.fail = true })
-  await b(p, 'ทดสอบพิมพ์').click()
-  await p.getByRole('alert').filter({ hasText: 'printer is off' }).waitFor()
-  check('an app failure says why', true)
+  for (const [answer, text] of [
+    [{ ok: false, code: 'connect', error: 'read failed' }, 'เชื่อมต่อ Paired Printer ไม่ได้'],
+    [{ ok: false, code: 'blocked', error: 'no permission' }, 'แอปนี้ยังไม่ได้รับอนุญาต'],
+    [{ ok: false, code: '', error: 'printer is off' }, 'printer is off'],
+  ]) {
+    await p.evaluate(a => { window.__app.fail = a }, answer)
+    await b(p, 'ทดสอบพิมพ์').click()
+    await p.getByRole('alert').filter({ hasText: text }).waitFor()
+    check(`an app failure says why: ${answer.code || 'unknown'}`, true)
+  }
+  check('nothing went to window.print', await p.evaluate(() => window.__prints) === 0)
   check('app: no page errors', !x.errors.length, x.errors.join())
   await x.context.close()
 }
