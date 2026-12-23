@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
-import { supabase } from '@/lib/supabase'
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
 import {
   fetchTodayStats, fmtLakShort, fmtTimeAgo, pctVsYesterday, parseVTETime,
   type TodayStats,
 } from '@/lib/today-stats'
+import { fetchSalesSummary, laoDate } from '@/lib/sales-summary'
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 const GOLD   = '#c9a84c'
@@ -25,11 +25,13 @@ type FeedItem = {
   queue_number: number
   total_lak:    number
   created_at_vt: string
-  items:        { name: string; qty: number }[]
+  items:        { name: string | null; qty: number }[]
   status:       string
 }
 
 type WeekDay = { label: string; revenue: number; isToday: boolean }
+
+const USAGE_DAYS = 14
 
 type StockAlert = { name: string; qty: number; unit: string; daysLeft: number | null }
 
@@ -134,7 +136,7 @@ function LiveFeed({ items }: { items: FeedItem[] }) {
         {items.slice(0, 5).map((order, i) => {
           const preview = (order.items ?? [])
             .slice(0, 2)
-            .map(it => `${it.qty > 1 ? `${it.qty}× ` : ''}${it.name}`)
+            .map(it => `${it.qty > 1 ? `${it.qty}× ` : ''}${it.name ?? 'เมนูที่ลบแล้ว'}`)
             .join(', ') + ((order.items?.length ?? 0) > 2 ? ` +${(order.items?.length ?? 0) - 2}` : '')
 
           return (
@@ -299,65 +301,54 @@ export function OwnerClient() {
   }, [reportErr])
 
   const loadWeek = useCallback(async () => {
-    const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-    const days: WeekDay[] = []
-
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date()
-      d.setDate(d.getDate() - i)
-      const vteMs    = d.getTime() + 7 * 3600_000
-      const dayStart = Math.floor(vteMs / 86_400_000) * 86_400_000
-      const gteStr   = new Date(dayStart - 7 * 3600_000).toISOString()
-      const ltStr    = new Date(dayStart + 86_400_000 - 7 * 3600_000).toISOString()
-
-      const { data, error } = await authClient.from('orders')
-        .select('total_lak')
-        .eq('status', 'paid').neq('is_test', true)
-        .gte('created_at', gteStr).lt('created_at', ltStr)
-      if (error) { reportErr('ยอด 7 วัน', dbErrorText(error)); return }
-
-      const revenue = (data ?? []).reduce((s: number, o: { total_lak: unknown }) => s + Number(o.total_lak ?? 0), 0)
-      days.push({ label: DAY_LABELS[d.getDay()], revenue, isToday: i === 0 })
+    try {
+      const { days } = await fetchSalesSummary(laoDate(6), laoDate())
+      setWeekDays(days.map((d, i) => ({
+        label:   new Date(`${d.day}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }),
+        revenue: d.net,
+        isToday: i === days.length - 1,
+      })))
+      reportErr('ยอด 7 วัน', null)
+    } catch (e) {
+      setWeekDays([])
+      reportErr('ยอด 7 วัน', e instanceof Error ? e.message : String(e))
     }
-    reportErr('ยอด 7 วัน', null)
-    setWeekDays(days)
   }, [reportErr])
 
   const loadStock = useCallback(async () => {
-    try {
-      const { data } = await supabase
-        .from('inventory')
-        .select('name, current_qty, unit, reorder_point, daily_usage')
-        .eq('is_active', true)
-        .order('current_qty')
-        .limit(5)
+    const { data, error } = await authClient
+      .from('inventory')
+      .select('id, name, current_qty, unit, reorder_point')
+      .eq('is_active', true)
+      .not('reorder_point', 'is', null)
+    if (error) { setStockAlerts([]); reportErr('สต็อก', dbErrorText(error)); return }
 
-      if (!data) return
-      const alerts = data
-        .filter((item: { current_qty: number; reorder_point: number | null }) =>
-          item.reorder_point != null && item.current_qty <= item.reorder_point
-        )
-        .map((item: { name: string; current_qty: number; unit: string; daily_usage: number | null }) => ({
-          name:     item.name,
-          qty:      Math.round(item.current_qty * 10) / 10,
-          unit:     item.unit,
-          daysLeft: item.daily_usage && item.daily_usage > 0
-            ? Math.floor(item.current_qty / item.daily_usage)
-            : null,
-        }))
-      setStockAlerts(alerts)
-    } catch { /* silent */ }
-  }, [])
+    const low = (data as { id: string; name: string; current_qty: number; unit: string; reorder_point: number }[])
+      .filter(i => i.current_qty <= i.reorder_point)
+      .sort((a, b) => a.current_qty / (a.reorder_point || 1) - b.current_qty / (b.reorder_point || 1))
+      .slice(0, 5)
+    const usage = await Promise.all(low.map(i => authClient.rpc('stock_daily_usage', { p_inventory_id: i.id, p_days: USAGE_DAYS })))
+    const usageErr = usage.find(u => u.error)?.error
+    reportErr('จำนวนวันที่สต็อกจะพอ', usageErr ? dbErrorText(usageErr) : null)
+    reportErr('สต็อก', null)
+    setStockAlerts(low.map((i, n) => {
+      const perDay = ((usage[n].data ?? []) as { used_qty: number }[]).reduce((s, d) => s + d.used_qty, 0) / USAGE_DAYS
+      return {
+        name: i.name, qty: Math.round(i.current_qty * 10) / 10, unit: i.unit,
+        daysLeft: perDay > 0 ? Math.max(0, Math.floor(i.current_qty / perDay)) : null,
+      }
+    }))
+  }, [reportErr])
 
   useEffect(() => {
     Promise.all([loadStats(), loadFeed(), loadWeek(), loadStock()])
     const channel = authClient
       .channel('owner_orders')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, () => {
-        loadStats(); loadFeed()
+        loadStats(); loadFeed(); loadWeek()
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, () => {
-        loadStats(); loadFeed()
+        loadStats(); loadFeed(); loadWeek()
       })
       .subscribe()
     return () => { authClient.removeChannel(channel) }

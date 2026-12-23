@@ -1,6 +1,7 @@
 'use client'
 
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
+import { fetchSalesSummary, laoDate } from '@/lib/sales-summary'
 
 export type TodayStats = {
   orderCount:      number
@@ -24,20 +25,6 @@ type RawOrder = {
   customer_name: string | null
   created_at_vt: string
   items:         { name: string; qty: number }[]
-}
-
-// Returns a UTC-offset ISO date string for N days ago in VTE timezone
-function vteDateBounds(daysAgo: number): { gte: string; lt: string } {
-  const d = new Date()
-  // Shift to VTE (UTC+7), truncate to day, then shift back
-  const vteMs = d.getTime() + 7 * 3600_000
-  const dayMs = 86_400_000
-  const startVteMs = Math.floor(vteMs / dayMs - daysAgo) * dayMs
-  const endVteMs   = startVteMs + dayMs
-  return {
-    gte: new Date(startVteMs - 7 * 3600_000).toISOString(),
-    lt:  new Date(endVteMs   - 7 * 3600_000).toISOString(),
-  }
 }
 
 // Format LAK compactly: 456000 → "456K ₭"
@@ -83,70 +70,44 @@ export function pctVsYesterday(today: number, yesterday: number): { pct: number;
 export async function fetchTodayStats(): Promise<TodayStats> {
   // bills are readable only by a signed-in member of the shop (081); a failure throws instead of
   // showing zeros that look like a day without sales
-  const { data: rawData, error: rpcErr } = await authClient.rpc('get_today_orders')
+  const [{ data: rawData, error: rpcErr }, summary] = await Promise.all([
+    authClient.rpc('get_today_orders'),
+    fetchSalesSummary(laoDate(7), laoDate()),
+  ])
   if (rpcErr) throw new Error(dbErrorText(rpcErr))
-  const orders = (rawData ?? []) as RawOrder[]
-  const paid   = orders.filter(o => o.status === 'paid')
+  const paid = ((rawData ?? []) as RawOrder[]).filter(o => o.status === 'paid')
 
-  const revenueLak = paid.reduce((s, o) => s + Number(o.total_lak ?? 0), 0)
+  // get_today_orders is newest first
+  const lastOrderAt = paid[0]?.created_at_vt ?? null
 
-  // Sort paid by time descending to find last order
-  const sorted = [...paid].sort((a, b) =>
-    parseVTETime(b.created_at_vt).getTime() - parseVTETime(a.created_at_vt).getTime()
-  )
-  const lastOrderAt = sorted[0]?.created_at_vt ?? null
-
-  // Cups + top item + peak hour
-  let cupsServed = 0
+  // top item + peak hour come from the bill list; every sum comes from sales_summary
   const itemCounts: Record<string, number> = {}
   const hourCounts: Record<number, number> = {}
-
   for (const order of paid) {
     for (const item of (order.items ?? [])) {
-      const qty = Number(item.qty ?? 1)
-      cupsServed += qty
-      const name = item.name ?? 'Unknown'
-      itemCounts[name] = (itemCounts[name] ?? 0) + qty
+      const name = item.name ?? 'เมนูที่ลบแล้ว'
+      itemCounts[name] = (itemCounts[name] ?? 0) + Number(item.qty ?? 1)
     }
-    const h = parseVTETime(order.created_at_vt).getHours()
+    const h = Number(parseVTETime(order.created_at_vt).toLocaleString('en-GB', { hour: '2-digit', timeZone: 'Asia/Vientiane' }))
     hourCounts[h] = (hourCounts[h] ?? 0) + 1
   }
+  const topEntry      = Object.entries(itemCounts).sort((a, b) => b[1] - a[1])[0]
+  const peakHourEntry = Object.entries(hourCounts).sort((a, b) => b[1] - a[1])[0]
 
-  const topEntry   = Object.entries(itemCounts).sort((a, b) => b[1] - a[1])[0]
-  const topItem    = topEntry?.[0] ?? null
-  const topItemQty = topEntry?.[1] ?? 0
-  const peakHourEntry = Object.entries(hourCounts).sort((a, b) => Number(b[1]) - Number(a[1]))[0]
-  const peakHour   = peakHourEntry ? Number(peakHourEntry[0]) : null
-
-  // Yesterday and 7-days-ago comparisons
-  const { gte: yGte, lt: yLt } = vteDateBounds(1)
-  const { gte: wGte, lt: wLt } = vteDateBounds(7)
-
-  const [yRes, wRes] = await Promise.all([
-    authClient.from('orders').select('total_lak')
-      .eq('status', 'paid').neq('is_test', true)
-      .gte('created_at', yGte).lt('created_at', yLt),
-    authClient.from('orders').select('total_lak')
-      .eq('status', 'paid').neq('is_test', true)
-      .gte('created_at', wGte).lt('created_at', wLt),
-  ])
-  const cmpErr = yRes.error ?? wRes.error
-  if (cmpErr) throw new Error(dbErrorText(cmpErr))
-
-  const yesterdayRevenue = (yRes.data ?? []).reduce((s, o) => s + Number(o.total_lak ?? 0), 0)
-  const weekAgoRevenue   = (wRes.data ?? []).reduce((s, o) => s + Number(o.total_lak ?? 0), 0)
+  const { days } = summary
+  const today = days[days.length - 1]
 
   return {
-    orderCount:       paid.length,
-    revenueLak,
-    cupsServed,
+    orderCount:       today.bills,
+    revenueLak:       today.net,
+    cupsServed:       today.items,
     lastOrderAt,
-    avgOrderValue:    paid.length > 0 ? Math.round(revenueLak / paid.length) : 0,
-    topItem,
-    topItemQty,
-    peakHour,
+    avgOrderValue:    today.bills > 0 ? Math.round(today.net / today.bills) : 0,
+    topItem:          topEntry?.[0] ?? null,
+    topItemQty:       topEntry?.[1] ?? 0,
+    peakHour:         peakHourEntry ? Number(peakHourEntry[0]) : null,
     newCustomers:     0,
-    yesterdayRevenue,
-    weekAgoRevenue,
+    yesterdayRevenue: days[days.length - 2].net,
+    weekAgoRevenue:   days[0].net,
   }
 }

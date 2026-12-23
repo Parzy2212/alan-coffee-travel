@@ -24,25 +24,7 @@ export const ORANGE  = '#ff9933'
 
 export type Tab = 'dashboard' | 'menu' | 'categories' | 'stock' | 'settings' | 'staff' | 'customers' | 'finance' | 'ai' | 'audit' | 'recipe-cost'
 
-export type ExtDashStats = {
-  today_sales:     number
-  today_orders:    number
-  today_items:     number
-  today_profit:    number
-  yesterday_sales: number
-}
-
 export type HourlySale = { hour: number; sales: number; order_count: number }
-
-export type MenuPerf = {
-  recipe_id:    string
-  product_name: string
-  total_qty:    number
-  total_sales:  number
-  total_cost:   number
-  gross_profit: number
-  margin_pct:   number
-}
 
 export type CustomStat = { category: string; label: string; cnt: number }
 
@@ -101,11 +83,6 @@ export type LeaveRequest = {
   start_date: string; end_date: string; reason: string | null
   status: string; created_at: string
   staff?: { name: string | null } | null
-}
-
-export type CashflowRow = {
-  log_date: string; shift: string; system_sales: number; actual_cash: number
-  variance_lak: number; opening_cash?: number; staff_id?: string
 }
 
 export type InventorySimple = { id: string; name: string; unit: string }

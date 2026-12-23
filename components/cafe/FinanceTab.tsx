@@ -188,20 +188,23 @@ function AddEntryModal({ type, onSave, onClose }: {
 function OverviewSection() {
   const [balance,  setBalance]  = useState<number | null>(null)
   const [summary,  setSummary]  = useState<CFSummary | null>(null)
-  const [daily,    setDaily]    = useState<DailyBar[]>([])
+  const [daily,    setDaily]    = useState<DailyBar[] | null>(null)
   const [loading,  setLoading]  = useState(true)
+  const [err,      setErr]      = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
     const [year, month] = todayISO().split('-').map(Number)
-    const [{ data: bal }, { data: sum }, { data: dc }] = await Promise.all([
+    const [bal, sum, dc] = await Promise.all([
       authClient.rpc('get_current_cash_balance'),
       authClient.rpc('get_cash_flow_summary', { p_start: monthStart(), p_end: todayISO() }),
       authClient.rpc('get_daily_cashflow', { p_year: year, p_month: month }),
     ])
-    setBalance((bal as number | null) ?? 0)
-    setSummary((sum as CFSummary[] | null)?.[0] ?? null)
-    setDaily(((dc as { day: string; income: number; expense: number }[] | null) ?? []).map(r => ({
+    const failed = bal.error ?? sum.error ?? dc.error
+    setErr(failed ? dbErrorText(failed) : '')
+    setBalance(bal.error ? null : bal.data as number)
+    setSummary(sum.error ? null : (sum.data as CFSummary[])[0])
+    setDaily(dc.error ? null : (dc.data as { day: string; income: number; expense: number }[]).map(r => ({
       day: r.day.slice(5), income: r.income, expense: r.expense,
     })))
     setLoading(false)
@@ -210,14 +213,16 @@ function OverviewSection() {
   useEffect(() => { void load() }, [load])
 
   const kpis = [
-    { label: 'ยอดเงินสด (ปัจจุบัน)',  val: balance ?? 0,           color: GOLD  },
-    { label: 'รายรับเดือนนี้',          val: summary?.total_income ?? 0,  color: GREEN },
-    { label: 'รายจ่ายเดือนนี้',         val: summary?.total_expense ?? 0, color: RED   },
-    { label: 'กำไร/ขาดทุน เดือนนี้',   val: summary?.net ?? 0,           color: (summary?.net ?? 0) >= 0 ? GREEN : RED },
+    { label: 'ยอดเงินสด (ปัจจุบัน)',  val: balance,                color: (balance ?? 0) >= 0 ? GOLD : RED },
+    { label: 'รายรับเดือนนี้',          val: summary?.total_income,  color: GREEN },
+    { label: 'รายจ่ายเดือนนี้',         val: summary?.total_expense, color: RED   },
+    { label: 'กำไร/ขาดทุน เดือนนี้',   val: summary?.net,           color: (summary?.net ?? 0) >= 0 ? GREEN : RED },
   ]
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+      {err && <div role="alert" style={{ color: RED, fontSize: 13 }}>โหลดตัวเลขการเงินไม่ครบ: {err}</div>}
 
       {/* KPI cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12 }}>
@@ -226,7 +231,7 @@ function OverviewSection() {
             <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: '1.5px', marginBottom: 8 }}>{k.label}</div>
             {loading
               ? <div style={{ height: 28, borderRadius: 6, backgroundColor: '#1a1a1a', animation: 'pulse 1.5s infinite' }} />
-              : <div style={{ fontSize: 20, fontWeight: 800, color: k.color, fontVariantNumeric: 'tabular-nums' }}>{fmtLAK(Math.abs(k.val))}</div>
+              : <div style={{ fontSize: 20, fontWeight: 800, color: k.color, fontVariantNumeric: 'tabular-nums' }}>{k.val == null ? 'อ่านไม่ได้' : fmtLAK(k.val)}</div>
             }
           </div>
         ))}
@@ -237,6 +242,8 @@ function OverviewSection() {
         <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 16, color: 'rgba(255,255,255,0.8)' }}>รายรับ vs รายจ่าย — เดือนนี้ (รายวัน)</div>
         {loading ? (
           <div style={{ height: 200, borderRadius: 10, backgroundColor: '#0f0f0f', animation: 'pulse 1.5s infinite' }} />
+        ) : !daily ? (
+          <div style={{ textAlign: 'center', padding: 40, color: RED }}>อ่านไม่ได้</div>
         ) : daily.every(d => d.income === 0 && d.expense === 0) ? (
           <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.2)' }}>ยังไม่มีข้อมูลเดือนนี้</div>
         ) : (
@@ -429,6 +436,7 @@ function EntriesSection() {
   const [loading,    setLoading]    = useState(true)
   const [addType,    setAddType]    = useState<'income' | 'expense' | null>(null)
   const [dateFilter, setDateFilter] = useState<DateFilter>('month')
+  const [loadErr,    setLoadErr]    = useState('')
   const [typeFilter, setTypeFilter] = useState<'all' | 'income' | 'expense'>('all')
   const [deleting,   setDeleting]   = useState<string | null>(null)
   const [err,        setErr]        = useState('')
@@ -436,13 +444,14 @@ function EntriesSection() {
   const load = useCallback(async () => {
     setLoading(true)
     const { start, end } = dateRange(dateFilter)
-    const { data } = await authClient.rpc('get_cash_flow_entries', {
+    const { data, error } = await authClient.rpc('get_cash_flow_entries', {
       p_start:  start,
       p_end:    end,
       p_type:   typeFilter === 'all' ? null : typeFilter,
       p_limit:  50,
       p_offset: 0,
     })
+    setLoadErr(error ? dbErrorText(error) : '')
     setEntries((data as CFEntry[] | null) ?? [])
     setLoading(false)
   }, [dateFilter, typeFilter])
@@ -498,6 +507,8 @@ function EntriesSection() {
       <div style={{ padding: 22, borderRadius: 14, backgroundColor: CARD, border: `1px solid ${BORDER}` }}>
         {loading ? (
           <div style={{ height: 120, borderRadius: 10, backgroundColor: '#0f0f0f', animation: 'pulse 1.5s infinite' }} />
+        ) : loadErr ? (
+          <div role="alert" style={{ textAlign: 'center', padding: 40, color: RED }}>อ่านรายการไม่ได้: {loadErr}</div>
         ) : entries.length === 0 ? (
           <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.2)' }}>ยังไม่มีรายการ</div>
         ) : (
@@ -552,11 +563,13 @@ function BudgetSection() {
   const [saving,  setSaving]  = useState(false)
   const [editId,  setEditId]  = useState<string | null>(null)
   const [editAmt, setEditAmt] = useState('')
+  const [loadErr, setLoadErr] = useState('')
   const [err,     setErr]     = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
-    const { data } = await authClient.rpc('get_budget_summary')
+    const { data, error } = await authClient.rpc('get_budget_summary')
+    setLoadErr(error ? dbErrorText(error) : '')
     setRows((data as BudgetRow[] | null) ?? [])
     setLoading(false)
   }, [])
@@ -622,6 +635,8 @@ function BudgetSection() {
       <div style={{ padding: 22, borderRadius: 14, backgroundColor: CARD, border: `1px solid ${BORDER}` }}>
         {loading ? (
           <div style={{ height: 100, borderRadius: 10, backgroundColor: '#0f0f0f', animation: 'pulse 1.5s infinite' }} />
+        ) : loadErr ? (
+          <div role="alert" style={{ textAlign: 'center', padding: 40, color: RED }}>อ่านงบประมาณไม่ได้: {loadErr}</div>
         ) : rows.length === 0 ? (
           <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.2)' }}>
             ยังไม่มีงบประมาณ — กด &quot;+ เพิ่มหมวด&quot; เพื่อเริ่มต้น
@@ -705,14 +720,17 @@ function PlanningSection() {
   const [mktMargin, setMktMargin] = useState('15000')
   const [monthlyNet,setMonthlyNet]= useState<number | null>(null)
   const [cashBal,   setCashBal]   = useState<number | null>(null)
+  const [forecastErr, setForecastErr] = useState('')
 
   useEffect(() => {
     Promise.all([
       authClient.rpc('get_cash_flow_summary', { p_start: monthStart(), p_end: todayISO() }),
       authClient.rpc('get_current_cash_balance'),
-    ]).then(([{ data: sum }, { data: bal }]) => {
-      setMonthlyNet((sum as CFSummary[] | null)?.[0]?.net ?? 0)
-      setCashBal((bal as number | null) ?? 0)
+    ]).then(([sum, bal]) => {
+      const failed = sum.error ?? bal.error
+      if (failed) { setForecastErr(dbErrorText(failed)); return }
+      setMonthlyNet((sum.data as CFSummary[])[0].net)
+      setCashBal(bal.data as number)
     })
   }, [])
 
@@ -801,7 +819,9 @@ function PlanningSection() {
         <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginBottom: 16 }}>
           อิงจากกระแสเงินสดสุทธิเดือนปัจจุบัน ({monthlyNet != null ? fmtLAK(monthlyNet) : '...'}/เดือน)
         </div>
-        {forecast.length === 0 ? (
+        {forecastErr ? (
+          <div role="alert" style={{ textAlign: 'center', padding: 20, color: RED }}>คาดการณ์ไม่ได้ อ่านตัวเลขเงินสดไม่ได้: {forecastErr}</div>
+        ) : forecast.length === 0 ? (
           <div style={{ textAlign: 'center', padding: 20, color: 'rgba(255,255,255,0.2)' }}>กำลังโหลด...</div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -835,17 +855,25 @@ type SubTab = (typeof TABS)[number]['key']
 export default function FinanceTab() {
   const [hasCapital, setHasCapital] = useState<boolean | null>(null)
   const [isOwner,    setIsOwner]    = useState<boolean | null>(null)
+  const [loadErr,    setLoadErr]    = useState('')
   const [subTab,     setSubTab]     = useState<SubTab>('overview')
 
   const checkCapital = useCallback(async () => {
     const { data: owner, error } = await authClient.rpc('real_shop_role_in', { p_roles: ['owner'] })
-    if (error || owner !== true) { setIsOwner(false); return }
+    if (error) { setLoadErr(dbErrorText(error)); return }
+    if (owner !== true) { setIsOwner(false); return }
     setIsOwner(true)
-    const { count } = await authClient.from('initial_capital').select('id', { count: 'exact', head: true })
+    const { count, error: capErr } = await authClient.from('initial_capital').select('id', { count: 'exact', head: true })
+    // unknown is not "no capital yet": that would open the first-time setup again
+    if (capErr) { setLoadErr(dbErrorText(capErr)); return }
     setHasCapital((count ?? 0) > 0)
   }, [])
 
   useEffect(() => { void checkCapital() }, [checkCapital])
+
+  if (loadErr) {
+    return <div role="alert" style={{ padding: 40, textAlign: 'center', color: RED }}>เปิดหน้าการเงินไม่ได้: {loadErr}</div>
+  }
 
   if (isOwner === false) {
     return (

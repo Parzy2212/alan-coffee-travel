@@ -16,6 +16,7 @@ import { COST_KEYS } from '@/components/cafe/ShopCostSection'
 import type { StaffToday, StaffAnalytics } from '@/components/cafe/shared'
 import { AvatarDropdown } from '@/components/AvatarDropdown'
 import { useAuth } from '@/contexts/AuthContext'
+import { fetchSalesSummary, laoDate, marginPct, type SalesSummary } from '@/lib/sales-summary'
 
 const LazyMenuTab        = lazy(() => import('@/components/cafe/MenuTab'))
 const LazyStockTab       = lazy(() => import('@/components/cafe/StockTab'))
@@ -53,25 +54,7 @@ const ORANGE  = '#ff9933'
 
 type Tab = 'dashboard' | 'menu' | 'categories' | 'stock' | 'settings' | 'staff' | 'customers' | 'finance' | 'ai' | 'audit' | 'recipe-cost' | 'schedule'
 
-type ExtDashStats = {
-  today_sales:     number
-  today_orders:    number
-  today_items:     number
-  today_profit:    number
-  yesterday_sales: number
-}
-
 type HourlySale = { hour: number; sales: number; order_count: number }
-
-type MenuPerf = {
-  recipe_id:    string
-  product_name: string
-  total_qty:    number
-  total_sales:  number
-  total_cost:   number
-  gross_profit: number
-  margin_pct:   number
-}
 
 type CustomStat = { category: string; label: string; cnt: number }
 
@@ -92,11 +75,6 @@ type Alert = {
   id: string; type: string; severity: 'low' | 'medium' | 'high' | 'critical'
   message: string; data: Record<string, unknown> | null
   created_at: string; acknowledged_at: string | null; status: string
-}
-
-type CashflowRow = {
-  log_date: string; shift: string; system_sales: number; actual_cash: number
-  variance_lak: number; opening_cash?: number; staff_id?: string
 }
 
 type FullSettings = {
@@ -232,10 +210,6 @@ function fmtHour(h: number): string {
   return String(h).padStart(2, '0') + 'h'
 }
 
-function todayVientiane(): string {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Vientiane' })
-}
-
 function currentHourVientiane(): number {
   return parseInt(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'Asia/Vientiane' }), 10)
 }
@@ -311,6 +285,12 @@ function SectionCard({ title, children, action }: { title: string; children: Rea
       <div style={{ padding: '20px 22px' }}>{children}</div>
     </div>
   )
+}
+
+// shown where a figure could not be read, so a failure never looks like 0 or "no sales"
+const UNREAD = 'อ่านไม่ได้'
+function Unread() {
+  return <div style={{ fontSize: 13, color: RED, padding: '12px 0' }}>{UNREAD} ลองโหลดหน้านี้ใหม่</div>
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -435,104 +415,109 @@ function useGreeting(): string {
 
 function DashboardTab() {
   const greeting = useGreeting()
-  const [stats,        setStats]        = useState<ExtDashStats | null>(null)
-  const [hourly,       setHourly]       = useState<HourlySale[]>([])
-  const [menu,         setMenu]         = useState<MenuPerf[]>([])
-  const [custom,       setCustom]       = useState<CustomStat[]>([])
+  // null = could not be read; the screen says so instead of showing 0
+  const [sales,        setSales]        = useState<SalesSummary | null>(null)
+  const [yesterday,    setYesterday]    = useState<SalesSummary | null>(null)
+  const [hourly,       setHourly]       = useState<HourlySale[] | null>(null)
+  const [custom,       setCustom]       = useState<CustomStat[] | null>(null)
   const [qperf,        setQperf]        = useState<QueuePerf | null>(null)
   const [sval,         setSval]         = useState<StockVal | null>(null)
   const [loading,      setLoading]      = useState(true)
+  const [salesErr,     setSalesErr]     = useState<string | null>(null)
   const [rpcErr,       setRpcErr]       = useState<string | null>(null)
   const [period,       setPeriod]       = useState<'today' | 'week' | 'month'>('today')
-  const [periodSales,  setPeriodSales]  = useState(0)
-  const [periodOrders, setPeriodOrders] = useState(0)
+  const salesReq = useRef(0)
+
+  const loadSales = useCallback(async () => {
+    const req = ++salesReq.current
+    const pDays = period === 'today' ? 1 : period === 'week' ? 7 : 30
+    const [sum, yest, hours] = await Promise.allSettled([
+      fetchSalesSummary(laoDate(pDays - 1), laoDate()),
+      fetchSalesSummary(laoDate(1), laoDate(1)),
+      authClient.rpc('get_hourly_sales', { p_date: laoDate() }).then(({ data, error }) => {
+        if (error) throw new Error(dbErrorText(error))
+        return data as HourlySale[]
+      }),
+    ])
+    if (req !== salesReq.current) return // a newer period or bill is already loading
+    const failed = [sum, yest, hours].find(r => r.status === 'rejected')
+    setSalesErr(failed ? (failed.reason instanceof Error ? failed.reason.message : String(failed.reason)) : null)
+    setSales(sum.status === 'fulfilled' ? sum.value : null)
+    setYesterday(yest.status === 'fulfilled' ? yest.value : null)
+    setHourly(hours.status === 'fulfilled' ? hours.value : null)
+  }, [period])
 
   useEffect(() => {
     async function load() {
       setLoading(true)
-      const today = todayVientiane()
       const pDays = period === 'today' ? 1 : period === 'week' ? 7 : 30
 
-      const [sRes, hRes, mRes, cRes, qRes, svRes] = await Promise.all([
-        authClient.rpc('get_dashboard_stats'),
-        authClient.rpc('get_hourly_sales', { p_date: today }),
-        authClient.rpc('get_menu_performance', { p_days: pDays }),
+      const [, cRes, qRes, svRes] = await Promise.all([
+        loadSales(),
         authClient.rpc('get_customization_stats', { p_days: pDays }),
         authClient.rpc('get_queue_performance', { p_days: pDays }),
         authClient.rpc('get_stock_value'),
       ])
 
-      const firstError = [sRes, hRes, mRes, cRes, qRes, svRes].find(r => r.error)?.error
+      if (stale) return
+      const firstError = [cRes, qRes, svRes].find(r => r.error)?.error
       setRpcErr(firstError ? dbErrorText(firstError) : null)
 
       // each figure that did load is shown; the banner names the first one that failed
-      if (!sRes.error)  setStats(sRes.data as ExtDashStats)
-      if (!hRes.error)  setHourly((hRes.data as HourlySale[]) ?? [])
-      if (!mRes.error)  setMenu((mRes.data as MenuPerf[]) ?? [])
-      if (!cRes.error)  setCustom((cRes.data as CustomStat[]) ?? [])
-      if (!qRes.error)  setQperf(qRes.data as QueuePerf)
-      if (!svRes.error) setSval(svRes.data as StockVal)
-
-      // For week/month: fetch period revenue directly from orders table
-      if (period !== 'today') {
-        const from = new Date(Date.now() - pDays * 86400000).toISOString()
-        const { data: pRows, error: pErr } = await authClient
-          .from('orders').select('total_lak').eq('status', 'paid').gte('created_at', from)
-        if (pErr) setRpcErr(dbErrorText(pErr))
-        setPeriodSales((pRows ?? []).reduce((a: number, o: { total_lak: unknown }) => a + Number(o.total_lak ?? 0), 0))
-        setPeriodOrders((pRows ?? []).length)
-      }
+      setCustom(cRes.error ? null : cRes.data as CustomStat[])
+      setQperf(qRes.error ? null : qRes.data as QueuePerf)
+      setSval(svRes.error ? null : svRes.data as StockVal)
       setLoading(false)
     }
-    load()
-  }, [period])
+    let stale = false
+    void load()
+    return () => { stale = true }
+  }, [period, loadSales])
 
-  // Realtime: refresh today's stats whenever any order changes
+  // Realtime: refresh the sales figures of the chosen period whenever any order changes
   useEffect(() => {
     const ch = authClient
       .channel('dashboard_orders')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
-        authClient.rpc('get_dashboard_stats').then(({ data, error }) => { if (error) setRpcErr(dbErrorText(error)); else if (data) setStats(data as ExtDashStats) })
-        authClient.rpc('get_hourly_sales', { p_date: todayVientiane() }).then(({ data, error }) => { if (error) setRpcErr(dbErrorText(error)); else setHourly((data as HourlySale[]) ?? []) })
-      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => { void loadSales() })
       .subscribe()
     return () => { authClient.removeChannel(ch) }
-  }, [])
+  }, [loadSales])
 
   if (loading) return <LoadingSpinner />
 
   // ── Derived ──────────────────────────────────────────────────────────────────
-  const pctChange = stats && stats.yesterday_sales > 0
-    ? ((stats.today_sales - stats.yesterday_sales) / stats.yesterday_sales) * 100
+  const pctChange = period === 'today' && sales && sales.bills > 0 && yesterday && yesterday.net > 0
+    ? ((sales.net - yesterday.net) / yesterday.net) * 100
     : undefined
 
   const curHour = currentHourVientiane()
-  const chartData = hourly
+  const chartData = (hourly ?? [])
     .filter(h => h.hour >= 6 && h.hour <= 22)
     .map(h => ({ ...h, label: fmtHour(h.hour), isCurrent: h.hour === curHour }))
 
   const sweetData: DonutEntry[] = ['หวานปกติ', 'หวานน้อย', 'ไม่หวาน', 'ไม่ระบุ']
-    .map(l => ({ name: l, value: Number(custom.find(c => c.category === 'sweetness' && c.label === l)?.cnt ?? 0) }))
+    .map(l => ({ name: l, value: Number(custom?.find(c => c.category === 'sweetness' && c.label === l)?.cnt ?? 0) }))
     .filter(d => d.value > 0)
 
   const tempData: DonutEntry[] = ['ร้อน', 'เย็น', 'อุ่น', 'ไม่ระบุ']
-    .map(l => ({ name: l, value: Number(custom.find(c => c.category === 'temperature' && c.label === l)?.cnt ?? 0) }))
+    .map(l => ({ name: l, value: Number(custom?.find(c => c.category === 'temperature' && c.label === l)?.cnt ?? 0) }))
     .filter(d => d.value > 0)
 
-  const peakHourData = hourly.length > 0
+  const peakHourData = hourly && hourly.length > 0
     ? hourly.reduce((max, h) => h.order_count > max.order_count ? h : max, hourly[0])
     : null
 
   const periodLabel = period === 'today' ? 'วันนี้' : period === 'week' ? '7 วัน' : '30 วัน'
-  const dispSales   = period === 'today' ? (stats?.today_sales  ?? 0) : periodSales
-  const dispOrders  = period === 'today' ? (stats?.today_orders ?? 0) : periodOrders
+  const periodText  = period === 'today' ? 'วันนี้' : `${periodLabel}ล่าสุด รวมวันนี้`
+  const margin      = sales && marginPct(sales)
+  const menu        = sales?.menus ?? []
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
-      {rpcErr && (
-        <div style={{ padding: '12px 16px', backgroundColor: '#2a1a0a', border: `1px solid ${GOLD}44`, borderRadius: 8, fontSize: 13, color: GOLD }}>
-          โหลดตัวเลขแดชบอร์ดไม่ได้ (ตัวเลขด้านล่างอาจไม่ครบ): {rpcErr}
+      {(salesErr ?? rpcErr) && (
+        <div role="alert" style={{ padding: '12px 16px', backgroundColor: '#2a1a0a', border: `1px solid ${GOLD}44`, borderRadius: 8, fontSize: 13, color: GOLD }}>
+          โหลดตัวเลขแดชบอร์ดไม่ครบ ช่องที่เขียนว่า &quot;{UNREAD}&quot; ไม่ใช่ยอด 0: {salesErr ?? rpcErr}
         </div>
       )}
 
@@ -585,43 +570,45 @@ function DashboardTab() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 12 }}>
         <KPICard
           label={`ยอดขาย (${periodLabel})`}
-          value={period === 'today' && (stats?.today_orders ?? 0) === 0 ? '—' : fmtLAK(dispSales)}
-          change={period === 'today' && (stats?.today_orders ?? 0) > 0 ? pctChange : undefined}
+          value={!sales ? UNREAD : sales.bills === 0 ? '—' : fmtLAK(sales.net)}
+          change={pctChange}
+          sub={sales && sales.discount > 0 ? `หักส่วนลดแล้ว ${fmtLAK(sales.discount)}` : undefined}
           accent
-          tooltip="ผลรวมของออเดอร์ที่ชำระแล้ววันนี้ (ไม่รวม voided)"
+          tooltip={`ยอดบิลที่ชำระแล้ว${periodText} หลังหักส่วนลด (ไม่รวมบิลยกเลิกและบิลทดสอบ)`}
         />
         <KPICard
-          label="กำไรขั้นต้น (วันนี้)"
-          value={(stats?.today_orders ?? 0) === 0 ? '—' : fmtLAK(stats?.today_profit ?? 0)}
-          sub={stats && stats.today_sales > 0
-            ? `${Math.round((stats.today_profit / stats.today_sales) * 100)}% margin`
-            : '—'}
-          tooltip="ยอดขาย − ต้นทุนวัตถุดิบ ตามสูตรเมนู"
+          label={`กำไรขั้นต้น (${periodLabel})`}
+          value={!sales ? UNREAD : sales.bills === 0 ? '—' : sales.profit === null ? 'ไม่มีข้อมูลต้นทุน' : fmtLAK(sales.profit)}
+          sub={[
+            margin != null && `${Math.round(margin)}% margin`,
+            sales && sales.items_without_cost > 0 && `ไม่รวม ${sales.items_without_cost} รายการที่ไม่มีต้นทุน`,
+          ].filter(Boolean).join(' · ') || '—'}
+          tooltip="ยอดขายหลังหักส่วนลด − ต้นทุนวัตถุดิบ ณ ตอนขาย (คิดเฉพาะรายการที่มีข้อมูลต้นทุน)"
         />
         <KPICard
           label={`Orders (${periodLabel})`}
-          value={String(dispOrders)}
-          sub={`เฉลี่ย ${fmtLAK(dispOrders > 0 ? Math.round(dispSales / dispOrders) : 0)} / order`}
-          tooltip="จำนวนออเดอร์ที่ชำระแล้ววันนี้"
+          value={sales ? String(sales.bills) : UNREAD}
+          sub={sales && sales.bills > 0 ? `เฉลี่ย ${fmtLAK(Math.round(sales.net / sales.bills))} / order` : '—'}
+          tooltip={`จำนวนบิลที่ชำระแล้ว${periodText}`}
         />
         <KPICard
-          label="เฉลี่ยต่อออเดอร์ (วันนี้)"
-          value={(stats?.today_orders ?? 0) === 0 ? '—' : `${stats?.today_items ?? 0} รายการ`}
+          label={`เฉลี่ยต่อออเดอร์ (${periodLabel})`}
+          value={!sales ? UNREAD : sales.bills === 0 ? '—' : `${Math.round(sales.items / sales.bills * 10) / 10} รายการ`}
           sub="avg items per order"
-          tooltip="ยอดขายเฉลี่ยต่อ 1 ออเดอร์"
+          tooltip={`จำนวนรายการเฉลี่ยต่อ 1 บิล ${periodText}`}
         />
         <KPICard
           label="วัตถุดิบใกล้หมด"
-          value={`${sval?.low_count ?? '—'} รายการ`}
+          value={sval ? `${sval.low_count} รายการ` : UNREAD}
           warn={(sval?.low_count ?? 0) > 0}
-          sub={sval?.low_count === 0 ? 'สต็อกปกติ' : 'ต้องเติม'}
+          sub={!sval ? '—' : sval.low_count === 0 ? 'สต็อกปกติ' : 'ต้องเติม'}
           tooltip="วัตถุดิบที่ปริมาณต่ำกว่า reorder point"
         />
       </div>
 
       {/* ── Section 2: Hourly Sales Chart (today only) ── */}
       {period === 'today' && <SectionCard title="ยอดขายรายชั่วโมง — วันนี้">
-        {chartData.length === 0 || chartData.every(d => d.sales === 0) ? (
+        {!hourly ? <Unread /> : chartData.length === 0 || chartData.every(d => d.sales === 0) ? (
           <div style={{ position: 'relative', height: 200 }}>
             <div style={{ display: 'flex', alignItems: 'flex-end', height: 180, gap: 6, padding: '0 8px' }}>
               {[14, 8, 22, 12, 18, 6, 16, 20, 10, 14, 22, 16, 8, 18, 12, 20, 10].map((h, i) => (
@@ -680,8 +667,8 @@ function DashboardTab() {
       </SectionCard>}
 
       {/* ── Section 3: Menu Performance Table ── */}
-      <SectionCard title={`menu performance — ${periodLabel} (${menu.length} รายการ)`}>
-        {menu.length === 0 ? (
+      <SectionCard title={`menu performance — ${periodLabel}${sales ? ` (${menu.length} รายการ)` : ''}`}>
+        {!sales ? <Unread /> : menu.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '36px 0' }}>
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.25)', marginBottom: 10 }}>ยังไม่มีออเดอร์ในช่วงเวลานี้</div>
             <a href="/pos" style={{ fontSize: 12, color: GOLD, textDecoration: 'none', fontWeight: 600 }}>→ เปิดหน้าขาย</a>
@@ -702,23 +689,28 @@ function DashboardTab() {
               </thead>
               <tbody>
                 {menu.map((row, i) => {
-                  const lowMargin = row.margin_pct < 30
-                  const midMargin = row.margin_pct >= 30 && row.margin_pct < 50
-                  const marginColor = row.margin_pct >= 50 ? GREEN : midMargin ? GOLD : ORANGE
+                  const pct = marginPct(row)
+                  const lowMargin = pct !== null && pct < 30
+                  const marginColor = pct === null ? 'rgba(255,255,255,0.4)' : pct >= 50 ? GREEN : pct >= 30 ? GOLD : ORANGE
                   return (
-                    <tr key={row.recipe_id} style={{
+                    <tr key={row.recipe_id ?? 'deleted'} style={{
                       borderBottom: '1px solid rgba(255,255,255,0.04)',
                       backgroundColor: i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.018)',
                     }}>
                       <td style={{ padding: '10px 12px', color: i < 3 ? GOLD : 'rgba(255,255,255,0.3)', fontWeight: i < 3 ? 800 : 400, width: 32 }}>{i + 1}</td>
                       <td style={{ padding: '10px 12px', color: '#fff', fontWeight: 500 }}>{row.product_name}</td>
-                      <td style={{ padding: '10px 12px', textAlign: 'right', color: 'rgba(255,255,255,0.7)', fontVariantNumeric: 'tabular-nums' }}>{row.total_qty}</td>
-                      <td style={{ padding: '10px 12px', textAlign: 'right', color: '#fff', fontVariantNumeric: 'tabular-nums' }}>{fmtLAK(row.total_sales)}</td>
-                      <td style={{ padding: '10px 12px', textAlign: 'right', color: GREEN, fontVariantNumeric: 'tabular-nums' }}>{fmtLAK(row.gross_profit)}</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', color: 'rgba(255,255,255,0.7)', fontVariantNumeric: 'tabular-nums' }}>{row.qty}</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', color: '#fff', fontVariantNumeric: 'tabular-nums' }}>{fmtLAK(row.net)}</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', color: row.profit === null ? 'rgba(255,255,255,0.4)' : row.profit < 0 ? RED : GREEN, fontVariantNumeric: 'tabular-nums' }}>
+                        {row.profit === null ? 'ไม่มีข้อมูลต้นทุน' : fmtLAK(row.profit)}
+                        {row.profit !== null && row.items_without_cost > 0 && (
+                          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)' }}>ไม่รวม {row.items_without_cost} รายการที่ไม่มีต้นทุน</div>
+                        )}
+                      </td>
                       <td style={{ padding: '10px 12px', textAlign: 'right' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
                           <span style={{ color: marginColor, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                            {row.margin_pct.toFixed(1)}%
+                            {pct === null ? '—' : `${pct.toFixed(1)}%`}
                           </span>
                           {lowMargin && <Badge label="ต่ำ" bg={ORANGE + '22'} color={ORANGE} />}
                         </div>
@@ -733,8 +725,8 @@ function DashboardTab() {
       </SectionCard>
 
       {/* ── Section 4: Customization Stats ── */}
-      <SectionCard title="customization stats — 7 วัน">
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 40 }}>
+      <SectionCard title={`customization stats — ${periodLabel}`}>
+        {!custom ? <Unread /> : <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 40 }}>
           <DonutChart
             title="ความหวาน"
             data={sweetData}
@@ -745,7 +737,7 @@ function DashboardTab() {
             data={tempData}
             colors={['#ff7c45', '#5ba8ff', '#ffb347', 'rgba(255,255,255,0.12)']}
           />
-        </div>
+        </div>}
       </SectionCard>
 
       {/* ── Section 5: Stock & Queue ── */}
@@ -757,7 +749,7 @@ function DashboardTab() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
               <div>
                 <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.38)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>มูลค่าสต็อกรวม</div>
-                <div style={{ fontSize: 26, fontWeight: 800, color: GOLD }}>{fmtLAK(sval?.total_value ?? 0)}</div>
+                <div style={{ fontSize: 26, fontWeight: 800, color: GOLD }}>{sval ? fmtLAK(sval.total_value) : UNREAD}</div>
               </div>
               {(sval?.low_count ?? 0) > 0 && (
                 <Badge label={`${sval?.low_count} ใกล้หมด`} bg={RED + '22'} color={RED} />
@@ -768,7 +760,7 @@ function DashboardTab() {
               <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.38)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 10 }}>
                 วัตถุดิบที่ใช้มากสุดวันนี้
               </div>
-              {!sval || sval.top_used.length === 0 ? (
+              {!sval ? <Unread /> : sval.top_used.length === 0 ? (
                 <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.2)' }}>ยังไม่มีข้อมูล</div>
               ) : (
                 sval.top_used.map((item, i) => (
@@ -792,7 +784,7 @@ function DashboardTab() {
         </SectionCard>
 
         {/* Queue performance card */}
-        <SectionCard title="queue performance — 7 วัน">
+        <SectionCard title={`queue performance — ${periodLabel}`}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
             {/* Peak hour highlight */}
@@ -833,7 +825,7 @@ function DashboardTab() {
             {chartData.length > 0 && (
               <div style={{ borderTop: `1px solid ${BORDER}`, paddingTop: 14 }}>
                 <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginBottom: 8, letterSpacing: '1px', textTransform: 'uppercase' }}>
-                  กระจายตัวตามชั่วโมง
+                  กระจายตัวตามชั่วโมง (วันนี้)
                 </div>
                 <div style={{ display: 'flex', gap: 3, alignItems: 'flex-end', height: 40 }}>
                   {chartData.map(d => {
@@ -2759,47 +2751,47 @@ function ChatSection() {
       const dow     = now.toLocaleDateString('en-US',  { timeZone: 'Asia/Vientiane', weekday: 'short' })
       const isWeekend = dow === 'Sat' || dow === 'Sun'
 
-      const [sRes, mRes, sdRes, stRes, saRes, cfRes, qRes, cashRes, budgetRes] = await Promise.all([
-        authClient.rpc('get_dashboard_stats'),
-        authClient.rpc('get_menu_performance', { p_days: 30 }),
+      // a failed read must reach the AI as "no data": a 0 would be read as a fact
+      const readSales = (from: string, to: string) => fetchSalesSummary(from, to)
+        .then(data => ({ data, error: null }), (e: unknown) => ({ data: null, error: e instanceof Error ? e.message : String(e) }))
+      const [tRes, yRes, s30Res, sdRes, stRes, saRes, qRes, cashRes, budgetRes] = await Promise.all([
+        readSales(laoDate(), laoDate()),
+        readSales(laoDate(1), laoDate(1)),
+        readSales(laoDate(29), laoDate()),
         authClient.rpc('get_stock_detail'),
         authClient.rpc('get_staff_today_status'),
         authClient.rpc('get_staff_analytics'),
-        authClient.rpc('get_cashflow_summary', { p_days: 30 }),
         authClient.rpc('get_queue_performance', { p_days: 1 }),
         authClient.rpc('get_current_cash_balance'),
         authClient.rpc('get_budget_summary'),
       ])
 
-      const stats      = sRes.data  as ExtDashStats   | null
-      const menu       = (mRes.data as MenuPerf[]    ) ?? []
       const stock      = (sdRes.data as StockDetail[] ) ?? []
       const staffToday = (stRes.data as StaffToday[]  ) ?? []
       const staffAna   = (saRes.data as StaffAnalytics[]) ?? []
-      const cashflow   = (cfRes.data as CashflowRow[] ) ?? []
       const queue      = qRes.data  as QueuePerf      | null
-      const cashBalance = Number(cashRes.data ?? 0)
+      const cashBalance = cashRes.error ? null : Number(cashRes.data)
       type BudgetRow2 = { category: string; monthly_budget_lak: number; spent_this_month: number }
       const budgets2   = (budgetRes.data as BudgetRow2[]) ?? []
       const mktBudget2 = budgets2.find(b => b.category === 'การตลาด')
       const mktRemaining2 = mktBudget2 ? Math.max(0, mktBudget2.monthly_budget_lak - mktBudget2.spent_this_month) : null
 
-      const todaySales     = stats?.today_sales     ?? 0
-      const yesterdaySales = stats?.yesterday_sales ?? 0
-      const vsYesterday    = yesterdaySales > 0
-        ? ((todaySales - yesterdaySales) / yesterdaySales * 100).toFixed(1)
-        : 'N/A'
-      const profitPct = todaySales > 0
-        ? ((stats?.today_profit ?? 0) / todaySales * 100).toFixed(1)
-        : '0'
+      const noData = (what: string, why: string) => `ไม่มีข้อมูล: โหลด${what}ไม่ได้ (${why}) ห้ามถือว่าเป็น 0`
+      const profitText = (s: SalesSummary) => {
+        const pct = marginPct(s)
+        if (s.profit === null) return s.bills === 0 ? 'ยังไม่มีการขาย' : 'ไม่มีข้อมูลต้นทุน'
+        return `${s.profit.toLocaleString()} LAK${pct === null ? '' : ` (${pct.toFixed(1)}%)`}`
+          + (s.items_without_cost > 0 ? ` ไม่รวม ${s.items_without_cost} รายการที่ไม่มีข้อมูลต้นทุน` : '')
+      }
+      const menuLine = (m: SalesSummary['menus'][number], i: number) =>
+        `${i + 1}. ${m.product_name}: ${m.qty}แก้ว | ${m.net.toLocaleString()}LAK | Margin ${marginPct(m)?.toFixed(1) ?? 'ไม่มีข้อมูล'}%`
+      const menuLines = (pick: (menus: SalesSummary['menus']) => SalesSummary['menus']) =>
+        s30Res.data ? pick(s30Res.data.menus).map(menuLine) : [noData('ยอดขายเมนู', s30Res.error)]
 
-      const top10      = menu.slice(0, 10)
-      const bottom5    = [...menu].reverse().slice(0, 5)
       const lowStock   = stock.filter(s => s.reorder_point != null && s.current_qty <= s.reorder_point)
       const presentStaff = staffToday.filter(s => s.clock_in)
       const lateStaff    = staffToday.filter(s => s.late_minutes && s.late_minutes > 0)
       const topPerformer = [...staffAna].sort((a, b) => b.total_orders - a.total_orders)[0]
-      const revenue30    = cashflow.reduce((sum, r) => sum + (r.system_sales ?? 0), 0)
 
       const lines = [
         `=== ALAN CAFE — BUSINESS INTELLIGENCE REPORT ===`,
@@ -2807,28 +2799,36 @@ function ChatSection() {
         `เวลา: ${timeStr} ICT (เวลาลาว, ร้านอยู่แขวงอัตตะปือ)`,
         ``,
         `=== ⚠️ FINANCIAL CONSTRAINTS (HARD LIMITS) ===`,
-        `เงินสดในมือ: ${cashBalance.toLocaleString()} LAK${cashBalance < 1000000 ? ' ⚠️ ต่ำมาก — แนะนำเฉพาะวิธีฟรีหรือต้นทุนต่ำ' : ''}`,
-        mktRemaining2 != null ? `งบการตลาดคงเหลือ: ${mktRemaining2.toLocaleString()} LAK` : '',
+        cashRes.error || cashBalance === null
+          ? noData('เงินสดในมือ', cashRes.error ? dbErrorText(cashRes.error) : 'ไม่มีค่า')
+          : `เงินสดในมือ: ${cashBalance.toLocaleString()} LAK${cashBalance < 1000000 ? ' ⚠️ ต่ำมาก — แนะนำเฉพาะวิธีฟรีหรือต้นทุนต่ำ' : ''}`,
+        budgetRes.error
+          ? noData('งบประมาณ', dbErrorText(budgetRes.error))
+          : mktRemaining2 != null ? `งบการตลาดคงเหลือ: ${mktRemaining2.toLocaleString()} LAK` : '',
         `ห้ามแนะนำใช้เงินเกินเงินสดในมือ`,
         ``,
         `=== ยอดขายวันนี้ ===`,
-        `ยอดขาย: ${todaySales.toLocaleString()} LAK`,
-        `เมื่อวาน: ${yesterdaySales.toLocaleString()} LAK (เปลี่ยนแปลง: ${vsYesterday}%)`,
-        `Orders: ${stats?.today_orders ?? 0} รายการ | Items: ${stats?.today_items ?? 0}`,
-        `กำไรขั้นต้น: ${(stats?.today_profit ?? 0).toLocaleString()} LAK (${profitPct}%)`,
+        ...(tRes.data
+          ? [
+              `ยอดขายหลังหักส่วนลด: ${tRes.data.net.toLocaleString()} LAK (ส่วนลด ${tRes.data.discount.toLocaleString()} LAK)`,
+              `Orders: ${tRes.data.bills} บิล | Items: ${tRes.data.items}`,
+              `กำไรขั้นต้น: ${profitText(tRes.data)}`,
+            ]
+          : [noData('ยอดขายวันนี้', tRes.error)]),
+        yRes.data
+          ? `เมื่อวาน: ${yRes.data.net.toLocaleString()} LAK${tRes.data && yRes.data.net > 0 ? ` (เปลี่ยนแปลง: ${((tRes.data.net - yRes.data.net) / yRes.data.net * 100).toFixed(1)}%)` : ''}`
+          : noData('ยอดขายเมื่อวาน', yRes.error),
         ``,
         `=== เมนูขายดีสุด 30 วัน — Top 10 ===`,
-        ...top10.map((m, i) =>
-          `${i + 1}. ${m.product_name}: ${m.total_qty}แก้ว | ${m.total_sales.toLocaleString()}LAK | Margin ${m.margin_pct?.toFixed(1) ?? 'N/A'}%`
-        ),
+        ...menuLines(menus => menus.slice(0, 10)),
         ``,
         `=== เมนูขายน้อย — Bottom 5 (ผู้สมัครถูกตัดออก) ===`,
-        ...bottom5.map((m, i) =>
-          `${i + 1}. ${m.product_name}: ${m.total_qty}แก้ว | ${m.total_sales.toLocaleString()}LAK | Margin ${m.margin_pct?.toFixed(1) ?? 'N/A'}%`
-        ),
+        ...menuLines(menus => [...menus].reverse().slice(0, 5)),
         ``,
         `=== สต็อกวิกฤต (ต่ำกว่า Reorder Point) ===`,
-        lowStock.length > 0
+        sdRes.error
+          ? noData('สต็อก', dbErrorText(sdRes.error))
+          : lowStock.length > 0
           ? lowStock.map(s =>
               `- ${s.name}: ${s.current_qty}${s.unit} / reorder:${s.reorder_point} | หมดใน ~${s.days_until_empty ?? '?'} วัน | ซัพพลายเออร์: ${s.supplier ?? 'ไม่มี'}`
             ).join('\n')
@@ -2851,13 +2851,20 @@ function ChatSection() {
             : '',
         ``,
         `=== คิว ===`,
-        queue
+        qRes.error
+          ? noData('คิว', dbErrorText(qRes.error))
+          : queue
           ? `Peak hour: ${queue.peak_hour}:00 | Orders/ชั่วโมง: ${queue.orders_per_hour?.toFixed(1)}`
           : 'ไม่มีข้อมูลคิววันนี้',
         ``,
         `=== Finance 30 วัน ===`,
-        `รายได้รวม 30วัน: ${revenue30.toLocaleString()} LAK`,
-        `รายได้เฉลี่ย/วัน: ${Math.round(revenue30 / 30).toLocaleString()} LAK`,
+        ...(s30Res.data
+          ? [
+              `ยอดขายรวม 30 วัน (หลังหักส่วนลด): ${s30Res.data.net.toLocaleString()} LAK`,
+              `ยอดขายเฉลี่ย/วัน: ${Math.round(s30Res.data.net / 30).toLocaleString()} LAK`,
+              `กำไรขั้นต้น 30 วัน: ${profitText(s30Res.data)}`,
+            ]
+          : [noData('ยอดขาย 30 วัน', s30Res.error)]),
       ]
 
       setContext(lines.filter(l => l !== undefined).join('\n'))
