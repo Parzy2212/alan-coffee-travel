@@ -202,7 +202,7 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   await card('Sample Coffee Farm').getByRole('button', { name: 'แก้ไข' }).click(); await page.getByLabel('คำอธิบายสั้น').fill('second text'); stub.slow = p => p === '/rest/v1/destinations' ? 1500 : 0
   await saveBtn.click(); T('while saving: fields are locked', await page.getByLabel('คำอธิบายสั้น').isDisabled()); await page.goBack(); await page.waitForTimeout(200); T('back while saving: the form stays, no question', await page.locator('form').count() === 1 && await page.locator('dialog').count() === 0)
   await see('บันทึกแล้ว'); await card('Sample Coffee Farm').getByRole('button', { name: 'แก้ไข' }).click(); T('edit again before the list is fresh: the new text is there', await page.getByLabel('คำอธิบายสั้น').inputValue() === 'second text'); T('still in /admin', page.url().includes('/admin')); stub.slow = null
-  await saveBtn.click(); await page.waitForTimeout(500)
+  await B('ยกเลิก').click(); await page.waitForTimeout(300); T('the slow save is in the database', (await place(2)).excerpt_en === 'second text')
   await card('Sample Coffee Farm').getByRole('button', { name: 'แก้ไข' }).click(); await B('ลบสถานที่นี้').click(); stub.slow = () => 800; stub.fail = m => m === 'DELETE'; await B('ลบถาวร').click(); await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); T('closing the question while deleting: the failure is still seen', await see('ยังไม่ได้ลบ')); stub.fail = stub.slow = null; await B('ยกเลิก').last().click(); await page.locator('form').getByRole('button', { name: 'ยกเลิก' }).click(); await page.waitForTimeout(300)
 
   // changed on another device since this page was loaded; numbers typed by hand and a bad link

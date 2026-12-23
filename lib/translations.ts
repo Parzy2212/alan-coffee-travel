@@ -56,7 +56,7 @@ const strings = {
   contact_whatsapp: { en: 'Write on WhatsApp', lo: 'ຂຽນຫາທາງ WhatsApp', th: 'ส่งข้อความทาง WhatsApp' },
   contact_call: { en: 'Call', lo: 'ໂທ', th: 'โทร' },
   contact_where: { en: 'Where we are', lo: 'ທີ່ຕັ້ງ', th: 'ที่ตั้ง' },
-  contact_where_text: { en: 'Attapeu, Laos. Ask us for the pin on WhatsApp.', lo: 'ອັດຕະປື ລາວ ຂໍໝຸດໄດ້ທາງ WhatsApp', th: 'อัตตะปือ ลาว ขอหมุดได้ทาง WhatsApp' },
+  contact_where_text: { en: 'Attapeu, Laos. Ask us for the way on WhatsApp.', lo: 'ອັດຕະປື ລາວ ຖາມທາງໄດ້ທາງ WhatsApp', th: 'อัตตะปือ ลาว ถามทางได้ทาง WhatsApp' },
 
   // ── Places ──
   place_sub: { en: 'Places around Attapeu. Ask on WhatsApp before you go if you want to know about the road.', lo: 'ບ່ອນທ່ຽວອ້ອມອັດຕະປື ຢາກຮູ້ເລື່ອງທາງ ຖາມທາງ WhatsApp ກ່ອນໄປໄດ້', th: 'ที่เที่ยวรอบอัตตะปือ อยากรู้เรื่องทาง ถามทาง WhatsApp ก่อนไปได้' },

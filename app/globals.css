@@ -130,54 +130,6 @@ html[data-lang="th"] body *:not(:where(.site, .site *)) {
   line-height: 1.12;
   letter-spacing: -0.025em;
 }
-
-/* About/contact page h1 */
-.page-h1 {
-  font-size: clamp(38px, 5vw, 68px);
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-  margin-bottom: 28px;
-}
-
-/* Section h2 on dark/light editorial pages */
-.page-h2 {
-  font-size: clamp(26px, 3.5vw, 44px);
-  font-weight: 800;
-  line-height: 1.18;
-  letter-spacing: -0.025em;
-  margin-bottom: 24px;
-}
-
-/* ─── Section padding ─────────────────────────────────────── */
-
-.section-pad {
-  padding: 64px 24px;
-}
-@media (min-width: 768px) {
-  .section-pad { padding: 88px 40px; }
-}
-@media (min-width: 1024px) {
-  .section-pad { padding: 112px 56px; }
-}
-
-/* Editorial text sections (about page body) */
-.prose-section {
-  padding: 72px 24px;
-  max-width: 720px;
-  margin: 0 auto;
-}
-@media (min-width: 768px) {
-  .prose-section { padding: 96px 40px; }
-}
-@media (min-width: 1024px) {
-  .prose-section { padding: 120px 56px; }
-}
-
-.px-page {
-  padding-left: 24px;
-  padding-right: 24px;
-}
 @media (min-width: 768px) {
   .px-page { padding-left: 40px; padding-right: 40px; }
 }
