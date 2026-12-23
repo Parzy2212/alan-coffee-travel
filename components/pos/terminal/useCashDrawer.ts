@@ -6,10 +6,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from '@/lib/supabase-auth'
-import { printHtmlViaBrowser } from '@/lib/receipt-print'
-import { getPaperWidth, isAutoPrintOn } from '@/lib/thermal-printer'
+import { isAutoPrintOn, printSlip } from '@/lib/thermal-printer'
 import { msg, type Msg } from '@/lib/pos-i18n'
-import { buildSummaryHtml, type DrawerState, type Summary } from '@/lib/print/shift-summary'
+import { buildSummaryBlocks, type DrawerState, type Summary } from '@/lib/print/shift-summary'
 
 export type Field = 'amount' | 'pin' | 'mgr'
 export type View = 'main' | 'move' | 'count' | 'recount' | 'cancel'
@@ -180,7 +179,7 @@ export function useCashDrawer(shopId: string | null) {
     try {
       const { data, error } = await supabase.rpc('get_site_settings')
       const shopName = (data as Record<string, string> | null)?.shop_name || 'ALAN COFFEE & TRAVEL'
-      await printHtmlViaBrowser(buildSummaryHtml(s, shopName, getPaperWidth()))
+      await printSlip(buildSummaryBlocks(s, shopName), 'th')
       setPrintMsg(msg(error ? 'printedNoName' : 'printedSent'))
     } catch (e) {
       setPrintMsg(msg('summaryFailed', { e: e instanceof Error ? e.message : String(e) }))

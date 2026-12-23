@@ -1,73 +1,20 @@
 'use client'
 
+// Classic look of the device settings. State and actions are in useDeviceSettings, shared with the new look.
 import React, { useState, useRef } from 'react'
-import { isAutoPrintOn, getPrinterName as getSavedPrinterName, getPrinterIp, testPrint as thermalTestPrint, AUTO_PRINT_KEY, setPrinterName as saveServerPrinterName, setPrinterIp, getReceiptDesign } from '@/lib/thermal-printer'
-import { type ReceiptLang, buildReceiptHtml } from '@/lib/receipt-print'
-import { usePosLook, savePosLook } from '@/components/pos/look/use-pos-look'
+import type { ReceiptLang } from '@/lib/receipt-print'
+import { say } from '@/lib/pos-i18n'
+import { isDirect } from '@/lib/print/printers'
+import { useDeviceSettings, type SettingsProps } from '@/components/pos/terminal/useDeviceSettings'
+import { PrinterChoice } from '@/components/pos/print/PrinterChoice'
 import { GOLD, GREEN, BLACK } from '@/components/pos/terminal/helpers'
 
-// Per-device settings only. Shop name, address, phone, receipt footer, VAT and payment details
-// come from ตั้งค่าร้าน (site_settings), one source for every device.
-const RETIRED_DEVICE_KEYS = [
-  'receipt_shop_name', 'receipt_footer_text', 'receipt_phone', 'receipt_address',
-  'receipt_show_qr', 'receipt_show_vat', 'pos_currency',
-  'pos_https_banner_dismissed', 'pos_always_use_http', 'pos_usb_printer', 'receipt_staff_name',
-]
-
-export function SettingsPopup({ onClose, shop }: {
-  onClose: () => void
-  shop: { shopName: string; footerText: string; phone: string; address: string }
-}) {
-  const ls = (k: string, fallback = '') => { try { return localStorage.getItem(k) ?? fallback } catch { return fallback } }
-  const { shopName, footerText, phone, address } = shop
-
-  const [paperWidth, setPaperWidth] = useState<'58' | '80'>(() => ls('pos_paper_width', '80') === '80' ? '80' : '58')
-  const [autoPrint,  setAutoPrint]  = useState(isAutoPrintOn)
-  const savedLook = usePosLook()
-  const [look, setLook] = useState(savedLook)
-
-  const [showPreview,    setShowPreview]    = useState(false)
-  const [previewLang,    setPreviewLang]    = useState<ReceiptLang>('th')
-
-  // The retired print-server / network-printer method; saving switches this device to the Windows driver
-  const [legacyPrinter] = useState(() => !!(getSavedPrinterName() || getPrinterIp()))
-
-  const [printerBusy,  setPrinterBusy]  = useState(false)
-  const [testPrintMsg, setTestPrintMsg] = useState<{ text: string; ok: boolean } | null>(null)
-  const [lastPrintInfo] = useState<{ time: string; result: 'success' | 'error'; error?: string } | null>(() => {
-    try { const s = ls('pos_last_print_info'); return s ? JSON.parse(s) : null } catch { return null }
-  })
+export function SettingsPopup({ onClose, shop }: SettingsProps) {
+  const d = useDeviceSettings({ onClose, shop })
+  const { paperWidth, setPaperWidth, autoPrint, setAutoPrint, look, setLook, method, setMethod, legacyPrinter, busy, testMsg, lastPrint, save } = d
+  const [showPreview, setShowPreview] = useState(false)
+  const [previewLang, setPreviewLang] = useState<ReceiptLang>('th')
   const overlayRef = useRef<HTMLDivElement>(null)
-
-  async function handleTestPrint() {
-    if (legacyPrinter) {
-      setTestPrintMsg({ text: 'กด บันทึก ก่อน (เปลี่ยนเป็นพิมพ์ผ่าน Windows) แล้วทดสอบพิมพ์อีกครั้ง', ok: false })
-      return
-    }
-    setPrinterBusy(true)
-    setTestPrintMsg(null)
-    try {
-      await thermalTestPrint(shopName || 'ALAN COFFEE & TRAVEL', footerText || 'Thank you for visiting')
-      setTestPrintMsg({ text: 'ส่งงานพิมพ์แล้ว ✓', ok: true })
-    } catch (e) {
-      console.error('[POS] Test print failed:', e)
-      setTestPrintMsg({ text: `ล้มเหลว: ${e instanceof Error ? e.message : String(e)}`, ok: false })
-    }
-    setPrinterBusy(false)
-    setTimeout(() => setTestPrintMsg(null), 6000)
-  }
-
-  function save() {
-    try {
-      localStorage.setItem('pos_paper_width', paperWidth)
-      localStorage.setItem(AUTO_PRINT_KEY,    String(autoPrint))
-      savePosLook(look)
-      saveServerPrinterName('')
-      setPrinterIp('')
-      RETIRED_DEVICE_KEYS.forEach(k => localStorage.removeItem(k))
-    } catch { /* ignore */ }
-    onClose()
-  }
 
   const sectionLabel: React.CSSProperties = {
     fontSize: 11, color: GOLD, letterSpacing: '1.5px', textTransform: 'uppercase',
@@ -120,8 +67,8 @@ export function SettingsPopup({ onClose, shop }: {
           {/* Printer */}
           <div>
             <div style={sectionLabel}>เครื่องพิมพ์ใบเสร็จ (เครื่องนี้)</div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: 'rgba(255,255,255,0.55)', marginBottom: 12 }}>
-              🖨 พิมพ์ผ่านไดร์เวอร์ Windows — เปิด POS จากไอคอน Alan POS เพื่อพิมพ์ทันที
+            <div style={{ marginBottom: 14 }}>
+              <PrinterChoice lang="th" dark method={method} onMethod={setMethod} />
             </div>
             {legacyPrinter && (
               <div role="alert" style={{ marginBottom: 12, padding: '8px 10px', borderRadius: 7, border: '1px solid rgba(245,158,11,0.35)', backgroundColor: 'rgba(245,158,11,0.08)', fontSize: 12, color: '#f59e0b', lineHeight: 1.5 }}>
@@ -147,7 +94,7 @@ export function SettingsPopup({ onClose, shop }: {
             </div>
 
             {/* Paper size */}
-            <div style={{ marginBottom: 12 }}>
+            {!isDirect(method) && <div style={{ marginBottom: 12 }}>
               <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)', marginBottom: 6 }}>ขนาดกระดาษ</div>
               <div style={{ display: 'flex', gap: 8 }}>
                 {(['58', '80'] as const).map(w => (
@@ -160,39 +107,39 @@ export function SettingsPopup({ onClose, shop }: {
                   }}>📄 {w}mm</button>
                 ))}
               </div>
-            </div>
+            </div>}
 
             {/* Test print */}
-            <button onClick={handleTestPrint} disabled={printerBusy} style={{
+            <button onClick={() => void d.test()} disabled={busy} style={{
               width: '100%', padding: '8px 0', borderRadius: 7, marginBottom: 8,
               border: `1px solid ${GOLD}55`, backgroundColor: `${GOLD}14`, color: GOLD,
-              fontSize: 12, fontWeight: 700, cursor: printerBusy ? 'wait' : 'pointer',
+              fontSize: 12, fontWeight: 700, cursor: busy ? 'wait' : 'pointer',
             }}>
-              {printerBusy ? 'กำลังพิมพ์...' : '📄 ทดสอบพิมพ์'}
+              {busy ? 'กำลังพิมพ์...' : '📄 ทดสอบพิมพ์'}
             </button>
 
-            {testPrintMsg && (
+            {testMsg && (
               <div style={{
                 marginBottom: 8, padding: '7px 10px', borderRadius: 7,
-                backgroundColor: testPrintMsg.ok ? 'rgba(76,186,127,0.1)' : 'rgba(255,107,107,0.1)',
-                border: `1px solid ${testPrintMsg.ok ? 'rgba(76,186,127,0.3)' : 'rgba(255,107,107,0.3)'}`,
-                fontSize: 12, fontWeight: 600, color: testPrintMsg.ok ? GREEN : '#ff6b6b', lineHeight: 1.4,
+                backgroundColor: testMsg.ok ? 'rgba(76,186,127,0.1)' : 'rgba(255,107,107,0.1)',
+                border: `1px solid ${testMsg.ok ? 'rgba(76,186,127,0.3)' : 'rgba(255,107,107,0.3)'}`,
+                fontSize: 12, fontWeight: 600, color: testMsg.ok ? GREEN : '#ff6b6b', lineHeight: 1.4,
               }}>
-                {testPrintMsg.ok ? '' : '✗ '}{testPrintMsg.text}
+                {testMsg.ok ? '' : '✗ '}{say(testMsg.word, 'th')}
               </div>
             )}
 
-            {lastPrintInfo && (
+            {lastPrint && (
               <div style={{
                 padding: '6px 10px', borderRadius: 7, backgroundColor: 'rgba(255,255,255,0.03)',
                 border: '1px solid rgba(255,255,255,0.07)', fontSize: 11, color: 'rgba(255,255,255,0.35)', lineHeight: 1.5,
               }}>
                 <span style={{ marginRight: 6 }}>
                   พิมพ์ครั้งล่าสุด:{' '}
-                  {(() => { try { return new Date(lastPrintInfo.time).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) } catch { return lastPrintInfo.time } })()}
+                  {(() => { try { return new Date(lastPrint.time).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) } catch { return lastPrint.time } })()}
                 </span>
-                <span style={{ fontWeight: 700, color: lastPrintInfo.result === 'success' ? GREEN : '#ff6b6b' }}>
-                  {lastPrintInfo.result === 'success' ? '✓ สำเร็จ' : `✗ ${lastPrintInfo.error ?? 'ล้มเหลว'}`}
+                <span style={{ fontWeight: 700, color: lastPrint.result === 'success' ? GREEN : '#ff6b6b' }}>
+                  {lastPrint.result === 'success' ? '✓ สำเร็จ' : `✗ ${lastPrint.error ?? 'ล้มเหลว'}`}
                 </span>
               </div>
             )}
@@ -209,20 +156,7 @@ export function SettingsPopup({ onClose, shop }: {
 
           {/* Preview modal (rendered inside the settings overlay) */}
           {showPreview && (() => {
-            const design = getReceiptDesign()
-            const sampleHtml = buildReceiptHtml({
-              shopName: shopName || 'ALAN COFFEE & TRAVEL',
-              queue: 42, receipt: '042',
-              table: 'A1', customer: 'ลูกค้าทดสอบ', staffName: 'Owner',
-              cartSnapshot: [
-                { qty: 2, recipe: { product_name: 'Lao Coffee', price_lak: 25000 }, customization: 'หวานน้อย · เย็น' },
-                { qty: 1, recipe: { product_name: 'Matcha Latte', price_lak: 35000 }, customization: '' },
-              ],
-              subtotal: 85000, discountAmt: 0, discountReason: '', finalTotal: 85000,
-              method: 'cash', received: 100000, change: 15000, vatPct: 0,
-              footerText: footerText || 'Thank you for visiting',
-              phone: phone || '', address: address || '',
-            }, previewLang, design, paperWidth === '58' ? 58 : 80)
+            const sampleHtml = d.sampleHtml(previewLang)
             return (
               <div onClick={() => setShowPreview(false)} style={{
                 position: 'fixed', inset: 0, zIndex: 300,

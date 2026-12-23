@@ -87,6 +87,7 @@ export async function openPos(browser, app, opts = {}) {
   }
   const employee = { id: id('f', 1), name: 'พนักงานขาย', role, shiftId: id('f', 9), clockedInAt: opts.clockedInAt ?? now(), shopId: SHOP }
   const x = await openContext(browser, { size, touch, signedIn: USER, intercept, storage: { ...(look ? { pos_look: look } : {}), alan_lang: lang, pos_auto_print: 'false', ...(clockedIn ? { alan_active_employee: JSON.stringify(employee) } : {}), ...storage } })
+  if (opts.init) await x.context.addInitScript(opts.init)
   x.page.setDefaultTimeout(8000)
   await x.page.goto(`${app}/pos`)
   if (clockedIn) await x.page.getByText(lang === 'th' ? 'ครัวซองต์' : lang === 'lo' ? 'ຄົວຊອງ' : 'Butter Croissant').first().waitFor({ timeout: 20000 })

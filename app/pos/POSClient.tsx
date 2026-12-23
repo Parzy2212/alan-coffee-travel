@@ -53,14 +53,15 @@ import { NewHeldOrdersModal, NewHoldModal } from '@/components/pos/look/NewHeldB
 import { NewOrdersDrawer } from '@/components/pos/look/NewOrdersDrawer'
 import { NewTestPin } from '@/components/pos/look/NewTestPin'
 import { NewShortcuts } from '@/components/pos/look/NewShortcuts'
+import { NewSettingsPopup } from '@/components/pos/look/NewSettingsPopup'
 import { NewStuckBills } from '@/components/pos/look/NewStuckBills'
 import { NewCashDrawer } from '@/components/pos/look/NewCashDrawer'
 import { NewCustomerSelector } from '@/components/pos/look/NewCustomerSelector'
 import lookCss from '@/app/pos/look.module.css'
 
 // The two looks of the same popups. All state and every action stay in POSClient and the shared hooks.
-const CLASSIC = { Option: CustomPopup, Charge: ChargePopup, Success: OrderSuccess, Pin: PinPad, Held: HeldOrdersModal, Hold: HoldModal, Drawer: OrdersDrawer, Customer: CustomerSelector, Shift: CashDrawer, TestPin: TestModePinDialog, Shortcuts: KeyboardShortcuts, Stuck: StuckBillsBanner }
-const NEW: typeof CLASSIC = { Option: NewCustomPopup, Charge: NewChargePopup, Success: NewOrderSuccess, Pin: NewPinPad, Held: NewHeldOrdersModal, Hold: NewHoldModal, Drawer: NewOrdersDrawer, Customer: NewCustomerSelector, Shift: NewCashDrawer, TestPin: NewTestPin, Shortcuts: NewShortcuts, Stuck: NewStuckBills }
+const CLASSIC = { Option: CustomPopup, Charge: ChargePopup, Success: OrderSuccess, Pin: PinPad, Held: HeldOrdersModal, Hold: HoldModal, Drawer: OrdersDrawer, Customer: CustomerSelector, Shift: CashDrawer, TestPin: TestModePinDialog, Shortcuts: KeyboardShortcuts, Stuck: StuckBillsBanner, Settings: SettingsPopup }
+const NEW: typeof CLASSIC = { Option: NewCustomPopup, Charge: NewChargePopup, Success: NewOrderSuccess, Pin: NewPinPad, Held: NewHeldOrdersModal, Hold: NewHoldModal, Drawer: NewOrdersDrawer, Customer: NewCustomerSelector, Shift: NewCashDrawer, TestPin: NewTestPin, Shortcuts: NewShortcuts, Stuck: NewStuckBills, Settings: NewSettingsPopup }
 
 export default function POSClient() {
   const { employee: activeEmployee, ready: employeeReady, clockIn, clockOut } = useActiveEmployee()
@@ -823,7 +824,7 @@ export default function POSClient() {
 
       {/* classic windows inside the new look keep the white text they are drawn for */}
       <div className={lookCss.classicInk}>
-      {showSettings && <SettingsPopup onClose={() => setShowSettings(false)} shop={{
+      {showSettings && <Look.Settings onClose={() => setShowSettings(false)} shop={{
         shopName: posSettings.shop_name, footerText: posSettings.receipt_footer,
         phone: posSettings.shop_phone, address: posSettings.shop_address,
       }} />}
