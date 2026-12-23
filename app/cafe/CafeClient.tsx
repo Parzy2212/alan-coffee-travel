@@ -426,25 +426,31 @@ function DashboardTab() {
   const [salesErr,     setSalesErr]     = useState<string | null>(null)
   const [rpcErr,       setRpcErr]       = useState<string | null>(null)
   const [period,       setPeriod]       = useState<'today' | 'week' | 'month'>('today')
-  const salesReq = useRef(0)
+  const newestSales = useRef<Promise<void>>(Promise.resolve())
 
-  const loadSales = useCallback(async () => {
-    const req = ++salesReq.current
-    const pDays = period === 'today' ? 1 : period === 'week' ? 7 : 30
-    const [sum, yest, hours] = await Promise.allSettled([
-      fetchSalesSummary(laoDate(pDays - 1), laoDate()),
-      fetchSalesSummary(laoDate(1), laoDate(1)),
-      authClient.rpc('get_hourly_sales', { p_date: laoDate() }).then(({ data, error }) => {
-        if (error) throw new Error(dbErrorText(error))
-        return data as HourlySale[]
-      }),
-    ])
-    if (req !== salesReq.current) return // a newer period or bill is already loading
-    const failed = [sum, yest, hours].find(r => r.status === 'rejected')
-    setSalesErr(failed ? (failed.reason instanceof Error ? failed.reason.message : String(failed.reason)) : null)
-    setSales(sum.status === 'fulfilled' ? sum.value : null)
-    setYesterday(yest.status === 'fulfilled' ? yest.value : null)
-    setHourly(hours.status === 'fulfilled' ? hours.value : null)
+  const loadSales = useCallback(() => {
+    const run = async (): Promise<void> => {
+      const pDays = period === 'today' ? 1 : period === 'week' ? 7 : 30
+      const [sum, yest, hours] = await Promise.allSettled([
+        fetchSalesSummary(laoDate(pDays - 1), laoDate()),
+        fetchSalesSummary(laoDate(1), laoDate(1)),
+        authClient.rpc('get_hourly_sales', { p_date: laoDate() }).then(({ data, error }) => {
+          if (error) throw new Error(dbErrorText(error))
+          return data as HourlySale[]
+        }),
+      ])
+      // a newer period or bill is already loading: this call is finished only when that one is,
+      // or the spinner would end over the previous period's figures
+      if (mine !== newestSales.current) return newestSales.current
+      const failed = [sum, yest, hours].find(r => r.status === 'rejected')
+      setSalesErr(failed ? (failed.reason instanceof Error ? failed.reason.message : String(failed.reason)) : null)
+      setSales(sum.status === 'fulfilled' ? sum.value : null)
+      setYesterday(yest.status === 'fulfilled' ? yest.value : null)
+      setHourly(hours.status === 'fulfilled' ? hours.value : null)
+    }
+    const mine = run()
+    newestSales.current = mine
+    return mine
   }, [period])
 
   useEffect(() => {
@@ -796,7 +802,7 @@ function DashboardTab() {
               <div>
                 <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.38)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>ชั่วโมงยอด (Peak Hour)</div>
                 <div style={{ fontSize: 36, fontWeight: 900, color: GOLD, letterSpacing: '-1px', lineHeight: 1 }}>
-                  {qperf ? fmtHour(qperf.peak_hour) : '—'}
+                  {qperf ? fmtHour(qperf.peak_hour) : <Unread />}
                 </div>
               </div>
               <div style={{
@@ -813,11 +819,11 @@ function DashboardTab() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <div style={{ backgroundColor: CARD2, borderRadius: 8, padding: '12px 14px' }}>
                 <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>Orders วันนี้</div>
-                <div style={{ fontSize: 22, fontWeight: 800, color: '#fff' }}>{qperf?.today_orders ?? '—'}</div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: '#fff' }}>{hourly ? hourly.reduce((n, h) => n + h.order_count, 0) : <Unread />}</div>
               </div>
               <div style={{ backgroundColor: CARD2, borderRadius: 8, padding: '12px 14px' }}>
                 <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>เฉลี่ย / ชั่วโมง</div>
-                <div style={{ fontSize: 22, fontWeight: 800, color: '#fff' }}>{qperf?.orders_per_hour ?? '—'}</div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: '#fff' }}>{qperf?.orders_per_hour ?? <Unread />}</div>
               </div>
             </div>
 
@@ -2784,7 +2790,7 @@ function ChatSection() {
           + (s.items_without_cost > 0 ? ` ไม่รวม ${s.items_without_cost} รายการที่ไม่มีข้อมูลต้นทุน` : '')
       }
       const menuLine = (m: SalesSummary['menus'][number], i: number) =>
-        `${i + 1}. ${m.product_name}: ${m.qty}แก้ว | ${m.net.toLocaleString()}LAK | Margin ${marginPct(m)?.toFixed(1) ?? 'ไม่มีข้อมูล'}%`
+        `${i + 1}. ${m.product_name}: ${m.qty}แก้ว | ${m.net.toLocaleString()}LAK | Margin ${marginPct(m) === null ? 'ไม่มีข้อมูล' : `${marginPct(m)?.toFixed(1)}%`}`
       const menuLines = (pick: (menus: SalesSummary['menus']) => SalesSummary['menus']) =>
         s30Res.data ? pick(s30Res.data.menus).map(menuLine) : [noData('ยอดขายเมนู', s30Res.error)]
 
@@ -2823,7 +2829,7 @@ function ChatSection() {
         ...menuLines(menus => menus.slice(0, 10)),
         ``,
         `=== เมนูขายน้อย — Bottom 5 (ผู้สมัครถูกตัดออก) ===`,
-        ...menuLines(menus => [...menus].reverse().slice(0, 5)),
+        ...menuLines(menus => menus.filter(m => m.recipe_id !== null).reverse().slice(0, 5)),
         ``,
         `=== สต็อกวิกฤต (ต่ำกว่า Reorder Point) ===`,
         sdRes.error
@@ -2837,7 +2843,7 @@ function ChatSection() {
         `=== พนักงานวันนี้ ===`,
         // without the data, "0 / 0 present, nobody late" would be read by the AI as fact
         ...(stRes.error
-          ? [`ไม่มีข้อมูล: โหลดการลงเวลาวันนี้ไม่ได้ (${stRes.error.message})`]
+          ? [noData('การลงเวลาวันนี้', dbErrorText(stRes.error))]
           : [
               `เข้างาน: ${presentStaff.length} / ${staffToday.length} คน`,
               lateStaff.length > 0
@@ -2845,7 +2851,7 @@ function ChatSection() {
                 : 'ไม่มีพนักงานมาสาย',
             ]),
         saRes.error
-          ? `ไม่มีข้อมูล: โหลดสถิติพนักงาน 30 วันไม่ได้ (${saRes.error.message})`
+          ? noData('สถิติพนักงาน 30 วัน', dbErrorText(saRes.error))
           : topPerformer
             ? `Top performer 30วัน: ${topPerformer.name} — ${topPerformer.total_orders} orders, ${topPerformer.punctuality_pct?.toFixed(0)}% punctuality`
             : '',

@@ -146,7 +146,7 @@ $body$;
   SELECT (public.cash_sales_between(c_real, c_t0 - interval '1 millisecond', c_t0 + interval '1 day' - interval '1 millisecond') ->> 'total')::numeric INTO v_n;
   SELECT sum(amount_lak) INTO v_m FROM public.cash_flow WHERE reference_id = ANY (b) AND reference_id NOT IN (b[8], b[11]) AND date = c_d AND type = 'income';
   report := report || CASE WHEN v_n = 182999 AND v_m = 182999
-    THEN E'\nPASS T4 cash drawer total and finance income for the same bills are also 182999' ELSE E'\nFAIL T4 drawer ' || v_n || ' cash_flow ' || COALESCE(v_m, 0) END;
+    THEN E'\nPASS T4 (without the hand-made "paid + test" bill, which no sale can create) cash drawer total and finance income for the same bills are also 182999' ELSE E'\nFAIL T4 drawer ' || v_n || ' cash_flow ' || COALESCE(v_m, 0) END;
 
   -- move the same bills to today / tomorrow-as-yesterday for the reports that only know "today"
   UPDATE public.orders SET created_at = created_at + make_interval(days => v_today - c_d) WHERE id = ANY (b) AND id <> b[5];
@@ -174,7 +174,7 @@ $body$;
   IF j <> '["0/0", "25000/1", "124999/8"]' THEN v_bad := v_bad || ' menu history ' || j; END IF;
   j := pg_temp.t_json(c_own, 'SELECT jsonb_build_object(''s'', COALESCE(sum(total_lak), 0), ''n'', count(*)) FROM public.get_today_orders() WHERE status = ''paid'' AND id <> ' || quote_literal(b[8]));
   IF (j ->> 's')::numeric <> (d ->> 'net')::numeric OR (j ->> 'n')::numeric <> (d ->> 'bills')::numeric THEN v_bad := v_bad || ' bill list ' || j; END IF;
-  report := report || CASE WHEN v_bad = '' THEN E'\nPASS T6 dashboard, hourly, menu table, menu page, menu history and the POS bill list all give the same figures; old functions give no NULL'
+  report := report || CASE WHEN v_bad = '' THEN E'\nPASS T6 (same bill left out) dashboard, hourly, menu table, menu page, menu history and the POS bill list all give the same figures; old functions give no NULL'
     ELSE E'\nFAIL T6' || v_bad END;
 
   -- T7 staff: credited to who sold
