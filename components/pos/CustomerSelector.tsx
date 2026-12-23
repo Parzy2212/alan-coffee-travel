@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import type { PosCustomer } from '@/lib/customers'
-import { findCustomerByPhone } from '@/lib/customers'
+import { useCustomerSearch, type CustomerSelectorProps } from '@/components/pos/terminal/useCustomers'
+import { say } from '@/lib/pos-i18n'
 import { VipBadge } from '@/components/customers/VipBadge'
 import { AddCustomerModal } from '@/components/customers/AddCustomerModal'
 
@@ -10,44 +10,14 @@ const GOLD   = '#c9a84c'
 const BORDER = 'rgba(255,255,255,0.1)'
 const RED    = '#ff6b6b'
 
-export interface CustomerSelectorProps {
-  shopId?: string | null
-  onSelect: (c: PosCustomer) => void
-  onClose: () => void
-}
-
 export function CustomerSelector({ shopId, onSelect, onClose }: CustomerSelectorProps) {
   const overlayRef = useRef<HTMLDivElement>(null)
   const inputRef   = useRef<HTMLInputElement>(null)
-  const [q,         setQ]         = useState('')
-  const [customers, setCustomers] = useState<PosCustomer[]>([])
-  const [loading,   setLoading]   = useState(false)
-  const [searched,  setSearched]  = useState(false)
-  const [err,       setErr]       = useState('')
+  const { q, customers, loading, searched, err, doSearch, handleInput } = useCustomerSearch()
   const [showAdd,   setShowAdd]   = useState(false)
 
   // Auto-focus search
   useEffect(() => { setTimeout(() => inputRef.current?.focus(), 80) }, [])
-
-  // Full phone number only (owner decision 2026-11-18): the POS has no login, so a partial
-  // search would let anyone with the public key list every customer.
-  async function doSearch() {
-    if (q.replace(/\D/g, '').length < 8) { setErr('พิมพ์เบอร์โทรให้ครบ'); return }
-    setLoading(true); setErr('')
-    try {
-      const c = await findCustomerByPhone(q)
-      setCustomers(c ? [c] : [])
-      setSearched(true)
-    } catch (e) {
-      setCustomers([]); setSearched(false)
-      setErr(e instanceof Error ? e.message : 'ค้นหาลูกค้าไม่สำเร็จ')
-    }
-    setLoading(false)
-  }
-
-  function handleInput(val: string) {
-    setQ(val); setSearched(false); setErr(''); setCustomers([])
-  }
 
   return (
     <>
@@ -92,7 +62,7 @@ export function CustomerSelector({ shopId, onSelect, onClose }: CustomerSelector
                 color: '#000', fontWeight: 700, fontSize: 14, cursor: loading ? 'default' : 'pointer',
               }}>ค้นหา</button>
             </form>
-            {err && <div role="alert" style={{ color: RED, fontSize: 12, marginTop: 8 }}>{err}</div>}
+            {err && <div role="alert" style={{ color: RED, fontSize: 12, marginTop: 8 }}>{say(err, 'th')}</div>}
           </div>
 
           {/* List */}

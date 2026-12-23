@@ -51,11 +51,12 @@ import { NewOrderSuccess } from '@/components/pos/look/NewOrderSuccess'
 import { NewPinPad } from '@/components/pos/look/NewPinPad'
 import { NewHeldOrdersModal, NewHoldModal } from '@/components/pos/look/NewHeldBills'
 import { NewOrdersDrawer } from '@/components/pos/look/NewOrdersDrawer'
+import { NewCustomerSelector } from '@/components/pos/look/NewCustomerSelector'
 import lookCss from '@/app/pos/look.module.css'
 
 // The two looks of the same popups. All state and every action stay in POSClient and the shared hooks.
-const CLASSIC = { Option: CustomPopup, Charge: ChargePopup, Success: OrderSuccess, Pin: PinPad, Held: HeldOrdersModal, Hold: HoldModal, Drawer: OrdersDrawer }
-const NEW: typeof CLASSIC = { Option: NewCustomPopup, Charge: NewChargePopup, Success: NewOrderSuccess, Pin: NewPinPad, Held: NewHeldOrdersModal, Hold: NewHoldModal, Drawer: NewOrdersDrawer }
+const CLASSIC = { Option: CustomPopup, Charge: ChargePopup, Success: OrderSuccess, Pin: PinPad, Held: HeldOrdersModal, Hold: HoldModal, Drawer: OrdersDrawer, Customer: CustomerSelector }
+const NEW: typeof CLASSIC = { Option: NewCustomPopup, Charge: NewChargePopup, Success: NewOrderSuccess, Pin: NewPinPad, Held: NewHeldOrdersModal, Hold: NewHoldModal, Drawer: NewOrdersDrawer, Customer: NewCustomerSelector }
 
 export default function POSClient() {
   const { employee: activeEmployee, ready: employeeReady, clockIn, clockOut } = useActiveEmployee()
@@ -822,7 +823,7 @@ export default function POSClient() {
         phone: posSettings.shop_phone, address: posSettings.shop_address,
       }} />}
       {showCustomerSelector && (
-        <CustomerSelector
+        <Look.Customer
           shopId={shopId}
           onSelect={c => { setSelectedCustomer(c); setShowCustomerSelector(false) }}
           onClose={() => setShowCustomerSelector(false)}
