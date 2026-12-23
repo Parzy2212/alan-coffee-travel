@@ -11,6 +11,7 @@ import { explained, EXPLAIN_UI } from '@/components/pos/look/ExplainMode'
 import { HELP_UI } from '@/lib/help-text'
 import { Dialog } from '@/components/pos/look/Dialog'
 import { useDialog } from '@/components/pos/look/use-dialog'
+import { useTouchDevice } from '@/components/pos/look/use-pos-look'
 import { Icon } from '@/components/pos/look/icons'
 import cat from '@/components/pos/cat.png'
 import css from '@/app/pos/look.module.css'
@@ -51,20 +52,22 @@ export function TopBar(p: TopBarProps) {
   const go = (fn: () => void) => () => { setOpen(false); fn() }
   const heldBadge = p.heldCount > 0 && <span className={css.count}>{p.heldCount}</span>
   const queueNumber = p.queueCount > 0 ? p.queueCount : p.todayCount
+  // a touch screen has no "/" key to tell about
+  const searchLabel = t(useTouchDevice() ? 'searchMenu' : 'searchMenuKey', lang)
 
   return (
     <header className={css.top}>
-      <img src={cat.src} alt="Alan" className={css.cat} />
+      <img src={cat.src} alt="Alan" className={`${css.cat} ${css.wideOnly}`} />
       <div className={css.search} {...explained('search')}>
         <Icon name="search" />
         <input ref={p.searchInputRef} value={p.searchQuery} onChange={e => p.setSearchQuery(e.target.value)}
-          placeholder={t('searchMenu', lang)} aria-label={t('searchMenu', lang)} />
+          placeholder={searchLabel} aria-label={searchLabel} />
         {p.searchQuery && <button onClick={() => p.setSearchQuery('')} aria-label={t('clearSearch', lang)}><Icon name="close" /></button>}
       </div>
       <SyncStatus />
       <button {...explained('queue')} className={css.topBtn} onClick={p.onQueue}>{t('queueShort', lang)}{queueNumber > 0 && <span className={css.count}>{queueNumber}</span>}</button>
       <button {...explained('heldBills')} className={`${css.topBtn} ${css.wideOnly}`} onClick={p.onHeld}>{t('heldBills', lang)}{heldBadge}</button>
-      {p.employee && <StaffButton employee={p.employee} onClockOut={p.onClockOut} />}
+      {p.employee && <StaffButton employee={p.employee} onClockOut={p.onClockOut} className={`${css.topBtn} ${css.wideOnly}`} />}
       <button {...explained('shift')} className={`${css.topBtn} ${css.wideOnly}`} onClick={p.onShift}>{t('shift', lang)}</button>
       <button {...EXPLAIN_UI} className={`${css.topBtn} ${p.explaining ? css.topOn : ''}`} onClick={p.onExplain} aria-pressed={p.explaining} aria-label={HELP_UI[lang].button}>
         <span className={css.wideOnly}>{HELP_UI[lang].button}</span><span className={css.phoneOnly} aria-hidden="true">?</span>
@@ -82,6 +85,8 @@ export function TopBar(p: TopBarProps) {
                 ))}
               </div>
             </div>
+            {/* the dialog it opens lives here, so the menu stays open behind it */}
+            {p.employee && <StaffButton employee={p.employee} onClockOut={p.onClockOut} className={css.phoneOnly} />}
             <button className={css.phoneOnly} onClick={go(p.onHeld)}>{t('heldBills', lang)}{heldBadge}</button>
             <button className={css.phoneOnly} onClick={go(p.onShift)}>{t('shift', lang)}</button>
             {p.onAppMenu && <button onClick={go(p.onAppMenu)}>{t('mainMenu', lang)}</button>}
@@ -101,7 +106,7 @@ function Clock() {
   return <span className={`${css.night} ${css.row}`} style={{ padding: '6px 12px', borderRadius: 8 }}><PosClockDisplay /></span>
 }
 
-function StaffButton({ employee, onClockOut }: { employee: ActiveEmployee; onClockOut: () => void }) {
+function StaffButton({ employee, onClockOut, className }: { employee: ActiveEmployee; onClockOut: () => void; className: string }) {
   const { lang } = useLang()
   const { confirming, setConfirming, loading, err, setErr, handleClockOut } = useClockOut({ employee, onClockOut })
   // while it is saving the answer must be seen, or a failed clock-out would go unnoticed
@@ -109,8 +114,8 @@ function StaffButton({ employee, onClockOut }: { employee: ActiveEmployee; onClo
   const since = new Date(employee.clockedInAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
   return (
     <>
-      <button {...explained('staff')} className={css.topBtn} onClick={() => setConfirming(true)} title={`${employee.name} · ${t('inSince', lang, { t: since })}`}>
-        <Icon name="user" /><span className={`${css.cut} ${css.topName}`}>{employee.name}</span>
+      <button {...explained('staff')} className={className} onClick={() => setConfirming(true)} title={`${employee.name} · ${t('inSince', lang, { t: since })}`}>
+        <span className={css.row}><Icon name="user" /><span className={`${css.cut} ${css.topName}`}>{employee.name}</span></span>
       </button>
       {confirming && (
         <Dialog narrow ownKeys title={t('leaveShift', lang)} sub={`${employee.name} · ${t('inSince', lang, { t: since })}`} onClose={close}

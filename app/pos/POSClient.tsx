@@ -40,7 +40,7 @@ import { PosClockDisplay } from '@/components/pos/terminal/PosClockDisplay'
 import { PrintFallbackToast } from '@/components/pos/terminal/PrintFallbackToast'
 import { MenuCard } from '@/components/pos/terminal/MenuCard'
 import { EmptyCartState, CartItemCard } from '@/components/pos/terminal/CartItemCard'
-import { usePosLook } from '@/components/pos/look/use-pos-look'
+import { usePosLook, useTouchDevice } from '@/components/pos/look/use-pos-look'
 import { ExplainMode, explained } from '@/components/pos/look/ExplainMode'
 import { TopBar } from '@/components/pos/look/TopBar'
 import { MenuPanel } from '@/components/pos/look/MenuPanel'
@@ -757,6 +757,7 @@ export default function POSClient() {
 
   const isNew = usePosLook() === 'new'
   const Look = isNew ? NEW : CLASSIC
+  const touch = useTouchDevice()
   const [explainOn, setExplainOn] = useState(false)
   const stopExplaining = useCallback(() => setExplainOn(false), [])
   // the PIN pad can come up by itself (new day, shift ended): it must take keys at once, and the
@@ -1067,7 +1068,7 @@ export default function POSClient() {
               ref={searchInputRef}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder="ค้นหาเมนู... (กด /)"
+              placeholder={touch ? 'ค้นหาเมนู...' : 'ค้นหาเมนู... (กด /)'}
               aria-label="ค้นหาเมนู"
               style={{
                 width: '100%', padding: '9px 36px', borderRadius: 10,
@@ -1143,7 +1144,7 @@ export default function POSClient() {
                     recipe={recipe}
                     lang={lang}
                     pinned={pinnedIds.includes(recipe.id)}
-                    shortcutKey={idx < 9 ? idx + 1 : null}
+                    shortcutKey={!touch && idx < 9 ? idx + 1 : null}
                     onAdd={handleMenuAdd}
                     onPin={handleMenuPin}
                   />

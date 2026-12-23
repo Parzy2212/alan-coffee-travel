@@ -128,7 +128,8 @@ const T: Record<Lang, Strings> = {
 const LOOK = {
   kip:            ['LAK', 'กีบ', 'ກີບ'],
   all:            ['All', 'ทั้งหมด', 'ທັງໝົດ'],
-  searchMenu:     ['Search menu (/)', 'ค้นหาเมนู (กด /)', 'ຄົ້ນຫາເມນູ (ກົດ /)'],
+  searchMenu:     ['Search menu', 'ค้นหาเมนู', 'ຄົ້ນຫາເມນູ'],
+  searchMenuKey:  ['Search menu (/)', 'ค้นหาเมนู (กด /)', 'ຄົ້ນຫາເມນູ (ກົດ /)'],
   clearSearch:    ['Clear search', 'ล้างคำค้น', 'ລຶບຄຳຄົ້ນ'],
   notFound:       ['Nothing found for "{q}"', 'ไม่พบ "{q}"', 'ບໍ່ພົບ "{q}"'],
   from:           ['from', 'เริ่มต้น', 'ເລີ່ມຕົ້ນ'],

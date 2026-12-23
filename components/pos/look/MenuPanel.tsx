@@ -9,6 +9,7 @@ import { explained } from '@/components/pos/look/ExplainMode'
 import { Icon } from '@/components/pos/look/icons'
 import { ItemPicture } from '@/components/pos/look/ItemPicture'
 import { num } from '@/components/pos/look/words'
+import { useTouchDevice } from '@/components/pos/look/use-pos-look'
 import css from '@/app/pos/look.module.css'
 
 export type MenuPanelProps = {
@@ -32,6 +33,7 @@ export type MenuPanelProps = {
 
 export function MenuPanel(p: MenuPanelProps) {
   const { lang } = useLang()
+  const touch = useTouchDevice()
   const label = (c: Category) => (lang === 'lo' && c.name_lo) || c.name
   const categoryName = new Map(p.categories.map(c => [c.id, c.name]))
   const tab = (on: boolean) => ({ 'aria-pressed': on, className: on ? css.on : '' })
@@ -61,7 +63,7 @@ export function MenuPanel(p: MenuPanelProps) {
                 ? Array.from({ length: 10 }, (_, i) => <div key={i} className={css.skeleton} />)
                 : p.recipes.map((r, i) => (
                   <ItemCard key={r.id} recipe={r} categoryName={categoryName.get(r.category_id ?? '') ?? ''} pinned={p.pinnedIds.includes(r.id)}
-                    shortcutKey={i < 9 ? i + 1 : null} qty={p.qtyInBill.get(r.id) ?? 0} onAdd={p.onAdd} onPin={p.onPin} />
+                    shortcutKey={!touch && i < 9 ? i + 1 : null} qty={p.qtyInBill.get(r.id) ?? 0} onAdd={p.onAdd} onPin={p.onPin} />
                 ))}
             </div>
           )}
