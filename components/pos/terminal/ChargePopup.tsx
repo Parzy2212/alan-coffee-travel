@@ -1,230 +1,26 @@
 'use client'
 
-import React, { useState, useRef, useEffect } from 'react'
-import { supabase } from '@/lib/supabase'
-import { authClient } from '@/lib/supabase-auth'
-import type { StockWarning } from '@/components/pos/OrderSuccess'
-import type { PosCustomer } from '@/lib/customers'
+import React, { useRef } from 'react'
 import { TIER_META } from '@/lib/loyalty'
-import { enqueueOrder } from '@/lib/offline-queue'
 import type { Lang } from '@/contexts/LanguageContext'
 import { BORDER_GOLD, BORDER_DEFAULT, STATE_SELECTED_BG, TEXT_4, BG_BASE, BORDER_SUBTLE, RADIUS, SHADOW_MODAL, TEXT_1, BG_CARD_ALT, FONT_MONO, TEXT_2, BG_SURFACE, STATE_SELECTED_BORDER } from '@/lib/pos-theme-tokens'
-import type { Sweetness, PaymentMethod, PaymentBank } from '@/components/pos/terminal/types'
-import { useIsSmall, NETWORK_TIMEOUT_MS, translateError, UUID_RE, nextOfflineQueueNumber, RED, GOLD, fmtLak, PAY_METHODS, GREEN } from '@/components/pos/terminal/helpers'
-
-const QUICK_AMTS = [20000, 50000, 100000, 200000]
+import { useIsSmall, RED, GOLD, fmtLak, PAY_METHODS, GREEN } from '@/components/pos/terminal/helpers'
+import { useCharge, QUICK_AMTS, type ChargeProps } from '@/components/pos/terminal/useCharge'
 
 const NUMPAD_KEYS = ['7','8','9','4','5','6','1','2','3','00','0','⌫'] as const
 
-export function ChargePopup({ subtotal, cartPayload, discount, discountCapLak, vipPct, discountReason, activeEmployeeId, shopId, selectedCustomer, isTestMode, onTestModeOff, defaultLang, onSuccess, onClose }: {
-  subtotal: number
-  cartPayload: { recipe_id: string; variant_id: string | null; qty: number; unit_price_lak: number; customization: string | null; sweetness: Sweetness; extra_shots: number; name?: string }[]
-  discount: string
-  discountReason: string
-  activeEmployeeId?: string | null
-  shopId: string | null
-  selectedCustomer?: PosCustomer | null
-  isTestMode?: boolean
-  onTestModeOff?: () => void
-  discountCapLak: number
-  vipPct: number
-  defaultLang?: Lang
-  onSuccess: (queueNum: number, receipt: string, change: number, method: PaymentMethod, customer: string, table: string, discountAmt: number, received: number, discountReason: string, receiptLang: Lang, splitTransfer: number, stockWarnings: StockWarning[]) => void
-  onClose: () => void
-}) {
+export function ChargePopup(props: ChargeProps) {
+  const { subtotal, discountCapLak, vipPct, selectedCustomer, onClose } = props
   const isSmall = useIsSmall()
-  const [method,         setMethod]         = useState<PaymentMethod>('cash')
-  const [receiptLang,    setReceiptLang]    = useState<Lang>(defaultLang ?? 'en')
-  const [received,       setReceived]       = useState('')
-  const [selectedBank,   setSelectedBank]   = useState<string | null>(null)
-  const [banks,          setBanks]          = useState<PaymentBank[]>([])
-  const [banksLoaded,    setBanksLoaded]    = useState(false)
-  const [qrNumber,       setQrNumber]       = useState('')
-  const [qrName,         setQrName]         = useState('')
-  const [showExtra,      setShowExtra]      = useState(false)
-  const [customer,       setCustomer]       = useState('')
-  const [phone,          setPhone]          = useState('')
-  const [table,          setTable]          = useState('')
-  const [staffNote,      setStaffNote]      = useState('')
-  const [loading,        setLoading]        = useState(false)
-  const [errMsg,         setErrMsg]         = useState('')
-  const [splitCash,      setSplitCash]      = useState('')
-  const [splitTransfer,  setSplitTransfer]  = useState('')
-  const [slipRef,        setSlipRef]        = useState('') // folded into staff_note on submit — no dedicated DB column
   const overlayRef = useRef<HTMLDivElement>(null)
-  // one id per checkout: a double tap or a retry after a lost reply returns the same bill
-  const clientUuid = useRef(crypto.randomUUID())
-  const [mgrPin, setMgrPin] = useState('')
-  const approvedDiscount = useRef(0)
-
-  const discountAmt   = parseFloat(discount) || 0
-  // the server may count a lower VIP tier than the one this screen loaded: then it asks for the PIN
-  const [serverWantsPin, setServerWantsPin] = useState(false)
-  const needsMgrPin   = serverWantsPin || Math.min(discountAmt, subtotal) > discountCapLak
-  const finalTotal    = Math.max(subtotal - discountAmt, 0)
-  const receivedNum   = received ? (parseInt(received, 10) || 0) : 0
-  const splitCashNum  = parseInt(splitCash, 10)  || 0
-  const splitXferNum  = parseInt(splitTransfer, 10) || 0
-  const splitTotal    = splitCashNum + splitXferNum
-  const changeAmt     = method === 'cash' ? receivedNum - finalTotal : method === 'split' ? splitTotal - finalTotal : 0
-  // cash handed over (cash bill, or the cash part of a split bill) and the transfer part of a split bill
-  const cashIn        = method === 'cash' ? receivedNum : method === 'split' ? splitCashNum : 0
-  const xferIn        = method === 'split' ? splitXferNum : 0
-  const cashOk =
-    (method === 'cash' && received !== '' && receivedNum >= finalTotal) ||
-    (method === 'qr') ||
-    (method === 'transfer' && selectedBank !== null) ||
-    (method === 'split' && splitTotal >= finalTotal && splitXferNum <= finalTotal)
-
-  // Keyboard shortcuts inside ChargePopup. No dependency list on purpose: the handler is
-  // re-attached after every render so Enter always confirms with what is on screen now
-  // (a list of 4 values let it confirm with an older amount received).
-  useEffect(() => {
-    function h(e: KeyboardEvent) {
-      const tag = (e.target as HTMLElement).tagName
-      const isInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
-      if (e.ctrlKey || e.metaKey || e.altKey) return
-
-      // Enter → confirm if ready
-      if (e.key === 'Enter' && !isInput && !loading && cashOk) {
-        e.preventDefault()
-        confirm()
-        return
-      }
-      // Number keys on cash tab: 1=exact, 2-5=presets
-      if (!isInput && method === 'cash') {
-        if (e.key === '1') { e.preventDefault(); setReceived(String(finalTotal)); return }
-        if (e.key === '2') { e.preventDefault(); setReceived('20000'); return }
-        if (e.key === '3') { e.preventDefault(); setReceived('50000'); return }
-        if (e.key === '4') { e.preventDefault(); setReceived('100000'); return }
-        if (e.key === '5') { e.preventDefault(); setReceived('200000'); return }
-      }
-    }
-    document.addEventListener('keydown', h)
-    return () => document.removeEventListener('keydown', h)
-  })
-
-  // Load settings when QR or transfer tab is first opened
-  useEffect(() => {
-    if ((method !== 'transfer' && method !== 'qr') || banksLoaded) return
-    supabase.rpc('get_site_settings').then(({ data }) => {
-      if (data?.payment_banks) {
-        try { setBanks(JSON.parse(data.payment_banks)) } catch { setBanks([]) }
-      }
-      setQrNumber((data?.qr_payment_number as string) ?? '')
-      setQrName((data?.qr_payment_name as string) ?? '')
-      setBanksLoaded(true)
-    })
-  }, [method, banksLoaded])
-
-  function pressKey(key: string) {
-    if (key === '⌫') { setReceived(p => p.slice(0, -1)); return }
-    if (key === '00' && received === '') return
-    if (received.length >= 9) return
-    setReceived(p => p + key)
-  }
-
-  const busy = useRef(false)
-  async function confirm() {
-    if (busy.current) return
-    busy.current = true
-    try {
-      await submitCheckout()
-    } catch {
-      setErrMsg('เกิดข้อผิดพลาด ยังไม่ได้บันทึกบิล ลองใหม่อีกครั้ง'); setLoading(false)
-    } finally { busy.current = false }
-  }
-
-  async function submitCheckout() {
-    if (!cashOk) { setErrMsg('เงินที่รับมาไม่เพียงพอ'); return }
-    setLoading(true); setErrMsg('')
-
-    // Link order to customer: prefer pre-selected customer, fallback to name+phone entry
-    let customerId: string | null = selectedCustomer?.id ?? null
-    const customerName = selectedCustomer?.name ?? customer.trim()
-
-    if (!shopId) { setErrMsg('ยังโหลดข้อมูลร้านไม่เสร็จ ลองใหม่อีกครั้ง'); setLoading(false); return }
-
-    const sentDiscount = Math.min(discountAmt, subtotal)
-    // above the cap the manager approves this bill id first (061); a replay of it later still passes
-    if (needsMgrPin && approvedDiscount.current < sentDiscount) {
-      if (mgrPin.length !== 4) { setErrMsg('ส่วนลดเกินเพดาน ใส่ PIN ผู้จัดการ 4 หลัก'); setLoading(false); return }
-      const { data: ap, error: apErr } = await authClient.rpc('pos_discount_approve', {
-        p_shop_id: shopId, p_client_uuid: clientUuid.current, p_discount_lak: sentDiscount, p_manager_pin: mgrPin,
-      }).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
-      if (apErr) {
-        setErrMsg(apErr.code ? translateError(apErr.message) : 'ตรวจ PIN ไม่ได้ ต่ออินเทอร์เน็ตไม่ได้ ส่วนลดเกินเพดานต้องออนไลน์ ลองใหม่หรือลดส่วนลด')
-        setLoading(false); return
-      }
-      const r = ap as { ok: boolean; error?: string; wait?: number }
-      if (!r.ok) {
-        setErrMsg(r.error === 'locked' ? `ใส่ PIN ผิดหลายครั้ง รอ ${r.wait ?? 60} วินาที` : 'PIN ผู้จัดการไม่ถูกต้อง')
-        setMgrPin(''); setLoading(false); return
-      }
-      approvedDiscount.current = sentDiscount
-    }
-    const args = {
-      p_client_uuid:     clientUuid.current,
-      p_shop_id:         shopId,
-      p_employee_id:     activeEmployeeId && UUID_RE.test(activeEmployeeId) ? activeEmployeeId : null,
-      p_cart:            cartPayload.map(({ recipe_id, variant_id, qty, customization, sweetness, extra_shots }) => ({ recipe_id, variant_id, qty, customization, sweetness, extra_shots })),
-      p_customer_id:     customerId,
-      p_payment_method:  method,
-      p_amount_received: method === 'cash' ? receivedNum : null,
-      p_discount_lak:    sentDiscount,
-      p_discount_reason: sentDiscount > 0 ? (discountReason || null) : null,
-      p_table_number:    table || null,
-      p_customer_name:   customerName || null,
-      p_staff_note:      [staffNote, slipRef ? `อ้างอิง: ${slipRef}` : null].filter(Boolean).join(' · ') || null,
-      p_is_test:         !!isTestMode,
-      p_expected_total:  subtotal - sentDiscount,
-      // each part of a split bill, as handed over; the change comes out of the cash part (059)
-      ...(method === 'split' ? { p_split_cash: splitCashNum, p_split_transfer: splitXferNum } : {}),
-    }
-
-    // ── Offline: save locally, send when back online ───────────────────────────
-    async function saveOffline() {
-      const offlineQueue = nextOfflineQueueNumber()
-      try {
-        await enqueueOrder({
-          fn: 'checkout_order', args: { ...args, p_created_at: new Date().toISOString(), p_queue_number: offlineQueue },
-          // shown to the cashier if the server later refuses the bill (the RPC never sees this)
-          summary: { items: cartPayload.map(i => ({ name: i.name ?? '', qty: i.qty, price: i.unit_price_lak, note: i.customization })), received: method === 'cash' ? receivedNum : null },
-        }, clientUuid.current)
-      } catch (e) {
-        setErrMsg(`บันทึกบิลในเครื่องไม่สำเร็จ ห้ามรับเงิน ลองใหม่อีกครั้ง (${e instanceof Error ? e.message : String(e)})`); setLoading(false); return
-      }
-      window.dispatchEvent(new Event('alan:queue-changed'))
-      onSuccess(offlineQueue, String(offlineQueue).padStart(3, '0'), Math.max(changeAmt, 0), method, customerName, table, sentDiscount, cashIn, discountReason, receiptLang, xferIn, [])
-      setLoading(false)
-    }
-
-    // navigator.onLine stays true when WiFi is up without internet, or when a virtual adapter
-    // (Hyper-V, WSL, VPN) is up, so a network failure or a timeout below also saves offline.
-    // The same client_uuid makes the later replay return the bill if the server did get it.
-    if (!navigator.onLine) { await saveOffline(); return }
-
-    if (!customerId && customer.trim() && phone.trim()) {
-      const { data: custData } = await authClient.rpc('upsert_customer', {
-        p_phone: phone.trim(),
-        p_name:  customer.trim(),
-      }).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
-      if (custData?.id) { customerId = custData.id as string; args.p_customer_id = customerId }
-    }
-
-    const { data, error, status } = await authClient.rpc('checkout_order', args).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
-    // status 0 = no reply (network down or timed out); 502-504 = gateway down. Not a rejected checkout.
-    if (error && (status === 0 || status === 502 || status === 503 || status === 504)) { await saveOffline(); return }
-    if (error) {
-      if (error.message.includes('TEST_MODE_OFF')) onTestModeOff?.()
-      if (error.message.includes('DISCOUNT_NEEDS_PIN')) { setServerWantsPin(true); approvedDiscount.current = 0 }
-      setErrMsg(translateError(error.message)); setLoading(false); return
-    }
-
-    const result = data as { queue_number: number; change_lak: number | null; discount_lak: number; stock_warnings?: StockWarning[] }
-    onSuccess(result.queue_number, String(result.queue_number).padStart(3, '0'), Math.max(result.change_lak ?? 0, 0), method, customerName, table, Number(result.discount_lak) || 0, cashIn, discountReason, receiptLang, xferIn, result.stock_warnings ?? [])
-    setLoading(false)
-  }
+  const {
+    method, setMethod, receiptLang, setReceiptLang, received, setReceived, selectedBank, setSelectedBank,
+    banks, banksLoaded, qrNumber, qrName, showExtra, setShowExtra, customer, setCustomer, phone,
+    setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg, setErrMsg, splitCash, setSplitCash,
+    splitTransfer, setSplitTransfer, slipRef, setSlipRef, mgrPin, setMgrPin, approvedDiscount, discountAmt,
+    needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk,
+    pressKey, confirm,
+  } = useCharge(props)
 
   // v2 rule: primary button is a gold outline on transparent/tinted fill, never a solid gold block —
   // "invalid" states keep a red outline instead, "not started" stays neutral outline.

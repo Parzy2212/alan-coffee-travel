@@ -5,21 +5,16 @@ import type { ActiveEmployee } from '@/lib/active-employee'
 
 const GOLD = '#c9a84c'
 
-interface ActiveEmployeeBadgeProps {
+export interface ActiveEmployeeBadgeProps {
   employee: ActiveEmployee
   onClockOut: () => void
 }
 
-export function ActiveEmployeeBadge({ employee, onClockOut }: ActiveEmployeeBadgeProps) {
+// Leaving the shift, with the choice to retry or leave unsaved; shared by both looks
+export function useClockOut({ employee, onClockOut }: ActiveEmployeeBadgeProps) {
   const [confirming, setConfirming] = useState(false)
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
-
-  const initial = employee.name.trim()[0]?.toUpperCase() ?? '?'
-  const roleLabel = employee.role === 'manager' ? 'ผู้จัดการ' : 'พนักงาน'
-
-  const clockedIn = new Date(employee.clockedInAt)
-  const timeStr = clockedIn.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
 
   // A shift left open is closed as 0 minutes at the next PIN entry, so the hours would be lost:
   // a failed save is shown and the cashier chooses to retry or to leave without saving.
@@ -41,6 +36,18 @@ export function ActiveEmployeeBadge({ employee, onClockOut }: ActiveEmployeeBadg
     if (!res.success && res.error !== 'ALREADY_CLOCKED_OUT') { setErr(`บันทึกเวลาออกไม่ได้ (${res.error ?? 'ไม่ทราบสาเหตุ'})`); return }
     onClockOut()
   }
+
+  return { confirming, setConfirming, loading, err, setErr, handleClockOut }
+}
+
+export function ActiveEmployeeBadge({ employee, onClockOut }: ActiveEmployeeBadgeProps) {
+  const { confirming, setConfirming, loading, err, setErr, handleClockOut } = useClockOut({ employee, onClockOut })
+
+  const initial = employee.name.trim()[0]?.toUpperCase() ?? '?'
+  const roleLabel = employee.role === 'manager' ? 'ผู้จัดการ' : 'พนักงาน'
+
+  const clockedIn = new Date(employee.clockedInAt)
+  const timeStr = clockedIn.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
 
   if (confirming) {
     return (

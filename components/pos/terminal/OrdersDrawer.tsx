@@ -1,63 +1,13 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { isNotShopStaff, NOT_SHOP_STAFF_TEXT, authClient } from '@/lib/supabase-auth'
-import { pinWaitText } from '@/lib/employee-pin'
 import type { TodayOrder, QueueEntry, QueueAction } from '@/components/pos/terminal/types'
 import { RED, fmtQueue, fmtLak, popupInput, GOLD, GREEN, PAY_METHODS, fmtTime } from '@/components/pos/terminal/helpers'
-
-// Error text for void_order_with_approval (migration 053)
-function voidErrorText(e: { message?: string; details?: string; code?: string }): string {
-  const msg = e.message ?? ''
-  if (isNotShopStaff(msg)) return NOT_SHOP_STAFF_TEXT
-  if (msg.includes('PIN_LOCKED')) return `ใส่ PIN ผิดหลายครั้ง รอ ${pinWaitText(e.details)} แล้วลองใหม่`
-  if (msg.includes('order not found')) return 'ไม่พบบิลนี้'
-  if (msg.includes('another shop')) return 'บิลนี้เป็นของร้านอื่น'
-  if (msg.includes('reason')) return 'กรุณาใส่เหตุผล'
-  return `ยกเลิกบิลไม่สำเร็จ (${msg || 'เชื่อมต่อไม่ได้'})`
-}
+import { useVoid, useReprint } from '@/components/pos/terminal/useOrderActions'
 
 function VoidRow({ order, shopId, onVoided }: { order: TodayOrder; shopId: string | null; onVoided: () => void }) {
-  const [open,    setOpen]    = useState(false)
-  const [reason,  setReason]  = useState('')
-  const [pin,     setPin]     = useState('')
-  const [loading, setLoading] = useState(false)
-  const [errMsg,  setErrMsg]  = useState('')
-  const busy = useRef(false)
-
-  function close() {
-    if (busy.current) return
-    setOpen(false); setReason(''); setPin(''); setErrMsg('')
-  }
-
-  async function doVoid() {
-    if (busy.current) return
-    if (!shopId) { setErrMsg('ยังโหลดข้อมูลร้านไม่เสร็จ ลองใหม่อีกครั้ง'); return }
-    if (!reason.trim()) { setErrMsg('กรุณาใส่เหตุผล'); return }
-    if (pin.length !== 4) { setErrMsg('ใส่ PIN ผู้จัดการ 4 หลัก'); return }
-    busy.current = true; setLoading(true); setErrMsg('')
-    try {
-      const { data, error } = await authClient.rpc('void_order_with_approval', {
-        p_order_id: order.id, p_shop_id: shopId, p_manager_pin: pin, p_reason: reason.trim(),
-      })
-      if (error) {
-        // Not paid any more (e.g. voided on another device): refresh; a voided row unmounts this dialog
-        if (error.message?.includes('ORDER_NOT_PAID')) { setErrMsg('บิลนี้ไม่ได้อยู่ในสถานะชำระแล้ว'); setPin(''); onVoided(); return }
-        setErrMsg(voidErrorText(error)); setPin(''); return
-      }
-      const result = data as { ok: boolean; error?: string }
-      if (!result?.ok) { setErrMsg('PIN ผู้จัดการไม่ถูกต้อง'); setPin(''); return }
-      busy.current = false
-      close()
-      onVoided()
-    } catch {
-      setErrMsg('ยกเลิกบิลไม่สำเร็จ — เชื่อมต่อไม่ได้')
-    } finally {
-      busy.current = false
-      setLoading(false)
-    }
-  }
+  const { open, setOpen, reason, setReason, pin, setPin, loading, errMsg, close, doVoid } = useVoid(order, shopId, onVoided)
 
   return (
     <>
@@ -105,19 +55,7 @@ function ReprintButton({ order, onReprint, onError }: {
   onReprint: (order: TodayOrder) => Promise<void>
   onError: (msg: string) => void
 }) {
-  const [state, setState] = useState<'idle' | 'printing' | 'sent'>('idle')
-  async function go() {
-    if (state === 'printing') return
-    setState('printing'); onError('')
-    try {
-      await onReprint(order)
-      setState('sent')
-      setTimeout(() => setState('idle'), 2500)
-    } catch (e) {
-      setState('idle')
-      onError(e instanceof Error ? e.message : String(e))
-    }
-  }
+  const { state, go } = useReprint(order, onReprint, onError)
   return (
     <button onClick={go} disabled={state === 'printing'} aria-label={`พิมพ์ใบเสร็จบิล ${fmtQueue(order.queue_number)} ซ้ำ`} title="พิมพ์ซ้ำ" style={{
       padding: '3px 8px', borderRadius: 4, border: `1px solid ${GOLD}55`, flexShrink: 0,
