@@ -7,7 +7,7 @@ const THROTTLE_KEY = 'alan_install_prompt_dismissed'
 const THROTTLE_MS  = 7 * 24 * 60 * 60 * 1000 // 1 week
 // Screens nobody dismisses (queue TV, staff clock-in kiosk), the POS, which has its own install button,
 // and the back office, where it covered the page's own buttons.
-const HIDDEN_ON = ['/queue', '/staff', '/pos', '/cafe']
+const HIDDEN_ON = ['/queue', '/staff', '/pos', '/cafe', '/admin']
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>

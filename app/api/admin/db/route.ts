@@ -24,6 +24,24 @@ const ALLOWED_ACTIONS = [
 ] as const
 type AllowedAction = (typeof ALLOWED_ACTIONS)[number]
 
+// What /admin shows, drafts and customer messages included. Read here, after the login check, because the
+// public key sees only published rows and no messages at all; that must stay so.
+const LISTS = {
+  destinations: { select: '*', limit: 1000 },
+  guides: { select: '*, guide_destinations(destination_id)', limit: 1000 },
+  experiences: { select: 'id, slug, title_en, category, region, price_per_person_lak, status, featured, rating_avg, review_count, guide_id', limit: 1000 },
+  inquiries: { select: 'id, name, email, country, preferred_date, group_size, message, contact_via, status, created_at, guide_id, experience_id, destination_id', limit: 200 },
+} as const
+
+// Tables where /admin may only change these fields, to these values, one row at a time.
+const LIMITED_UPDATES: Record<string, Record<string, (v: unknown) => boolean>> = {
+  experiences: {
+    status: v => v === 'active' || v === 'draft' || v === 'inactive',
+    featured: v => typeof v === 'boolean',
+  },
+  inquiries: { status: v => v === 'contacted' || v === 'closed' },
+}
+
 // delete_match only allowed on specific columns (prevent arbitrary column injection)
 const ALLOWED_MATCH_COLUMNS = ['guide_id', 'id', 'key'] as const
 
@@ -92,14 +110,33 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, data: { token: signed.token } })
     }
 
-    if (typeof table !== 'string' || !(ALLOWED_TABLES as readonly string[]).includes(table)) {
+    if (action === 'list') {
+      if (typeof table !== 'string' || !Object.hasOwn(LISTS, table)) {
+        return NextResponse.json({ error: 'This list is not allowed.' }, { status: 400 })
+      }
+      const list = LISTS[table as keyof typeof LISTS]
+      const { data: found, error } = await getServiceClient().from(table).select(list.select)
+        .order('created_at', { ascending: false }).limit(list.limit)
+      if (error) return NextResponse.json({ error: error.message, code: error.code }, { status: 500 })
+      return NextResponse.json({ ok: true, data: found }, { headers: { 'Cache-Control': 'no-store' } })
+    }
+
+    const limited = typeof table === 'string' && Object.hasOwn(LIMITED_UPDATES, table) ? LIMITED_UPDATES[table] : null
+    if (limited) {
+      const fields = data && typeof data === 'object' && !Array.isArray(data) ? Object.entries(data) : []
+      if (action !== 'update' || !fields.length || !fields.every(([k, v]) => Object.hasOwn(limited, k) && limited[k](v))) {
+        return NextResponse.json({ error: 'This change is not allowed.' }, { status: 403 })
+      }
+    }
+
+    if (typeof table !== 'string' || !(limited || (ALLOWED_TABLES as readonly string[]).includes(table))) {
       return NextResponse.json({ error: `Table '${table}' is not allowed.` }, { status: 400 })
     }
     if (typeof action !== 'string' || !(ALLOWED_ACTIONS as readonly string[]).includes(action)) {
       return NextResponse.json({ error: `Action '${action}' is not allowed.` }, { status: 400 })
     }
 
-    const safeTable = table as AllowedTable
+    const safeTable = table as AllowedTable | 'experiences' | 'inquiries'
     const safeAction = action as AllowedAction
 
     // The shared admin password must not reach the shop's payment details or any other shop
@@ -128,7 +165,7 @@ export async function POST(request: Request) {
           .insert([data])
           .select()
           .single()
-        if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+        if (error) return NextResponse.json({ error: error.message, code: error.code }, { status: 500 })
         result = inserted
         break
       }
@@ -140,8 +177,9 @@ export async function POST(request: Request) {
         if (typeof id !== 'string' || !id) {
           return NextResponse.json({ error: 'id (string) required for update.' }, { status: 400 })
         }
-        const { error } = await supabase.from(safeTable).update(data).eq('id', id)
-        if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+        const { data: changed, error } = await supabase.from(safeTable).update(data).eq('id', id).select('id')
+        if (error) return NextResponse.json({ error: error.message, code: error.code }, { status: 500 })
+        if (!changed.length) return NextResponse.json({ error: 'This item no longer exists.', code: 'gone' }, { status: 404 })
         break
       }
 
@@ -150,7 +188,7 @@ export async function POST(request: Request) {
           return NextResponse.json({ error: 'id (string) required for delete.' }, { status: 400 })
         }
         const { error } = await supabase.from(safeTable).delete().eq('id', id)
-        if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+        if (error) return NextResponse.json({ error: error.message, code: error.code }, { status: 500 })
         break
       }
 
@@ -165,7 +203,7 @@ export async function POST(request: Request) {
           return NextResponse.json({ error: 'value (string) required for delete_match.' }, { status: 400 })
         }
         const { error } = await supabase.from(safeTable).delete().eq(column, value)
-        if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+        if (error) return NextResponse.json({ error: error.message, code: error.code }, { status: 500 })
         break
       }
 
@@ -175,7 +213,7 @@ export async function POST(request: Request) {
         }
         if (rows.length === 0) break // nothing to insert, return ok
         const { error } = await supabase.from(safeTable).insert(rows)
-        if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+        if (error) return NextResponse.json({ error: error.message, code: error.code }, { status: 500 })
         break
       }
 
@@ -184,7 +222,7 @@ export async function POST(request: Request) {
           return NextResponse.json({ error: 'data (object) required for upsert.' }, { status: 400 })
         }
         const { error } = await supabase.from(safeTable).upsert(data)
-        if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+        if (error) return NextResponse.json({ error: error.message, code: error.code }, { status: 500 })
         break
       }
     }
