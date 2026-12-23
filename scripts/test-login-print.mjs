@@ -53,7 +53,14 @@ const loginCases = [
   async () => { const token = process.env.INVITE_TOKEN; if (!token) { check('9 accept invite', false, 'INVITE_TOKEN not set'); return }
     const { context, page } = await open({ signedIn: INVITEE }); await page.goto(`${APP}/accept-invite?token=${token}`)
     await page.getByRole('button', { name: 'ตอบรับคำเชิญ', exact: true }).click()
-    await page.waitForURL('**/pos', { timeout: 20000 }).catch(() => {}); check('9 accept a cashier invite -> /pos', page.url().endsWith('/pos'), page.url()); await context.close() },
+    await page.waitForURL('**/pos', { timeout: 20000 }).catch(() => {}); check('9 accept a cashier invite -> /pos', page.url().endsWith('/pos'), page.url()); 
+    // the same link opened again, then its button
+    const again = await open({ signedIn: INVITEE }); await again.page.goto(`${APP}/accept-invite?token=${token}`)
+    await again.page.getByRole('link', { name: 'ไปยังหน้าของฉัน' }).click()
+    await again.page.waitForURL('**/pos', { timeout: 20000 }).catch(() => {}); check('9 used invite link, its button -> /pos', again.page.url().endsWith('/pos'), again.page.url())
+    await context.close(); await again.context.close() },
+  async () => { const { context, page } = await open({ signedIn: CASHIER }); await page.goto(APP + '/signup')
+    await page.waitForURL('**/pos', { timeout: 20000 }).catch(() => {}); check('9 signed-in cashier opening /signup -> /pos', page.url().endsWith('/pos'), page.url()); await context.close() },
 ]
 
 const prints = p => p.evaluate(() => window.__prints)

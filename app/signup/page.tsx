@@ -54,7 +54,7 @@ export default function SignupPage() {
 
   useEffect(() => {
     if (!authLoading && session) {
-      router.replace(inviteToken ? `/accept-invite?token=${encodeURIComponent(inviteToken)}` : '/cafe')
+      router.replace(inviteToken ? `/accept-invite?token=${encodeURIComponent(inviteToken)}` : '/login')
     }
   }, [session, authLoading, router, inviteToken])
 

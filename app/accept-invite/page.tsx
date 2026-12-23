@@ -133,7 +133,8 @@ export default function AcceptInvitePage() {
           <div style={{ fontSize: 40, marginBottom: 16 }}>✅</div>
           <div style={{ fontSize: 20, fontWeight: 700, color: 'white', marginBottom: 10 }}>ยอมรับคำเชิญแล้ว</div>
           <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 14, lineHeight: 1.7, marginBottom: 24 }}>คำเชิญนี้ถูกยอมรับไปแล้ว</div>
-          <a href="/cafe" style={{ display: 'inline-block', padding: '12px 28px', borderRadius: 10, backgroundColor: GOLD, color: '#000', fontSize: 14, fontWeight: 700, textDecoration: 'none' }}>ไปยังแดชบอร์ด</a>
+          {/* /login sends a signed-in account to its own home page (cashier: /pos) */}
+          <a href="/login" style={{ display: 'inline-block', padding: '12px 28px', borderRadius: 10, backgroundColor: GOLD, color: '#000', fontSize: 14, fontWeight: 700, textDecoration: 'none' }}>ไปยังหน้าของฉัน</a>
         </div>
       </Wrapper>
     )
@@ -145,7 +146,7 @@ export default function AcceptInvitePage() {
         <div style={{ textAlign: 'center' }}>
           <div style={{ fontSize: 40, marginBottom: 16 }}>🎉</div>
           <div style={{ fontSize: 20, fontWeight: 700, color: '#4cba7f', marginBottom: 10 }}>ยินดีต้อนรับเข้าสู่ {inv?.shop_name}!</div>
-          <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 14 }}>กำลังพาไปยังแดชบอร์ด...</div>
+          <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 14 }}>กำลังพาไปยังหน้าของคุณ...</div>
         </div>
       </Wrapper>
     )
@@ -208,8 +209,8 @@ export default function AcceptInvitePage() {
             style={{ padding: '12px', borderRadius: 10, border: 'none', backgroundColor: GOLD, color: '#000', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
             ออกจากระบบเพื่อใช้บัญชีอื่น
           </button>
-          <a href="/cafe" style={{ display: 'block', padding: '12px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.5)', fontSize: 14, textDecoration: 'none', textAlign: 'center' }}>
-            ไปยังแดชบอร์ดของฉัน
+          <a href="/login" style={{ display: 'block', padding: '12px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.5)', fontSize: 14, textDecoration: 'none', textAlign: 'center' }}>
+            ไปยังหน้าของฉัน
           </a>
         </div>
       </Wrapper>
