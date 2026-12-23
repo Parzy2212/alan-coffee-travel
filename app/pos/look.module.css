@@ -80,6 +80,12 @@
 .dialogFoot { padding: 14px 20px 20px; border-top: 1px solid var(--line); flex: none; display: flex; flex-direction: column; gap: 12px; }
 .narrow { max-width: 380px; }
 
+/* a box the number pad types into */
+.entry_box { width: 100%; min-height: 52px; padding: 0 14px; margin-top: 4px; border: 1px solid var(--ctl); border-radius: 10px; text-align: right; font-size: 22px; font-weight: 500; }
+.entry_on { border: 2px solid var(--river); }
+.card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); display: flex; flex-direction: column; gap: 4px; }
+.card > b { font-size: 24px; font-weight: 500; }
+
 /* ── top bar ── */
 .top { flex: none; min-height: 64px; background: var(--night); color: #fff; display: flex; align-items: center; gap: 8px; padding: 10px 16px 10px 12px; }
 .cat { width: 48px; height: 44px; object-fit: contain; flex: none; }

@@ -51,12 +51,13 @@ import { NewOrderSuccess } from '@/components/pos/look/NewOrderSuccess'
 import { NewPinPad } from '@/components/pos/look/NewPinPad'
 import { NewHeldOrdersModal, NewHoldModal } from '@/components/pos/look/NewHeldBills'
 import { NewOrdersDrawer } from '@/components/pos/look/NewOrdersDrawer'
+import { NewCashDrawer } from '@/components/pos/look/NewCashDrawer'
 import { NewCustomerSelector } from '@/components/pos/look/NewCustomerSelector'
 import lookCss from '@/app/pos/look.module.css'
 
 // The two looks of the same popups. All state and every action stay in POSClient and the shared hooks.
-const CLASSIC = { Option: CustomPopup, Charge: ChargePopup, Success: OrderSuccess, Pin: PinPad, Held: HeldOrdersModal, Hold: HoldModal, Drawer: OrdersDrawer, Customer: CustomerSelector }
-const NEW: typeof CLASSIC = { Option: NewCustomPopup, Charge: NewChargePopup, Success: NewOrderSuccess, Pin: NewPinPad, Held: NewHeldOrdersModal, Hold: NewHoldModal, Drawer: NewOrdersDrawer, Customer: NewCustomerSelector }
+const CLASSIC = { Option: CustomPopup, Charge: ChargePopup, Success: OrderSuccess, Pin: PinPad, Held: HeldOrdersModal, Hold: HoldModal, Drawer: OrdersDrawer, Customer: CustomerSelector, Shift: CashDrawer }
+const NEW: typeof CLASSIC = { Option: NewCustomPopup, Charge: NewChargePopup, Success: NewOrderSuccess, Pin: NewPinPad, Held: NewHeldOrdersModal, Hold: NewHoldModal, Drawer: NewOrdersDrawer, Customer: NewCustomerSelector, Shift: NewCashDrawer }
 
 export default function POSClient() {
   const { employee: activeEmployee, ready: employeeReady, clockIn, clockOut } = useActiveEmployee()
@@ -829,7 +830,7 @@ export default function POSClient() {
           onClose={() => setShowCustomerSelector(false)}
         />
       )}
-      {showShiftClose && <CashDrawer shopId={shopId} onClose={() => setShowShiftClose(false)} />}
+      {showShiftClose && <Look.Shift shopId={shopId} onClose={() => setShowShiftClose(false)} />}
       {showShortcuts && <KeyboardShortcuts onClose={() => setShowShortcuts(false)} />}
       {showTestPin && <TestModePinDialog onStart={startTestMode} onClose={() => setShowTestPin(false)} />}
       </div>
