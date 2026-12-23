@@ -17,6 +17,9 @@ const PAGE_TIMEOUT_MS = 4000
 const STATIC_REFRESH_MS = 24 * 3600 * 1000
 const STATIC_MAX_AGE_MS = 30 * 24 * 3600 * 1000
 
+// Dev server chunk URLs are not content-hashed, so caching them serves stale code
+const IS_LOCALHOST = ['localhost', '127.0.0.1', '[::1]'].includes(self.location.hostname)
+
 const SUPABASE_PATTERNS = [
   /supabase\.co/,
 ]
@@ -49,8 +52,7 @@ self.addEventListener('fetch', event => {
   const { request } = event
   const url = new URL(request.url)
 
-  // Dev server chunk URLs are not content-hashed, so caching them serves stale code
-  if (['localhost', '127.0.0.1', '[::1]'].includes(self.location.hostname)) return
+  if (IS_LOCALHOST) return
 
   // Skip non-GET and chrome-extension
   if (request.method !== 'GET') return
@@ -150,14 +152,59 @@ async function networkFirst(event, cacheName) {
     if (Date.now() - lastTrim > 3600 * 1000) await trimStatic()
   }).catch(warn('page cache write failed')))
   const cached = await cache.match(request)
-  if (!cached) return network.catch(() => new Response(null, { status: 503 }))
+  if (!cached) return network.catch(noInternetPage)
   // a server error (Cloudflare 5xx) shows the cached page too, not an error page
   const answered = network.then(r => (r.status >= 500 ? cached : r), () => cached)
   const slow = new Promise(resolve => setTimeout(() => resolve(cached), PAGE_TIMEOUT_MS))
   return Promise.race([answered, slow])
 }
 
-// ── Update notification ────────────────────────────────────────────────────────
+// A page's first visit, or a move to it inside the app, never passes the fetch handler above as a page request.
+// The page is stored last: once it is there, the files it names are there too
+async function keepPage(path) {
+  const response = await fetch(path)
+  if (!response.ok || response.redirected) return
+  const html = await response.clone().text()
+  await keepFiles(html.match(/\/_next\/static\/[^"'\\\s<>)]+/g) ?? [])
+  await (await caches.open(PAGE_CACHE)).put(path, response)
+}
+
+async function keepFiles(urls) {
+  const cache = await caches.open(STATIC_CACHE)
+  await Promise.all([...new Set(urls)].map(async url => {
+    if (await cache.match(url)) return
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`${url} ${response.status}`)
+    await cache.put(url, stamped(response))
+  }))
+}
+
+// Everything is inside this one answer: offline there is nowhere to load a style or a font from
+function noInternetPage() {
+  const texts = {
+    th: ['ไม่มีอินเทอร์เน็ต', 'หน้านี้ยังเปิดไม่ได้ ตรวจ Wi-Fi หรือเน็ตมือถือ แล้วลองใหม่', 'ลองใหม่'],
+    lo: ['ບໍ່ມີອິນເຕີເນັດ', 'ໜ້ານີ້ຍັງເປີດບໍ່ໄດ້ ກວດ Wi-Fi ຫຼື ເນັດມືຖື ແລ້ວລອງໃໝ່', 'ລອງໃໝ່'],
+    en: ['No internet', 'This page cannot open yet. Check the Wi-Fi or mobile data, then try again.', 'Try again'],
+  }
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alan Coffee &amp; Travel</title><style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f0f0f;color:#faf8f4;font:18px/1.6 system-ui,sans-serif;text-align:center}
+main{padding:24px;max-width:420px}h1{font-size:26px;line-height:1.4;margin:0 0 8px}p{margin:0 0 24px}
+button{min-height:48px;padding:0 32px;border:0;border-radius:8px;background:#c9a84c;color:#0f0f0f;font:inherit;font-weight:600;cursor:pointer}
+</style></head><body><main><h1></h1><p></p><button type="button" onclick="location.reload()"></button></main><script>
+var texts=${JSON.stringify(texts)},lang='en';try{lang=localStorage.getItem('alan_lang')||'en'}catch(e){/* private mode: English */}
+if(!texts[lang])lang='en';document.documentElement.lang=lang;
+['h1','p','button'].forEach(function(tag,i){document.querySelector(tag).textContent=texts[lang][i]})
+</script></body></html>`
+  return new Response(html, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } })
+}
+
+// ── Messages from the page (PWAProvider) ───────────────────────────────────────
 self.addEventListener('message', event => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting()
+  if (IS_LOCALHOST) return
+  if (event.data?.type === 'KEEP_PAGE') event.waitUntil(keepPage(event.data.path).catch(warn('page not kept for offline')))
+  if (event.data?.type === 'KEEP_FILES') {
+    const files = event.data.urls.filter(url => STATIC_PATTERNS.some(p => p.test(url)))
+    event.waitUntil(keepFiles(files).catch(warn('file not kept for offline')))
+  }
 })

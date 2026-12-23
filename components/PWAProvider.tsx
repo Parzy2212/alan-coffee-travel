@@ -1,9 +1,14 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { usePathname } from 'next/navigation'
+
+// Must open with no internet after a single online visit
+const OFFLINE_PAGE = '/pos'
 
 export function PWAProvider({ children }: { children: React.ReactNode }) {
   const refreshingRef = useRef(false)
+  const pathname = usePathname()
 
   useEffect(() => {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return
@@ -37,6 +42,20 @@ export function PWAProvider({ children }: { children: React.ReactNode }) {
       }
     })
   }, [])
+
+  // What loaded before the service worker took over is not in its cache, and a page reached inside the app is never
+  // requested as a page: name both to the worker
+  useEffect(() => {
+    if (pathname !== OFFLINE_PAGE || !('serviceWorker' in navigator)) return
+    let worker: ServiceWorker | null = null
+    const files = new PerformanceObserver(list => worker?.postMessage({ type: 'KEEP_FILES', urls: list.getEntries().map(e => e.name) }))
+    navigator.serviceWorker.ready.then(reg => {
+      worker = reg.active
+      worker?.postMessage({ type: 'KEEP_PAGE', path: OFFLINE_PAGE })
+      files.observe({ type: 'resource', buffered: true })
+    })
+    return () => { files.disconnect(); worker = null }
+  }, [pathname])
 
   return <>{children}</>
 }

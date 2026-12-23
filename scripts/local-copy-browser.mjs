@@ -31,10 +31,11 @@ export const launch = () => chromium.launch({ channel: 'chrome' })
 
 // users: { email: { id, email } } who may sign in with any password.
 // intercept(url, request) may return { status, body } to answer instead of the copy, or 'hang' to never answer.
-export async function openContext(browser, { size = { width: 1366, height: 768 }, users = {}, signedIn = null, storage = {}, intercept, touch = size.width < 500 } = {}) {
+export async function openContext(browser, { size = { width: 1366, height: 768 }, users = {}, signedIn = null, storage = {}, intercept, touch = size.width < 500, serviceWorkers = 'block' } = {}) {
   const leaks = [], errors = [], calls = []
-  const context = await browser.newContext({ viewport: size, serviceWorkers: 'block', isMobile: touch, hasTouch: touch, deviceScaleFactor: touch && size.width < 500 ? 2 : 1 })
-  await context.route(u => u.hostname !== 'localhost', async route => {
+  const context = await browser.newContext({ viewport: size, serviceWorkers, isMobile: touch, hasTouch: touch, deviceScaleFactor: touch && size.width < 500 ? 2 : 1 })
+  // shop.localhost: the app under a name where sw.js does its work (it stays out of the way on plain localhost)
+  await context.route(u => !['localhost', 'shop.localhost'].includes(u.hostname), async route => {
     const q = route.request(), u = new URL(q.url())
     if (u.host !== STUB) { if (u.hostname !== 'www.googletagmanager.com') leaks.push(u.href); return route.abort() }
     calls.push(`${q.method()} ${u.pathname}`)
