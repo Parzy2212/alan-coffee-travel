@@ -1,5 +1,6 @@
 'use client'
 
+import { useRef } from 'react'
 import { useLang, type Lang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
 import { TIER_META } from '@/lib/loyalty'
@@ -7,6 +8,7 @@ import { PAY_METHODS } from '@/components/pos/terminal/helpers'
 import { useCharge, QUICK_AMTS, type ChargeProps } from '@/components/pos/terminal/useCharge'
 import { Icon } from '@/components/pos/look/icons'
 import { kip, num, PAY_WORD } from '@/components/pos/look/words'
+import { useDialog } from '@/components/pos/look/use-dialog'
 import css from '@/app/pos/look.module.css'
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'โซ'] as const
@@ -15,6 +17,8 @@ const RECEIPT_LANGS: { code: Lang; label: string }[] = [{ code: 'th', label: 'เน
 export function NewChargePopup(props: ChargeProps) {
   const { subtotal, discountCapLak, vipPct, selectedCustomer, onClose } = props
   const { lang } = useLang()
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialog(dialogRef)
   const c = useCharge(props)
   const { method, finalTotal, changeAmt, loading } = c
   const sentDiscount = Math.min(c.discountAmt, subtotal)
@@ -30,7 +34,7 @@ export function NewChargePopup(props: ChargeProps) {
 
   return (
     <div className={`${css.shade} ${css.fullPhone}`} onClick={e => { if (e.target === e.currentTarget && !loading) onClose() }}>
-      <div role="dialog" aria-modal="true" aria-label={t('takeMoney', lang)} className={`${css.dialog} ${css.pay}`}>
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('takeMoney', lang)} className={`${css.dialog} ${css.pay}`}>
 
         {/* what to take, what came in, what to give back */}
         <div className={css.payLeft}>

@@ -1,4 +1,5 @@
-// Explain-mode texts: three languages, short, nothing that belongs to one shop, and every control has one.
+// Explain-mode texts: three languages, short, nothing that belongs to one shop, every text is used and every id has a text.
+// That every control on the screen has one is checked in the browser by test-pos-explain.mjs.
 //   node scripts/test-help-text.mjs   (Node 22.18+ reads the .ts file directly)
 import { readdirSync, readFileSync } from 'node:fs'
 import { HELP, HELP_UI } from '../lib/help-text.ts'

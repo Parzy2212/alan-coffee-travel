@@ -48,10 +48,12 @@ export function ExplainMode({ onClose }: { onClose: () => void }) {
       e.stopImmediatePropagation()
       // touchstart keeps its default, or the menu could not be scrolled
       if (e.type !== 'touchstart' && e.cancelable) e.preventDefault()
-      // pointerup too: a disabled button never sends a click
-      if (e.type === 'pointerup' || e.type === 'click') explain(target)
+      // pointerup, because a disabled button never sends a click. The click after it is not a second tap: on
+      // touch it lands on what was under the card just closed. A click without a pointer (screen reader) has detail 0.
+      if (e.type === 'pointerup' || (e instanceof MouseEvent && e.type === 'click' && e.detail === 0)) explain(target)
     }
-    const hide = () => setShown(null)
+    // a long text scrolls inside its own card
+    const hide = (e: Event) => { if (!(e.target instanceof Element && e.target.closest('[role=status]'))) setShown(null) }
     for (const type of BLOCKED) window.addEventListener(type, block, { capture: true, passive: false })
     window.addEventListener('scroll', hide, true)
     window.addEventListener('resize', hide)

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type RefObject } from 'react'
+import { useCallback, useRef, useState, type RefObject } from 'react'
 import { useLang, type Lang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
 import type { ActiveEmployee } from '@/lib/active-employee'
@@ -10,6 +10,7 @@ import { PosClockDisplay } from '@/components/pos/terminal/PosClockDisplay'
 import { explained, EXPLAIN_UI } from '@/components/pos/look/ExplainMode'
 import { HELP_UI } from '@/lib/help-text'
 import { Dialog } from '@/components/pos/look/Dialog'
+import { useDialog } from '@/components/pos/look/use-dialog'
 import { Icon } from '@/components/pos/look/icons'
 import cat from '@/components/pos/cat.png'
 import css from '@/app/pos/look.module.css'
@@ -44,6 +45,9 @@ export type TopBarProps = {
 export function TopBar(p: TopBarProps) {
   const { lang, setLang } = useLang()
   const [open, setOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const closeMenu = useCallback(() => setOpen(false), [])
+  useDialog(menuRef, open, closeMenu)
   const go = (fn: () => void) => () => { setOpen(false); fn() }
   const heldBadge = p.heldCount > 0 && <span className={css.count}>{p.heldCount}</span>
   const queueNumber = p.queueCount > 0 ? p.queueCount : p.todayCount
@@ -68,14 +72,13 @@ export function TopBar(p: TopBarProps) {
       <button {...explained('more')} ref={p.moreBtnRef} className={css.topBtn} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-label={t('more', lang)}><Icon name="more" /></button>
 
       {open && (
-        <div className={css.menuShade} onClick={e => { if (e.target === e.currentTarget) setOpen(false) }}
-          onKeyDown={e => { if (e.key === 'Escape') { e.nativeEvent.stopImmediatePropagation(); setOpen(false); p.moreBtnRef.current?.focus() } }}>
-          <div role="dialog" aria-label={t('more', lang)} className={css.menu}>
+        <div className={css.menuShade} onClick={e => { if (e.target === e.currentTarget) closeMenu() }}>
+          <div ref={menuRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('more', lang)} className={css.menu}>
             <div className={css.menuPart}>
               <div className={css.row} style={{ marginBottom: 8 }}><Clock /></div>
               <div className={css.segment} role="group" aria-label={t('language', lang)}>
-                {LANGS.map((l, i) => (
-                  <button key={l.code} autoFocus={i === 0} aria-pressed={lang === l.code} className={lang === l.code ? css.on : ''} onClick={() => setLang(l.code)}>{l.label}</button>
+                {LANGS.map(l => (
+                  <button key={l.code} aria-pressed={lang === l.code} className={lang === l.code ? css.on : ''} onClick={() => setLang(l.code)}>{l.label}</button>
                 ))}
               </div>
             </div>
@@ -101,7 +104,8 @@ function Clock() {
 function StaffButton({ employee, onClockOut }: { employee: ActiveEmployee; onClockOut: () => void }) {
   const { lang } = useLang()
   const { confirming, setConfirming, loading, err, setErr, handleClockOut } = useClockOut({ employee, onClockOut })
-  const close = () => { setErr(''); setConfirming(false) }
+  // while it is saving the answer must be seen, or a failed clock-out would go unnoticed
+  const close = () => { if (loading) return; setErr(''); setConfirming(false) }
   const since = new Date(employee.clockedInAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
   return (
     <>
@@ -109,12 +113,12 @@ function StaffButton({ employee, onClockOut }: { employee: ActiveEmployee; onClo
         <Icon name="user" /><span className={`${css.cut} ${css.topName}`}>{employee.name}</span>
       </button>
       {confirming && (
-        <Dialog narrow title={t('leaveShift', lang)} sub={`${employee.name} · ${t('inSince', lang, { t: since })}`} onClose={close}
+        <Dialog narrow ownKeys title={t('leaveShift', lang)} sub={`${employee.name} · ${t('inSince', lang, { t: since })}`} onClose={close}
           foot={<>
             {err && <div role="alert" className={css.alert}>{err}<br />{t('leaveWarn', lang)}</div>}
             <button className={css.btnMain} onClick={handleClockOut} disabled={loading}>{loading ? t('saving', lang) : t(err ? 'retry' : 'confirm', lang)}</button>
             {err && <button className={css.btn} onClick={() => { close(); onClockOut() }}>{t('leaveUnsaved', lang)}</button>}
-            <button className={css.btn} onClick={close}>{t('cancel', lang)}</button>
+            <button className={css.btn} onClick={close} disabled={loading}>{t('cancel', lang)}</button>
           </>} />
       )}
     </>

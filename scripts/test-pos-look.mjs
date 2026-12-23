@@ -104,6 +104,7 @@ async function sales(browser, look) {
   state.down = true
   await teaToBill(); await ui.charge(p); await ui.exact(p); await ui.pay(p); await ui.done(p); state.down = false
   const n = sent().length; await p.evaluate(() => window.dispatchEvent(new Event('alan:replay-offline-queue'))); for (let i = 0; i < 40 && sent().length === n; i++) await p.waitForTimeout(500)
+  check(`${look}: bill sold while the server was down is sent once`, sent().length === n + 1)
   bills['server down'] = clean(sent().at(-1).args)
   check(`${look}: no page errors, nothing asked that the stub does not know`, !errors.length && !state.unknown.length, [...errors, ...state.unknown].join())
   await context.close()

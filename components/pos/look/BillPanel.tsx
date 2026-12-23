@@ -10,7 +10,8 @@ import type { PosCustomer } from '@/lib/customers'
 import { MoneyInput } from '@/components/MoneyInput'
 import { DISCOUNT_PRESETS, lineUnitPrice } from '@/components/pos/terminal/helpers'
 import type { CartItem, DiscountKey } from '@/components/pos/terminal/types'
-import { explained } from '@/components/pos/look/ExplainMode'
+import { explained, EXPLAIN_UI } from '@/components/pos/look/ExplainMode'
+import { HELP_UI } from '@/lib/help-text'
 import { Icon } from '@/components/pos/look/icons'
 import { DISCOUNT_WORD, kip, noteText, num } from '@/components/pos/look/words'
 import css from '@/app/pos/look.module.css'
@@ -44,6 +45,8 @@ export type BillPanelProps = {
   setDiscountOtherReason: (v: string) => void
   onHold: () => void
   onCharge: () => void
+  explaining: boolean
+  onExplain: () => void
 }
 
 export function BillPanel(p: BillPanelProps) {
@@ -63,6 +66,8 @@ export function BillPanel(p: BillPanelProps) {
         <div className={css.billHead} {...(p.canClear ? explained('clearBill') : {})}>
           <button className={`${css.icon} ${css.phoneOnly}`} style={{ alignItems: 'center', justifyContent: 'center' }} onClick={() => setOpen(false)} aria-label={t('back', lang)}><Icon name="back" /></button>
           <span className={css.billTitle}>{p.confirmClear && p.canClear ? t('clearAsk', lang) : <>{t('thisBill', lang)} {!empty && items}</>}</span>
+          {/* phones: the open bill covers the switch in the top bar */}
+          <button {...EXPLAIN_UI} className={`${css.icon} ${css.phoneOnly} ${css.billExplain}`} onClick={p.onExplain} aria-pressed={p.explaining} aria-label={HELP_UI[lang].button}>?</button>
           {p.canClear && (p.confirmClear ? (<>
             <button className={css.btnBad} style={{ minHeight: 44 }} onClick={p.onClear}>{t('confirm', lang)}</button>
             <button className={css.btnQuiet} style={{ minHeight: 44 }} onClick={() => p.setConfirmClear(false)}>{t('cancel', lang)}</button>

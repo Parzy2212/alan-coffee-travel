@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ComponentProps } from 'react'
+import { useRef, useState, type ComponentProps } from 'react'
 import { useLang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
 import { fmtQueue, fmtTime } from '@/components/pos/terminal/helpers'
@@ -8,17 +8,20 @@ import type { OrdersDrawer } from '@/components/pos/terminal/OrdersDrawer'
 import type { PaymentMethod, QueueEntry, QueueAction, TodayOrder } from '@/components/pos/terminal/types'
 import { useReprint, useVoid } from '@/components/pos/terminal/useOrderActions'
 import { Dialog } from '@/components/pos/look/Dialog'
+import { useDialog } from '@/components/pos/look/use-dialog'
 import { Icon } from '@/components/pos/look/icons'
 import { kip, noteText, PAY_WORD } from '@/components/pos/look/words'
 import css from '@/app/pos/look.module.css'
 
 export function NewOrdersDrawer(p: ComponentProps<typeof OrdersDrawer>) {
   const { lang } = useLang()
-  if (!p.open) return <></>
+  const ref = useRef<HTMLDivElement>(null)
+  useDialog(ref, p.open)
+  // hidden, not removed: a print error that comes after closing must still be there on reopening
   return (
-    <>
+    <div hidden={!p.open}>
       <div className={css.drawerShade} onClick={p.onClose} />
-      <div role="dialog" aria-modal="true" aria-label={t('queue', lang)} className={css.drawer}>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('queue', lang)} className={css.drawer}>
         <div className={css.dialogHead}>
           <span className={`${css.dialogTitle} ${css.grow}`}>{t('queue', lang)}</span>
           <button className={css.icon} onClick={p.onClose} aria-label={t('close', lang)}><Icon name="close" /></button>
@@ -35,7 +38,7 @@ export function NewOrdersDrawer(p: ComponentProps<typeof OrdersDrawer>) {
           {p.todayOrders.map(o => <OrderRow key={o.id} order={o} shopId={p.shopId} onVoided={p.onVoided} onReprint={p.onReprint} />)}
         </div>
       </div>
-    </>
+    </div>
   )
 }
 
@@ -92,19 +95,16 @@ function OrderRow({ order, shopId, onVoided, onReprint }: {
         )}
       {!isVoid && printErr && <div role="alert" className={css.alert}>{t('printFailed', lang)}: {printErr}</div>}
       {v.open && (
-        // Escape closes only this box, not the drawer under it
-        <div onKeyDown={e => { if (e.key === 'Escape') { e.nativeEvent.stopImmediatePropagation(); v.close() } }}>
-          <Dialog narrow zIndex={300} title={`${t('voidBill', lang)} ${no}`} sub={kip(order.total_lak, lang)} onClose={v.close}>
-            <form onSubmit={e => { e.preventDefault(); void v.doVoid() }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <input className={css.field} value={v.reason} onChange={e => v.setReason(e.target.value)} placeholder={t('reasonNeeded', lang)} aria-label={t('reasonNeeded', lang)} maxLength={200} autoFocus disabled={v.loading} />
-              <input className={css.field} value={v.pin} onChange={e => v.setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder={t('managerPin', lang)} aria-label={t('managerPin', lang)}
-                type="password" inputMode="numeric" autoComplete="off" disabled={v.loading} />
-              {v.errMsg && <div role="alert" className={css.alert}>{v.errMsg}</div>}
-              <button type="submit" className={css.btnBad} disabled={v.loading}>{t(v.loading ? 'saving' : 'voidBill', lang)}</button>
-              <button type="button" className={css.btn} onClick={v.close} disabled={v.loading}>{t('keepBill', lang)}</button>
-            </form>
-          </Dialog>
-        </div>
+        <Dialog narrow ownKeys zIndex={300} title={`${t('voidBill', lang)} ${no}`} sub={kip(order.total_lak, lang)} onClose={v.close}>
+          <form onSubmit={e => { e.preventDefault(); void v.doVoid() }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <input className={css.field} value={v.reason} onChange={e => v.setReason(e.target.value)} placeholder={t('reasonNeeded', lang)} aria-label={t('reasonNeeded', lang)} maxLength={200} data-autofocus disabled={v.loading} />
+            <input className={css.field} value={v.pin} onChange={e => v.setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder={t('managerPin', lang)} aria-label={t('managerPin', lang)}
+              type="password" inputMode="numeric" autoComplete="off" disabled={v.loading} />
+            {v.errMsg && <div role="alert" className={css.alert}>{v.errMsg}</div>}
+            <button type="submit" className={css.btnBad} disabled={v.loading}>{t(v.loading ? 'saving' : 'voidBill', lang)}</button>
+            <button type="button" className={css.btn} onClick={v.close} disabled={v.loading}>{t('keepBill', lang)}</button>
+          </form>
+        </Dialog>
       )}
     </div>
   )

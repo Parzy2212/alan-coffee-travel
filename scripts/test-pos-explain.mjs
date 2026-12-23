@@ -9,7 +9,7 @@ const browser = await launch()
 const NAME = { th: 'อธิบายหน้านี้', lo: 'ອະທິບາຍໜ້ານີ້', en: 'Explain this page' }
 const testUntil = () => new Date(Date.now() + 15e5).toISOString()
 
-async function run(label, { size, touch, lang = 'th', prepare }) {
+async function run(label, { size, touch, lang = 'th', prepare, least }) {
   const x = await openPos(browser, APP, { look: 'new', lang, size, storage: { pos_test_mode: testUntil() } }), { page: p, state } = x
   await prepare(p, x)
   // everything an action could leave behind: requests, saved data, what is on the bill, open windows, typed text
@@ -17,12 +17,14 @@ async function run(label, { size, touch, lang = 'th', prepare }) {
     rpc: state.rpc.length, writes: state.writes.length, calls: x.calls.filter(c => !c.startsWith('GET')).length, prints: await p.evaluate(() => window.__prints),
     page: await p.evaluate(() => ({
       local: { ...localStorage }, url: location.href, bill: document.querySelector('aside').innerText, dialogs: document.querySelectorAll('[role=dialog]').length,
-      fields: [...document.querySelectorAll('input')].map(i => i.value), pressed: [...document.querySelectorAll('[aria-pressed=true]:not([data-help-ui])')].map(b => b.textContent || b.ariaLabel),
+      
+      // an amount shows 5000 while focused and 5,000 after: the same value
+      fields: [...document.querySelectorAll('input')].map(i => i.value.replaceAll(',', '')), pressed: [...document.querySelectorAll('[aria-pressed=true]:not([data-help-ui])')].map(b => b.textContent || b.ariaLabel),
       focusInField: document.activeElement.matches('input, textarea'), scrollItems: document.querySelectorAll('main [class*=itemMain]').length,
     })),
   })
   await p.evaluate(() => document.activeElement?.blur()); await p.waitForTimeout(600)
-  const sw = p.locator('header').getByRole('button', { name: NAME[lang] })
+  const sw = p.getByRole('button', { name: NAME[lang] }).locator('visible=true').last()
   await (touch ? sw.tap() : sw.click())
   const before = await snapshot(), changed = [], silent = []
   const compare = async what => { const now = await snapshot(); if (now !== before) changed.push(what) }
@@ -30,20 +32,26 @@ async function run(label, { size, touch, lang = 'th', prepare }) {
     el.scrollIntoView({ block: 'nearest' });
     return { name: el.ariaLabel || el.textContent.trim().slice(0, 30) || el.placeholder, n: [...document.querySelectorAll('button, a, input, select, textarea')].indexOf(el), off: el.disabled }
   }))
+  const hidden = []
   let tried = 0
   for (const b of boxes) {
+    // the card of the control before may cover this one: a tap on the card closes it
+    const card = await p.evaluate(() => { const r = document.querySelector('[class*=helpTip]')?.getBoundingClientRect(); return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 } })
+    if (card) { await (touch ? p.touchscreen.tap(card.x, card.y) : p.mouse.click(card.x, card.y)); await p.locator('[class*=helpTip]').waitFor({ state: 'detached' }) }
     const at = await p.evaluate(async n => { const el = document.querySelectorAll('button, a, input, select, textarea')[n]; el.scrollIntoView({ block: 'center' })
       // scrolling hides the card, and its event comes a frame later: tap after that, as a finger would
       await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
       const r = el.getBoundingClientRect(), px = r.x + r.width / 2, py = r.y + r.height / 2, hit = document.elementFromPoint(px, py); return el.contains(hit) || hit?.contains(el) ? { px, py } : null }, b.n)
-    if (!at) continue // under the bottom bar or outside the screen: a finger cannot reach it either
+    if (!at) { hidden.push(b.name); continue } // under the bottom bar or outside the screen: a finger cannot reach it either
     tried++
     if (touch) await p.touchscreen.tap(at.px, at.py); else await p.mouse.click(at.px, at.py)
     await p.waitForTimeout(40)
-    if (!await p.locator('[role=status] b').count()) silent.push(b.name)
+    // the gold ring must be on this control, or the text is left over from the one before
+    const own = await p.evaluate(({ px, py }) => { const r = document.querySelector('[class*=helpRing]')?.getBoundingClientRect(); return !!r && px >= r.x && px <= r.right && py >= r.y && py <= r.bottom && !!document.querySelector('[role=status] b') }, at)
+    if (!own) silent.push(b.name)
     await compare(`tap ${b.name}`)
   }
-  check(`${label}: ${tried} controls tapped (${boxes.filter(b => b.off).length} disabled), each shows a text`, tried > 12 && !silent.length, silent.join(' | '))
+  check(`${label}: ${tried} controls tapped (${boxes.filter(b => b.off).length} disabled), each shows its own text${hidden.length ? ` · not reachable now: ${hidden.join(', ')}` : ''}`, tried >= (least ?? 30) && !silent.length, silent.join(' | '))
   if (!touch) {
     for (const key of ['Space', 'Enter', '1', '2', '3', '9', '/', '?', '@', 'F1', 'Control+p', 'Control+h', 'Control+l', 'Backspace', 'Delete', 'a']) { await p.keyboard.press(key); await p.waitForTimeout(30); await compare(`key ${key}`) }
     // Tab to controls, then Enter, Space and typing on each
@@ -62,7 +70,8 @@ async function run(label, { size, touch, lang = 'th', prepare }) {
   if (touch) await p.locator('[class*=helpClose]').tap(); else { await p.evaluate(() => document.activeElement?.blur()); await p.keyboard.press('Escape') }
   check(`${label}: mode closes`, !await p.locator('[class*=helpBar]').count())
   const pay = p.locator('[data-help=takeMoney]').locator('visible=true').first()
-  if (await pay.isEnabled()) { await (touch ? pay.tap() : pay.click()); check(`${label}: buttons work again afterwards`, await p.getByRole('dialog').count() === 1) }
+  if (await pay.isEnabled()) { await (touch ? pay.tap() : pay.click()); check(`${label}: buttons work again afterwards`, await p.getByRole('dialog').count() === 1)
+    if (!touch) { await p.keyboard.press('Escape'); await p.keyboard.press('Space'); check(`${label}: shortcuts work again afterwards`, await p.getByRole('dialog').count() === 1) } }
   check(`${label}: no page errors`, !x.errors.length && !state.unknown.length, [...x.errors, ...state.unknown].join())
   await x.context.close()
 }
@@ -73,11 +82,29 @@ const fullBill = async p => {
   await p.locator('nav').getByRole('button', { name: 'Coffee' }).click(); await p.getByLabel('ค้นหาเมนู (กด /)').fill('a'); await p.getByRole('button', { name: 'ล้างบิล' }).click()
 }
 const PC = { width: 1366, height: 768 }, PHONE = { width: 390, height: 844 }
+// A new day ends the shift by itself (checked once a minute): the PIN pad must take keys, and the next person
+// must not start in explain mode.
+async function newDay() {
+  const x = await openPos(browser, APP, { look: 'new', size: PC }), { page: p } = x
+  await p.locator('header').getByRole('button', { name: NAME.th }).click()
+  await p.clock.setSystemTime(new Date(Date.now() + 864e5))
+  await p.getByRole('button', { name: 'ลืม PIN?' }).waitFor({ timeout: 75000 })
+  check('new day: explain mode ends when the PIN pad comes up', !await p.locator('[class*=helpBar]').count())
+  for (const k of '1234') await p.keyboard.press(k)
+  await p.getByRole('button', { name: 'ลืม PIN?' }).waitFor({ state: 'detached' })
+  await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click()
+  check('new day: the next person can sell at once', !await p.locator('[class*=helpBar]').count() && (await p.locator('aside').innerText()).includes('1 รายการ'))
+  await x.context.close()
+}
 await Promise.all([
+  newDay().catch(e => check('new day finished', false, String(e.stack).slice(0, 500))),
+  ...[
   ['explain-pc-full-bill', { size: PC, prepare: fullBill }],
   ['explain-pc-empty-bill', { size: PC, prepare: async () => {} }],
   ['explain-pc', { size: PC, prepare: async p => { await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click() } }],
   ['explain-phone', { size: PHONE, touch: true, prepare: async p => { await p.locator('main button', { hasText: 'ครัวซองต์' }).first().tap() } }],
+  ['explain-phone-bill', { least: 10, size: PHONE, touch: true, prepare: async p => { await p.locator('main button', { hasText: 'ครัวซองต์' }).first().tap(); await p.locator('[data-help=viewBill]').tap() } }],
   ['explain-lo', { size: PC, lang: 'lo', prepare: async p => { await p.locator('main button', { hasText: 'ຄົວຊອງ' }).first().click() } }],
-].map(([n, o]) => run(n, o).catch(e => check(`${n} finished`, false, String(e.stack).slice(0, 500)))))
+  ].map(([n, o]) => run(n, o).catch(e => check(`${n} finished`, false, String(e.stack).slice(0, 500)))),
+])
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)

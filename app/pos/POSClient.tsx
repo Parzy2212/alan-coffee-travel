@@ -748,7 +748,9 @@ export default function POSClient() {
   const Look = isNew ? NEW : CLASSIC
   const [explainOn, setExplainOn] = useState(false)
   const stopExplaining = useCallback(() => setExplainOn(false), [])
-  // the PIN pad can come up by itself (new day, shift ended): it must take keys at once
+  // the PIN pad can come up by itself (new day, shift ended): it must take keys at once, and the
+  // next person must not start in explain mode
+  if (explainOn && !activeEmployee) setExplainOn(false)
   const explaining = isNew && explainOn && !!activeEmployee
   const toggleTestMode = () => { if (testMode) void stopTestMode(); else setShowTestPin(true) }
   const installApp = async () => {
@@ -761,7 +763,7 @@ export default function POSClient() {
   for (const i of cart) qtyInBill.set(i.recipe.id, (qtyInBill.get(i.recipe.id) ?? 0) + i.qty)
 
   return (
-    <div className={isNew ? `${lookCss.tokens} ${lookCss.root}` : undefined} style={isNew ? undefined : {
+    <div className={isNew ? `${lookCss.tokens} ${lookCss.root} ${explaining ? lookCss.explaining : ''}` : undefined} style={isNew ? undefined : {
       display: 'flex', flexDirection: 'column', height: '100dvh',
       backgroundColor: BLACK, color: '#fff',
       fontFamily: 'var(--font-body, Inter, sans-serif)', overflow: 'hidden',
@@ -801,6 +803,8 @@ export default function POSClient() {
           onSuccess={handleChargeSuccess} onClose={() => setShowCharge(false)} />
       )}
 
+      {/* classic windows inside the new look keep the white text they are drawn for */}
+      <div className={lookCss.classicInk}>
       {showSettings && <SettingsPopup onClose={() => setShowSettings(false)} shop={{
         shopName: posSettings.shop_name, footerText: posSettings.receipt_footer,
         phone: posSettings.shop_phone, address: posSettings.shop_address,
@@ -812,6 +816,10 @@ export default function POSClient() {
           onClose={() => setShowCustomerSelector(false)}
         />
       )}
+      {showShiftClose && <CashDrawer shopId={shopId} onClose={() => setShowShiftClose(false)} />}
+      {showShortcuts && <KeyboardShortcuts onClose={() => setShowShortcuts(false)} />}
+      {showTestPin && <TestModePinDialog onStart={startTestMode} onClose={() => setShowTestPin(false)} />}
+      </div>
       {showHoldModal && (
         <Look.Hold onConfirm={(t, c) => holdCart(t, c)} onClose={() => { setShowHoldModal(false); setHeldErr(null) }} saving={holdSaving} error={heldErr} />
       )}
@@ -839,8 +847,6 @@ export default function POSClient() {
         onVoided={() => { fetchTodayQueue(); loadTodayOrders() }}
         onReprint={reprintOrder}
       />
-      {showShiftClose && <CashDrawer shopId={shopId} onClose={() => setShowShiftClose(false)} />}
-      {showShortcuts && <KeyboardShortcuts onClose={() => setShowShortcuts(false)} />}
       {showAppMenu && canOpenAppMenu && (
         <div onClick={closeAppMenu} style={{ position: 'fixed', inset: 0, zIndex: 400, backgroundColor: 'rgba(0,0,0,0.6)' }}>
           <div role="dialog" aria-modal="true" aria-label="เมนูหลัก" onClick={e => e.stopPropagation()} style={{
@@ -982,7 +988,6 @@ export default function POSClient() {
         {testMode && <TestModeBanner until={testUntil} onDisable={() => void stopTestMode()} />}
         <StuckBillsBanner shopId={shopId} />
       </div>
-      {showTestPin && <TestModePinDialog onStart={startTestMode} onClose={() => setShowTestPin(false)} />}
 
       {/* ── PRINT LANGUAGE FALLBACK TOAST */}
       {printFallbackLang && (
@@ -1016,7 +1021,8 @@ export default function POSClient() {
             discountPreset={discountPreset} setDiscountPreset={setDiscountPreset}
             discountOtherAmt={discountOtherAmt} setDiscountOtherAmt={setDiscountOtherAmt}
             discountOtherReason={discountOtherReason} setDiscountOtherReason={setDiscountOtherReason}
-            onHold={() => setShowHoldModal(true)} onCharge={() => setShowCharge(true)} />
+            onHold={() => setShowHoldModal(true)} onCharge={() => setShowCharge(true)}
+            explaining={explaining} onExplain={() => setExplainOn(v => !v)} />
         </main>
       )}
 

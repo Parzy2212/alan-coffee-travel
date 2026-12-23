@@ -20,7 +20,7 @@ export function NewHeldOrdersModal({ heldOrders, onResume, onDelete, onClose, er
     <Dialog title={`${t('heldBills', lang)}${heldOrders.length > 0 ? ` ${heldOrders.length}` : ''}`} sub={t('heldHint', lang)} onClose={onClose}>
       {heldOrders.length > 0 && (
         <div className={css.row}>
-          <input className={`${css.field} ${css.grow}`} value={search} onChange={e => setSearch(e.target.value)} placeholder={t('heldSearch', lang)} aria-label={t('heldSearch', lang)} />
+          <input type="search" className={`${css.field} ${css.grow}`} value={search} onChange={e => setSearch(e.target.value)} placeholder={t('heldSearch', lang)} aria-label={t('heldSearch', lang)} />
           <select className={css.field} style={{ width: 'auto' }} value={sort} onChange={e => setSort(e.target.value as HeldSort)} aria-label={t('sortBy', lang)}>
             <option value="recent">{t('newest', lang)}</option>
             <option value="oldest">{t('oldest', lang)}</option>
@@ -69,7 +69,7 @@ export function NewHoldModal({ onConfirm, onClose, saving, error }: ComponentPro
         {!filled && <div className={css.sec}>{t('holdNeed', lang)}</div>}
         <button className={`${css.btnMain} ${css.big}`} disabled={saving || !filled} onClick={() => onConfirm(table.trim(), name.trim())}>{t(saving ? 'saving' : 'holdBill', lang)}</button>
       </>}>
-      <label className={css.label}>{t('table', lang)}<input className={css.field} value={table} onChange={e => setTable(e.target.value)} autoFocus /></label>
+      <label className={css.label}>{t('table', lang)}<input className={css.field} value={table} onChange={e => setTable(e.target.value)} data-autofocus /></label>
       <label className={css.label}>{t('customerName', lang)}<input className={css.field} value={name} onChange={e => setName(e.target.value)} /></label>
     </Dialog>
   )

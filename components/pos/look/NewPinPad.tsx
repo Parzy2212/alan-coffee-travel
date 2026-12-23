@@ -39,7 +39,7 @@ export function NewPinPad(props: PinPadProps) {
         {status !== 'success' && <button className={css.btnQuiet} onClick={() => setForgotOpen(true)}>{t('forgotPin', lang)}</button>}
       </div>
       {forgotOpen && (
-        <Dialog narrow title={t('forgotPin', lang)} onClose={() => setForgotOpen(false)}
+        <Dialog narrow ownKeys title={t('forgotPin', lang)} onClose={() => setForgotOpen(false)}
           foot={<button className={css.btnMain} onClick={() => setForgotOpen(false)}>{t('understood', lang)}</button>}>
           {t('forgotHelp', lang)}
         </Dialog>

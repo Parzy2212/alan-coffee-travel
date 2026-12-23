@@ -96,18 +96,29 @@ async function pc() {
   // queue and today's bills
   await p.locator('header button', { hasText: 'คิว' }).click(); await look(x, 'pc-11-drawer')
   await b(p, 'เริ่มทำ').click(); await b(p, 'พร้อม').click(); await b(p, 'ลูกค้ารับแล้ว').click(); await p.getByText('ยังไม่มีคิว').waitFor(); check('queue: start, ready, collected', state.rpc.filter(r => r.fn === 'update_queue_status').map(r => r.args.p_status).join() === 'making,ready,collected')
-  await p.getByRole('button', { name: /พิมพ์บิล/ }).click(); await p.waitForTimeout(500); check('print again', await p.evaluate(() => window.__prints) > 0 || await p.getByText('พิมพ์ใบเสร็จไม่สำเร็จ').isVisible())
+  const printed = await p.evaluate(() => window.__prints); await p.getByRole('button', { name: /พิมพ์บิล/ }).click(); await p.waitForFunction(n => window.__prints > n, printed); check('print again', !await p.getByText('พิมพ์ใบเสร็จไม่สำเร็จ').isVisible())
   await b(p, 'ยกเลิกบิล').click(); await p.getByPlaceholder('เหตุผล (จำเป็น)').fill('ทดสอบ'); await p.getByPlaceholder('PIN ผู้จัดการ').fill('1234'); await look(x, 'pc-12-void', { shot: false })
   await p.keyboard.press('Escape'); check('Esc closes only the cancel box', await p.getByText('บิลวันนี้').isVisible() && !state.rpc.some(r => r.fn === 'void_order_with_approval'))
   await b(p, 'ยกเลิกบิล').click(); await p.getByPlaceholder('เหตุผล (จำเป็น)').fill('ทดสอบ'); await p.getByPlaceholder('PIN ผู้จัดการ').fill('1234'); await p.getByRole('dialog').last().getByRole('button', { name: 'ยกเลิกบิล', exact: true }).click(); await p.getByText('ยกเลิกแล้ว').waitFor(); check('cancel bill', true)
   await p.keyboard.press('Escape')
+  // popups the POS shortcuts do not know: keys must not sell behind them, focus stays inside and comes back
+  await p.keyboard.press('3'); const bill = () => p.locator('aside').innerText(), one = await bill()
+  for (const [name, open] of [['menu', () => b(p, 'เพิ่มเติม').click()], ['leave', () => p.locator('header button', { hasText: 'พนักงานขาย' }).click()]]) {
+    await open(); check(`${name}: focus is inside`, await p.evaluate(() => !!document.activeElement.closest('[role=dialog]')))
+    for (const k of ['Space', '3', 'Control+p', '@']) await p.keyboard.press(k)
+    for (let i = 0; i < 14; i++) await p.keyboard.press('Tab'); check(`${name}: Tab stays inside`, await p.evaluate(() => !!document.activeElement.closest('[role=dialog]')))
+    check(`${name}: no shortcut runs behind it`, await bill() === one && await p.getByRole('dialog').count() === 1)
+    await p.keyboard.press('Escape'); check(`${name}: Esc closes it, focus goes back`, !await p.getByRole('dialog').count() && await p.evaluate(() => !!document.activeElement.closest('header')))
+  }
+  await b(p, 'เพิ่มเติม').click(); await p.keyboard.press('Tab'); await p.keyboard.press('Space'); check('menu: Space presses the button, not payment', await p.getByRole('dialog').count() === 1); await p.keyboard.press('Escape')
+  await b(p, 'ล้างบิล').click(); await b(p, 'ยืนยัน').click()
   // more menu
   const more = async name => { await b(p, 'เพิ่มเติม').click(); if (name) await p.getByRole('dialog').getByRole('button', { name }).click() }
   await more(); await look(x, 'pc-13-more'); await p.keyboard.press('Escape'); check('Esc closes the menu', !await p.getByRole('dialog').count())
   await more('เมนูหลัก'); check('main menu (owner)', await p.getByRole('dialog', { name: 'เมนูหลัก' }).isVisible()); await b(p, 'ปิดเมนู').click()
   await more('เปิดโหมดทดสอบ'); await p.locator('input[type=password]').fill('1234'); await p.keyboard.press('Enter'); await p.getByText('ห้ามรับเงินจริง').waitFor(); check('test mode on', true); await look(x, 'pc-14-testmode', { shot: false })
   await more('ปิดโหมดทดสอบ'); await p.getByText('ห้ามรับเงินจริง').waitFor({ state: 'detached' }); check('test mode off', true)
-  await b(p, 'เปิด/ปิดกะ').click(); await p.waitForTimeout(400); check('shift window', state.rpc.some(r => r.fn === 'cash_session_state')); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor()
+  await b(p, 'เปิด/ปิดกะ').click(); await p.waitForTimeout(400); check('shift window', state.rpc.some(r => r.fn === 'cash_session_state')); check('shift window keeps white text', await p.getByRole('dialog').first().evaluate(el => getComputedStyle(el).color) === 'rgb(255, 255, 255)'); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor()
   await p.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = async () => { window.__asked = 1 }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e) })
   await more('ติดตั้งแอป'); check('install app', await p.evaluate(() => window.__asked === 1))
   // switch back to the classic look and forth, bill kept

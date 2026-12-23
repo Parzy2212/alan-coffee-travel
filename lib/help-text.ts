@@ -33,9 +33,9 @@ export const HELP = {
     en: help('Open/close shift', 'Counts the cash in the drawer at the start and the end of a shift', 'Before the first bill and after the last one', 'No, not after you confirm closing. Count all the cash first'),
   },
   more: {
-    th: help('เพิ่มเติม', 'เปลี่ยนภาษา โหมดทดสอบ ตั้งค่าเครื่องนี้ และดูปุ่มลัด', 'ต้องการสิ่งที่ไม่ได้ใช้ทุกบิล', 'เปิดดูไม่เปลี่ยนอะไร'),
-    lo: help('ເພີ່ມເຕີມ', 'ປ່ຽນພາສາ ໂໝດທົດສອບ ຕັ້ງຄ່າເຄື່ອງນີ້ ແລະ ເບິ່ງປຸ່ມລັດ', 'ຕ້ອງການສິ່ງທີ່ບໍ່ໄດ້ໃຊ້ທຸກບິນ', 'ເປີດເບິ່ງບໍ່ປ່ຽນຫຍັງ'),
-    en: help('More', 'Language, test mode, settings for this device and the keyboard shortcuts', 'You need something that is not part of every bill', 'Opening it changes nothing'),
+    th: help('เพิ่มเติม', 'เปลี่ยนภาษา โหมดทดสอบ ตั้งค่าเครื่องนี้ และดูปุ่มลัด บนโทรศัพท์มีบิลที่พักและเปิด/ปิดกะด้วย', 'ต้องการสิ่งที่ไม่ได้ใช้ทุกบิล', 'เปิดดูไม่เปลี่ยนอะไร'),
+    lo: help('ເພີ່ມເຕີມ', 'ປ່ຽນພາສາ ໂໝດທົດສອບ ຕັ້ງຄ່າເຄື່ອງນີ້ ແລະ ເບິ່ງປຸ່ມລັດ ໃນໂທລະສັບມີບິນທີ່ພັກ ແລະ ເປີດ/ປິດກະນຳ', 'ຕ້ອງການສິ່ງທີ່ບໍ່ໄດ້ໃຊ້ທຸກບິນ', 'ເປີດເບິ່ງບໍ່ປ່ຽນຫຍັງ'),
+    en: help('More', 'Language, test mode, settings for this device and shortcuts. On a phone also held bills and the shift', 'You need something that is not part of every bill', 'Opening it changes nothing'),
   },
   notice: {
     th: help('แถบแจ้งเตือน', 'บอกว่ามีเรื่องต้องรู้ก่อนขายต่อ เช่น โหลดเมนูไม่ได้ มีบิลค้างส่ง หรืออยู่ในโหมดทดสอบ', 'อ่านก่อน แล้วกดปุ่มในแถบเพื่อจัดการ', 'แถบจะหายเองเมื่อเรื่องนั้นจบ'),
