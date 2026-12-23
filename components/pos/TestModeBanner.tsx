@@ -41,6 +41,8 @@ export function TestModeBanner({ until, onDisable }: { until: number; onDisable:
 export function TestModePinDialog({ onStart, onClose }: TestPinProps) {
   const { pin, setPin, err, loading, submit } = useTestPin({ onStart, onClose })
 
+  const input: React.CSSProperties = { width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.14)', backgroundColor: '#1a1a1a', color: '#fff', fontSize: 16, outline: 'none', boxSizing: 'border-box' }
+
   return (
     <div onClick={e => { if (e.target === e.currentTarget && !loading) onClose() }}
       onKeyDown={e => { if (e.key === 'Escape' && !loading) { e.nativeEvent.stopImmediatePropagation(); onClose() } }}
