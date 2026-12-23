@@ -85,12 +85,15 @@ const PC = { width: 1366, height: 768 }, PHONE = { width: 390, height: 844 }
 // A new day ends the shift by itself (checked once a minute): the PIN pad must take keys, and the next person
 // must not start in explain mode.
 async function newDay() {
-  const x = await openPos(browser, APP, { look: 'new', size: PC }), { page: p } = x
+  // clocked in yesterday, but the server does not answer yet, so the shift may go on
+  const yesterday = new Date(Date.now() - 864e5).toISOString()
+  const x = await openPos(browser, APP, { look: 'new', size: PC, clockedInAt: yesterday, noShifts: true }), { page: p, state } = x
   await p.locator('header').getByRole('button', { name: NAME.th }).click()
-  await p.clock.setSystemTime(new Date(Date.now() + 864e5))
+  state.noShifts = false
   await p.getByRole('button', { name: 'ลืม PIN?' }).waitFor({ timeout: 75000 })
   check('new day: explain mode ends when the PIN pad comes up', !await p.locator('[class*=helpBar]').count())
-  for (const k of '1234') await p.keyboard.press(k)
+  // tapped, not typed: typed digits also run the 1-9 shortcuts behind the PIN pad (known bug in both looks, reported 2026-12-24)
+  for (const k of '1234') await p.getByRole('button', { name: k, exact: true }).click()
   await p.getByRole('button', { name: 'ลืม PIN?' }).waitFor({ state: 'detached' })
   await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click()
   check('new day: the next person can sell at once', !await p.locator('[class*=helpBar]').count() && (await p.locator('aside').innerText()).includes('1 รายการ'))

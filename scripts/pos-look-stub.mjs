@@ -31,10 +31,10 @@ const CATEGORIES = [[1, 'Coffee', 'ກາເຟ'], [2, 'Tea & Cocoa', 'ຊາ & 
   .map(([n, name, name_lo, parent]) => ({ id: id('d', n), name, name_lo, parent_id: parent ? id('d', parent) : null, sort_order: n }))
 const CUSTOMER = { id: id('e', 1), name: 'Test Customer', phone: '02055550001', vip_tier: 'gold', loyalty_points: 1250, is_birthday_today: true }
 
-// opts: look 'classic' | 'new', lang, size, clockedIn, role, qrNumber, checkout(args) => error to refuse with, storage
+// opts: look 'classic' | 'new', lang, size, clockedIn, role, qrNumber, checkout(args) => error to refuse with, storage, clockedInAt, noShifts (employee_shifts does not answer)
 export async function openPos(browser, app, opts = {}) {
   const { look = 'classic', lang = 'th', size, clockedIn = true, role = 'owner', qrNumber = '', storage = {} } = opts
-  const state = { held: [], orders: [], queue: [], rpc: [], writes: [], unknown: [], n: 0, refuse: null, down: false }
+  const state = { held: [], orders: [], queue: [], rpc: [], writes: [], unknown: [], n: 0, refuse: null, down: false, noShifts: !!opts.noShifts }
   const settings = { shop_name: 'Test Shop', vat_percent: '0', discount_round_step: '1000', qr_payment_number: qrNumber, qr_payment_name: qrNumber && 'Test Shop', payment_banks: JSON.stringify([{ id: 'b1', name: 'Test Bank', account_number: '000-111-222', account_name: 'Test Shop', color: '#cc0000' }, { id: 'b2', name: 'Second Bank', account_number: '000-333-444', account_name: '', color: '#0044cc' }]) }
   const now = () => new Date().toISOString()
   const RPC = {
@@ -79,12 +79,13 @@ export async function openPos(browser, app, opts = {}) {
       if (method === 'DELETE') { const gone = u.searchParams.get('id').slice(3), rows = state.held.filter(h => h.id === gone); state.writes.push({ delete: gone }); state.held = state.held.filter(h => h.id !== gone); return { status: 200, body: rows } }
       return { status: 200, body: state.held }
     }
+    if (name === 'employee_shifts' && state.noShifts) return { status: 503, body: { message: 'no answer' } }
     if (method !== 'GET') { state.writes.push({ [method]: name }); return { status: 201, body: [] } }
     const rows = { recipes: RECIPES, categories: CATEGORIES, shop_users: [{ shop_id: SHOP, role, user_id: USER.id }], shops: [{ id: SHOP, extra_shot_price_lak: 8000 }], loyalty_settings: [], employee_shifts: [] }[name]
     if (!rows) { state.unknown.push(name); return { status: 404, body: { message: `no stub for ${name}` } } }
     return { status: 200, body: (q.headers().accept ?? '').includes('pgrst.object') ? rows[0] ?? null : rows }
   }
-  const employee = { id: id('f', 1), name: 'พนักงานขาย', role, shiftId: id('f', 9), clockedInAt: now(), shopId: SHOP }
+  const employee = { id: id('f', 1), name: 'พนักงานขาย', role, shiftId: id('f', 9), clockedInAt: opts.clockedInAt ?? now(), shopId: SHOP }
   const x = await openContext(browser, { size, signedIn: USER, intercept, storage: { pos_look: look, alan_lang: lang, pos_auto_print: 'false', ...(clockedIn ? { alan_active_employee: JSON.stringify(employee) } : {}), ...storage } })
   x.page.setDefaultTimeout(8000)
   await x.page.goto(`${app}/pos`)
