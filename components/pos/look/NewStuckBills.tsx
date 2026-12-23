@@ -54,8 +54,10 @@ export function NewStuckBills({ shopId }: { shopId: string | null }) {
                 </div>
                 <div className={`${css.bad} ${css.wrap}`}>{w('causeIs')} {w(reasonWord(o.rejected ?? ''))} {o.rejected && <span className={css.sec}>({o.rejected})</span>}</div>
                 {s.removing === o.id ? (<>
+                  <form onSubmit={e => { e.preventDefault(); void s.confirmRemove(o.id) }}>
                   <input className={css.field} type="password" inputMode="numeric" maxLength={4} autoFocus value={s.pin} aria-label={w('managerPin')} placeholder={w('managerPin')}
-                    onChange={e => s.setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} onKeyDown={e => { if (e.key === 'Enter') void s.confirmRemove(o.id) }} />
+                    onChange={e => s.setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+                  </form>
                   <div className={css.two}>
                     <button className={css.btnBad} onClick={() => void s.confirmRemove(o.id)} disabled={s.busy}>{w(s.busy ? 'checkingNow' : 'removeStuck')}</button>
                     <button className={css.btn} onClick={s.keep}>{w('cancel')}</button>

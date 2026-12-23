@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { createContext, useEffect, useState } from 'react'
 import { useLang } from '@/contexts/LanguageContext'
 import { HELP, HELP_UI, type HelpId } from '@/lib/help-text'
 import css from '@/app/pos/look.module.css'
@@ -9,6 +9,9 @@ import css from '@/app/pos/look.module.css'
 export const explained = (id: HelpId) => ({ 'data-help': id })
 // Marks what still works while explaining: the switch itself and its strip
 export const EXPLAIN_UI = { 'data-help-ui': '' }
+
+// for a window that covers the switch in the top bar and so needs its own
+export const ExplainSwitch = createContext<{ on: boolean; toggle: () => void }>({ on: false, toggle: () => {} })
 
 const isHelpId = (id: string | undefined): id is HelpId => id !== undefined && Object.hasOwn(HELP, id)
 // Everything that could start an action. Caught on window before React or any shortcut handler sees it.

@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useContext, useRef } from 'react'
 import { useLang, type Lang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
 import { TIER_META } from '@/lib/loyalty'
@@ -9,6 +9,8 @@ import { useCharge, QUICK_AMTS, type ChargeProps } from '@/components/pos/termin
 import { Icon } from '@/components/pos/look/icons'
 import { kip, num, PAY_WORD } from '@/components/pos/look/words'
 import { useDialog } from '@/components/pos/look/use-dialog'
+import { ExplainSwitch, explained, EXPLAIN_UI } from '@/components/pos/look/ExplainMode'
+import { HELP_UI } from '@/lib/help-text'
 import css from '@/app/pos/look.module.css'
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'] as const
@@ -19,6 +21,7 @@ export function NewChargePopup(props: ChargeProps) {
   const { lang } = useLang()
   const dialogRef = useRef<HTMLDivElement>(null)
   useDialog(dialogRef)
+  const explain = useContext(ExplainSwitch)
   const c = useCharge(props)
   const { method, finalTotal, changeAmt, loading } = c
   const sentDiscount = Math.min(c.discountAmt, subtotal)
@@ -37,7 +40,7 @@ export function NewChargePopup(props: ChargeProps) {
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('takeMoney', lang)} className={`${css.dialog} ${css.pay}`}>
 
         {/* what to take, what came in, what to give back */}
-        <div className={css.payLeft}>
+        <div className={css.payLeft} {...explained('paySummary')}>
           <div>
             <div>{t('toReceive', lang)}</div>
             <div className={css.money}>{num(finalTotal)}</div>
@@ -76,24 +79,25 @@ export function NewChargePopup(props: ChargeProps) {
 
         <div className={css.payRight}>
           <div className={css.payTop}>
-            <div className={css.segment}>
+            <div className={css.segment} {...explained('payMethod')}>
               {PAY_METHODS.map(m => (
                 <button key={m.value} aria-pressed={method === m.value} className={method === m.value ? css.on : ''}
                   onClick={() => { c.setMethod(m.value); c.setErrMsg('') }}>{t(PAY_WORD[m.value], lang)}</button>
               ))}
             </div>
-            <button className={css.icon} onClick={onClose} disabled={loading} aria-label={t('close', lang)}><Icon name="close" /></button>
+            <button {...EXPLAIN_UI} className={`${css.icon} ${css.billExplain} ${explain.on ? css.topOn : ''}`} onClick={explain.toggle} aria-pressed={explain.on} aria-label={HELP_UI[lang].button}>?</button>
+            <button {...explained('payClose')} className={css.icon} onClick={onClose} disabled={loading} aria-label={t('close', lang)}><Icon name="close" /></button>
           </div>
 
           <div className={css.payBody}>
             {method === 'cash' && (<>
-              <div className={css.quick}>
+              <div className={css.quick} {...explained('quickCash')}>
                 <button className={c.received === exact ? css.picked : ''} onClick={() => c.setReceived(exact)}>{t('exact', lang)}</button>
                 {QUICK_AMTS.map(amt => (
                   <button key={amt} className={c.received === String(amt) ? css.picked : ''} onClick={() => c.setReceived(String(amt))}>{num(amt)}</button>
                 ))}
               </div>
-              <div className={css.keys}>
+              <div className={css.keys} {...explained('cashKeys')}>
                 {KEYS.map(key => (
                   <button key={key} onClick={() => c.pressKey(key)}>{key === '⌫' ? t('del', lang) : key}</button>
                 ))}
@@ -101,7 +105,7 @@ export function NewChargePopup(props: ChargeProps) {
             </>)}
 
             {method === 'qr' && (
-              <div className={css.qr}>
+              <div className={css.qr} {...explained('payQr')}>
                 {!c.banksLoaded ? t('loading', lang) : c.qrNumber ? (<>
                   <img src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(c.qrNumber)}&margin=8`} alt="QR" width={220} height={220} />
                   {c.qrName && <b>{c.qrName}</b>}
@@ -122,7 +126,7 @@ export function NewChargePopup(props: ChargeProps) {
             ) : c.banks.map(bank => {
               const picked = c.selectedBank === bank.id
               return (
-                <button key={bank.id} aria-pressed={picked} className={`${css.bank} ${picked ? css.bankOn : ''}`} onClick={() => c.setSelectedBank(picked ? null : bank.id)}>
+                <button {...explained('payBank')} key={bank.id} aria-pressed={picked} className={`${css.bank} ${picked ? css.bankOn : ''}`} onClick={() => c.setSelectedBank(picked ? null : bank.id)}>
                   <span className={css.bankMark} style={{ backgroundColor: bank.color || 'var(--gold)' }} />
                   <span className={css.grow}>
                     <span className={css.strong}>{bank.name}</span>
@@ -134,7 +138,7 @@ export function NewChargePopup(props: ChargeProps) {
             }))}
 
             {method === 'split' && (<>
-              <div className={css.two}>
+              <div className={css.two} {...explained('paySplit')}>
                 <label className={css.label}>{t('cash', lang)}
                   <input className={css.field} type="number" inputMode="numeric" placeholder="0" value={c.splitCash} onChange={e => c.setSplitCash(e.target.value.replace(/\D/g, ''))} />
                 </label>
@@ -142,18 +146,18 @@ export function NewChargePopup(props: ChargeProps) {
                   <input className={css.field} type="number" inputMode="numeric" placeholder="0" value={c.splitTransfer} onChange={e => c.setSplitTransfer(e.target.value.replace(/\D/g, ''))} />
                 </label>
               </div>
-              <button className={css.btn} onClick={() => { c.setSplitCash(String(Math.round(finalTotal / 2))); c.setSplitTransfer(String(Math.round(finalTotal / 2))) }}>{t('half', lang)}</button>
+              <button {...explained('paySplit')} className={css.btn} onClick={() => { c.setSplitCash(String(Math.round(finalTotal / 2))); c.setSplitTransfer(String(Math.round(finalTotal / 2))) }}>{t('half', lang)}</button>
             </>)}
 
             {byBank && (
-              <label className={css.label}>{t('slipRef', lang)}
+              <label className={css.label} {...explained('slipRef')}>{t('slipRef', lang)}
                 <input className={css.field} value={c.slipRef} onChange={e => c.setSlipRef(e.target.value)} />
               </label>
             )}
 
             <div className={css.two}>
-              <button className={css.btn} aria-expanded={c.showExtra} onClick={() => c.setShowExtra(x => !x)}>{t('extraInfo', lang)}</button>
-              <div className={css.segment} role="group" aria-label={t('receiptLang', lang)} title={t('receiptLang', lang)}>
+              <button {...explained('payExtra')} className={css.btn} aria-expanded={c.showExtra} onClick={() => c.setShowExtra(x => !x)}>{t('extraInfo', lang)}</button>
+              <div {...explained('receiptLang')} className={css.segment} role="group" aria-label={t('receiptLang', lang)} title={t('receiptLang', lang)}>
                 {RECEIPT_LANGS.map(l => (
                   <button key={l.code} aria-pressed={c.receiptLang === l.code} className={c.receiptLang === l.code ? css.on : ''} onClick={() => c.setReceiptLang(l.code)}>{l.label}</button>
                 ))}
@@ -171,13 +175,13 @@ export function NewChargePopup(props: ChargeProps) {
 
           <div className={css.dialogFoot}>
             {c.needsMgrPin && c.approvedDiscount.current < sentDiscount && (
-              <label className={css.label}>{t('capPin', lang, { a: kip(sentDiscount, lang), b: kip(discountCapLak, lang) })}
+              <label className={css.label} {...explained('managerPin')}>{t('capPin', lang, { a: kip(sentDiscount, lang), b: kip(discountCapLak, lang) })}
                 <input className={css.field} type="password" inputMode="numeric" autoComplete="off" disabled={loading} placeholder={t('managerPin', lang)}
                   value={c.mgrPin} onChange={e => c.setMgrPin(e.target.value.replace(/\D/g, '').slice(0, 4))} />
               </label>
             )}
             {c.errMsg && <div role="alert" className={css.alert}>{c.errMsg}</div>}
-            <button className={`${css.btnMain} ${css.big}`} onClick={c.confirm} disabled={loading || !c.cashOk}>{confirmText}</button>
+            <button {...explained('payConfirm')} className={`${css.btnMain} ${css.big}`} onClick={c.confirm} disabled={loading || !c.cashOk}>{confirmText}</button>
           </div>
         </div>
       </div>

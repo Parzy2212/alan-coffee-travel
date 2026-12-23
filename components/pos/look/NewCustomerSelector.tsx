@@ -2,12 +2,15 @@
 
 import { useState } from 'react'
 import { useLang } from '@/contexts/LanguageContext'
-import { say, t } from '@/lib/pos-i18n'
+import { say, t, type PosWord } from '@/lib/pos-i18n'
 import { TIER_META } from '@/lib/loyalty'
 import { PRESET_TAGS, useAddCustomer, useCustomerSearch, type AddCustomerModalProps, type CustomerSelectorProps } from '@/components/pos/terminal/useCustomers'
 import { Dialog } from '@/components/pos/look/Dialog'
 import { num } from '@/components/pos/look/words'
 import css from '@/app/pos/look.module.css'
+
+// the database keeps the Thai words; only what is shown is translated
+const TAG_WORD: Record<string, PosWord> = { 'ลูกค้าประจำ': 'dRegular', 'ชอบลาเต้': 'tagLatte', 'นักท่องเที่ยว': 'tagTourist', 'ไม่ดื่มคาเฟอีน': 'tagNoCaffeine' }
 
 export function NewCustomerSelector({ shopId, onSelect, onClose }: CustomerSelectorProps) {
   const { lang } = useLang()
@@ -53,11 +56,10 @@ function NewAddCustomer({ shopId, onSave, onClose, initialPhone }: AddCustomerMo
       <label className={css.label}>{t('customerName', lang)}<input data-autofocus className={css.field} value={a.name} onChange={e => a.setName(e.target.value)} /></label>
       <label className={css.label}>{t('email', lang)}<input className={css.field} type="email" value={a.email} onChange={e => a.setEmail(e.target.value)} /></label>
       <label className={css.label}>{t('birthDate', lang)}<input className={css.field} type="date" value={a.birthday} onChange={e => a.setBirthday(e.target.value)} /></label>
-      {/* the tags are stored as they are written, so they are not translated */}
       <div className={css.options} role="group" aria-label={t('tags', lang)}>
         {PRESET_TAGS.map(tag => {
           const on = a.tags.includes(tag)
-          return <button key={tag} aria-pressed={on} className={on ? css.on : ''} onClick={() => a.toggleTag(tag)}>{tag}</button>
+          return <button key={tag} aria-pressed={on} className={on ? css.on : ''} onClick={() => a.toggleTag(tag)}>{Object.hasOwn(TAG_WORD, tag) ? t(TAG_WORD[tag], lang) : tag}</button>
         })}
       </div>
       <label className={css.label}>{t('aboutCustomer', lang)}<textarea className={css.field} rows={2} value={a.notes} onChange={e => a.setNotes(e.target.value)} /></label>

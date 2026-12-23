@@ -102,6 +102,71 @@ export const HELP = {
     lo: help('ເບິ່ງບິນ', 'ເປີດບິນເຕັມຈໍ ເພື່ອແກ້ລາຍການ ໃສ່ສ່ວນຫຼຸດ ຫຼື ພັກບິນ', 'ໃຊ້ໃນໂທລະສັບ ກ່ອນຮັບເງິນ', 'ເປີດເບິ່ງບໍ່ປ່ຽນຫຍັງ'),
     en: help('View bill', 'Opens the whole bill to edit items, add a discount or hold it', 'On a phone, before you take payment', 'Opening it changes nothing'),
   },
+  paySummary: {
+    th: help('ยอดเงิน', 'แสดงยอดที่ต้องรับ เงินที่รับมา และเงินทอน', 'ดูก่อนกดยืนยัน', 'เป็นแค่ตัวเลขให้ดู'),
+    lo: help('ຍອດເງິນ', 'ສະແດງຍອດທີ່ຕ້ອງຮັບ ເງິນທີ່ຮັບມາ ແລະ ເງິນທອນ', 'ເບິ່ງກ່ອນກົດຢືນຢັນ', 'ເປັນພຽງຕົວເລກໃຫ້ເບິ່ງ'),
+    en: help('Amounts', 'Shows what to take, what came in and what to give back', 'Check it before you confirm', 'It only shows numbers'),
+  },
+  payMethod: {
+    th: help('วิธีจ่าย', 'เลือกว่าลูกค้าจ่ายด้วยอะไร', 'ถามลูกค้าก่อนรับเงิน', 'ได้ เปลี่ยนได้จนกว่าจะยืนยัน'),
+    lo: help('ວິທີຈ່າຍ', 'ເລືອກວ່າລູກຄ້າຈ່າຍດ້ວຍຫຍັງ', 'ຖາມລູກຄ້າກ່ອນຮັບເງິນ', 'ໄດ້ ປ່ຽນໄດ້ຈົນກວ່າຈະຢືນຢັນ'),
+    en: help('Payment method', 'Chooses how the customer pays', 'Ask before taking the money', 'Yes, until you confirm'),
+  },
+  quickCash: {
+    th: help('ปุ่มเงินด่วน', 'ใส่ยอดเงินที่รับมาในครั้งเดียว ปุ่มพอดีคือรับเท่ายอด', 'ลูกค้าให้ธนบัตรเต็มใบหรือจ่ายพอดี', 'ได้ กดปุ่มอื่นหรือกดลบ'),
+    lo: help('ປຸ່ມເງິນດ່ວນ', 'ໃສ່ຍອດເງິນທີ່ຮັບມາໃນເທື່ອດຽວ ປຸ່ມພໍດີຄືຮັບເທົ່າຍອດ', 'ລູກຄ້າໃຫ້ໃບເງິນເຕັມ ຫຼື ຈ່າຍພໍດີ', 'ໄດ້ ກົດປຸ່ມອື່ນ ຫຼື ກົດລຶບ'),
+    en: help('Quick cash', 'Enters the money received in one tap. Exact means the same as the total', 'The customer hands over a whole note or the exact money', 'Yes, press another button or delete'),
+  },
+  cashKeys: {
+    th: help('แป้นตัวเลข', 'พิมพ์จำนวนเงินที่รับมา', 'ยอดที่รับไม่ตรงกับปุ่มด่วน', 'ได้ กดลบ'),
+    lo: help('ແປ້ນຕົວເລກ', 'ພິມຈຳນວນເງິນທີ່ຮັບມາ', 'ຍອດທີ່ຮັບບໍ່ກົງກັບປຸ່ມດ່ວນ', 'ໄດ້ ກົດລຶບ'),
+    en: help('Number pad', 'Types the money received', 'The amount is not one of the quick buttons', 'Yes, press delete'),
+  },
+  payQr: {
+    th: help('QR ของร้าน', 'ให้ลูกค้าสแกนเพื่อโอนเงิน', 'ลูกค้าเลือกจ่ายด้วย QR', 'ดูอย่างเดียว ยังไม่บันทึกจนกว่าจะยืนยัน'),
+    lo: help('QR ຂອງຮ້ານ', 'ໃຫ້ລູກຄ້າສະແກນເພື່ອໂອນເງິນ', 'ລູກຄ້າເລືອກຈ່າຍດ້ວຍ QR', 'ເບິ່ງຢ່າງດຽວ ຍັງບໍ່ບັນທຶກຈົນກວ່າຈະຢືນຢັນ'),
+    en: help('Shop QR', 'The customer scans it to send the money', 'The customer pays by QR', 'Looking changes nothing until you confirm'),
+  },
+  payBank: {
+    th: help('บัญชีรับโอน', 'เลือกบัญชีที่ลูกค้าโอนเข้า', 'ลูกค้าจ่ายแบบโอน', 'ได้ กดบัญชีอื่น'),
+    lo: help('ບັນຊີຮັບໂອນ', 'ເລືອກບັນຊີທີ່ລູກຄ້າໂອນເຂົ້າ', 'ລູກຄ້າຈ່າຍແບບໂອນ', 'ໄດ້ ກົດບັນຊີອື່ນ'),
+    en: help('Receiving account', 'Chooses the account the customer sends to', 'The customer pays by transfer', 'Yes, press another account'),
+  },
+  paySplit: {
+    th: help('แยกจ่าย', 'ใส่ส่วนที่เป็นเงินสดและส่วนที่โอน', 'ลูกค้าจ่ายสองแบบรวมกัน', 'ได้ แก้ตัวเลขได้จนกว่าจะยืนยัน'),
+    lo: help('ແຍກຈ່າຍ', 'ໃສ່ສ່ວນທີ່ເປັນເງິນສົດ ແລະ ສ່ວນທີ່ໂອນ', 'ລູກຄ້າຈ່າຍສອງແບບລວມກັນ', 'ໄດ້ ແກ້ຕົວເລກໄດ້ຈົນກວ່າຈະຢືນຢັນ'),
+    en: help('Split payment', 'Enters the cash part and the transfer part', 'The customer pays both ways', 'Yes, change the numbers until you confirm'),
+  },
+  slipRef: {
+    th: help('เลขอ้างอิงสลิป', 'จดเลขจากสลิปโอนไว้กับบิล ไม่ใส่ก็ได้', 'อยากตรวจสอบกับแอปธนาคารภายหลัง', 'ได้ แก้ได้จนกว่าจะยืนยัน'),
+    lo: help('ເລກອ້າງອີງສະລິບ', 'ຈົດເລກຈາກສະລິບໂອນໄວ້ກັບບິນ ບໍ່ໃສ່ກໍໄດ້', 'ຢາກກວດກັບແອັບທະນາຄານພາຍຫຼັງ', 'ໄດ້ ແກ້ໄດ້ຈົນກວ່າຈະຢືນຢັນ'),
+    en: help('Slip reference', 'Keeps the number from the transfer slip with the bill. Optional', 'You want to check it in the bank app later', 'Yes, until you confirm'),
+  },
+  payExtra: {
+    th: help('ข้อมูลเพิ่ม', 'ใส่ชื่อ เบอร์โทร โต๊ะ หรือหมายเหตุของบิลนี้', 'ต้องเรียกชื่อหรือเสิร์ฟที่โต๊ะ', 'ได้ แก้ได้จนกว่าจะยืนยัน'),
+    lo: help('ຂໍ້ມູນເພີ່ມ', 'ໃສ່ຊື່ ເບີໂທ ໂຕະ ຫຼື ໝາຍເຫດຂອງບິນນີ້', 'ຕ້ອງເອີ້ນຊື່ ຫຼື ເສີບທີ່ໂຕະ', 'ໄດ້ ແກ້ໄດ້ຈົນກວ່າຈະຢືນຢັນ'),
+    en: help('More details', 'Adds a name, phone, table or note to this bill', 'You need to call a name or serve a table', 'Yes, until you confirm'),
+  },
+  receiptLang: {
+    th: help('ภาษาใบเสร็จ', 'เลือกภาษาที่พิมพ์บนใบเสร็จของบิลนี้', 'ลูกค้าอ่านอีกภาษาหนึ่ง', 'ได้ ก่อนยืนยัน'),
+    lo: help('ພາສາໃບບິນ', 'ເລືອກພາສາທີ່ພິມໃນໃບບິນຂອງບິນນີ້', 'ລູກຄ້າອ່ານອີກພາສາໜຶ່ງ', 'ໄດ້ ກ່ອນຢືນຢັນ'),
+    en: help('Receipt language', 'Chooses the language printed on this receipt', 'The customer reads another language', 'Yes, before you confirm'),
+  },
+  managerPin: {
+    th: help('PIN ผู้จัดการ', 'อนุมัติส่วนลดที่เกินเพดานของร้าน', 'ส่วนลดมากกว่าที่แคชเชียร์ให้ได้', 'ได้ ปิดหน้านี้แล้วแก้ส่วนลด'),
+    lo: help('PIN ຜູ້ຈັດການ', 'ອະນຸມັດສ່ວນຫຼຸດທີ່ເກີນເພດານຂອງຮ້ານ', 'ສ່ວນຫຼຸດຫຼາຍກວ່າທີ່ແຄຊເຊຍໃຫ້ໄດ້', 'ໄດ້ ປິດໜ້ານີ້ແລ້ວແກ້ສ່ວນຫຼຸດ'),
+    en: help('Manager PIN', 'Approves a discount above the limit of the shop', 'The discount is more than a cashier may give', 'Yes, close this window and change the discount'),
+  },
+  payConfirm: {
+    th: help('ยืนยันรับเงิน', 'บันทึกบิล ตัดยอด และพิมพ์ใบเสร็จถ้าเปิดไว้', 'รับเงินจากลูกค้าแล้วจริง', 'ไม่ได้ ต้องยกเลิกบิลด้วย PIN ผู้จัดการ'),
+    lo: help('ຢືນຢັນຮັບເງິນ', 'ບັນທຶກບິນ ແລະ ພິມໃບບິນຖ້າເປີດໄວ້', 'ຮັບເງິນຈາກລູກຄ້າແລ້ວແທ້', 'ບໍ່ໄດ້ ຕ້ອງຍົກເລີກບິນດ້ວຍ PIN ຜູ້ຈັດການ'),
+    en: help('Confirm payment', 'Saves the bill and prints the receipt if printing is on', 'You really have the money', 'No, the bill must be cancelled with a manager PIN'),
+  },
+  payClose: {
+    th: help('ปิดหน้ารับเงิน', 'กลับไปหน้าขาย บิลยังอยู่ครบ', 'ลูกค้าจะสั่งเพิ่มหรือแก้บิล', 'ได้ กดรับเงินใหม่'),
+    lo: help('ປິດໜ້າຮັບເງິນ', 'ກັບໄປໜ້າຂາຍ ບິນຍັງຢູ່ຄົບ', 'ລູກຄ້າຈະສັ່ງເພີ່ມ ຫຼື ແກ້ບິນ', 'ໄດ້ ກົດຮັບເງິນໃໝ່'),
+    en: help('Close payment', 'Goes back to selling with the bill kept', 'The customer wants to add or change something', 'Yes, press take payment again'),
+  },
 } satisfies Record<string, Record<Lang, Help>>
 
 export type HelpId = keyof typeof HELP

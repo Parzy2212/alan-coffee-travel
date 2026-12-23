@@ -117,6 +117,11 @@
 .helpTip dt { margin-top: 8px; color: var(--mute); font-size: 14px; }
 .helpTip dd { margin: 0; }
 
+/* a window is open: the strip stays on top of it, and the window starts below the strip */
+.explaining:has(.shade) .helpBar { position: fixed; inset: 0 0 auto; height: 64px; }
+.explaining .shade { top: 64px; }
+.explaining .shade .dialog, .explaining .shade .payRight { max-height: calc(100dvh - 96px); }
+
 /* ── selling screen ── */
 .sell { flex: 1; min-height: 0; display: grid; grid-template-columns: 112px minmax(0, 1fr) 392px; }
 .rail { background: var(--card); border-right: 1px solid var(--line); padding: 12px 8px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }

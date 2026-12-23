@@ -6,8 +6,8 @@ import { SHORTCUTS, type ShortcutGroup } from '@/lib/pos-shortcuts'
 import { Dialog } from '@/components/pos/look/Dialog'
 import css from '@/app/pos/look.module.css'
 
-const GROUPS: { group: ShortcutGroup; word: 'kSelling' | 'kQuick' | 'shortcuts' }[] = [
-  { group: 'Solo', word: 'kSelling' }, { group: 'Payment', word: 'kQuick' }, { group: 'Classic', word: 'shortcuts' },
+const GROUPS: { group: ShortcutGroup; word: 'kSelling' | 'kQuick' | 'more' }[] = [
+  { group: 'Solo', word: 'kSelling' }, { group: 'Payment', word: 'kQuick' }, { group: 'Classic', word: 'more' },
 ]
 
 export function NewShortcuts({ onClose }: { onClose: () => void }) {

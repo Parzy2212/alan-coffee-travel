@@ -17,8 +17,11 @@ export function NewTestPin(props: TestPinProps) {
         <button className={css.btn} onClick={props.onClose} disabled={p.loading}>{t('cancel', lang)}</button>
       </>}>
       <div className={css.sec}>{t('testHint', lang)}</div>
+      {/* a form, not a key handler: a window with its own keys lets no keydown through */}
+      <form onSubmit={e => { e.preventDefault(); void p.submit() }}>
       <input data-autofocus className={css.field} type="password" inputMode="numeric" autoComplete="off" disabled={p.loading} aria-label={t('managerPin', lang)} placeholder={t('managerPin', lang)}
-        value={p.pin} onChange={e => p.setPin(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void p.submit() }} />
+        value={p.pin} onChange={e => p.setPin(e.target.value)} />
+      </form>
     </Dialog>
   )
 }

@@ -291,6 +291,9 @@ const LOOK = {
   tags:           ['Tags', 'แท็ก', 'ແທັກ'],
   aboutCustomer:  ['Notes about this customer', 'บันทึกข้อมูลพิเศษ', 'ບັນທຶກຂໍ້ມູນພິເສດ'],
   save:           ['Save', 'บันทึก', 'ບັນທຶກ'],
+  tagLatte:       ['Likes latte', 'ชอบลาเต้', 'ມັກລາເຕ້'],
+  tagTourist:     ['Tourist', 'นักท่องเที่ยว', 'ນັກທ່ອງທ່ຽວ'],
+  tagNoCaffeine:  ['No caffeine', 'ไม่ดื่มคาเฟอีน', 'ບໍ່ດື່ມຄາເຟອີນ'],
   // ── cash drawer ──
   drawerTitle:    ['Cash drawer', 'เงินสดในลิ้นชัก', 'ເງິນສົດໃນລິ້ນຊັກ'],
   noShopYet:      ['The shop is not known yet. Wait a moment and open again', 'ยังไม่รู้ว่าเป็นร้านไหน — รอสักครู่แล้วเปิดใหม่', 'ຍັງບໍ່ຮູ້ວ່າຮ້ານໃດ ລໍຖ້າຈັກໜ້ອຍ ແລ້ວເປີດໃໝ່'],

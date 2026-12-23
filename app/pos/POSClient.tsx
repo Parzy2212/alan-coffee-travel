@@ -41,7 +41,7 @@ import { PrintFallbackToast } from '@/components/pos/terminal/PrintFallbackToast
 import { MenuCard } from '@/components/pos/terminal/MenuCard'
 import { EmptyCartState, CartItemCard } from '@/components/pos/terminal/CartItemCard'
 import { usePosLook, useTouchDevice } from '@/components/pos/look/use-pos-look'
-import { ExplainMode, explained } from '@/components/pos/look/ExplainMode'
+import { ExplainMode, ExplainSwitch, explained } from '@/components/pos/look/ExplainMode'
 import { TopBar } from '@/components/pos/look/TopBar'
 import { MenuPanel } from '@/components/pos/look/MenuPanel'
 import { BillPanel } from '@/components/pos/look/BillPanel'
@@ -780,6 +780,7 @@ export default function POSClient() {
   for (const i of cart) qtyInBill.set(i.recipe.id, (qtyInBill.get(i.recipe.id) ?? 0) + i.qty)
 
   return (
+    <ExplainSwitch.Provider value={{ on: explaining, toggle: () => setExplainOn(v => !v) }}>
     <div className={isNew ? `${lookCss.tokens} ${lookCss.root} ${explaining ? lookCss.explaining : ''}` : undefined} style={isNew ? undefined : {
       display: 'flex', flexDirection: 'column', height: '100dvh',
       backgroundColor: BLACK, color: '#fff',
@@ -1336,5 +1337,6 @@ export default function POSClient() {
       >?</button>
       </>}
     </div>
+    </ExplainSwitch.Provider>
   )
 }
