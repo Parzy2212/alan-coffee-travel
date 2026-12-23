@@ -3,15 +3,15 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import type { Lang } from '@/contexts/LanguageContext'
 import { tr } from '@/lib/translations'
 import { whatsappUrl } from '@/lib/contact'
-import { inquiryNumber, sendInquiry, type InquiryAnswer } from '@/lib/inquiry'
+import { inquiryNumber, newInquiryId, sendInquiry, type InquiryAnswer } from '@/lib/inquiry'
 import site from './site.module.css'
 import s from './inquiry.module.css'
 
-type Problem = Exclude<InquiryAnswer, 'saved'> | 'contact'
+type Problem = Exclude<InquiryAnswer, 'saved'> | 'contact' | 'empty'
 const EMPTY = { name: '', phone: '', email: '', country: '', date: '', group: '', province: '', specialties: '', message: '' }
 
-export default function InquiryForm({ kind, about, guideId, experienceId, lang }: {
-  kind: 'web' | 'guide_application'; about?: string; guideId?: string; experienceId?: string; lang: Lang
+export default function InquiryForm({ kind, about, guideId, experienceId, onSaved, lang }: {
+  kind: 'web' | 'guide_application'; about?: string; guideId?: string; experienceId?: string; onSaved?: () => void; lang: Lang
 }) {
   const [form, setForm] = useState(EMPTY)
   const [sending, setSending] = useState(false)
@@ -36,8 +36,9 @@ export default function InquiryForm({ kind, about, guideId, experienceId, lang }
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (sending) return
+    if (!form.name.trim() || (!applying && !form.message.trim())) { setProblem('empty'); return }
     if (!form.phone.trim() && !form.email.trim()) { setProblem('contact'); return }
-    id.current ??= crypto.randomUUID()
+    id.current ??= newInquiryId()
     setSending(true)
     setProblem(null)
     const result = await sendInquiry({
@@ -45,8 +46,9 @@ export default function InquiryForm({ kind, about, guideId, experienceId, lang }
       country: form.country, date: form.date, group: form.group ? Number(form.group) : null, guideId, experienceId,
     })
     setSending(false)
-    if (result === 'saved') setSaved(id.current)
-    else setProblem(result)
+    if (result !== 'saved') { setProblem(result); return }
+    setSaved(id.current)
+    onSaved?.()
   }
 
   if (saved) {
@@ -77,7 +79,7 @@ export default function InquiryForm({ kind, about, guideId, experienceId, lang }
         ) : (
           <div className={s.three}>
             {row(optional(tr('inq_country', lang)), <input maxLength={100} autoComplete="country-name" {...field('country')} />)}
-            {row(optional(tr('inq_date', lang)), <input type="date" {...field('date')} />)}
+            {row(optional(tr('inq_date', lang)), <input type="date" max="2999-12-31" {...field('date')} />)}
             {row(optional(tr('inq_group', lang)), <input type="number" inputMode="numeric" min={1} max={100} step={1} {...field('group')} />)}
           </div>
         )}
@@ -85,9 +87,9 @@ export default function InquiryForm({ kind, about, guideId, experienceId, lang }
       </fieldset>
       {problem && (
         <div ref={alert} className={s.problem} role="alert">
-          <b>{tr('inq_not_saved', lang)}</b>
+          <b>{tr(problem === 'failed' ? 'inq_unsure' : 'inq_not_saved', lang)}</b>
           <p>{tr(`inq_problem_${problem}`, lang)}</p>
-          {problem !== 'contact' && problem !== 'invalid' && <a href={whatsappUrl(byWhatsapp)} target="_blank" rel="noopener noreferrer">{tr('inq_by_whatsapp', lang)}</a>}
+          {problem !== 'contact' && problem !== 'empty' && <a href={whatsappUrl(byWhatsapp)} target="_blank" rel="noopener noreferrer">{tr('inq_by_whatsapp', lang)}</a>}
         </div>
       )}
       <button type="submit" className={site.btn} disabled={sending}>{tr(sending ? 'inq_sending' : 'inq_submit', lang)}</button>

@@ -11,6 +11,13 @@ const MAX_BODY = 20_000
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const answer = (result: InquiryAnswer, status: number) => NextResponse.json({ result }, { status, headers: { 'Cache-Control': 'no-store' } })
 
+// Date.parse accepts 30 February and moves it into March
+function isDate(date: string): boolean {
+  if (!/^[12]\d{3}-\d{2}-\d{2}$/.test(date)) return false
+  const at = new Date(`${date}T00:00:00Z`)
+  return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(date)
+}
+
 export async function POST(request: Request) {
   // a page of another site cannot send this type without asking first, and is refused then
   if (!request.headers.get('content-type')?.startsWith('application/json')) return answer('invalid', 415)
@@ -27,8 +34,9 @@ export async function POST(request: Request) {
   const text = (v: unknown) => typeof v === 'string' && v.trim() ? v : null
   const id = (v: unknown) => typeof v === 'string' && UUID.test(v) ? v : null
   const date = text(body.date)
-  if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)))) return answer('invalid', 400)
-  if (body.group != null && !Number.isInteger(body.group)) return answer('invalid', 400)
+  if (date && !isDate(date)) return answer('invalid', 400)
+  if (body.group != null && !(Number.isInteger(body.group) && Number(body.group) <= 100)) return answer('invalid', 400)
+  if (Object.values(body).some(v => typeof v === 'string' && v.includes('\0'))) return answer('invalid', 400) // Postgres cannot store it
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY

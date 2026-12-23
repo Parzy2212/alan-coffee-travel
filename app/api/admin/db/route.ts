@@ -29,7 +29,7 @@ const LISTS = {
   destinations: { select: '*', limit: 1000 },
   guides: { select: '*, guide_destinations(destination_id)', limit: 1000 },
   experiences: { select: 'id, slug, title_en, category, region, price_per_person_lak, status, featured, rating_avg, review_count, guide_id', limit: 1000 },
-  inquiries: { select: 'id, name, phone, email, country, preferred_date, group_size, message, contact_via, status, created_at, guide_id, experience_id, destination_id', limit: 200 },
+  inquiries: { select: 'id, name, phone, email, country, preferred_date, group_size, message, contact_via, status, created_at, guide_id, experience_id, destination_id', limit: 1000 },
 } as const
 
 // Tables where /admin may only change these fields, to these values, one row at a time.

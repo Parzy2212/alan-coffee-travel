@@ -71,7 +71,7 @@ export default function GuideProfileClient({
   return (
     <>
       <JsonLd data={guideJsonLd} />
-      {showInquiry && <InquiryModal title={`${tr('gp_contact', lang)}: ${displayGuideName(guide)}`} guideId={guide.id} onClose={() => setShowInquiry(false)} lang={lang} />}
+      <InquiryModal open={showInquiry} title={`${tr('gp_contact', lang)}: ${displayGuideName(guide)}`} guideId={guide.id} onClose={() => setShowInquiry(false)} lang={lang} />
 
       <main style={{ minHeight: '100vh', backgroundColor: 'var(--color-black)' }}>
         <Navbar />

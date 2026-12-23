@@ -63,7 +63,7 @@ export default function ExperienceDetailClient({
   return (
     <>
       <JsonLd data={expJsonLd} />
-      {showInquiry && <InquiryModal title={`${tr('exp_book', lang)}: ${experience.title_en}`} experienceId={experience.id} guideId={guide?.id} onClose={() => setShowInquiry(false)} lang={lang} />}
+      <InquiryModal open={showInquiry} title={`${tr('exp_book', lang)}: ${experience.title_en}`} experienceId={experience.id} guideId={guide?.id} onClose={() => setShowInquiry(false)} lang={lang} />
 
       <main style={{ minHeight: '100vh', backgroundColor: 'var(--color-black)' }}>
         <Navbar />

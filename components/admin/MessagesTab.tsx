@@ -7,7 +7,7 @@ import { Chips, ErrorBox, ListState, useChange } from './ui'
 import s from './admin.module.css'
 
 type Filter = 'new' | 'contacted' | 'closed' | 'guide' | 'all'
-const PAGE = 200 // the server sends the newest 200
+const PAGE = 1000 // the server sends the newest 1000
 const STATUS_TH: Record<string, string> = { new: 'ใหม่', contacted: 'ติดต่อแล้ว', closed: 'ปิดแล้ว' }
 export const isNew = (m: Message) => (m.status ?? 'new') === 'new'
 
