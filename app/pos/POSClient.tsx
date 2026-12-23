@@ -655,6 +655,9 @@ export default function POSClient() {
     fetchTodayQueue()
   }
 
+  // shown when no employee is clocked in
+  const pinPadOpen = mounted && employeeReady && !activeEmployee && !!shopId
+
   // ── Keyboard shortcuts ────────────────────────────────────────────────────
   useEffect(() => {
     function handler(e: KeyboardEvent) {
@@ -662,6 +665,12 @@ export default function POSClient() {
       if (document.querySelector('[data-stuck-bills-dialog]')) return
       const tag = (e.target as HTMLElement).tagName
       const isInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
+
+      // nobody is clocked in: the digits belong to the PIN pad, and nothing may open behind it
+      if (pinPadOpen) {
+        if (e.ctrlKey && ['p', 'h', 'l'].includes(e.key)) e.preventDefault()
+        return
+      }
 
       if (e.ctrlKey && e.key === 'p') {
         e.preventDefault()
@@ -701,8 +710,10 @@ export default function POSClient() {
       }
 
       // Solo-operator shortcuts (no modifier, no input focus, no popup open)
-      const noPopup = !showCharge && !showOrderSuccess
+      // every window POSClient can open belongs in this list, or digits add items behind it
+      const noPopup = !pendingRecipe && !editingCartKey && !showCharge && !showOrderSuccess
         && !showHeldModal && !showHoldModal && !showSettings && !showCustomerSelector
+        && !showDrawer && !showShiftClose && !showShortcuts && !showTestPin
       if (!isInput && !e.ctrlKey && !e.metaKey && !e.altKey && noPopup) {
         // Space → open payment
         if (e.key === ' ' && cart.length > 0) {
@@ -728,7 +739,7 @@ export default function POSClient() {
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [cart.length, showCharge, showHeldModal, showHoldModal, showSettings, showDrawer, showShortcuts, showOrderSuccess, showCustomerSelector, displayRecipes, showAppMenu, handleMenuAdd])
+  }, [cart.length, showCharge, showHeldModal, showHoldModal, showSettings, showDrawer, showShortcuts, showOrderSuccess, showCustomerSelector, showShiftClose, showTestPin, pendingRecipe, editingCartKey, pinPadOpen, displayRecipes, showAppMenu, handleMenuAdd])
 
   const cartPayload = cart.map(item => ({
     recipe_id:      item.recipe.id,
@@ -877,8 +888,8 @@ export default function POSClient() {
         />
       )}
 
-      {/* ── PIN PAD OVERLAY — shown when no employee is clocked in */}
-      {mounted && employeeReady && !activeEmployee && shopId && (
+      {/* ── PIN PAD OVERLAY */}
+      {pinPadOpen && shopId && (
         <Look.Pin shopId={shopId} onClockIn={clockIn} />
       )}
 

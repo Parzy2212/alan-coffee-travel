@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from 'react'
 
-// Which look this device shows. Chosen in the POS settings popup; every device starts with the classic one.
+// Which look this device shows. A choice saved in the POS settings popup always wins. A device that
+// never chose gets the new look if it is worked by finger (phone, tablet), else the classic one.
 export type PosLook = 'classic' | 'new'
 
 const KEY = 'pos_look'
@@ -16,8 +17,11 @@ function readPosLook(): PosLook {
 }
 
 function savedPosLook(): PosLook {
-  // a browser that blocks storage cannot remember a choice either: the default look is right
-  try { return localStorage.getItem(KEY) === 'new' ? 'new' : 'classic' } catch { return 'classic' }
+  let saved: string | null = null
+  // a browser that blocks storage cannot remember a choice either: the default for the device is right
+  try { saved = localStorage.getItem(KEY) } catch { /* storage blocked */ }
+  if (saved === 'new' || saved === 'classic') return saved
+  return matchMedia('(pointer: coarse)').matches ? 'new' : 'classic'
 }
 
 export function savePosLook(look: PosLook) {
