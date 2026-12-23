@@ -47,14 +47,15 @@ export function PWAProvider({ children }: { children: React.ReactNode }) {
   // requested as a page: name both to the worker
   useEffect(() => {
     if (pathname !== OFFLINE_PAGE || !('serviceWorker' in navigator)) return
-    let worker: ServiceWorker | null = null
-    const files = new PerformanceObserver(list => worker?.postMessage({ type: 'KEEP_FILES', urls: list.getEntries().map(e => e.name) }))
+    let left = false
+    let files: PerformanceObserver | null = null
     navigator.serviceWorker.ready.then(reg => {
-      worker = reg.active
-      worker?.postMessage({ type: 'KEEP_PAGE', path: OFFLINE_PAGE })
+      if (left) return
+      reg.active?.postMessage({ type: 'KEEP_PAGE', path: OFFLINE_PAGE })
+      files = new PerformanceObserver(list => reg.active?.postMessage({ type: 'KEEP_FILES', urls: list.getEntries().map(e => e.name) }))
       files.observe({ type: 'resource', buffered: true })
     })
-    return () => { files.disconnect(); worker = null }
+    return () => { left = true; files?.disconnect() }
   }, [pathname])
 
   return <>{children}</>

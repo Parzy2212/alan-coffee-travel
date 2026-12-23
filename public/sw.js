@@ -7,11 +7,15 @@ const ALL_CACHES    = [STATIC_CACHE, PAGE_CACHE]
 const STATIC_PATTERNS = [
   /\/_next\/static\//,
   /\/icons\//,
+  /\/fonts\//,
   /\/manifest\.json$/,
 ]
 
 // A page waits this long for the network before the cached copy is shown (shop WiFi that is up but has no internet)
 const PAGE_TIMEOUT_MS = 4000
+// ... and this long before the "no internet" page when there is no copy; the page still being loaded is kept, so
+// "try again" on a very slow connection finds it
+const NO_COPY_TIMEOUT_MS = 20000
 // Static files are refreshed at most once a day while in use; a file not used for 30 days (an old build's
 // chunk) is deleted, so the cache does not grow with every deploy
 const STATIC_REFRESH_MS = 24 * 3600 * 1000
@@ -148,25 +152,32 @@ async function networkFirst(event, cacheName) {
   // so the next open gets the new copy
   event.waitUntil(network.then(async response => {
     if (!response.ok) return
-    await cache.put(request, response.clone())
+    await storePage(cache, request, response.clone())
     if (Date.now() - lastTrim > 3600 * 1000) await trimStatic()
   }).catch(warn('page cache write failed')))
   const cached = await cache.match(request)
-  if (!cached) return network.catch(noInternetPage)
+  if (!cached) {
+    const tooSlow = new Promise(resolve => setTimeout(() => resolve(noInternetPage()), NO_COPY_TIMEOUT_MS))
+    return Promise.race([network.catch(noInternetPage), tooSlow])
+  }
   // a server error (Cloudflare 5xx) shows the cached page too, not an error page
   const answered = network.then(r => (r.status >= 500 ? cached : r), () => cached)
   const slow = new Promise(resolve => setTimeout(() => resolve(cached), PAGE_TIMEOUT_MS))
   return Promise.race([answered, slow])
 }
 
-// A page's first visit, or a move to it inside the app, never passes the fetch handler above as a page request.
-// The page is stored last: once it is there, the files it names are there too
-async function keepPage(path) {
-  const response = await fetch(path)
-  if (!response.ok || response.redirected) return
+// The page is stored last: once it is there, the files it names are there too. Otherwise a connection lost right
+// after a deploy would swap a working copy for one whose files are missing
+async function storePage(cache, key, response) {
   const html = await response.clone().text()
   await keepFiles(html.match(/\/_next\/static\/[^"'\\\s<>)]+/g) ?? [])
-  await (await caches.open(PAGE_CACHE)).put(path, response)
+  await cache.put(key, response)
+}
+
+// A page's first visit, or a move to it inside the app, never passes the fetch handler above as a page request
+async function keepPage(path) {
+  const response = await fetch(path)
+  if (response.ok && !response.redirected) await storePage(await caches.open(PAGE_CACHE), path, response)
 }
 
 async function keepFiles(urls) {

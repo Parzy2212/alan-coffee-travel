@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type Session } from '@supabase/supabase-js'
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://fmsdfcsqdpdlppucuptn.supabase.co'
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtc2RmY3NxZHBkbHBwdWN1cHRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIwMTgxNDksImV4cCI6MjA4NzU5NDE0OX0.LQ8kzdNml5HK4m12Mj4fPm2FL8MXc17vDAfrKl6sRS4'
@@ -6,14 +6,25 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsIn
 // Auth-enabled client — only used in browser contexts for login/signup/session.
 // Kept separate from the public anon client (lib/supabase.ts) which disables
 // auth to avoid SSR localStorage issues on public travel pages.
+const SESSION_KEY = 'alan_pos_session'
+
 export const authClient = createClient(url, key, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
-    storageKey: 'alan_pos_session',
+    storageKey: SESSION_KEY,
   },
 })
+
+// The session this device holds, also when it has expired. supabase-js removes it on sign-out and when the server
+// refuses to renew it, but keeps it (and reports "no session") when the server cannot be reached.
+export function storedSession(): Session | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null') as Session | null
+    return saved?.refresh_token && saved.user ? saved : null
+  } catch { return null /* no storage (private mode) or not readable: signed out */ }
+}
 
 // a lost connection: no code, only the browser's own text (Chrome "Failed to fetch" / "network error"
 // while reading the answer, Firefox "NetworkError ...", Safari "Load failed")

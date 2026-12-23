@@ -18,6 +18,9 @@ interface AuthContextType {
   signOut: () => Promise<void>
 }
 
+// With no internet, renewing an expired session is tried for up to 30 s before supabase-js answers
+const SESSION_WAIT_MS = 4000
+
 const AuthContext = createContext<AuthContextType>({
   session: null,
   user: null,
@@ -33,21 +36,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let sub: { unsubscribe: () => void } | null = null
+    let wait: ReturnType<typeof setTimeout> | undefined
 
-    import('@/lib/supabase-auth').then(({ authClient }) => {
-      authClient.auth.getSession().then(({ data }) => {
-        setSession(data.session)
-        setLoading(false)
-      })
+    import('@/lib/supabase-auth').then(({ authClient, storedSession }) => {
+      // Offline the till must open with the account it has: the database still checks every request, and once the
+      // server answers, a refused session is removed and ends up here as null
+      const known = (session: Session | null) => { clearTimeout(wait); setSession(session ?? storedSession()); setLoading(false) }
+      wait = setTimeout(() => { if (storedSession()) known(null) }, SESSION_WAIT_MS)
+      authClient.auth.getSession().then(({ data }) => known(data.session))
 
-      const { data } = authClient.auth.onAuthStateChange((_event, session) => {
-        setSession(session)
-        setLoading(false)
-      })
+      const { data } = authClient.auth.onAuthStateChange((_event, session) => known(session))
       sub = data.subscription
     })
 
-    return () => { sub?.unsubscribe() }
+    return () => { clearTimeout(wait); sub?.unsubscribe() }
   }, [])
 
   const signIn = async (email: string, password: string) => {

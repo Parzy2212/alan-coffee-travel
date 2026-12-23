@@ -273,14 +273,32 @@ export default function POSClient() {
   const loadMenu = useCallback(async () => {
     const seq = ++menuSeq.current
     const { getCached, setCache } = await import('@/lib/menu-cache')
+    const showSaved = async () => {
+      // v2 = menu with variants (072). A device that has only the copy saved before 072 still sells
+      // offline from it, at the menu price, as before.
+      const saved = (await getCached<Recipe[]>(MENU_CACHE_KEY))
+        ?? await getCached<Omit<Recipe, 'variants'>[]>('pos-menu').then(old => old && { ...old, data: old.data.map(r => ({ ...r, variants: [] })) })
+      if (!saved || seq !== menuSeq.current || answered) return !!saved
+      setRecipes(saved.data)
+      const at = new Date(saved.cachedAt).toLocaleString('th-TH', { timeZone: 'Asia/Vientiane', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+      setMenuNote(`โหลดเมนูจากระบบไม่ได้ ใช้เมนูที่บันทึกไว้ในเครื่อง (${at}) ราคาอาจไม่ใช่ล่าสุด`)
+      setLoading(false)
+      return true
+    }
+    // The time limit below does not cover renewing an expired sign-in, which supabase-js tries for up to 30 s
+    // before it sends the request: a till opened with no internet must not stay empty that long
+    let answered = false
+    const waiting = setTimeout(() => { void showSaved() }, NETWORK_TIMEOUT_MS)
     const { data, error } = await authClient
       .from('recipes')
       .select('id, product_name, product_name_th, product_name_lo, category_id, price_lak, image_url, requires_customization, default_sweetness, menu_variants(id, kind, price_lak, sort_order, is_active)')
       .eq('is_active', true)
       .order('product_name')
       .abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
+    clearTimeout(waiting)
     if (seq !== menuSeq.current) return
     if (!error) {
+      answered = true
       type Row = Omit<Recipe, 'category' | 'variants'> & { menu_variants: (MenuVariant & { is_active: boolean })[] | null }
       const list: Recipe[] = ((data ?? []) as Row[]).map(({ menu_variants, ...r }) => ({
         ...r, category: null,
@@ -294,18 +312,8 @@ export default function POSClient() {
       await setCache(MENU_CACHE_KEY, list)
       return
     }
-    // v2 = menu with variants (072). A device that has only the copy saved before 072 still sells
-    // offline from it, at the menu price, as before.
-    const saved = (await getCached<Recipe[]>(MENU_CACHE_KEY))
-      ?? await getCached<Omit<Recipe, 'variants'>[]>('pos-menu').then(old => old && { ...old, data: old.data.map(r => ({ ...r, variants: [] })) })
-    if (seq !== menuSeq.current) return
-    if (saved) {
-      setRecipes(saved.data)
-      const at = new Date(saved.cachedAt).toLocaleString('th-TH', { timeZone: 'Asia/Vientiane', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-      setMenuNote(`โหลดเมนูจากระบบไม่ได้ ใช้เมนูที่บันทึกไว้ในเครื่อง (${at}) ราคาอาจไม่ใช่ล่าสุด`)
-    } else {
-      setMenuNote(`โหลดเมนูไม่ได้ และเครื่องนี้ยังไม่มีเมนูที่บันทึกไว้: ${error.message}`)
-    }
+    if (await showSaved() || seq !== menuSeq.current) return
+    setMenuNote(`โหลดเมนูไม่ได้ และเครื่องนี้ยังไม่มีเมนูที่บันทึกไว้: ${error.message}`)
     setLoading(false)
   }, [])
 

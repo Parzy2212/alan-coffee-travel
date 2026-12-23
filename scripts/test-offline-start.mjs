@@ -12,8 +12,11 @@ let bad = 0
 const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); if (!ok) bad++ }
 
 let relay = null
+let hold = false, lose = null // hold: connected but nothing answers; lose: paths that break off
 const online = () => new Promise(done => {
   relay = createServer((q, r) => {
+    if (hold) return
+    if (lose?.test(q.url)) return void r.destroy()
     const up = request({ host: TARGET.hostname, port: TARGET.port, path: q.url, method: q.method, headers: q.headers }, a => { r.writeHead(a.statusCode, a.headers); a.pipe(r) })
     up.on('error', () => r.destroy()); q.pipe(up)
   }).listen(3159, done)
@@ -37,10 +40,13 @@ const settled = async p => {
 const open = o => openPos(browser, APP, { look: 'new', serviceWorkers: 'allow', ...o })
 async function opensOffline(name, x, product) {
   await offline(); x.state.down = true
-  const lost = []; x.page.on('requestfailed', q => q.url().includes('/_next/static/') && lost.push(new URL(q.url()).pathname))
+  // a font first needed offline falls back to the system's; those the visit used must be there
+  const used = await x.page.evaluate(() => performance.getEntriesByType('resource').map(e => new URL(e.name).pathname).filter(p => p.startsWith('/fonts/')))
+  const lost = [], noFont = []; x.page.on('requestfailed', q => { const f = new URL(q.url()).pathname; if (used.includes(f)) noFont.push(f) }); x.page.on('requestfailed', q => q.url().includes('/_next/static/') && lost.push(new URL(q.url()).pathname))
   await x.page.goto(`${APP}/pos`).catch(() => {})
-  check(`${name}: the menu is on the screen offline`, await x.page.getByText(product).first().waitFor({ timeout: 15000 }).then(() => true, () => false), JSON.stringify((await text(x.page)).slice(0, 120)))
+  check(`${name}: the menu is on the screen offline`, await x.page.getByText(product).first().waitFor({ timeout: 18000 }).then(() => true, () => false), JSON.stringify((await text(x.page)).slice(0, 120)))
   check(`${name}: no script or style is missing offline`, !lost.length, lost.join(' '))
+  check(`${name}: the ${used.length} fonts of the online visit are there offline`, used.length > 0 && !noFont.length, noFont.join(' '))
   await shot(x.page, name.replace(/\W+/g, '-'))
 }
 
@@ -62,6 +68,43 @@ for (const [name, run] of Object.entries({
     const direct = await p.evaluate(() => performance.getEntriesByType('navigation')[0].name)
     check('reached from /login: the browser itself asked only for /login', direct.endsWith('/login'), direct)
     await settled(p); await opensOffline('reached from /login', { ...x, page: p }, 'ครัวซองต์')
+    await x.context.close()
+  },
+  expired: async () => {
+    // the sign-in lasts an hour: the till opened the next morning with no internet holds an expired one
+    const x = await open({ size: PC }), p = x.page; await settled(p)
+    const expire = () => p.evaluate(() => { const s = JSON.parse(localStorage.getItem('alan_pos_session')); s.expires_at = Math.floor(Date.now() / 1000) - 3600; localStorage.setItem('alan_pos_session', JSON.stringify(s)) })
+    let answer = 'abort'
+    await x.context.route('**/auth/v1/token**', r => answer === 'abort' ? r.abort() : answer === 'hang' ? undefined : r.fulfill({ status: 400, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: '{"error_code":"refresh_token_not_found","msg":"Invalid Refresh Token"}' }))
+    for (const how of ['abort', 'hang']) {
+      answer = how; await expire()
+      if (relay.listening) await opensOffline(`expired sign-in, ${how}`, x, 'ครัวซองต์')
+      else { await p.goto(`${APP}/pos`); check(`expired sign-in, ${how}: the menu is on the screen offline`, await p.getByText('ครัวซองต์').first().waitFor({ timeout: 18000 }).then(() => true, () => false)) }
+    }
+    // every renewal attempt has given up by now: the till must still be open
+    answer = 'abort'; await p.goto(`${APP}/pos`); await p.waitForTimeout(40000)
+    check('expired sign-in: still on the till after every renewal attempt failed', new URL(p.url()).pathname === '/pos' && (await text(p)).includes('ครัวซองต์'), p.url())
+    await online(); x.state.down = false; answer = 'refuse'; await p.goto(`${APP}/pos`)
+    check('expired sign-in the server refuses: sent to sign in', await p.waitForURL('**/login?next=%2Fpos', { timeout: 20000 }).then(() => true, () => false), p.url())
+    await x.context.close()
+  },
+  deploy: async () => {
+    // the connection is lost after the new page arrived but before its files: the old copy must survive
+    const x = await open({ size: PC }), p = x.page; await settled(p)
+    const kept = () => p.evaluate(async () => { for (const k of await caches.keys()) { const r = await (await caches.open(k)).match('/pos'); if (r) return r.text() } return null })
+    const before = await kept()
+    await p.evaluate(async () => { for (const k of await caches.keys()) { const c = await caches.open(k); for (const q of await c.keys()) if (q.url.includes('/chunks/app/pos/')) await c.delete(q) } })
+    await p.evaluate(async html => { for (const k of await caches.keys()) { const c = await caches.open(k); if (await c.match('/pos')) await c.put('/pos', new Response(html + '<!--old copy-->', { headers: { 'content-type': 'text/html' } })) } }, before)
+    lose = /chunks\/app\/pos\//; await p.goto(`${APP}/pos`).catch(() => {}); await p.waitForTimeout(3000)
+    check('files of a new page never arrived: the old copy is still kept', (await kept())?.endsWith('<!--old copy-->'))
+    lose = null; await p.goto(`${APP}/pos`); await settled(p)
+    check('files arrive: the new page is kept', (await kept()) === before)
+    await x.context.close()
+  },
+  hang: async () => {
+    const x = await open({ size: PHONE }), p = x.page; await settled(p)
+    hold = true; const t = Date.now(); await p.goto(`${APP}/map`, { timeout: 40000 }).catch(() => {}); hold = false
+    check('connected but nothing answers: "no internet" within 25 s', (await text(p)).includes('ไม่มีอินเทอร์เน็ต') && Date.now() - t < 25000, `${Date.now() - t} ms`)
     await x.context.close()
   },
   unknown: async () => {
