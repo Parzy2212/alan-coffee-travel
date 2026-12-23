@@ -20,6 +20,7 @@ export function LocationField({ value, saved, onChange, onBlock }: {
   value: LatLng; saved: LatLng; onChange: (v: LatLng) => void; onBlock: (reason: string | null) => void
 }) {
   const [text, setText] = useState('')
+  const pause = useRef<ReturnType<typeof setTimeout>>(undefined)
   const [reading, setReading] = useState<Reading>(null)
   const [manual, setManual] = useState(false)
   const [settled, setSettled] = useState(keyOf(value))
@@ -53,7 +54,7 @@ export function LocationField({ value, saved, onChange, onBlock }: {
     return () => { stale = true }
   }, [isSaved, settled, key, value.lat, value.lng])
 
-  const block = reading?.kind === 'loading' ? 'รออ่านลิงก์…'
+  const block = reading?.kind === 'loading' || (text.trim() && !reading) ? 'รออ่านลิงก์…'
     : !empty && !point ? 'พิกัดยังไม่ถูกต้อง'
     : checking ? 'กำลังตรวจตำแหน่ง…'
     : outside && confirmed !== key ? 'กดยืนยันจุดก่อน'
@@ -65,7 +66,10 @@ export function LocationField({ value, saved, onChange, onBlock }: {
     onChange(r.kind === 'point' ? { lat: String(r.lat), lng: String(r.lng) } : saved)
   }
 
+  useEffect(() => () => clearTimeout(pause.current), [])
+
   async function read(input: string) {
+    clearTimeout(pause.current)
     const mine = ++request.current
     if (!input.trim()) { setReading(null); onChange(saved); return }
     const found = readMapLink(input)
@@ -80,10 +84,14 @@ export function LocationField({ value, saved, onChange, onBlock }: {
     if (mine === request.current) show(answer)
   }
 
+  // Any change makes the point read before worthless: it goes away at once, and the new text is read after a short pause.
   function typed(next: string) {
-    const pasted = Math.abs(next.length - text.length) > 5
+    request.current++
     setText(next)
-    if (pasted || !next) void read(next)
+    setReading(null)
+    onChange(saved)
+    clearTimeout(pause.current)
+    pause.current = setTimeout(() => void read(next), 500)
   }
 
   async function paste() {
@@ -118,7 +126,7 @@ export function LocationField({ value, saved, onChange, onBlock }: {
         <span className={s.row}>
           <input className={s.in} value={text} placeholder="ลิงก์หรือตัวเลขพิกัด" autoComplete="off" autoCapitalize="none" spellCheck={false}
             onChange={e => typed(e.target.value)}
-            onBlur={() => { if (text && !reading) void read(text) }}
+            onBlur={() => { if (text.trim() && !reading) void read(text) }}
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void read(text) } }} />
           {text
             ? <button type="button" className={s.bt} onClick={() => { setText(''); void read('') }}>ล้าง</button>
@@ -159,11 +167,9 @@ export function LocationField({ value, saved, onChange, onBlock }: {
       )}
 
       {fresh && !outside && (
-        <Box kind="ok" title="พบตำแหน่งแล้ว">
-          <p className={s.sm}>{reading.exact
-            ? 'ดูว่าหมุดตรงจุดไหม ถ้าตรงแล้วกดบันทึก'
-            : 'ลิงก์นี้บอกแค่กลางจอแผนที่ หมุดอาจคลาดเคลื่อน ดูให้ดีก่อนกดบันทึก'}</p>
-        </Box>
+        reading.exact
+          ? <Box kind="ok" title="พบตำแหน่งแล้ว"><p className={s.sm}>ดูว่าหมุดตรงจุดไหม ถ้าตรงแล้วกดบันทึก</p></Box>
+          : <Box kind="wa" title="ได้แค่จุดกลางจอแผนที่"><p className={s.sm}>ลิงก์นี้ไม่ได้ปักหมุดไว้ จุดอาจคลาดเคลื่อน ดูหมุดให้ดีก่อนกดบันทึก</p></Box>
       )}
 
       {failed && isSaved && point && (

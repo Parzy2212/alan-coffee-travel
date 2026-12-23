@@ -28,7 +28,7 @@ export function PlacesTab({ list, header, onForm }: { list: AdminList<Place>; he
   const close = () => { setEditing(null); onForm(false); window.scrollTo(0, 0) }
 
   if (editing) return (
-    <PlaceForm place={editing === 'new' ? null : editing} onClose={close}
+    <PlaceForm place={editing === 'new' ? null : editing} list={list} onClose={close}
       onDone={(title, text) => { setNotice({ title, text }); void list.reload() }} />
   )
 
@@ -50,7 +50,6 @@ export function PlacesTab({ list, header, onForm }: { list: AdminList<Place>; he
       {header}
       <div className={s.body}>
         {notice && <Box kind="ok" title={notice.title}><p className={s.sm}>{notice.text}</p></Box>}
-        {change.error ? <ErrorBox title="ยังไม่ได้นำขึ้นเว็บ" error={change.error} /> : null}
         <button className={`${s.bt} ${s.big} ${s.pr} ${s.add}`} onClick={() => open('new')}>เพิ่มสถานที่</button>
         <div className={s.tools}>
           <input className={s.in} type="search" aria-label="ค้นหาชื่อสถานที่" placeholder="ค้นหาชื่อสถานที่" value={search} onChange={e => setSearch(e.target.value)} />
@@ -58,6 +57,7 @@ export function PlacesTab({ list, header, onForm }: { list: AdminList<Place>; he
             { key: 'all', label: `ทั้งหมด ${list.rows.length}` }, { key: 'live', label: `บนเว็บ ${live}` }, { key: 'draft', label: `ฉบับร่าง ${list.rows.length - live}` },
           ]} />
         </div>
+        <div className={s.stick}>{change.error ? <ErrorBox title="ยังไม่ได้นำขึ้นเว็บ" error={change.error} /> : null}</div>
         <ListState list={list} what="สถานที่" empty="ยังไม่มีสถานที่ กด “เพิ่มสถานที่” เพื่อเริ่ม" />
         {list.rows.length > 0 && !shown.length && <p className={s.empty}>ไม่พบสถานที่ที่ตรงกับที่ค้นหา</p>}
         <div className={s.places}>

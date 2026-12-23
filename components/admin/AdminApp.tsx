@@ -77,7 +77,7 @@ export function AdminApp() {
         {tab === 'places' && <PlacesTab list={places} header={header} onForm={setFormOpen} />}
         {tab === 'guides' && <GuidesTab list={guides} places={places} header={header} onForm={setFormOpen} />}
         {tab === 'trips' && <TripsTab list={trips} guides={guides.rows} header={header} />}
-        {tab === 'messages' && <MessagesTab list={messages} places={places.rows} guides={guides.rows} trips={trips.rows} header={header} />}
+        {tab === 'messages' && <MessagesTab list={messages} places={places} guides={guides} trips={trips} header={header} />}
         {tab === 'settings' && <SettingsTab header={header} onForm={setFormOpen} />}
       </main>
       {menu && (

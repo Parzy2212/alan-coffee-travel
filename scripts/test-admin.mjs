@@ -26,12 +26,13 @@ const hills = (sky, land) => png(320, 200, (x, y) => y > .5 + .12 * Math.sin(x *
 const PICTURES = [hills([95, 127, 140], [46, 74, 54]), hills([201, 168, 120], [75, 90, 44]), hills([138, 167, 181], [47, 77, 60])]
 
 // ── the stand-in for Supabase ───────────────────────────────
-const uploads = [], stub = { fail: null } // fail(method, path) -> true: this request answers 500
+const uploads = [], stub = { fail: null, slow: null, lose: null } // slow(path) -> ms to wait; lose(method, path): saved, but the answer never arrives; fail(method, path) -> true: this request answers 500
 const server = createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), chunks = []; for await (const c of req) chunks.push(c)
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
   const json = (b, s = 200) => { res.writeHead(s, { ...cors, 'content-type': 'application/json' }); res.end(JSON.stringify(b)) }
   if (req.method === 'OPTIONS') return json({})
+  if (stub.slow) await new Promise(ok => setTimeout(ok, stub.slow(u.pathname)))
   if (stub.fail?.(req.method, u.pathname)) return json({ message: 'fake outage' }, 500)
   if (u.pathname.startsWith('/storage/v1/object/upload/sign/')) {
     const path = u.pathname.slice('/storage/v1/object/upload/sign/'.length)
@@ -44,6 +45,7 @@ const server = createServer(async (req, res) => {
   const h = { authorization: `Bearer ${jwt({ role: req.headers.apikey === 'local' ? 'service_role' : 'anon' })}` }
   for (const k of ['accept', 'content-type', 'prefer', 'range']) if (req.headers[k]) h[k] = req.headers[k]
   const r = await fetch(API + u.pathname.slice(8) + u.search, { method: req.method, headers: h, body: chunks.length ? Buffer.concat(chunks) : undefined })
+  if (stub.lose?.(req.method, u.pathname)) return json({ message: 'answer lost' }, 502)
   res.writeHead(r.status, { ...cors, 'content-type': r.headers.get('content-type') ?? 'application/json' }); res.end(Buffer.from(await r.arrayBuffer()))
 })
 await new Promise(ok => server.listen(54999, '127.0.0.1', ok))
@@ -162,7 +164,7 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   await B('เพิ่มสถานที่').click(); await page.waitForTimeout(300); await shot('05-add')
   await saveBtn.click(); T('no name: says so', await see('ใส่ชื่อสถานที่ก่อน'))
   await page.getByLabel('ชื่อสถานที่ (ภาษาอังกฤษ)').fill('New Sample Cave!')
-  await paste('https://maps.app.goo.gl/ok'); T('link: found', await see('พบตำแหน่งแล้ว') && await see('14.81, 106.83')); await page.waitForTimeout(1200); T('inside Laos: can be saved', await saveBtn.isEnabled()); await shot('06-link-found')
+  await paste('https://maps.app.goo.gl/ok'); T('link: found', await see('พบตำแหน่งแล้ว') && await see('14.81, 106.83')); await page.waitForTimeout(1200); T('inside Laos: can be saved', await saveBtn.and(page.locator(':enabled')).waitFor({ timeout: 8000 }).then(() => true, () => false)); await shot('06-link-found')
   await paste('https://maps.app.goo.gl/name'); T('link without a place: says so, opens the old link', await see('ลิงก์นี้ไม่มีตำแหน่ง') && await page.getByRole('link', { name: 'เปิดลิงก์เดิม' }).count() === 1); await shot('07-link-no-point')
   await paste('https://maps.app.goo.gl/outside'); await see('จุดนี้อยู่นอกประเทศลาว'); T('outside Laos: saving waits for a yes', !(await saveBtn.isEnabled()) && (await saveBtn.innerText()) === 'กดยืนยันจุดก่อน'); await shot('08-link-outside')
   await B('ยืนยันว่าใช้จุดนี้').click(); await see('ยืนยันแล้วว่าใช้จุดนี้'); T('outside Laos: saving possible after the yes', await saveBtn.isEnabled())
@@ -173,6 +175,9 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   await paste('https://maps.app.goo.gl/slow'); T('loading shown, saving waits', await see('กำลังอ่านลิงก์') && !(await saveBtn.isEnabled())); await shot('11-link-loading')
   await paste('15.5, 106.5'); await page.waitForTimeout(2200); T('a slow old answer does not replace a newer one', (await text()).includes('15.5, 106.5') && !(await text()).includes('14.81'))
   await link.fill('https://www.google.com/maps/place/X/@1,1,5z/data=!8m2!3d14.9!4d106.9'); T('pasting by hand works too', await see('14.9, 106.9'))
+  await link.fill('https://maps.app.goo.gl/ok'); await see('14.81, 106.83'); await link.fill('https://maps.app.goo.gl/up'); T('a second link over the first: the old point is gone at once', !(await text()).includes('14.81, 106.83') && !(await saveBtn.isEnabled()))
+  await link.fill('14.81, 106.83'); await see('พิกัด 14.81, 106.83'); await link.press('End'); await link.press('Backspace'); await link.press('Backspace'); await link.pressSequentially('70'); await saveBtn.focus(); T('one corrected digit counts', await see('พิกัด 14.81, 106.7') && !(await text()).includes('พิกัด 14.81, 106.83'))
+  await link.fill('https://www.google.com/maps/@15.1,106.1,14z'); T('only the middle of the screen: a warning, not "found"', await see('ได้แค่จุดกลางจอแผนที่') && !(await text()).includes('พบตำแหน่งแล้ว'))
   await B('ล้าง').click(); await B('กรอกตัวเลขพิกัดเอง').click(); await page.getByLabel('ละติจูด').fill('15.1'); await page.waitForTimeout(100); T('half a coordinate cannot be saved', (await saveBtn.innerText()) === 'พิกัดยังไม่ถูกต้อง')
   await page.getByLabel('ลองจิจูด').fill('106.4'); await page.waitForTimeout(1200); T('typed numbers', await saveBtn.isEnabled()); await shot('12-typed')
   await page.locator('select').nth(0).selectOption('Attapeu'); await page.locator('select').nth(1).selectOption('sanxay')
@@ -181,7 +186,7 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   await page.getByRole('button', { name: /^รูปที่ 2/ }).click(); await shot('13-picture'); await B('ลบรูปนี้').click(); T('one picture removed', await page.getByRole('button', { name: /^รูปที่/ }).count() === 1)
   stub.fail = (m, path) => m === 'POST' && path === '/rest/v1/destinations'; await saveBtn.click()
   T('save failed: said, input kept, button says try again', await see('ยังไม่ได้บันทึก') && await page.getByLabel('ชื่อสถานที่ (ภาษาอังกฤษ)').inputValue() === 'New Sample Cave!' && (await saveBtn.innerText()) === 'ลองอีกครั้ง'); await shot('14-save-failed')
-  stub.fail = null; await saveBtn.dblclick(); await see('บันทึกแล้ว'); await page.waitForTimeout(500)
+  stub.fail = null; stub.lose = (m, path) => m === 'POST' && path === '/rest/v1/destinations'; await saveBtn.click(); await page.waitForTimeout(800); stub.lose = null; await saveBtn.dblclick(); await see('บันทึกแล้ว'); await page.waitForTimeout(500)
   const made = await db('destinations?slug=eq.new-sample-cave'); T('one new place, right values', made.length === 1 && made[0].location_lng === 106.4 && made[0].district === 'sanxay' && made[0].image_urls.length === 1, JSON.stringify(made)); T('the picture was uploaded once', uploads.length === 1 && /^destination-images\/new-sample-cave\/\d+-0\.png$/.test(uploads[0]), uploads.join())
 
   // unsaved changes, back button, address taken, details, ratings
@@ -191,6 +196,13 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   await page.getByLabel('ที่อยู่หน้าเว็บ').fill('sample-coffee-farm'); await page.getByText('คะแนนจาก Alan').click(); await page.getByRole('switch', { name: /ประเมินแล้ว/ }).click(); await page.getByRole('group', { name: 'ความคุ้มค่า' }).getByRole('button', { name: '4 คะแนน' }).click(); await shot('16-details-ratings')
   await saveBtn.click(); await see('บันทึกแล้ว'); await page.waitForTimeout(400); p = await place(2); T('rating saved', p.assessment_status === 'assessed' && p.rating_traveler_value === 4 && p.excerpt_en === 'not saved', JSON.stringify(p))
   await card('Sample Coffee Farm').getByRole('button', { name: 'แก้ไข' }).click(); await page.getByLabel('คำอธิบายสั้น').fill('x'); await B('ยกเลิก').click(); await B('ทิ้งที่แก้ไว้').click(); await see('ค้นหา'); await page.waitForTimeout(300); T('throw away: back on the list, nothing saved', await page.locator('article').count() === 4 && (await place(2)).excerpt_en === 'not saved')
+
+  // slow internet: edit again at once, back and typing during a save, ratings off
+  await card('Sample Coffee Farm').getByRole('button', { name: 'แก้ไข' }).click(); await page.getByLabel('คำอธิบายสั้น').fill('second text'); stub.slow = p => p === '/rest/v1/destinations' ? 1500 : 0
+  await saveBtn.click(); T('while saving: fields are locked', await page.getByLabel('คำอธิบายสั้น').isDisabled()); await page.goBack(); await page.waitForTimeout(200); T('back while saving: the form stays, no question', await page.locator('form').count() === 1 && await page.locator('dialog').count() === 0)
+  await see('บันทึกแล้ว'); await card('Sample Coffee Farm').getByRole('button', { name: 'แก้ไข' }).click(); T('edit again before the list is fresh: the new text is there', await page.getByLabel('คำอธิบายสั้น').inputValue() === 'second text'); T('still in /admin', page.url().includes('/admin')); stub.slow = null
+  await page.getByText('คะแนนจาก Alan').click(); await page.getByRole('switch', { name: /ประเมินแล้ว/ }).click(); T('ratings off: says they will go', await see('คะแนนเดิมจะถูกลบ')); await saveBtn.click(); await see('บันทึกแล้ว'); await page.waitForTimeout(500); p = await place(2); T('not assessed: no stars left for the website', p.assessment_status === 'not_assessed' && p.rating_traveler_value === null && p.excerpt_en === 'second text')
+  await card('Sample Coffee Farm').getByRole('button', { name: 'แก้ไข' }).click(); await B('ลบสถานที่นี้').click(); stub.slow = () => 800; stub.fail = m => m === 'DELETE'; await B('ลบถาวร').click(); await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); T('closing the question while deleting: the failure is still seen', await see('ยังไม่ได้ลบ')); stub.fail = stub.slow = null; await B('ยกเลิก').last().click(); await page.locator('form').getByRole('button', { name: 'ยกเลิก' }).click(); await page.waitForTimeout(300)
 
   // delete
   await card('Sample Coffee Farm').getByRole('button', { name: 'แก้ไข' }).click(); await B('ลบสถานที่นี้').click(); await shot('17-delete')
@@ -212,8 +224,14 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   await page.getByLabel('แนะนำตัว').fill('New text'); await B('ฝรั่งเศส').click(); await B('Sample Mountain Lake').click(); await page.locator('input[type=file]').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PICTURES[1] })
   stub.fail = (m, path) => m === 'POST' && path === '/rest/v1/guide_destinations'; await saveBtn.click(); T('half-saved guide: said', await see('ยังไม่ได้บันทึก')); stub.fail = null
   await saveBtn.click(); await see('บันทึกแล้ว'); await page.waitForTimeout(400); g = await guide(1)
-  T('guide saved in the columns the website reads', g.bio_en === 'New text' && g.languages_spoken.includes('French') && g.contact_phone === '020 0000 0000' && g.years_experience === 8 && g.profile_photo_url?.includes('/guide-photos/somchai-sample-') && g.slug === 'somchai-sample' && g.districts.length === 2, JSON.stringify(g))
+  T('guide saved in the columns the website reads', g.bio_en === 'New text' && g.languages_spoken.includes('French') && g.phone === '020 0000 0000' && g.experience_years === 8 && g.profile_photo_url?.includes('/guide-photos/somchai-sample-') && g.slug === 'somchai-sample' && g.districts.length === 2, JSON.stringify(g))
   T('linked places saved, photo uploaded once', (await db(`guide_destinations?guide_id=eq.${id(1)}`)).length === 2 && uploads.filter(u => u.startsWith('guide-photos')).length === 1)
+  await db(`guides?id=eq.${id(2)}`, 'PATCH', { verified: false, is_verified: true, active: false, status: 'active', bio: 'old', bio_en: 'new' }); await page.reload(); await see('ค้นหา'); await nav('ไกด์'); await see('Noy Sample')
+  T('a guide visitors can see is shown as visible', await sw('Noy', 'แสดงบนเว็บ').getAttribute('aria-checked') === 'true')
+  await card('Noy').getByRole('button', { name: 'แก้ไข' }).click(); await page.getByLabel('เบอร์โทร').fill('020 1111 1111'); await page.getByLabel('WhatsApp').fill('020 1111 1111'); await saveBtn.click(); T('WhatsApp without a country code: refused', await see('ต้องขึ้นต้นด้วยรหัสประเทศ')); await page.getByLabel('WhatsApp').fill('+856 20 1111 1111')
+  await saveBtn.click(); await see('บันทึกแล้ว'); await page.waitForTimeout(400); g = await guide(2); T('a phone edit changes the phone only', g.contact_phone === '020 1111 1111' && g.contact_whatsapp === '+856 20 1111 1111' && !g.verified && g.is_verified && g.status === 'active' && g.active === false && g.bio === 'old' && g.bio_en === 'new', JSON.stringify(g))
+  await card('Somchai').getByRole('button', { name: 'แก้ไข' }).click(); await page.locator('summary').filter({ hasText: 'สถานที่ที่พาไป' }).click(); await B('Sample Mountain Lake').click(); stub.fail = (m, path) => m === 'POST' && path === '/rest/v1/guide_destinations'; await saveBtn.click(); await see('ยังไม่ได้บันทึก'); stub.fail = null
+  await B('Sample Mountain Lake').click(); await saveBtn.click(); await see('บันทึกแล้ว'); await page.waitForTimeout(400); T('failed halfway, change undone, saved again: the links are back', (await db(`guide_destinations?guide_id=eq.${id(1)}`)).length === 2)
   await B('เพิ่มไกด์').click(); await page.getByLabel('ชื่อ-นามสกุล').fill('New Guide'); await page.locator('summary').filter({ hasText: 'สถานที่ที่พาไป' }).click(); await B('Sample Mountain Lake').click()
   stub.fail = (m, path) => m === 'POST' && path === '/rest/v1/guide_destinations'; await saveBtn.click(); await see('ยังไม่ได้บันทึก'); stub.fail = null; await saveBtn.click(); await see('บันทึกแล้ว'); await page.waitForTimeout(400)
   T('new guide: trying again does not add a second one', (await db('guides?name=eq.New%20Guide')).length === 1)
@@ -229,13 +247,14 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   await card('Anna').getByRole('button', { name: 'ติดต่อแล้ว' }).click(); await page.waitForTimeout(600); T('message: contacted', (await db(`inquiries?id=eq.${id(1)}`))[0].status === 'contacted' && await card('Anna').count() === 0)
   await B('ทั้งหมด').click(); T('all: a tap on a contact button is not shown as a person', await page.locator('article').count() === 3 && await see('มีคนกดปุ่มติดต่อไกด์')); await shot('41-messages-all')
   await card('Lee').getByRole('button', { name: 'ปิดเรื่อง' }).click(); await page.waitForTimeout(600); T('message: closed', (await db(`inquiries?id=eq.${id(2)}`))[0].status === 'closed')
+  await B('ปิดแล้ว').click(); await card('Lee').getByRole('button', { name: 'เปิดเรื่องอีกครั้ง' }).click(); await page.waitForTimeout(600); T('message: opened again', (await db(`inquiries?id=eq.${id(2)}`))[0].status === 'contacted'); await B('ทั้งหมด').click()
   stub.fail = (m, path) => path === '/rest/v1/inquiries'; await B('โหลดใหม่').click(); T('loading failed: said', await see('โหลดข้อความไม่ได้')); stub.fail = null; await B('ลองอีกครั้ง').click(); T('loading again works', await see('Anna Sample'))
 
   // site settings
   await nav('ตั้งค่าเว็บ'); await see('ใช้อยู่บนหน้าแรก'); await page.waitForTimeout(300); await shot('50-settings')
   await page.locator('input[type=file]').setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: PICTURES[1] }); await see('รูปใหม่ ยังไม่ได้บันทึก'); await shot('51-hero-preview')
   const hero = () => db('site_settings?key=eq.hero_image_url').then(r => r[0].value); T('nothing changes before save', (await hero()) === pic(2))
-  await saveBtn.click(); T('hero saved', await see('หน้าแรกใช้รูปใหม่แล้ว') && /site-assets\/hero\.png\?v=\d+$/.test(await hero()), await hero())
+  await saveBtn.click(); T('hero saved', await see('หน้าแรกใช้รูปใหม่แล้ว') && /site-assets\/hero-\d+\.png$/.test(await hero()), await hero())
   await B('เอารูปออก').click(); await page.locator('dialog').getByRole('button', { name: 'เอารูปออก' }).click(); T('hero removed', await see('เอารูปออกแล้ว') && (await hero()) === '')
 
   // empty copy, expired login, logout

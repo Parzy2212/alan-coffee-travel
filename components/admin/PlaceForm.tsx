@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PROVINCES, PROVINCE_DISTRICTS, PROVINCE_TH, provinceOf } from '@/lib/lao-districts'
-import { adminDb, pictureExt, uploadPicture } from './api'
+import { adminDb, insertOnce, pictureExt, uploadPicture, type AdminList } from './api'
 import type { Place } from './types'
 import { LocationField, type LatLng } from './LocationField'
 import { Box, ErrorBox, Field, Fold, FormFrame, Sheet, Toggle, useBackCloses, useChange } from './ui'
@@ -39,8 +39,9 @@ function startValues(p: Place | null) {
   }
 }
 
-export function PlaceForm({ place, onClose, onDone }: { place: Place | null; onClose: () => void; onDone: (title: string, text: string) => void }) {
+export function PlaceForm({ place, list, onClose, onDone }: { place: Place | null; list: AdminList<Place>; onClose: () => void; onDone: (title: string, text: string) => void }) {
   const [start] = useState(() => startValues(place))
+  const [newId] = useState(() => crypto.randomUUID())
   const [form, setForm] = useState(start)
   const [pictures, setPictures] = useState<Picture[]>(() => (place?.image_urls ?? []).map(url => ({ url })))
   const [slugOpen, setSlugOpen] = useState(false)
@@ -53,7 +54,7 @@ export function PlaceForm({ place, onClose, onDone }: { place: Place | null; onC
 
   const pictureKey = pictures.map(srcOf).join('\n')
   const dirty = JSON.stringify(form) !== JSON.stringify(start) || pictureKey !== (place?.image_urls ?? []).join('\n')
-  const back = useBackCloses(dirty, onClose)
+  const back = useBackCloses(dirty, save.busy || remove.busy, onClose)
   const set = (change: Partial<typeof form>) => { setMissing(''); setForm(f => ({ ...f, ...change })) }
   const setPoint = useCallback((point: LatLng) => setForm(f => ({ ...f, point })), [])
 
@@ -87,11 +88,15 @@ export function PlaceForm({ place, onClose, onDone }: { place: Place | null; onC
         location_lat: form.point.lat.trim() ? Number(form.point.lat) : null,
         location_lng: form.point.lng.trim() ? Number(form.point.lng) : null,
         transport_price: form.transport_price, has_guide: form.has_guide, status: form.status,
-        assessment_status: form.assessed ? 'assessed' : 'not_assessed', ...form.ratings,
+        assessment_status: form.assessed ? 'assessed' : 'not_assessed',
+        // the cards on the website show stars whenever there are numbers, assessed or not
+        ...Object.fromEntries(RATINGS.map(r => [r.key, form.assessed ? form.ratings[r.key] : null])),
         image_urls: urls,
       }
-      if (place) await adminDb({ table: 'destinations', action: 'update', id: place.id, data })
-      else await adminDb({ table: 'destinations', action: 'insert', data })
+      if (place) {
+        await adminDb({ table: 'destinations', action: 'update', id: place.id, data })
+        list.patch(place.id, data)
+      } else await insertOnce('destinations', newId, data)
     })
     if (!ok) return
     onDone('บันทึกแล้ว', `${form.title_en.trim()} ${form.status === 'active' ? 'แสดงบนเว็บแล้ว' : 'เก็บเป็นฉบับร่าง ยังไม่แสดงบนเว็บ'}`)
@@ -174,7 +179,7 @@ export function PlaceForm({ place, onClose, onDone }: { place: Place | null; onC
             {!slugOpen && <button type="button" className={s.bt} onClick={() => setSlugOpen(true)}>แก้ที่อยู่หน้าเว็บ</button>}
           </Fold>
           <Fold title="คะแนนจาก Alan" summary={!form.assessed ? 'ยังไม่ได้ประเมิน' : rated === RATINGS.length ? 'ให้ครบแล้ว 5 ด้าน' : `ให้แล้ว ${rated} จาก 5 ด้าน`}>
-            <Toggle label="ประเมินแล้ว" hint="ปิดไว้ถ้ายังไม่ได้ไปดูที่จริง" on={form.assessed} onChange={assessed => set({ assessed })} />
+            <Toggle label="ประเมินแล้ว" hint={!form.assessed && rated ? 'ถ้าบันทึกตอนนี้ คะแนนเดิมจะถูกลบ' : 'ปิดไว้ถ้ายังไม่ได้ไปดูที่จริง'} on={form.assessed} onChange={assessed => set({ assessed })} />
             {form.assessed && RATINGS.map(r => {
               const value = form.ratings[r.key]
               return (
@@ -203,15 +208,15 @@ export function PlaceForm({ place, onClose, onDone }: { place: Place | null; onC
         </Sheet>
       )}
       {deleting && place && (
-        <Sheet title={`ลบ ${place.title_en} ถาวรใช่ไหม`} onClose={() => setDeleting(false)}>
+        <Sheet title={`ลบ ${place.title_en} ถาวรใช่ไหม`} locked={remove.busy} onClose={() => setDeleting(false)}>
           <p className={s.mu}>ลบแล้วกู้คืนไม่ได้{place.status === 'active' ? ' ถ้าแค่ไม่อยากให้คนเห็น ให้เก็บเป็นฉบับร่างแทน' : ''}</p>
           {remove.error ? <ErrorBox title="ยังไม่ได้ลบ" error={remove.error} /> : null}
           {place.status === 'active' && (
             <button type="button" className={`${s.bt} ${s.big} ${s.pr}`} disabled={remove.busy}
-              onClick={() => void finish(() => adminDb({ table: 'destinations', action: 'update', id: place.id, data: { status: 'draft' } }), 'เก็บเป็นฉบับร่างแล้ว', `${place.title_en} ไม่แสดงบนเว็บแล้ว`)}>เก็บเป็นฉบับร่างแทน</button>
+              onClick={() => void finish(() => adminDb({ table: 'destinations', action: 'update', id: place.id, data: { status: 'draft' } }).then(() => list.patch(place.id, { status: 'draft' })), 'เก็บเป็นฉบับร่างแล้ว', `${place.title_en} ไม่แสดงบนเว็บแล้ว`)}>เก็บเป็นฉบับร่างแทน</button>
           )}
           <button type="button" className={`${s.bt} ${s.big} ${s.dg}`} disabled={remove.busy}
-            onClick={() => void finish(() => adminDb({ table: 'destinations', action: 'delete', id: place.id }), 'ลบแล้ว', `ลบ ${place.title_en} แล้ว`)}>{remove.busy ? 'กำลังทำ…' : 'ลบถาวร'}</button>
+            onClick={() => void finish(() => adminDb({ table: 'destinations', action: 'delete', id: place.id }).then(() => list.drop(place.id)), 'ลบแล้ว', `ลบ ${place.title_en} แล้ว`)}>{remove.busy ? 'กำลังทำ…' : 'ลบถาวร'}</button>
           <button type="button" className={`${s.bt} ${s.big}`} disabled={remove.busy} onClick={() => setDeleting(false)}>ยกเลิก</button>
         </Sheet>
       )}

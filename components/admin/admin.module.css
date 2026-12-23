@@ -138,6 +138,7 @@ output.in { overflow-wrap: anywhere; color: #b4b0a6; }
 .save > :last-child { flex: 1; }
 .form { padding-bottom: 32px; }
 .formBody { padding: 16px; display: flex; flex-direction: column; gap: 24px; }
+.plain { border: 0; margin: 0; padding: 0; min-width: 0; }
 .formCols { display: flex; flex-direction: column; gap: 24px; }
 .left, .right { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 

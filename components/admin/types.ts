@@ -80,4 +80,5 @@ export type Message = {
 }
 
 export const guideVerified = (g: Guide) => g.verified ?? g.is_verified ?? false
-export const guideVisible = (g: Guide) => g.active !== false && (g.status ?? 'active') === 'active'
+// the public key only gets rows whose status is 'active', whatever the older `active` column says
+export const guideVisible = (g: Guide) => g.status === 'active'

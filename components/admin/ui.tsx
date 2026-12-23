@@ -72,11 +72,12 @@ export function Chips<T extends string>({ options, picked, onPick }: { options: 
   )
 }
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+// `locked`: something is being changed; the sheet stays so that a failure is seen.
+export function Sheet({ title, onClose, locked = false, children }: { title: string; onClose: () => void; locked?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { ref.current?.showModal() }, [])
   return (
-    <dialog ref={ref} className={s.sheet} aria-label={title} onClose={onClose} onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+    <dialog ref={ref} className={s.sheet} aria-label={title} onClose={() => { if (locked) ref.current?.showModal(); else onClose() }} onClick={e => { if (e.target === e.currentTarget && !locked) onClose() }}>
       <div className={s.sheetBody}>
         <b className={s.sheetTitle}>{title}</b>
         {children}
@@ -107,18 +108,20 @@ export function useChange() {
 }
 
 // The phone's back button closes the form instead of leaving /admin, and asks first when something is not saved.
-export function useBackCloses(dirty: boolean, onClose: () => void) {
+// While a change is on its way (`busy`) the form stays.
+export function useBackCloses(dirty: boolean, busy: boolean, onClose: () => void) {
   const [asking, setAsking] = useState(false)
-  const now = useRef({ dirty, onClose })
-  useEffect(() => { now.current = { dirty, onClose } })
+  const now = useRef({ dirty, busy, onClose })
+  useEffect(() => { now.current = { dirty, busy, onClose } })
   const leaving = useRef(false)
   useEffect(() => {
     const open = () => window.history.pushState({ adminForm: true }, '')
     if (!window.history.state?.adminForm) open()
     const onPop = () => {
-      if (now.current.dirty && !leaving.current) { open(); setAsking(true) } else now.current.onClose()
+      if (leaving.current || !(now.current.dirty || now.current.busy)) now.current.onClose()
+      else { open(); if (!now.current.busy) setAsking(true) }
     }
-    const onUnload = (e: BeforeUnloadEvent) => { if (now.current.dirty) e.preventDefault() }
+    const onUnload = (e: BeforeUnloadEvent) => { if (now.current.dirty || now.current.busy) e.preventDefault() }
     window.addEventListener('popstate', onPop)
     window.addEventListener('beforeunload', onUnload)
     return () => { window.removeEventListener('popstate', onPop); window.removeEventListener('beforeunload', onUnload) }
@@ -154,7 +157,8 @@ export function FormFrame({ title, name, list, onCancel, onSave, saving, blocked
         </div>
       </div>
       <div className={s.formBody}>
-        {children}
+        {/* what is typed after the save started would be lost without a word */}
+        <fieldset disabled={saving} className={s.plain}>{children}</fieldset>
         <div ref={end}>{error ? <ErrorBox title="ยังไม่ได้บันทึก" error={error} /> : null}</div>
       </div>
     </form>

@@ -18,7 +18,7 @@ function PickPicture({ label, main, onPick }: { label: string; main?: boolean; o
 function HeroPreview({ file, current, onPick, onClose, onSaved }: { file: File; current: string; onPick: (f: File) => void; onClose: () => void; onSaved: (url: string) => void }) {
   const [preview, setPreview] = useState('')
   const save = useChange()
-  const back = useBackCloses(true, onClose)
+  const back = useBackCloses(true, save.busy, onClose)
   useEffect(() => {
     const url = URL.createObjectURL(file)
     setPreview(url)
@@ -28,8 +28,8 @@ function HeroPreview({ file, current, onPick, onClose, onSaved }: { file: File; 
   async function onSave() {
     let url = ''
     const ok = await save.run(async () => {
-      // the file keeps one name, so the address needs a new ending or browsers keep showing the old picture
-      url = `${await uploadPicture('site-assets', `hero.${pictureExt(file)}`, file)}?v=${Date.now()}`
+      // a new name each time: the picture in use is not touched until the setting is saved, and browsers don't show an old copy
+      url = await uploadPicture('site-assets', `hero-${Date.now()}.${pictureExt(file)}`, file)
       await saveHero(url)
     })
     if (!ok) return
@@ -90,7 +90,7 @@ export function SettingsTab({ header, onForm }: { header: ReactNode; onForm: (op
         {hero && <button className={`${s.bt} ${s.dg}`} onClick={() => { setNotice(''); setRemoving(true) }}>เอารูปออก</button>}
       </div>
       {removing && (
-        <Sheet title="เอารูปใหญ่หน้าแรกออกไหม" onClose={() => setRemoving(false)}>
+        <Sheet title="เอารูปใหญ่หน้าแรกออกไหม" locked={remove.busy} onClose={() => setRemoving(false)}>
           <p className={s.mu}>หน้าแรกจะใช้พื้นสีเข้มแทน จนกว่าจะใส่รูปใหม่</p>
           {remove.error ? <ErrorBox title="ยังไม่ได้เอารูปออก" error={remove.error} /> : null}
           <button className={`${s.bt} ${s.big} ${s.dg}`} disabled={remove.busy} onClick={() => void onRemove()}>เอารูปออก</button>

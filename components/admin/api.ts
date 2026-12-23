@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import type { MapLink } from '@/lib/map-link'
 
@@ -35,6 +35,17 @@ type AdminDbPayload =
 
 export const adminDb = <T = unknown>(payload: AdminDbPayload) => post<T>('/api/admin/db', payload)
 
+// Saves a new row under an id made on this device: when the answer to the first try got lost, trying again
+// updates that same row instead of adding a second one.
+export async function insertOnce(table: string, id: string, data: Record<string, unknown>): Promise<void> {
+  try {
+    await adminDb({ table, action: 'insert', data: { id, ...data } })
+  } catch (e) {
+    if (!(e instanceof AdminError && e.code === '23505' && e.message.includes('_pkey'))) throw e
+    await adminDb({ table, action: 'update', id, data })
+  }
+}
+
 export const openMapLink = (url: string) => post<MapLink | { kind: 'dead' }>('/api/admin/db/map-link', { url })
 
 // The server signs an upload link for one file (the public key may not upload); returns the public address.
@@ -54,8 +65,10 @@ export function errorText(e: unknown): string {
   if (!(e instanceof AdminError)) return `ระบบแจ้งว่า: ${e instanceof Error ? e.message : String(e)}`
   if (e.kind === 'offline') return 'ต่ออินเทอร์เน็ตไม่ได้ เช็กสัญญาณแล้วลองอีกครั้ง'
   if (e.kind === 'login') return 'หมดเวลาเข้าสู่ระบบแล้ว กดเข้าสู่ระบบใหม่ (เปิดเป็นอีกหน้า) แล้วกลับมาลองอีกครั้ง'
-  if (e.code === '23505') return 'ที่อยู่หน้าเว็บนี้มีสถานที่อื่นใช้แล้ว แก้ได้ใน “รายละเอียดเพิ่มเติม”'
-  if (e.code === '23503') return 'มีข้อความลูกค้าที่ถามถึงรายการนี้อยู่ จึงลบไม่ได้ ให้เก็บเป็นฉบับร่างแทน'
+  if (e.code === '23505' && e.message.includes('slug')) return 'ที่อยู่หน้าเว็บนี้มีสถานที่อื่นใช้แล้ว แก้ได้ใน “รายละเอียดเพิ่มเติม”'
+  if (e.code === '23503') return e.message.includes('inquiries')
+    ? 'มีข้อความลูกค้าที่ถามถึงรายการนี้อยู่ จึงลบไม่ได้ ให้เก็บเป็นฉบับร่างแทน'
+    : 'มีรายการที่เลือกไว้ถูกลบไปแล้ว โหลดหน้านี้ใหม่แล้วลองอีกครั้ง'
   if (e.code === 'link_unreachable') return 'Google ตอบช้าหรือไม่ตอบ ลิงก์ยังอยู่ในช่อง กดลองอีกครั้งได้เลย'
   if (e.code === 'gone') return 'รายการนี้ถูกลบไปแล้ว ให้กลับไปที่รายการแล้วโหลดใหม่'
   return `ระบบแจ้งว่า: ${e.message}`
@@ -67,25 +80,39 @@ export type AdminList<T> = {
   error: unknown
   reload: () => Promise<void>
   patch: (id: string, change: Partial<T>) => void
+  drop: (id: string) => void
 }
 
 export function useAdminList<T extends { id: string }>(table: string): AdminList<T> {
   const [rows, setRows] = useState<T[]>([])
   const [state, setState] = useState<AdminList<T>['state']>('loading')
   const [error, setError] = useState<unknown>(null)
+  // `latest`: only the newest answer counts. `busy`: a change made while an answer is on its way makes that answer old.
+  const latest = useRef(0)
+  const busy = useRef(false)
   const reload = useCallback(async () => {
+    const mine = ++latest.current
+    busy.current = true
     setState('loading')
     try {
-      setRows(await post<T[]>('/api/admin/db', { table, action: 'list' }))
+      const found = await post<T[]>('/api/admin/db', { table, action: 'list' })
+      if (mine !== latest.current) return
+      busy.current = false
+      setRows(found)
       setState('ready')
     } catch (e) {
+      if (mine !== latest.current) return
+      busy.current = false
       setError(e)
       setState('failed')
     }
   }, [table])
   useEffect(() => { void reload() }, [reload])
-  const patch = useCallback((id: string, change: Partial<T>) => {
-    setRows(old => old.map(r => r.id === id ? { ...r, ...change } : r))
-  }, [])
-  return { rows, state, error, reload, patch }
+  const change = useCallback((edit: (rows: T[]) => T[]) => {
+    setRows(edit)
+    if (busy.current) void reload()
+  }, [reload])
+  const patch = useCallback((id: string, data: Partial<T>) => change(rows => rows.map(r => r.id === id ? { ...r, ...data } : r)), [change])
+  const drop = useCallback((id: string) => change(rows => rows.filter(r => r.id !== id)), [change])
+  return { rows, state, error, reload, patch, drop }
 }

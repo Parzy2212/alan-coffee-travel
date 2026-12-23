@@ -24,7 +24,7 @@ export function GuidesTab({ list, places, header, onForm }: { list: AdminList<Gu
   const close = () => { setEditing(null); onForm(false); window.scrollTo(0, 0) }
 
   if (editing) return (
-    <GuideForm guide={editing === 'new' ? null : editing} places={places} onClose={close}
+    <GuideForm guide={editing === 'new' ? null : editing} list={list} places={places} onClose={close}
       onDone={(title, text) => { setNotice({ title, text }); void list.reload() }} />
   )
 
@@ -75,7 +75,7 @@ export function GuidesTab({ list, places, header, onForm }: { list: AdminList<Gu
                   </div>
                 </div>
                 <div className={s.rule}>
-                  {/* the website filters on both columns, so both change together */}
+                  {/* both columns change together: the website reads one, its own filter also names the other */}
                   <Toggle label="แสดงบนเว็บ" on={visible} disabled={change.busy} onChange={on => void set(g, { active: on, status: on ? 'active' : 'inactive' }, on ? 'แสดงบนเว็บแล้ว' : 'ซ่อนจากเว็บแล้ว')} />
                   <Toggle label="ตรวจตัวตนแล้ว" on={guideVerified(g)} disabled={change.busy} onChange={on => void set(g, { verified: on, is_verified: on }, on ? 'ขึ้นป้ายผ่านการรับรองแล้ว' : 'เอาป้ายผ่านการรับรองออกแล้ว')} />
                   <Toggle label="ไกด์แนะนำ" on={!!g.featured} disabled={change.busy} onChange={on => void set(g, { featured: on }, on ? 'เป็นไกด์แนะนำแล้ว' : 'ไม่เป็นไกด์แนะนำแล้ว')} />

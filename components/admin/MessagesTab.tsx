@@ -14,7 +14,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('th-TH-u-ca-gregor
 const time = (iso: string) => new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
 
 export function MessagesTab({ list, places, guides, trips, header }: {
-  list: AdminList<Message>; places: Place[]; guides: Guide[]; trips: Trip[]; header: ReactNode
+  list: AdminList<Message>; places: AdminList<Place>; guides: AdminList<Guide>; trips: AdminList<Trip>; header: ReactNode
 }) {
   const [filter, setFilter] = useState<Filter>('new')
   const change = useChange()
@@ -30,10 +30,14 @@ export function MessagesTab({ list, places, guides, trips, header }: {
 
   function about(m: Message): string {
     if (m.contact_via === 'guide_application') return 'สมัครเป็นไกด์'
+    const nameIn = <T extends { id: string }>(from: AdminList<T>, id: string, what: string, name: (row: T) => string | null) => {
+      const row = from.rows.find(r => r.id === id)
+      return row ? name(row) ?? what : `${what} (${from.state === 'loading' ? 'กำลังโหลดชื่อ' : from.state === 'failed' ? 'โหลดชื่อไม่ได้' : 'ไม่พบในรายการ'})`
+    }
     const names = [
-      m.destination_id && (places.find(p => p.id === m.destination_id)?.title_en ?? 'สถานที่ที่ถูกลบแล้ว'),
-      m.experience_id && (trips.find(t => t.id === m.experience_id)?.title_en ?? 'ทริปที่ถูกลบแล้ว'),
-      m.guide_id && `ไกด์ ${guides.find(g => g.id === m.guide_id)?.name ?? 'ที่ถูกลบแล้ว'}`,
+      m.destination_id && nameIn(places, m.destination_id, 'สถานที่', p => p.title_en),
+      m.experience_id && nameIn(trips, m.experience_id, 'ทริป', t => t.title_en),
+      m.guide_id && nameIn(guides, m.guide_id, 'ไกด์', g => `ไกด์ ${g.name}`),
     ].filter(Boolean)
     return names.length ? `สนใจ: ${names.join(' · ')}` : 'ข้อความทั่วไป'
   }
@@ -67,7 +71,7 @@ export function MessagesTab({ list, places, guides, trips, header }: {
                 <div className={`${s.sm} ${s.gold}`}>{about(m)}</div>
                 <p className={s.message}>{click ? `ช่องทาง: ${m.contact_via ?? '-'}` : m.message}</p>
                 <div className={`${s.sm} ${s.mu}`}>ส่งเมื่อ {day(m.created_at)} เวลา {time(m.created_at)}</div>
-                {status !== 'closed' && (
+                {status === 'closed' ? <button className={s.bt} disabled={change.busy} onClick={() => void setStatus(m, 'contacted')}>เปิดเรื่องอีกครั้ง</button> : (
                   <div className={s.pairButtons}>
                     {status === 'new' && m.email && <a className={`${s.bt} ${s.pr}`} href={`mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Alan Coffee & Travel')}`}>ตอบทางอีเมล</a>}
                     {status === 'new' && <button className={s.bt} disabled={change.busy} onClick={() => void setStatus(m, 'contacted')}>ติดต่อแล้ว</button>}
