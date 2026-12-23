@@ -22,7 +22,7 @@ export default function HomeClient({ data }: { data: HomeData }) {
 
   const roomList = (
     <dl className={s.list}>
-      {(['rooms', 'given', 'bring', 'times'] as const).map(k => (
+      {(['rooms', 'given', 'bring'] as const).map(k => (
         <div key={k}><dt>{tr(`home_${k}`, lang)}</dt><dd>{tr(`home_${k}_text`, lang)}</dd></div>
       ))}
     </dl>

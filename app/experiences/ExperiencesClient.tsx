@@ -20,7 +20,6 @@ type Experience = {
   difficulty: string | null
   duration_hours: number | null
   duration_days: number | null
-  price_per_person_lak: number | null
   min_group: number | null
   max_group: number | null
   featured: boolean | null
@@ -47,7 +46,7 @@ export default function ExperiencesClient() {
   const [category, setCategory] = useState('all')
   const [region, setRegion]     = useState('all')
   const [difficulty, setDiff]   = useState('all')
-  const [sort, setSort]         = useState<'featured' | 'price' | 'pop' | 'rating'>('featured')
+  const [sort, setSort]         = useState<'featured' | 'pop' | 'rating'>('featured')
   const [hoveredId, setHoveredId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -85,7 +84,6 @@ export default function ExperiencesClient() {
       if (difficulty !== 'all' && e.difficulty !== difficulty) return false
       return true
     })
-    if (sort === 'price')   list = [...list].sort((a, b) => (a.price_per_person_lak ?? 0) - (b.price_per_person_lak ?? 0))
     if (sort === 'pop')     list = [...list].sort((a, b) => (b.review_count ?? 0) - (a.review_count ?? 0))
     if (sort === 'rating')  list = [...list].sort((a, b) => (b.rating_avg ?? 0) - (a.rating_avg ?? 0))
     if (sort === 'featured') list = [...list].sort((a, b) => Number(b.featured ?? 0) - Number(a.featured ?? 0))
@@ -138,7 +136,6 @@ export default function ExperiencesClient() {
           </select>
           <select value={sort} onChange={e => setSort(e.target.value as typeof sort)} style={selStyle} aria-label="Sort by">
             <option value="featured">{tr('exp_sort_feat', lang)}</option>
-            <option value="price">{tr('exp_sort_price', lang)}</option>
             <option value="pop">{tr('exp_sort_pop', lang)}</option>
             <option value="rating">{tr('exp_sort_rating', lang)}</option>
           </select>
@@ -240,15 +237,8 @@ export default function ExperiencesClient() {
 
                     <div style={{ flex: 1 }} />
 
-                    {/* Price + region */}
+                    {/* Region */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                      {exp.price_per_person_lak ? (
-                        <div>
-                          <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 11 }}>{tr('exp_from', lang)} </span>
-                          <span style={{ color: GOLD, fontWeight: 700, fontSize: 16 }}>{Number(exp.price_per_person_lak).toLocaleString()} ₭</span>
-                          <span style={{ color: 'rgba(255,255,255,0.25)', fontSize: 11 }}> / {tr('exp_per_person', lang)}</span>
-                        </div>
-                      ) : <div />}
                       {exp.region && <span style={{ color: 'rgba(255,255,255,0.25)', fontSize: 12 }}>{exp.region}</span>}
                     </div>
                   </div>

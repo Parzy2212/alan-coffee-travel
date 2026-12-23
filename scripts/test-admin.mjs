@@ -282,6 +282,17 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   await page.reload(); await nav('ตั้งค่าเว็บ'); T('room picture is there after loading the page again', await roomPart.locator('img').count() === 1); await shot('52-settings-room')
   await roomPart.getByRole('button', { name: 'เอารูปออก' }).click(); await page.locator('dialog').getByRole('button', { name: 'เอารูปออก' }).click(); T('room picture removed', await see('เอารูปออกแล้ว') && (await room()) === '')
 
+  // the site-wide Thai/Lao font rule must not reach this page or a printed receipt
+  for (const lang of ['lo', 'th']) {
+    const fonts = await page.evaluate(l => {
+      const html = document.documentElement, was = html.getAttribute('data-lang'), bill = document.createElement('div'), first = e => getComputedStyle(e).fontFamily.split(',')[0].replaceAll('"', '')
+      bill.className = 'rcpt'; bill.innerHTML = '<span>1</span>'; document.body.append(bill); html.setAttribute('data-lang', l)
+      const found = [first(document.querySelector('nav button')), first(bill.firstChild)]
+      bill.remove(); html.setAttribute('data-lang', was); return found
+    }, lang)
+    T(`fonts with the site in ${lang}: /admin and receipts keep their own`, fonts.join() === 'IBM Plex Sans Thai,Inter', fonts.join())
+  }
+
   // empty copy, expired login, logout
   await db('inquiries?id=not.is.null', 'DELETE'); await nav('ข้อความ'); await B('โหลดใหม่').click(); T('no messages at all: says so', await see('ยังไม่มีข้อความจากลูกค้า'))
   const jar = await context.cookies(); await context.clearCookies(); await B('โหลดใหม่').click(); T('login expired: says so, with a way back in', await see('หมดเวลาเข้าสู่ระบบแล้ว') && await page.getByRole('link', { name: 'เข้าสู่ระบบใหม่' }).count() === 1); await shot('60-login-expired'); await context.addCookies(jar)

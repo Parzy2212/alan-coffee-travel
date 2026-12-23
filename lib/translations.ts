@@ -22,8 +22,6 @@ const strings = {
   home_given_text: { en: 'Towel, small soap, 2 bottles of drinking water', lo: 'ຜ້າເຊັດໂຕ ສະບູກ້ອນນ້ອຍ ນ້ຳດື່ມ 2 ຕຸກ', th: 'ผ้าเช็ดตัว สบู่ก้อนเล็ก น้ำดื่ม 2 ขวด' },
   home_bring: { en: 'Please bring', lo: 'ກຽມມາເອງ', th: 'เตรียมมาเอง' },
   home_bring_text: { en: 'Shampoo, toothbrush', lo: 'ຢາສະຜົມ ແປງຖູແຂ້ວ', th: 'แชมพู แปรงสีฟัน' },
-  home_times: { en: 'Times', lo: 'ເວລາ', th: 'เวลา' },
-  home_times_text: { en: 'Check-in 14:00, check-out 11:00', lo: 'ເຂົ້າພັກ 14:00 ອອກ 11:00', th: 'เข้าพัก 14:00 ออก 11:00' },
   home_ask_room: { en: 'Ask about a room', lo: 'ຖາມຫ້ອງຫວ່າງ', th: 'ถามห้องว่าง' },
   home_room_alt: { en: 'A room', lo: 'ຫ້ອງພັກ', th: 'ห้องพัก' },
   home_place_title: { en: 'Sae Pong Lai Waterfall', lo: 'ນ້ຳຕົກແຊປ່ອງໄລ', th: 'น้ำตกเซปองลาย' },
@@ -44,7 +42,7 @@ const strings = {
 
   // ── Navbar ──────────────────────────────────────────────────────────
   nav_destinations:  { en: 'Places to visit',  lo: 'ບ່ອນທ່ຽວ',     th: 'ที่เที่ยว'     },
-  nav_guides:        { en: 'Guides',           lo: 'ມັກກ້ຽວ',      th: 'ไกด์'        },
+  nav_guides:        { en: 'Guides',           lo: 'ໄກດ໌',      th: 'ไกด์'        },
   nav_map:           { en: 'Map',              lo: 'ແຜນທີ່',       th: 'แผนที่'      },
   nav_about:         { en: 'About us',         lo: 'ກ່ຽວກັບເຮົາ',   th: 'เกี่ยวกับเรา'   },
   nav_contact:       { en: 'Contact',          lo: 'ຕິດຕໍ່',       th: 'ติดต่อ'      },
@@ -118,7 +116,7 @@ const strings = {
   map_no_dest:       { en: 'No destinations yet.',   lo: 'ຍັງບໍ່ທັນມີບ່ອນທ່ຽວ.',  th: 'ยังไม่มีจุดหมาย.'       },
   map_no_dest_admin: { en: 'Add via Admin Panel.',   lo: 'ເພີ່ມຜ່ານ Admin.',        th: 'เพิ่มผ่าน Admin'         },
   map_go_admin:      { en: 'Go to Admin →',          lo: 'ໄປ Admin →',              th: 'ไปที่ Admin →'           },
-  map_guide_avail:   { en: 'Guide Available',        lo: 'ມີມັກກ້ຽວ',              th: 'มีไกด์'                  },
+  map_guide_avail:   { en: 'Guide Available',        lo: 'ມີໄກດ໌',              th: 'มีไกด์'                  },
   map_details:       { en: 'Details',                lo: 'ລາຍລະອຽດ',               th: 'รายละเอียด'              },
   map_coming_soon:   { en: 'Coming soon',            lo: 'ກຳລັງຈະມາ',             th: 'เร็วๆ นี้'               },
   dest_show_map:     { en: 'Show Map',               lo: 'ສະແດງແຜນທີ່',            th: 'แสดงแผนที่'              },
@@ -135,16 +133,16 @@ const strings = {
   detail_assessed_badge: { en: '★ Assessed',                 lo: '★ ປະເມີນແລ້ວ',           th: '★ ผ่านการประเมิน'        },
   detail_not_assessed:   { en: 'Not yet assessed',           lo: 'ຍັງບໍ່ທັນປະເມີນ',        th: 'ยังไม่ได้ประเมิน'        },
   detail_label_transport: { en: 'Transport',                 lo: 'ການເດີນທາງ',              th: 'การเดินทาง'              },
-  detail_guide_avail:    { en: '✓ Guide Available',          lo: '✓ ມີມັກກ້ຽວ',            th: '✓ มีไกด์'                },
+  detail_guide_avail:    { en: '✓ Guide Available',          lo: '✓ ມີໄກດ໌',            th: '✓ มีไกด์'                },
   detail_view_maps:      { en: 'View on Google Maps 🗺️',    lo: 'ເບິ່ງໃນ Google Maps 🗺️',  th: 'ดูใน Google Maps 🗺️'    },
   detail_alan_standard:  { en: '★ Alan Travel Standard',    lo: '★ Alan Travel Standard',  th: '★ Alan Travel Standard'  },
   detail_book: { en: 'Ask about this place', lo: 'ຖາມເລື່ອງບ່ອນນີ້', th: 'ถามเรื่องที่นี่' },
   detail_chat_whatsapp:  { en: 'Chat on WhatsApp',           lo: 'ສົນທະນາທາງ WhatsApp',      th: 'แชทผ่าน WhatsApp'        },
   detail_other_ways:     { en: 'Other ways to contact',      lo: 'ຊ່ອງທາງອື່ນ',              th: 'ช่องทางอื่น'             },
-  detail_guides_h2:      { en: 'Available Guides',           lo: 'ມັກກ້ຽວທີ່ມີ',            th: 'ไกด์ที่พร้อม'            },
+  detail_guides_h2:      { en: 'Available Guides',           lo: 'ໄກດ໌ທີ່ມີ',            th: 'ไกด์ที่พร้อม'            },
   detail_more_guides: {
     en: 'More guides available at',
-    lo: 'ມີມັກກ້ຽວເພີ່ມເຕີມທີ່',
+    lo: 'ມີໄກດ໌ເພີ່ມເຕີມທີ່',
     th: 'มีไกด์เพิ่มเติมที่',
   },
 
@@ -275,17 +273,17 @@ const strings = {
 
   // ── Guides page ───────────────────────────────────────────────────────
   guides_eyebrow: { en: 'Local Expertise', lo: 'ຄວາມຊ່ຽວຊານທ້ອງຖິ່ນ', th: 'ความเชี่ยวชาญท้องถิ่น' },
-  guides_h1:      { en: 'Find Your Guide', lo: 'ຫາມັກກ້ຽວຂອງທ່ານ',    th: 'หาไกด์ของคุณ'         },
+  guides_h1:      { en: 'Find Your Guide', lo: 'ຫາໄກດ໌ຂອງທ່ານ',    th: 'หาไกด์ของคุณ'         },
   guides_sub: {
     en: 'Trusted local guides who know Laos deeply — its paths, its people, and the places that never appear on maps.',
-    lo: 'ມັກກ້ຽວທ້ອງຖິ່ນທີ່ໄວ້ໃຈໄດ້ — ຮູ້ຈັກລາວລຶ້ກ, ຮູ້ທາງ, ຮູ້ຄົນ, ແລະ ຮູ້ບ່ອນທ່ຽວທີ່ຍັງບໍ່ທັນຂຶ້ນແຜນທີ່.',
+    lo: 'ໄກດ໌ທ້ອງຖິ່ນທີ່ໄວ້ໃຈໄດ້ — ຮູ້ຈັກລາວລຶ້ກ, ຮູ້ທາງ, ຮູ້ຄົນ, ແລະ ຮູ້ບ່ອນທ່ຽວທີ່ຍັງບໍ່ທັນຂຶ້ນແຜນທີ່.',
     th: 'ไกด์ท้องถิ่นที่ไว้วางใจได้ — รู้จักลาวลึกซึ้ง รู้เส้นทาง รู้จักผู้คน และรู้สถานที่ที่ไม่เคยปรากฏบนแผนที่',
   },
   guides_all_provinces:  { en: 'All Provinces',  lo: 'ທຸກແຂວງ',   th: 'ทุกจังหวัด' },
   guides_all_languages:  { en: 'All Languages',  lo: 'ທຸກພາສາ',   th: 'ทุกภาษา'    },
   guides_singular:       { en: 'guide',          lo: 'ຄົນ',        th: 'คน'          },
   guides_plural:         { en: 'guides',         lo: 'ຄົນ',        th: 'คน'          },
-  guides_no_results:     { en: 'No guides found',   lo: 'ບໍ່ພົບມັກກ້ຽວ', th: 'ไม่พบไกด์'    },
+  guides_no_results:     { en: 'No guides found',   lo: 'ບໍ່ພົບໄກດ໌', th: 'ไม่พบไกด์'    },
   guides_no_results_sub: { en: 'Try adjusting your filters.', lo: 'ລອງປ່ຽນການກັ່ນຕອງ.', th: 'ลองปรับตัวกรอง' },
   guides_yrs_exp:     { en: 'yrs exp',              lo: 'ປີ',                  th: 'ปี'                  },
   guides_verified:    { en: 'VERIFIED',              lo: 'ຜ່ານການຢັ້ງຢືນ',    th: 'ผ่านการรับรอง'       },
@@ -293,7 +291,7 @@ const strings = {
   guides_call:        { en: 'Call',                  lo: 'ໂທ',                 th: 'โทร'                 },
   guides_cta_h2: {
     en: 'Not sure which guide is right for you?',
-    lo: 'ບໍ່ຮູ້ວ່າຈະເລືອກມັກກ້ຽວຄົນໃດ?',
+    lo: 'ບໍ່ຮູ້ວ່າຈະເລືອກໄກດ໌ຄົນໃດ?',
     th: 'ไม่แน่ใจว่าไกด์คนไหนเหมาะกับคุณ?',
   },
   guides_cta_p: {
@@ -339,11 +337,8 @@ const strings = {
   exp_all_regions: { en: 'All Regions',    lo: 'ທຸກພາກ',     th: 'ทุกภาค'         },
   exp_all_diff:    { en: 'All Levels',     lo: 'ທຸກລະດັບ',   th: 'ทุกระดับ'       },
   exp_sort_feat:   { en: 'Featured',       lo: 'ແນະນຳ',      th: 'แนะนำ'          },
-  exp_sort_price:  { en: 'Lowest Price',   lo: 'ລາຄາຕ່ຳ',   th: 'ราคาต่ำสุด'     },
   exp_sort_pop:    { en: 'Most Popular',   lo: 'ນິຍົມ',      th: 'ยอดนิยม'        },
   exp_sort_rating: { en: 'Top Rated',      lo: 'ຄະແນນສູງ',  th: 'เรตติ้งสูง'     },
-  exp_from:        { en: 'From',           lo: 'ເລີ່ມ',      th: 'เริ่มต้น'        },
-  exp_per_person:  { en: 'per person',     lo: 'ຕໍ່ຄົນ',     th: 'ต่อคน'          },
   exp_hrs:         { en: 'hrs',            lo: 'ຊົ່ວໂມງ',    th: 'ชม.'            },
   exp_days:        { en: 'days',           lo: 'ວັນ',        th: 'วัน'             },
   exp_singular:    { en: 'experience',     lo: 'ທ່ຽວ',       th: 'ทัวร์'          },
@@ -407,18 +402,8 @@ const strings = {
   gdash_login_err:   { en: 'Email or phone not found. Contact AlanGuide support.', lo: 'ບໍ່ພົບ. ຕິດຕໍ່ AlanGuide.', th: 'ไม่พบข้อมูล กรุณาติดต่อ AlanGuide' },
 
   // ── Homepage — AlanGuide sections ───────────────────────────────────
-  home_exp_sub: {
-    en: 'Day trips, multi-day treks, cultural encounters — curated by guides who live the land.',
-    lo: 'ທ່ຽວໜຶ່ງວັນ, ທ່ຽວຫຼາຍວັນ, ພົບປະວັດທະນະທຳ — ຈັດໂດຍໄກດ໌ທ້ອງຖິ່ນ.',
-    th: 'ทริปหนึ่งวัน เดินป่าหลายวัน สัมผัสวัฒนธรรม — คัดสรรโดยไกด์ท้องถิ่น',
-  },
 
   // ── Footer ───────────────────────────────────────────────────────────
-  footer_hours: {
-    en: '6:30–11:30am · 3:00–10:00pm (closed for lunch)',
-    lo: '06:30–11:30 · 15:00–22:00 (ພັກທ່ຽງ)',
-    th: '06:30–11:30 น. · 15:00–22:00 น. (พักเที่ยง)',
-  },
 } satisfies Record<string, S>
 
 export function tr(key: keyof typeof strings, lang: Lang): string {

@@ -239,13 +239,7 @@ export default function GuideProfileClient({
                             {exp.title_en ?? exp.title}
                           </h3>
                           {exp.summary_en && <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: 13, lineHeight: 1.6, margin: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as any, overflow: 'hidden' }}>{exp.summary_en}</p>}
-                          <div style={{ marginTop: 'auto', paddingTop: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            {exp.price_per_person_lak && (
-                              <div>
-                                <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 11 }}>{tr('exp_from', lang)} </span>
-                                <span style={{ color: GOLD, fontWeight: 700, fontSize: 15 }}>{Number(exp.price_per_person_lak).toLocaleString()} ₭</span>
-                              </div>
-                            )}
+                          <div style={{ marginTop: 'auto', paddingTop: 12, display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
                             <span style={{ color: GOLD, fontSize: 13, fontWeight: 600 }}>→</span>
                           </div>
                         </div>

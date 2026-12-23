@@ -57,15 +57,16 @@ h1, h2, h3, h4, h5, h6 {
 .font-plex-thai { font-family: 'IBM Plex Sans Thai', sans-serif; }
 
 /* ─── Language font overrides ─────────────────────────────── */
-/* !important is required to override inline fontFamily in JSX components. */
+/* !important is required to override inline fontFamily in JSX components.
+   :where() keeps these rules as weak as before, so the receipt and /admin fonts still win over them. */
 
 html[data-lang="lo"] body,
-html[data-lang="lo"] body *:not(.site, .site *) {
+html[data-lang="lo"] body *:not(:where(.site, .site *)) {
   font-family: var(--font-lao) !important;
 }
 
 html[data-lang="th"] body,
-html[data-lang="th"] body *:not(.site, .site *) {
+html[data-lang="th"] body *:not(:where(.site, .site *)) {
   font-family: var(--font-thai) !important;
 }
 
@@ -406,17 +407,6 @@ button, a {
 @keyframes slideDown {
   from { opacity: 0; transform: translateX(-50%) translateY(-16px); }
   to   { opacity: 1; transform: translateX(-50%) translateY(0); }
-}
-
-/* Homepage footer grid — stacked → 2 col */
-.footer-full {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 48px;
-  margin-bottom: 40px;
-}
-@media (min-width: 768px) {
-  .footer-full { grid-template-columns: 1.4fr 1fr; gap: 80px; }
 }
 
 /* ─── Skeleton loading ─────────────────────────────────────── */

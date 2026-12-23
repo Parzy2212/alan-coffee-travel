@@ -16,7 +16,6 @@ type SimilarExp = {
   title_en: string | null
   cover_image_url: string | null
   category: string | null
-  price_per_person_lak: number | null
   duration_hours: number | null
   duration_days: number | null
   region: string | null
@@ -234,7 +233,6 @@ export default function ExperienceDetailClient({
                         {s.cover_image_url && <div style={{ height: 140, overflow: 'hidden' }}><img src={s.cover_image_url} alt={s.title_en ?? ''} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>}
                         <div style={{ padding: '14px 16px' }}>
                           <h3 style={{ color: 'white', fontWeight: 700, fontSize: 14, margin: '0 0 6px', lineHeight: 1.3 }}>{s.title_en}</h3>
-                          {s.price_per_person_lak && <div style={{ color: GOLD, fontWeight: 700, fontSize: 14 }}>{Number(s.price_per_person_lak).toLocaleString()} ₭</div>}
                         </div>
                       </a>
                     ))}
@@ -245,15 +243,8 @@ export default function ExperienceDetailClient({
 
             {/* RIGHT: BOOKING CARD */}
             <div style={{ position: 'sticky', top: 80, backgroundColor: '#111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 20, padding: '28px 24px', marginTop: images.length ? '-60px' : 0 }}>
-              {experience.price_per_person_lak && (
-                <div style={{ marginBottom: 20 }}>
-                  <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: 13 }}>{tr('exp_from', lang)} </span>
-                  <span style={{ color: GOLD, fontSize: 32, fontWeight: 800, fontFamily: 'var(--font-heading)' }}>
-                    {Number(experience.price_per_person_lak).toLocaleString()} ₭
-                  </span>
-                  <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13 }}> / {tr('exp_per_person', lang)}</span>
-                </div>
-              )}
+              <p style={{ color: GOLD, fontSize: 18, fontWeight: 700, margin: '0 0 8px' }}>{tr('exp_h1', lang)}</p>
+              <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14, lineHeight: 1.6, margin: '0 0 20px' }}>{tr('exp_sub', lang)}</p>
 
               {ratingAvg > 0 && <div style={{ marginBottom: 20 }}><StarRating rating={ratingAvg} count={revCount} size={15} /></div>}
 
@@ -282,12 +273,6 @@ export default function ExperienceDetailClient({
 
         {/* MOBILE STICKY CTA */}
         <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(10,10,10,0.95)', backdropFilter: 'blur(12px)', borderTop: '1px solid rgba(255,255,255,0.08)', padding: '12px 20px', display: 'flex', gap: 10, zIndex: 100 }}>
-          {experience.price_per_person_lak && (
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', marginRight: 8 }}>
-              <span style={{ color: 'rgba(255,255,255,0.35)', fontSize: 10 }}>{tr('exp_from', lang)}</span>
-              <span style={{ color: GOLD, fontWeight: 800, fontSize: 18 }}>{Number(experience.price_per_person_lak).toLocaleString()} ₭</span>
-            </div>
-          )}
           <button onClick={() => setShowInquiry(true)} style={{ flex: 1, backgroundColor: GOLD, color: '#000', padding: '14px', borderRadius: 10, border: 'none', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
             {tr('exp_book', lang)}
           </button>
