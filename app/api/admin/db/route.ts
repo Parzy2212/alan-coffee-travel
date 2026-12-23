@@ -138,11 +138,11 @@ export async function POST(request: Request) {
     // setting: those are owner-only through update_payment_setting / update_site_setting (051/052).
     if (safeTable === 'site_settings') {
       const d = data as Record<string, unknown> | null
-      const heroOnly = safeAction === 'upsert' && !!d && typeof d === 'object' && !Array.isArray(d)
+      const pictureOnly = safeAction === 'upsert' && !!d && typeof d === 'object' && !Array.isArray(d)
         && Object.keys(d).every(k => k === 'key' || k === 'value')
-        && d.key === 'hero_image_url' && typeof d.value === 'string'
-      if (!heroOnly) {
-        return NextResponse.json({ error: 'Only hero_image_url can be changed here.' }, { status: 403 })
+        && (d.key === 'hero_image_url' || d.key === 'room_image_url') && typeof d.value === 'string'
+      if (!pictureOnly) {
+        return NextResponse.json({ error: 'Only the homepage pictures can be changed here.' }, { status: 403 })
       }
     }
 

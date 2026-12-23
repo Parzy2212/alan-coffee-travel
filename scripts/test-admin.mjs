@@ -272,10 +272,15 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
 
   // site settings
   await nav('ตั้งค่าเว็บ'); await see('ใช้อยู่บนหน้าแรก'); await page.waitForTimeout(300); await shot('50-settings')
-  await page.locator('input[type=file]').setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: PICTURES[1] }); await see('รูปใหม่ ยังไม่ได้บันทึก'); await shot('51-hero-preview')
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: PICTURES[1] }); await see('รูปใหม่ ยังไม่ได้บันทึก'); await shot('51-hero-preview')
   const hero = () => db('site_settings?key=eq.hero_image_url').then(r => r[0].value); T('nothing changes before save', (await hero()) === pic(2))
   await saveBtn.click(); T('hero saved', await see('หน้าแรกใช้รูปใหม่แล้ว') && /site-assets\/hero-\d+\.png$/.test(await hero()), await hero())
   await B('เอารูปออก').click(); await page.locator('dialog').getByRole('button', { name: 'เอารูปออก' }).click(); T('hero removed', await see('เอารูปออกแล้ว') && (await hero()) === '')
+  const room = () => db('site_settings?key=eq.room_image_url').then(r => r[0]?.value), roomPart = page.locator('section', { hasText: 'รูปห้องพัก' })
+  await roomPart.locator('input[type=file]').setInputFiles({ name: 'room.png', mimeType: 'image/png', buffer: PICTURES[1] }); await see('รูปห้องพัก: รูปใหม่ ยังไม่ได้บันทึก'); T('room: nothing changes before save', !(await room()))
+  await saveBtn.click(); T('room picture saved, the hero stays as it was', await see('หน้าแรกใช้รูปใหม่แล้ว (รูปห้องพัก)') && /site-assets\/room-\d+\.png$/.test(await room()) && (await hero()) === '', await room())
+  await page.reload(); await nav('ตั้งค่าเว็บ'); T('room picture is there after loading the page again', await roomPart.locator('img').count() === 1); await shot('52-settings-room')
+  await roomPart.getByRole('button', { name: 'เอารูปออก' }).click(); await page.locator('dialog').getByRole('button', { name: 'เอารูปออก' }).click(); T('room picture removed', await see('เอารูปออกแล้ว') && (await room()) === '')
 
   // empty copy, expired login, logout
   await db('inquiries?id=not.is.null', 'DELETE'); await nav('ข้อความ'); await B('โหลดใหม่').click(); T('no messages at all: says so', await see('ยังไม่มีข้อความจากลูกค้า'))
