@@ -1,8 +1,8 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import { createCustomer } from '@/lib/customers'
-import type { Customer } from '@/lib/customers'
+import { useRef } from 'react'
+import { PRESET_TAGS, useAddCustomer, type AddCustomerModalProps } from '@/components/pos/terminal/useCustomers'
+import { say } from '@/lib/pos-i18n'
 
 const GOLD   = '#c9a84c'
 const RED    = '#ff6b6b'
@@ -14,51 +14,10 @@ const inputStyle: React.CSSProperties = {
   color: '#fff', fontSize: 14, boxSizing: 'border-box',
 }
 
-const PRESET_TAGS = ['ลูกค้าประจำ', 'VIP', 'ชอบลาเต้', 'นักท่องเที่ยว', 'ไม่ดื่มคาเฟอีน']
-
-export interface AddCustomerModalProps {
-  shopId?: string | null
-  onSave: (customer: Customer) => void
-  onClose: () => void
-  initialPhone?: string
-}
-
-export function AddCustomerModal({ shopId, onSave, onClose, initialPhone = '' }: AddCustomerModalProps) {
+export function AddCustomerModal({ shopId, onSave, onClose, initialPhone }: AddCustomerModalProps) {
   const overlayRef = useRef<HTMLDivElement>(null)
-  const [phone,    setPhone]    = useState(initialPhone)
-  const [name,     setName]     = useState('')
-  const [email,    setEmail]    = useState('')
-  const [birthday, setBirthday] = useState('')
-  const [notes,    setNotes]    = useState('')
-  const [tags,     setTags]     = useState<string[]>([])
-  const [saving,   setSaving]   = useState(false)
-  const [err,      setErr]      = useState('')
-
-  function toggleTag(t: string) {
-    setTags(prev => prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t])
-  }
-
-  async function handleSave() {
-    if (!phone.trim()) { setErr('กรุณากรอกเบอร์โทร'); return }
-    if (!name.trim())  { setErr('กรุณากรอกชื่อ'); return }
-    setSaving(true); setErr('')
-    try {
-      const result = await createCustomer({
-        phone:    phone.trim(),
-        name:     name.trim(),
-        email:    email.trim() || undefined,
-        birthday: birthday || undefined,
-        notes:    notes.trim() || undefined,
-        tags:     tags.length ? tags : undefined,
-        shop_id:  shopId ?? undefined,
-      })
-      if (result) onSave(result)
-      else setErr('ไม่สามารถบันทึกได้ ลองใหม่อีกครั้ง')
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : 'เกิดข้อผิดพลาด')
-    }
-    setSaving(false)
-  }
+  const { phone, setPhone, name, setName, email, setEmail, birthday, setBirthday, notes, setNotes, tags, toggleTag, saving, err, handleSave } =
+    useAddCustomer({ shopId, onSave, initialPhone })
 
   return (
     <div
@@ -137,7 +96,7 @@ export function AddCustomerModal({ shopId, onSave, onClose, initialPhone = '' }:
             />
           </div>
 
-          {err && <div style={{ fontSize: 12, color: RED }}>{err}</div>}
+          {err && <div style={{ fontSize: 12, color: RED }}>{say(err, 'th')}</div>}
 
           <div style={{ display: 'flex', gap: 10, paddingTop: 4 }}>
             <button

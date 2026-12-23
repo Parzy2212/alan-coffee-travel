@@ -5,7 +5,11 @@
 // name or a printer IP is saved; they are PC437 (Latin ASCII) only, so Lao
 // and Thai receipts fall back to English there.
 
-import { printReceiptViaBrowser } from '@/lib/receipt-print'
+import { buildReceiptBlocks, printHtmlViaBrowser, printReceiptViaBrowser } from '@/lib/receipt-print'
+import { renderHtml, type Block } from '@/lib/print/doc'
+import { getPrintMethod, isDirect, receiptPrinter } from '@/lib/print/printers'
+import { printDirect, printToPrinter, testSlip } from '@/lib/print/direct'
+import { PrintError } from '@/lib/print/print-error'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -92,7 +96,7 @@ export function usesBrowserPrint(): boolean {
 }
 
 export function isPrintable(lang: PrintLang): boolean {
-  return lang === 'en' || usesBrowserPrint()
+  return lang === 'en' || isDirect(getPrintMethod()) || usesBrowserPrint()
 }
 
 export function effectivePrintLang(lang: PrintLang): { lang: PrintLang; didFallback: boolean } {
@@ -450,6 +454,14 @@ async function sendViaPrintServer(data: Uint8Array, ip?: string): Promise<void> 
 // ── Public API ────────────────────────────────────────────────────────────────
 
 export async function testPrint(shopName: string, footerText: string): Promise<void> {
+  const method = getPrintMethod()
+  if (isDirect(method)) {
+    // a direct printer is tested with the width ruler, which shows what a sample bill cannot
+    const printer = receiptPrinter(method)
+    if (!printer) throw new PrintError('noPrinter')
+    await printToPrinter(printer, testSlip(printer, shopName), 'th')
+    return
+  }
   await printReceipt({
     shopName,
     queue: 0, receipt: 'TEST', table: '', customer: '',
@@ -460,6 +472,13 @@ export async function testPrint(shopName: string, footerText: string): Promise<v
     method: 'cash', received: 0, change: 0, vatPct: 0,
     footerText,
   })
+}
+
+/** A slip other than a receipt (the close-shift summary), by the same method as receipts. */
+export async function printSlip(blocks: Block[], lang: PrintLang): Promise<void> {
+  const method = getPrintMethod()
+  if (isDirect(method)) await printDirect(method, blocks, lang)
+  else await printHtmlViaBrowser(renderHtml(blocks, getPaperWidth(), lang))
 }
 
 // Center a string within w bytes; truncate if too long
@@ -473,6 +492,11 @@ function centerStr(s: string, w: number): string {
  *  Windows driver (browser print) unless this device still has the retired
  *  print-server / network-printer settings: then WiFi (port 9100) → local print server → throws */
 export async function printReceipt(data: PrintReceiptData): Promise<void> {
+  const method = getPrintMethod()
+  if (isDirect(method)) {
+    await printDirect(method, buildReceiptBlocks(data, data.lang ?? 'en'), data.lang ?? 'en')
+    return
+  }
   if (usesBrowserPrint()) {
     await printReceiptViaBrowser(data, data.lang ?? 'en')
     return

@@ -4,6 +4,7 @@
 // the default printer with no dialog (see docs/pos-printer-setup-th.md).
 
 import { getMenuName } from '@/lib/menu-i18n'
+import { renderHtml, type Block } from '@/lib/print/doc'
 import type { PrintReceiptData, ReceiptDesign } from '@/lib/thermal-printer'
 import { getReceiptDesign, getPaperWidth, RECEIPT_LABELS } from '@/lib/thermal-printer'
 
@@ -41,22 +42,19 @@ export function translateCustomization(s: string, lang: ReceiptLang): string {
   return s.split(' · ').map(part => part.split(', ').map(t => translateOption(t, lang)).join(', ')).join(' · ')
 }
 
-export const esc = (s: string) => s
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-
 const lak = (n: number) => `${Math.round(n || 0).toLocaleString('en-US')} ₭`
 
-export function buildReceiptHtml(data: PrintReceiptData, lang: ReceiptLang, design: ReceiptDesign = getReceiptDesign(), paperMm: 58 | 80 = getPaperWidth()): string {
+export function buildReceiptBlocks(data: PrintReceiptData, lang: ReceiptLang, design: ReceiptDesign = getReceiptDesign()): Block[] {
   const lbl = RECEIPT_LABELS[lang]
   const ex  = EXTRA[lang]
   const now = data.soldAt ? new Date(data.soldAt) : new Date()
   const pad = (n: number) => String(n).padStart(2, '0')
   const when = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`
   const pay  = data.method === 'cash' ? ex.cash : data.method === 'qr' ? ex.qr : data.method === 'split' ? `${ex.cash} + ${ex.transfer}` : ex.transfer
-  const row  = (l: string, r: string, cls = '') => `<div class="r ${cls}"><span>${esc(l)}</span><span>${esc(r)}</span></div>`
-  const c    = (s: string, cls = '') => `<div class="c ${cls}">${esc(s)}</div>`
-  const out: string[] = []
+  const row  = (l: string, r: string, cls = ''): Block => ({ t: 'row', l, r, cls })
+  const c    = (text: string, cls = ''): Block => ({ t: 'c', text, cls })
+  const hr: Block = { t: 'hr' }, strong: Block = { t: 'hr', strong: true }
+  const out: Block[] = []
 
   if (data.isTest)        out.push(c('*** TEST ORDER ***', 'b big'))
   if (design.showLogo)    out.push(c(data.shopName, 'b big'))
@@ -66,28 +64,28 @@ export function buildReceiptHtml(data: PrintReceiptData, lang: ReceiptLang, desi
   if (design.showStaff && data.staffName) out.push(c(`${lbl.staff} ${data.staffName}`))
 
   if (design.showQueueLarge) {
-    out.push('<hr class="d">', c(lbl.queue.replace(/\*/g, '').trim(), 'b'), c(`#${String(data.queue).padStart(3, '0')}`, 'b q'), '<hr class="d">')
+    out.push(strong, c(lbl.queue.replace(/\*/g, '').trim(), 'b'), c(`#${String(data.queue).padStart(3, '0')}`, 'b q'), strong)
   } else {
-    out.push('<hr>')
+    out.push(hr)
   }
 
   for (const item of data.cartSnapshot) {
     const name = getMenuName(item.recipe, lang) + (item.qty > 1 ? ` x${item.qty}` : '')
-    out.push(design.showItemPrice ? row(name, lak((item.unitPrice ?? item.recipe.price_lak ?? 0) * item.qty), 'item') : `<div class="item">${esc(name)}</div>`)
-    if (item.customization) out.push(`<div class="sub">${esc(translateCustomization(item.customization, lang))}</div>`)
+    out.push(design.showItemPrice ? row(name, lak((item.unitPrice ?? item.recipe.price_lak ?? 0) * item.qty), 'item') : { t: 'text', text: name, cls: 'item' })
+    if (item.customization) out.push({ t: 'text', text: translateCustomization(item.customization, lang), cls: 'sub' })
   }
 
-  out.push('<hr>', row(lbl.subtotal, lak(data.subtotal)))
+  out.push(hr, row(lbl.subtotal, lak(data.subtotal)))
   if (data.discountAmt > 0) {
     out.push(row(data.discountReason ? `${lbl.discount} (${data.discountReason})` : lbl.discount, `-${lak(data.discountAmt)}`))
   }
-  out.push(row(lbl.total, lak(data.finalTotal), 'b big'), '<hr class="d">', row(lbl.payment, pay))
+  out.push(row(lbl.total, lak(data.finalTotal), 'b big'), strong, row(lbl.payment, pay))
   if (data.method === 'cash' && data.received > 0) {
     out.push(row(lbl.received, lak(data.received)), row(lbl.change, lak(data.change)))
   } else if (data.method === 'split') {
     out.push(row(ex.cash, lak(data.received)), row(ex.transfer, lak(data.splitTransfer ?? 0)), row(lbl.change, lak(data.change)))
   }
-  out.push('<hr class="d">')
+  out.push(strong)
   if (data.isBirthday) out.push(c(lbl.birthday.replace(/\*/g, '').trim(), 'b'))
   if (data.pointsEarned) {
     out.push(row(lbl.points, `+${data.pointsEarned}`))
@@ -100,9 +98,12 @@ export function buildReceiptHtml(data: PrintReceiptData, lang: ReceiptLang, desi
   if (design.extraLine1)  out.push(c(design.extraLine1, 's'))
   if (design.extraLine2)  out.push(c(design.extraLine2, 's'))
   if (data.isTest)        out.push(c('*** TEST - NOT A REAL ORDER ***', 'b'))
-  out.push(`<div style="height:${design.blankLines * 4}mm"></div>`)
+  out.push({ t: 'gap', mm: design.blankLines * 4 })
+  return out
+}
 
-  return `<div class="rcpt w${paperMm}" lang="${lang}">${out.join('')}</div>`
+export function buildReceiptHtml(data: PrintReceiptData, lang: ReceiptLang, design: ReceiptDesign = getReceiptDesign(), paperMm: 58 | 80 = getPaperWidth()): string {
+  return renderHtml(buildReceiptBlocks(data, lang, design), paperMm, lang)
 }
 
 async function waitForFonts(): Promise<void> {

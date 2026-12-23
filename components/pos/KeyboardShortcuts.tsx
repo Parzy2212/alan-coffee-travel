@@ -1,29 +1,9 @@
 'use client'
 
+import { SHORTCUTS } from '@/lib/pos-shortcuts'
+import { t } from '@/lib/pos-i18n'
+
 const GOLD = '#c9a84c'
-
-type Shortcut = { keys: string[]; action: string; group: string }
-
-const SHORTCUTS: Shortcut[] = [
-  // Solo-operator quick keys
-  { keys: ['1-9'],     action: 'เพิ่มเมนูที่ 1–9 ลงตะกร้า',          group: 'Solo' },
-  { keys: ['Space'],   action: 'เปิดชำระเงิน (ถ้ามีสินค้าในตะกร้า)', group: 'Solo' },
-  { keys: ['@'],       action: 'เลือกลูกค้า',                           group: 'Solo' },
-  // Payment quick keys (only when charge popup is open)
-  { keys: ['1'],       action: 'ชำระพอดี (เงินสด)',                     group: 'Payment' },
-  { keys: ['2'],       action: '20,000 ₭',                               group: 'Payment' },
-  { keys: ['3'],       action: '50,000 ₭',                               group: 'Payment' },
-  { keys: ['4'],       action: '100,000 ₭',                              group: 'Payment' },
-  { keys: ['5'],       action: '200,000 ₭',                              group: 'Payment' },
-  { keys: ['Enter'],   action: 'ยืนยันการชำระเงิน',                     group: 'Payment' },
-  // Classic shortcuts
-  { keys: ['Ctrl', 'P'], action: 'เปิดหน้าชำระเงิน',                  group: 'Classic' },
-  { keys: ['Ctrl', 'H'], action: 'พักออเดอร์ปัจจุบัน',                group: 'Classic' },
-  { keys: ['Ctrl', 'L'], action: 'ดูออเดอร์ที่พักไว้',                 group: 'Classic' },
-  { keys: ['/'],         action: 'โฟกัสช่องค้นหาเมนู',                 group: 'Classic' },
-  { keys: ['Esc'],       action: 'ปิด popup / modal',                   group: 'Classic' },
-  { keys: ['F1', '?'],   action: 'แสดง / ซ่อน shortcuts',              group: 'Classic' },
-]
 
 const GROUP_LABELS: Record<string, string> = {
   Solo:    'Solo Operator',
@@ -98,7 +78,7 @@ export function KeyboardShortcuts({ onClose }: KeyboardShortcutsProps) {
                       marginBottom: 3,
                     }}
                   >
-                    <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>{s.action}</span>
+                    <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>{'word' in s ? t(s.word, 'th') : s.amount}</span>
                     <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                       {s.keys.map((k, j) => (
                         <span key={j}>

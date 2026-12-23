@@ -1,0 +1,20 @@
+/* One printer setup for both looks: light by default, .dark inside the classic settings window */
+.box { --ink: #1c2b27; --sub: #5b6b66; --line: #d6ded9; --fill: #fff; --on: #0f3b33; --on-ink: #fff; --bad: #a3261d; --ok: #1d6b45;
+  display: flex; flex-direction: column; gap: 10px; color: var(--ink); font-size: 14px; }
+.dark { --ink: #fff; --sub: rgba(255,255,255,0.66); --line: rgba(255,255,255,0.18); --fill: #1f1f1f; --on: #c9a84c; --on-ink: #111; --bad: #ff8a80; --ok: #6fd39a; }
+.label { font-weight: 700; }
+.hint { font-size: 12px; color: var(--sub); line-height: 1.5; }
+.steps { font-size: 12px; color: var(--sub); line-height: 1.6; margin: 0; padding-left: 18px; list-style: decimal; }
+.options { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn, .on, .main { min-height: 44px; min-width: 44px; padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; border: 1px solid var(--line); background: var(--fill); color: var(--ink); }
+.options > * { flex: 1 1 130px; }
+.on, .main { background: var(--on); border-color: var(--on); color: var(--on-ink); font-weight: 700; }
+.btn:disabled, .main:disabled { opacity: 0.6; cursor: wait; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub); }
+.width > .field, .options > .field { flex: 1 1 130px; }
+.field input { min-height: 44px; width: 100%; box-sizing: border-box; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--fill); color: var(--ink); font-size: 16px; }
+.width { display: flex; align-items: flex-end; gap: 8px; }
+.alert { color: var(--bad); font-weight: 600; font-size: 13px; }
+.ok { color: var(--ok); font-weight: 600; font-size: 13px; }
+.box summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--sub); font-size: 13px; }

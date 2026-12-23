@@ -52,9 +52,9 @@ export interface OrderSuccessProps {
   stockWarnings?: StockWarning[]
 }
 
-export function OrderSuccess({ queue, total, change = 0, splitParts, onDismiss, printStatus = 'off', printError, onRetryPrint, stockWarnings = [] }: OrderSuccessProps) {
+// Counts down to the next bill, shared by both looks
+export function useSuccessCountdown({ onDismiss, printStatus, stockWarnings }: { onDismiss: () => void; printStatus: PrintStatus; stockWarnings: StockWarning[] }) {
   const [count, setCount] = useState(3)
-  const particles = useRef(mkParticles(52)).current
   // Hold the screen while printing, on a print error and on a stock warning, so none is skipped unseen
   const paused = printStatus === 'printing' || printStatus === 'error' || stockWarnings.length > 0
 
@@ -68,6 +68,13 @@ export function OrderSuccess({ queue, total, change = 0, splitParts, onDismiss, 
     }, 1000)
     return () => clearInterval(t)
   }, [onDismiss, paused])
+
+  return { count, paused }
+}
+
+export function OrderSuccess({ queue, total, change = 0, splitParts, onDismiss, printStatus = 'off', printError, onRetryPrint, stockWarnings = [] }: OrderSuccessProps) {
+  const particles = useRef(mkParticles(52)).current
+  const { count, paused } = useSuccessCountdown({ onDismiss, printStatus, stockWarnings })
 
   return (
     <div
