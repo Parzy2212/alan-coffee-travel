@@ -1,0 +1,25 @@
+-- Rollback of 088: the public key can read costs, menu and shop contacts and upload files again. Emergency only.
+BEGIN;
+DROP POLICY IF EXISTS f_inventory_read ON public.inventory;
+DROP POLICY IF EXISTS f_recipes_read ON public.recipes;
+DROP POLICY IF EXISTS f_menu_variants_read ON public.menu_variants;
+DROP POLICY IF EXISTS f_loyalty_settings_read ON public.loyalty_settings;
+DROP POLICY IF EXISTS f_shops_read ON public.shops;
+CREATE POLICY "Public Access flrqo9_1" ON storage.objects AS PERMISSIVE FOR SELECT TO anon USING (true);
+CREATE POLICY "Public Access flrqo9_2" ON storage.objects AS PERMISSIVE FOR UPDATE TO anon USING (true);
+CREATE POLICY "Public Access flrqo9_3" ON storage.objects AS PERMISSIVE FOR INSERT TO anon WITH CHECK (true);
+CREATE POLICY "Public Access lsg847_0" ON storage.objects AS PERMISSIVE FOR SELECT TO anon USING (true);
+CREATE POLICY "Public Access lsg847_1" ON storage.objects AS PERMISSIVE FOR INSERT TO anon WITH CHECK (true);
+CREATE POLICY "Public Access lsg847_2" ON storage.objects AS PERMISSIVE FOR UPDATE TO anon USING (true);
+CREATE POLICY "Public Access lz79te_0" ON storage.objects AS PERMISSIVE FOR INSERT TO anon WITH CHECK (true);
+CREATE POLICY "Public Access lz79te_1" ON storage.objects AS PERMISSIVE FOR UPDATE TO anon USING (true);
+CREATE POLICY "Public Access lz79te_2" ON storage.objects AS PERMISSIVE FOR SELECT TO anon USING (true);
+CREATE POLICY "Public read inventory" ON public.inventory AS PERMISSIVE FOR SELECT TO public USING (true);
+CREATE POLICY "Public read recipes" ON public.recipes AS PERMISSIVE FOR SELECT TO public USING (true);
+CREATE POLICY "anon: read inventory" ON public.inventory AS PERMISSIVE FOR SELECT TO anon USING (true);
+CREATE POLICY "anon: read recipes" ON public.recipes AS PERMISSIVE FOR SELECT TO anon USING (true);
+CREATE POLICY loyalty_settings_read ON public.loyalty_settings AS PERMISSIVE FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY menu_variants_read ON public.menu_variants AS PERMISSIVE FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY shops_public_read ON public.shops AS PERMISSIVE FOR SELECT TO public USING (true);
+GRANT SELECT ON public.inventory, public.recipes, public.menu_variants, public.loyalty_settings, public.shops TO anon;
+COMMIT;
