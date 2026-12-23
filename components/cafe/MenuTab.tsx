@@ -13,7 +13,7 @@ import {
   Category, RecipeFull, RecipeFullEdit, DaySale,
   inputStyle, btnStyle, btnStyleSm,
   Badge, Toast, LoadingSpinner,
-  fmtLAK, fmtK,
+  fmtLAK, fmtK, knownCost,
   ALLERGENS, toEdit, emptyEdit,
 } from '@/components/cafe/shared'
 import { useShop } from '@/lib/use-shop'
@@ -84,7 +84,7 @@ function costSummary(costs: MenuCostRow[]) {
   return costs.filter(c => c.is_active)
     .sort((a, b) => (a.kind === 'iced' ? 1 : 0) - (b.kind === 'iced' ? 1 : 0))
     .map(c => {
-      const cost = c.line_count > 0 ? c.cost_normal : null
+      const cost = knownCost(c)
       const price = Number(c.price_lak)
       return { key: c.variant_id, label: c.kind === 'hot' ? 'ร้อน ' : c.kind === 'iced' ? 'เย็น ' : '',
         cost, margin: cost != null && price > 0 ? Math.round(((price - cost) / price) * 100) : null }
@@ -636,7 +636,7 @@ function RecipeCard({
             {costs === null ? (
               <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)' }}>—</span>
             ) : summary.every(c => c.margin === null) ? (
-              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>ยังคิดไม่ได้</span>
+              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>ยังไม่มีต้นทุน</span>
             ) : summary.map(c => (
               <span key={c.key} style={{ fontSize: 12, fontWeight: 700, color: marginColorOf(c.margin) }}>{c.label}{c.margin === null ? '—' : c.margin + '%'}</span>
             ))}
@@ -972,8 +972,8 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
                   r.product_name,
                   r.category || '',
                   String(r.price_lak),
-                  String(r.cost_per_cup_lak ?? ''),
-                  String(r.margin_pct),
+                  r.cost_per_cup_lak ? String(r.cost_per_cup_lak) : '',
+                  Number(r.calc_cost) > 0 ? String(r.margin_pct) : 'ยังไม่มีต้นทุน',
                   r.is_active ? 'เปิด' : 'ปิด',
                 ]),
               ], `alan-menu-${date}.csv`)

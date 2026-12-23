@@ -295,6 +295,12 @@ export function staffListError(e: { code?: string; message: string }): string {
     : `อ่านรายชื่อพนักงานไม่ได้: ${e.message}`
 }
 
+// Cost of a menu price, or null when it is not known. 0 is "not known": the ingredients have no price yet,
+// and 0 would show as a perfect 100% margin.
+export function knownCost(c: { line_count: number; cost_normal: number | null }): number | null {
+  return c.line_count > 0 && Number(c.cost_normal) > 0 ? Number(c.cost_normal) : null
+}
+
 export function fmtLAK(n: number): string {
   return new Intl.NumberFormat('lo-LA').format(Math.round(n)) + ' ₭'
 }

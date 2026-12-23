@@ -6,7 +6,7 @@ import type { MenuVariantRow } from '@/components/cafe/MenuVariants'
 import {
   GOLD, BLACK, CARD, CARD2, BORDER, RED, GREEN, ORANGE,
   inputStyle, btnStyle, btnStyleSm,
-  Toast, SectionCard, Field,
+  Toast, SectionCard, Field, knownCost,
 } from '@/components/cafe/shared'
 import { ShopCostPanel } from '@/components/cafe/ShopCostSection'
 
@@ -291,26 +291,27 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, setMsg }: {
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 14, opacity: dirty ? 0.5 : 1 }}>
               {costCards.map(c => {
-                const margin = c.cost_normal != null && c.price_lak > 0 ? ((c.price_lak - c.cost_normal) / c.price_lak) * 100 : null
+                const cost = knownCost(c)
+                const margin = cost != null && c.price_lak > 0 ? ((c.price_lak - cost) / c.price_lak) * 100 : null
                 const ok = margin != null && margin >= 60
                 return (
-                  <div key={c.variant_id} style={{ backgroundColor: CARD2, borderRadius: 12, padding: 16, border: `2px solid ${c.line_count === 0 || c.cost_normal == null ? BORDER : ok ? GREEN + '50' : RED + '50'}` }}>
+                  <div key={c.variant_id} style={{ backgroundColor: CARD2, borderRadius: 12, padding: 16, border: `2px solid ${cost == null ? BORDER : ok ? GREEN + '50' : RED + '50'}` }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10, gap: 8 }}>
                       <span style={{ fontSize: 14, fontWeight: 700 }}>{VARIANT_LABEL[c.kind]}</span>
                       <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)' }}>ขาย {Number(c.price_lak).toLocaleString()} ₭</span>
                     </div>
                     {c.line_count === 0 ? (
                       <div style={{ fontSize: 13, color: ORANGE }}>ยังไม่มีสูตรสำหรับแบบนี้</div>
-                    ) : c.cost_normal == null ? (
-                      <div style={{ fontSize: 13, color: ORANGE }}>มีวัตถุดิบที่ยังไม่มีราคาทุน — ใส่ราคาตอนรับของ หรือแก้ในหน้าสต็อก</div>
+                    ) : cost == null ? (
+                      <div style={{ fontSize: 13, color: ORANGE }}>ยังไม่มีต้นทุน: มีวัตถุดิบที่ยังไม่มีราคาทุน — ใส่ราคาตอนรับของ หรือแก้ในหน้าสต็อก</div>
                     ) : (
                       <>
-                        <div style={{ fontSize: 22, fontWeight: 800, color: GOLD }}>{Math.round(c.cost_normal).toLocaleString()} ₭</div>
+                        <div style={{ fontSize: 22, fontWeight: 800, color: GOLD }}>{Math.round(cost).toLocaleString()} ₭</div>
                         <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginTop: 4 }}>
                           หวานน้อย {Math.round(c.cost_less ?? 0).toLocaleString()} · หวานมาก {Math.round(c.cost_more ?? 0).toLocaleString()} · ไม่หวาน {Math.round(c.cost_none ?? 0).toLocaleString()}
                         </div>
                         <div style={{ fontSize: 13, marginTop: 8, color: ok ? GREEN : RED, fontWeight: 700 }}>
-                          Margin {margin == null ? '—' : margin.toFixed(1) + '%'}{c.price_lak < c.cost_normal ? ' — ราคาขายต่ำกว่าต้นทุน!' : ''}
+                          Margin {margin == null ? '—' : margin.toFixed(1) + '%'}{c.price_lak < cost ? ' — ราคาขายต่ำกว่าต้นทุน!' : ''}
                         </div>
                       </>
                     )}
@@ -674,7 +675,7 @@ export default function RecipeCostTab() {
           costs.filter(c => c.recipe_id === r.id && c.is_active)
             .sort((a, b) => VARIANT_ORDER[a.kind] - VARIANT_ORDER[b.kind])
             .forEach(c => out.push({ id: c.variant_id, name: r.product_name_th || r.product_name, kind: c.kind,
-              price_lak: Number(c.price_lak), cost: c.line_count > 0 ? c.cost_normal : null, line_count: c.line_count }))
+              price_lak: Number(c.price_lak), cost: knownCost(c), line_count: c.line_count }))
         }
         setRows(out)
         setLoading(false)

@@ -3289,6 +3289,17 @@ export default function CafeClient() {
     else if (t) window.history.replaceState(null, '', '/cafe')
   }, [])
 
+  // One page for every tab, so the browser tab name has to follow the open one. Next puts the page's own
+  // name back at some point after loading (no event tells when), hence the observer.
+  useEffect(() => {
+    const title = `${cafeTabLabel(tab) ?? 'หลังบ้าน'} — Alan Cafe OS`
+    const apply = () => { if (document.title !== title) document.title = title }
+    apply()
+    const observer = new MutationObserver(apply)
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true })
+    return () => observer.disconnect()
+  }, [tab])
+
   function tabWrap(id: Tab, node: React.ReactNode) {
     if (!visited.has(id)) return null
     return <div style={{ display: tab === id ? undefined : 'none' }}>{node}</div>
