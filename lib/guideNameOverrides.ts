@@ -2,8 +2,7 @@
 // only the native-script name. This provides a romanized display fallback
 // for specific guides until a real name is added in the database.
 //
-// TODO: delete this whole file (and its two call sites in
-// components/InquiryModal.tsx and app/destinations/[slug]/DestinationDetailClient.tsx)
+// TODO: delete this whole file (and its call sites in app/guides)
 // once the `guides` table has a real English/romanized name column (or this
 // guide's `name` is updated directly in Supabase) -- whichever comes first.
 // There is no other trigger to revisit this; it will not break or show up

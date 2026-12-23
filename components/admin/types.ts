@@ -66,6 +66,7 @@ export type Trip = {
 export type Message = {
   id: string
   name: string
+  phone: string | null
   email: string | null
   country: string | null
   preferred_date: string | null

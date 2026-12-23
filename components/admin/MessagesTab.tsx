@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react'
 import { adminDb, type AdminList } from './api'
 import type { Guide, Message, Place, Trip } from './types'
+import { inquiryNumber } from '@/lib/inquiry'
 import { Chips, ErrorBox, ListState, useChange } from './ui'
 import s from './admin.module.css'
 
@@ -65,12 +66,13 @@ export function MessagesTab({ list, places, guides, trips, header }: {
                 {!click && (
                   <div className={`${s.sm} ${s.mu}`}>
                     <div>{[m.country, m.group_size && `${m.group_size} คน`, m.preferred_date && `อยากไป ${day(m.preferred_date)}`].filter(Boolean).join(' · ')}</div>
-                    <div className={s.wrap}>{m.email || 'ไม่ได้ให้อีเมลไว้ ดูเบอร์โทรในข้อความ'}</div>
+                    {m.phone && <div className={s.wrap}>โทร <a href={`tel:${m.phone.replace(/[^\d+]/g, '')}`}>{m.phone}</a></div>}
+                    <div className={s.wrap}>{m.email || (m.phone ? 'ไม่ได้ให้อีเมลไว้' : 'ไม่ได้ให้อีเมลไว้ ดูเบอร์โทรในข้อความ')}</div>
                   </div>
                 )}
                 <div className={`${s.sm} ${s.gold}`}>{about(m)}</div>
                 <p className={s.message}>{click ? `ช่องทาง: ${m.contact_via ?? '-'}` : m.message}</p>
-                <div className={`${s.sm} ${s.mu}`}>ส่งเมื่อ {day(m.created_at)} เวลา {time(m.created_at)}</div>
+                <div className={`${s.sm} ${s.mu}`}>เลขที่ {inquiryNumber(m.id)} · ส่งเมื่อ {day(m.created_at)} เวลา {time(m.created_at)}</div>
                 {status === 'closed' ? <button className={s.bt} disabled={change.busy} onClick={() => void setStatus(m, 'contacted')}>เปิดเรื่องอีกครั้ง</button> : (
                   <div className={s.pairButtons}>
                     {status === 'new' && m.email && <a className={`${s.bt} ${s.pr}`} href={`mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Alan Coffee & Travel')}`}>ตอบทางอีเมล</a>}

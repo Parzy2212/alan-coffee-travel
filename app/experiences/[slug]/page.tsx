@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { GUIDE_COLUMNS } from '@/lib/guide-columns'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import ExperienceDetailClient from './ExperienceDetailClient'
@@ -7,12 +8,15 @@ export const runtime = 'edge'
 
 const BASE_URL = 'https://alancoffeetravel.com'
 
+// trips without a slug are linked by id; asking the id column for a word is an error, not "no rows"
+const keyOf = (slug: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(slug) ? 'id' : 'slug'
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const { data } = await supabase
     .from('experiences')
     .select('title_en, summary_en, cover_image_url, region, category')
-    .or(`slug.eq.${slug},id.eq.${slug}`)
+    .eq(keyOf(slug), slug)
     .single()
 
   if (!data) return { title: 'Experience' }
@@ -41,8 +45,8 @@ export default async function ExperienceDetailPage({ params }: { params: Promise
 
   const { data: experience } = await supabase
     .from('experiences')
-    .select('*, guides(*)')
-    .or(`slug.eq.${slug},id.eq.${slug}`)
+    .select(`*, guides(${GUIDE_COLUMNS})`)
+    .eq(keyOf(slug), slug)
     .single()
 
   if (!experience) notFound()

@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
+import JsonLd from '@/components/JsonLd'
 import InquiryModal from '@/components/InquiryModal'
 import { useLang } from '@/contexts/LanguageContext'
 import { tr } from '@/lib/translations'
@@ -34,8 +35,6 @@ function StarRating({ rating, count, size = 14 }: { rating: number; count?: numb
   )
 }
 
-// InquiryModal moved to components/InquiryModal.tsx (shared with GuideProfileClient)
-
 export default function ExperienceDetailClient({
   experience, guide, reviews, similar, expJsonLd,
 }: {
@@ -63,8 +62,8 @@ export default function ExperienceDetailClient({
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(expJsonLd) }} />
-      {showInquiry && <InquiryModal experience={experience} guide={guide} onClose={() => setShowInquiry(false)} lang={lang} />}
+      <JsonLd data={expJsonLd} />
+      {showInquiry && <InquiryModal title={`${tr('exp_book', lang)}: ${experience.title_en}`} experienceId={experience.id} guideId={guide?.id} onClose={() => setShowInquiry(false)} lang={lang} />}
 
       <main style={{ minHeight: '100vh', backgroundColor: 'var(--color-black)' }}>
         <Navbar />
@@ -86,7 +85,7 @@ export default function ExperienceDetailClient({
         )}
 
         <div style={{ maxWidth: 1120, margin: '0 auto', padding: '0 20px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 340px', gap: 48, paddingTop: images.length ? 0 : 48, paddingBottom: 80, alignItems: 'start' }} className="grid-detail">
+          <div style={{ display: 'grid', gap: 48, paddingTop: images.length ? 0 : 48, paddingBottom: 80, alignItems: 'start' }} className="grid-detail">
 
             {/* LEFT COLUMN */}
             <div>
@@ -252,13 +251,6 @@ export default function ExperienceDetailClient({
                 style={{ width: '100%', backgroundColor: GOLD, color: '#000', padding: '16px', borderRadius: 12, border: 'none', fontWeight: 700, fontSize: 16, cursor: 'pointer', marginBottom: 12 }}>
                 {tr('exp_book', lang)}
               </button>
-
-              {guide && (guide.contact_whatsapp || guide.contact_line) && (
-                <button onClick={() => setShowInquiry(true)}
-                  style={{ width: '100%', backgroundColor: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.7)', padding: '12px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.1)', fontWeight: 600, fontSize: 14, cursor: 'pointer', marginBottom: 20 }}>
-                  {tr('exp_contact_guide', lang)}
-                </button>
-              )}
 
               <div style={{ borderTop: '1px solid rgba(255,255,255,0.07)', paddingTop: 20 }}>
                 {experience.duration_days && <InfoRow label={tr('exp_days', lang)} value={`${experience.duration_days} ${tr('exp_days', lang)}`} />}

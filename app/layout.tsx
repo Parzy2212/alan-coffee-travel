@@ -1,3 +1,4 @@
+import JsonLd from '@/components/JsonLd'
 import type { Metadata } from 'next'
 import Script from 'next/script'
 import { LanguageProvider } from '@/contexts/LanguageContext'
@@ -156,10 +157,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             window.addEventListener('unhandledrejection', function (e) { if (isChunkError(e.reason)) reloadOnce(); });
           })();
         `}} />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
+        <JsonLd data={jsonLd} />
         {/* PWA */}
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#c9a84c" />

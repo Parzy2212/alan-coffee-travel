@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { GUIDE_COLUMNS } from '@/lib/guide-columns'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import GuideProfileClient from './GuideProfileClient'
@@ -51,7 +52,7 @@ export default async function GuideProfilePage({ params }: { params: Promise<{ s
 
   const { data: guide } = await supabase
     .from('guides')
-    .select('*')
+    .select(GUIDE_COLUMNS)
     .eq('slug', slug)
     .single()
 

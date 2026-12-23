@@ -252,9 +252,6 @@ export default function ExperiencesClient() {
       {/* BECOME A GUIDE CTA */}
       <section style={{ background: 'linear-gradient(135deg, #0d0d0d 0%, #151208 100%)', borderTop: '1px solid rgba(201,168,76,0.1)', borderBottom: '1px solid rgba(201,168,76,0.1)', padding: '80px 20px', textAlign: 'center' }}>
         <div style={{ maxWidth: 560, margin: '0 auto' }}>
-          <div style={{ display: 'inline-block', backgroundColor: 'rgba(201,168,76,0.1)', color: GOLD, padding: '6px 16px', borderRadius: 99, fontSize: 11, fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 24 }}>
-            {tr('bag_eyebrow', lang)}
-          </div>
           <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 36, fontWeight: 800, color: 'white', letterSpacing: '-1px', lineHeight: 1.2, marginBottom: 16 }}>
             {tr('bag_h1', lang)}
           </h2>

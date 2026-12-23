@@ -1,6 +1,7 @@
 'use client'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
+import JsonLd from '@/components/JsonLd'
 import { useLang } from '@/contexts/LanguageContext'
 import { tr } from '@/lib/translations'
 import { whatsappUrl } from '@/lib/contact'
@@ -25,7 +26,7 @@ export default function DestinationDetailClient({ destination, district, attract
 
   return (
     <div className={`site ${s.page}`}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(attractionJsonLd) }} />
+      <JsonLd data={attractionJsonLd} />
       <Navbar />
       <main className={`${site.wrap} ${s.detail}`}>
         <p className={s.back}><a className={s.link} href="/destinations">{tr('place_all', lang)}</a></p>

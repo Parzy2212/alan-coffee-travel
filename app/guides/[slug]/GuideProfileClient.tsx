@@ -2,9 +2,11 @@
 import { useState } from 'react'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
+import JsonLd from '@/components/JsonLd'
 import InquiryModal from '@/components/InquiryModal'
 import { useLang } from '@/contexts/LanguageContext'
 import { tr } from '@/lib/translations'
+import { displayGuideName } from '@/lib/guideNameOverrides'
 
 type Guide = Record<string, any>
 type Experience = Record<string, any>
@@ -29,8 +31,6 @@ function StarRating({ rating, count, size = 14 }: { rating: number; count?: numb
   )
 }
 
-// InquiryModal moved to components/InquiryModal.tsx (shared with ExperienceDetailClient)
-
 export default function GuideProfileClient({
   guide, experiences, reviews, guideJsonLd,
 }: {
@@ -42,19 +42,6 @@ export default function GuideProfileClient({
   const { lang } = useLang()
   const [activeTab, setActiveTab] = useState<Tab>('about')
   const [showInquiry, setShowInquiry] = useState(false)
-
-  const logContactClick = async (via: string) => {
-    try {
-      const { supabase } = await import('@/lib/supabase')
-      await supabase.from('inquiries').insert({
-        guide_id: guide.id,
-        name: 'Direct Click',
-        message: `Contact click: ${via}`,
-        contact_via: via,
-        status: 'new',
-      })
-    } catch {}
-  }
 
   const photo     = guide.profile_photo_url ?? guide.photo_url
   const bio       = lang === 'th' ? (guide.bio_th ?? guide.bio_en ?? guide.bio) : lang === 'lo' ? (guide.bio_lo ?? guide.bio_en ?? guide.bio) : (guide.bio_en ?? guide.bio)
@@ -83,8 +70,8 @@ export default function GuideProfileClient({
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(guideJsonLd) }} />
-      {showInquiry && <InquiryModal guide={guide} onClose={() => setShowInquiry(false)} lang={lang} />}
+      <JsonLd data={guideJsonLd} />
+      {showInquiry && <InquiryModal title={`${tr('gp_contact', lang)}: ${displayGuideName(guide)}`} guideId={guide.id} onClose={() => setShowInquiry(false)} lang={lang} />}
 
       <main style={{ minHeight: '100vh', backgroundColor: 'var(--color-black)' }}>
         <Navbar />
@@ -317,24 +304,6 @@ export default function GuideProfileClient({
           <button onClick={() => setShowInquiry(true)} style={{ flex: 1, backgroundColor: GOLD, color: '#000', padding: '14px', borderRadius: 10, border: 'none', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
             {tr('gp_contact', lang)}
           </button>
-          {guide.contact_whatsapp && (
-            <a
-              href={`https://wa.me/${guide.contact_whatsapp.replace(/\D/g,'')}?text=${encodeURIComponent(`Hi ${guide.name}, I found you on AlanGuide. I'd like to know more about your tours.`)}`}
-              target="_blank" rel="noopener noreferrer"
-              onClick={() => logContactClick('whatsapp')}
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 50, height: 50, backgroundColor: '#25D366', borderRadius: 10, textDecoration: 'none', fontSize: 22 }}>
-              💬
-            </a>
-          )}
-          {guide.contact_line && (
-            <a
-              href={`https://line.me/R/ti/p/${guide.contact_line}`}
-              target="_blank" rel="noopener noreferrer"
-              onClick={() => logContactClick('line')}
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 50, height: 50, backgroundColor: '#00B900', borderRadius: 10, textDecoration: 'none', fontSize: 16, color: '#fff', fontWeight: 800 }}>
-              L
-            </a>
-          )}
         </div>
 
         {/* extra bottom padding clears the fixed mobile sticky CTA bar above */}

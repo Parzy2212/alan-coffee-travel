@@ -1,4 +1,5 @@
 'use client'
+import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef, useState } from 'react'
 import { tr } from '@/lib/translations'
 import type { Lang } from '@/contexts/LanguageContext'
@@ -15,6 +16,27 @@ type Destination = {
 }
 
 const HOME_PROVINCE = 'Attapeu'
+
+// Elements, not an HTML string: names and texts come from the database and must never run as code.
+function popupContent(dest: Destination, details: string) {
+  const box = document.createElement('div')
+  box.className = 'dest-popup'
+  const add = (tag: string, className: string, text: string | null) => {
+    if (!text) return
+    const el = document.createElement(tag)
+    el.className = className
+    el.textContent = text
+    box.append(el)
+  }
+  add('p', 'dest-popup-title', dest.title_en)
+  add('p', 'dest-popup-text', dest.excerpt_en)
+  add('p', '', dest.transport_price)
+  const link = document.createElement('a')
+  link.href = `/destinations/${encodeURIComponent(dest.slug)}`
+  link.textContent = details
+  box.append(link)
+  return box
+}
 
 export default function DestinationMap({
   destinations,
@@ -49,31 +71,7 @@ export default function DestinationMap({
     if (typeof window === 'undefined') return
     let cancelled = false
 
-    function ensureLeafletAssets(): Promise<any> {
-      return new Promise(resolve => {
-        if ((window as any).L) return resolve((window as any).L)
-        if (!document.querySelector('link[data-leaflet]')) {
-          const link = document.createElement('link')
-          link.rel = 'stylesheet'
-          link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
-          link.setAttribute('data-leaflet', 'true')
-          document.head.appendChild(link)
-        }
-        const existing = document.querySelector('script[data-leaflet]') as HTMLScriptElement | null
-        if (existing) {
-          existing.addEventListener('load', () => resolve((window as any).L))
-          if ((window as any).L) resolve((window as any).L)
-          return
-        }
-        const script = document.createElement('script')
-        script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
-        script.setAttribute('data-leaflet', 'true')
-        script.onload = () => resolve((window as any).L)
-        document.head.appendChild(script)
-      })
-    }
-
-    ensureLeafletAssets().then(async (L: any) => {
+    import('leaflet').then(m => m.default).then(async (L: any) => {
       if (cancelled) return
 
       const map = L.map('dest-map', { zoomControl: true, scrollWheelZoom: true })
@@ -114,7 +112,7 @@ export default function DestinationMap({
               map.fitBounds(layer.getBounds().pad(0.15))
             } else {
               layer.bindTooltip(
-                `<div style="background:#fff;color:#14201d;border:1px solid rgba(20,32,29,.2);padding:6px 12px;border-radius:4px;font-size:12px;font-weight:600">${name}</div>`,
+                document.createTextNode(name),
                 { sticky: true }
               ).openTooltip(layer.getBounds().getCenter())
               setTimeout(() => layer.closeTooltip(), 2000)
@@ -154,12 +152,7 @@ export default function DestinationMap({
           const marker = L.marker([dest.location_lat, dest.location_lng], { icon: pinIcon, alt: markerLabel })
             .addTo(map)
             .bindPopup(
-              `<div style="background:#fff;border-radius:10px;padding:16px;min-width:220px;box-shadow:0 4px 20px rgba(20,32,29,.25);font-family:var(--font-site)">
-                <p style="color:#14201d;font-weight:500;font-size:17px;margin:0 20px 6px 0">${dest.title_en}</p>
-                <p style="color:#465650;font-size:14px;line-height:1.5;margin:0 0 10px">${dest.excerpt_en || ''}</p>
-                ${dest.transport_price ? `<p style="color:#14201d;font-size:14px;margin:0 0 6px">${dest.transport_price}</p>` : ''}
-                <a href="/destinations/${dest.slug}" style="display:flex;align-items:center;justify-content:center;min-height:44px;background:#0f3b36;color:#fff;border-radius:10px;font-size:15px;font-weight:500;text-decoration:none">${stringsRef.current.details}</a>
-              </div>`,
+              popupContent(dest, stringsRef.current.details),
               { className: 'custom-popup', maxWidth: 280 }
             )
           const markerEl = marker.getElement()
@@ -212,6 +205,11 @@ export default function DestinationMap({
         .custom-popup .leaflet-popup-content-wrapper { background:transparent !important; border:none !important; box-shadow:none !important; padding:0 !important; }
         .custom-popup .leaflet-popup-content { margin:0 !important; }
         .custom-popup .leaflet-popup-tip-container { display:none !important; }
+        .dest-popup { background:#fff; color:#14201d; border-radius:10px; padding:16px; min-width:220px; box-shadow:0 4px 20px rgba(20,32,29,.25); font-family:var(--font-site); font-size:14px; line-height:1.5; }
+        .leaflet-container .dest-popup p { margin:0 0 8px; }
+        .leaflet-container .dest-popup .dest-popup-title { margin-right:20px; font-size:17px; font-weight:500; }
+        .dest-popup-text { color:#465650; }
+        .leaflet-container .dest-popup a { display:flex; align-items:center; justify-content:center; min-height:44px; background:#0f3b36; color:#fff; border-radius:10px; font-size:15px; font-weight:500; text-decoration:none; }
         .leaflet-popup-close-button { color:#465650 !important; top:8px !important; right:8px !important; }
       `}</style>
       <div id="dest-map" style={{ height: '100%', width: '100%', minHeight: '360px' }} />

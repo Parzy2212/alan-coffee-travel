@@ -76,10 +76,10 @@ async function seed() {
     { id: id(1), slug: 'sample-half-day', title_en: 'Sample Coffee Farm Half Day', category: 'coffee', region: 'Champasack', price_per_person_lak: 350000, status: 'active', featured: true, rating_avg: 4.8, review_count: 6, guide_id: id(1) },
     { id: id(2), slug: 'sample-trek', title_en: 'Sample Two-Day Trek', category: 'trekking', region: 'Attapeu', price_per_person_lak: 1200000, status: 'draft', featured: false, rating_avg: null, review_count: 0, guide_id: id(2) },
   ])
-  const msg = (n, o) => ({ id: id(n), email: null, country: null, preferred_date: null, group_size: null, status: 'new', contact_via: 'web', destination_id: null, guide_id: null, created_at: `2026-12-2${4 - n}T03:42:00Z`, ...o })
+  const msg = (n, o) => ({ id: id(n), phone: null, email: null, country: null, preferred_date: null, group_size: null, status: 'new', contact_via: 'web', destination_id: null, guide_id: null, created_at: `2026-12-2${4 - n}T03:42:00Z`, ...o })
   await db('inquiries', 'POST', [
     msg(1, { name: 'Anna Sample', email: 'anna@example.com', country: 'Germany', group_size: 4, preferred_date: '2027-01-12', destination_id: id(1), message: 'Hello, can we visit the coffee farm on the same day?' }),
-    msg(2, { name: 'Lee Sample', contact_via: 'guide_application', message: 'GUIDE APPLICATION\nPhone: 020 0000 0000\nProvince: Champasack' }),
+    msg(2, { name: 'Lee Sample', phone: '020 0000 0000', contact_via: 'guide_application', message: 'GUIDE APPLICATION\nPhone: 020 0000 0000\nProvince: Champasack' }),
     msg(3, { name: 'Direct Click', contact_via: 'whatsapp', guide_id: id(1), message: 'Contact click: whatsapp', status: 'contacted' }),
   ])
   await db('site_settings?on_conflict=key', 'POST', { key: 'hero_image_url', value: pic(2) }).catch(() => db('site_settings?key=eq.hero_image_url', 'PATCH', { value: pic(2) }))
@@ -263,9 +263,10 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   await card('Two-Day').getByLabel('สถานะ').selectOption('inactive'); await page.waitForTimeout(600); await page.reload(); await see('ค้นหา'); await nav('ทริป'); T('a trip that is off stays on the list', await see('Sample Two-Day Trek'))
 
   // messages
-  await nav('ข้อความ'); await see('Anna Sample'); await shot('40-messages'); T('reply by e-mail only when there is one', await card('Anna').getByRole('link', { name: 'ตอบทางอีเมล' }).count() === 1 && await card('Lee').getByRole('link').count() === 0)
+  await nav('ข้อความ'); await see('Anna Sample'); await shot('40-messages'); T('reply by e-mail only when there is one', await card('Anna').getByRole('link', { name: 'ตอบทางอีเมล' }).count() === 1 && await card('Lee').getByRole('link', { name: 'ตอบทางอีเมล' }).count() === 0)
   await card('Anna').getByRole('button', { name: 'ติดต่อแล้ว' }).click(); await page.waitForTimeout(600); T('message: contacted', (await db(`inquiries?id=eq.${id(1)}`))[0].status === 'contacted' && await card('Anna').count() === 0)
   await B('ทั้งหมด').click(); T('all: a tap on a contact button is not shown as a person', await page.locator('article').count() === 3 && await see('มีคนกดปุ่มติดต่อไกด์')); await shot('41-messages-all')
+  T('message: phone to tap and the number the visitor saw', await card('Lee').locator('a[href="tel:02000000000"]').count() === 1 && await card('Lee').getByText('เลขที่ AD000000').count() === 1)
   await card('Lee').getByRole('button', { name: 'ปิดเรื่อง' }).click(); await page.waitForTimeout(600); T('message: closed', (await db(`inquiries?id=eq.${id(2)}`))[0].status === 'closed')
   await B('ปิดแล้ว').click(); await card('Lee').getByRole('button', { name: 'เปิดเรื่องอีกครั้ง' }).click(); await page.waitForTimeout(600); T('message: opened again', (await db(`inquiries?id=eq.${id(2)}`))[0].status === 'contacted'); await B('ทั้งหมด').click()
   stub.fail = (m, path) => path === '/rest/v1/inquiries'; await B('โหลดใหม่').click(); T('loading failed: said', await see('โหลดข้อความไม่ได้')); stub.fail = null; await B('ลองอีกครั้ง').click(); T('loading again works', await see('Anna Sample'))

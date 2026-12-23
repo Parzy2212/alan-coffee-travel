@@ -1,0 +1,27 @@
+.form, .form fieldset { display: grid; gap: 16px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.form { max-width: 620px; color: var(--site-text); font-size: 17px; line-height: 1.6; }
+.field { display: grid; gap: 4px; min-width: 0; font-weight: 500; }
+.field :is(input, textarea) { width: 100%; min-width: 0; min-height: 48px; padding: 10px 14px; border: 1px solid var(--site-ctl); border-radius: 10px; background: var(--site-card); color: inherit; font: inherit; font-weight: 400; }
+.field textarea { resize: vertical; }
+.hint { margin: -8px 0 0; color: var(--site-sec); font-size: 16px; }
+.three { display: grid; gap: 16px; }
+.form button { border: 0; cursor: pointer; justify-self: start; }
+.form button:disabled { cursor: wait; background: var(--site-river-2); }
+.problem { padding: 16px; border: 1px solid #a8321f; border-radius: 10px; background: var(--site-card); }
+.problem b { color: #a8321f; font-weight: 500; }
+.problem p { margin: 4px 0 0; }
+.problem a { display: inline-flex; align-items: center; min-height: 44px; color: var(--site-river); font-weight: 500; text-underline-offset: 6px; }
+.done h2 { margin: 0 0 8px; font-size: 24px; font-weight: 500; line-height: 1.35; }
+.done p { margin: 0 0 4px; color: var(--site-text); font-size: 17px; line-height: 1.7; }
+
+.dialog { width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 24px 20px; border: 0; border-radius: 14px; background: var(--site-bg); color: var(--site-text); overflow-y: auto; overscroll-behavior: contain; }
+.dialog::backdrop { background: rgba(0, 0, 0, .6); }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+.top h2 { margin: 0; font-size: 24px; font-weight: 500; line-height: 1.35; }
+.close { min-height: 44px; padding: 0 12px; margin: -6px -12px 0 0; background: none; border: 0; color: var(--site-river); font: inherit; font-size: 17px; font-weight: 500; text-decoration: underline; text-underline-offset: 6px; cursor: pointer; flex: none; }
+.note { margin: 0 0 16px; color: var(--site-sec); font-size: 17px; line-height: 1.6; }
+
+@media (min-width: 768px) {
+  .dialog { padding: 32px; }
+  .three { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
+}

@@ -6,6 +6,9 @@ import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import { useLang } from '@/contexts/LanguageContext'
 import { tr } from '@/lib/translations'
+import { whatsappUrl } from '@/lib/contact'
+import { GUIDE_COLUMNS } from '@/lib/guide-columns'
+import { displayGuideName } from '@/lib/guideNameOverrides'
 
 type Guide = {
   id: string
@@ -22,12 +25,6 @@ type Guide = {
   bio_en: string | null
   bio_th: string | null
   bio_lo: string | null
-  phone: string | null
-  contact_phone: string | null
-  contact_whatsapp: string | null
-  contact_line: string | null
-  contact_telegram: string | null
-  facebook: string | null
   experience_years: number | null
   years_experience: number | null
   is_verified: boolean | null
@@ -70,7 +67,7 @@ export default function GuidesClient() {
       try {
         const { data, error: err } = await supabase
           .from('guides')
-          .select('*')
+          .select(GUIDE_COLUMNS)
           .or('status.eq.active,active.eq.true')
           .order('featured', { ascending: false })
         if (err) {
@@ -304,22 +301,10 @@ export default function GuidesClient() {
                         {tr('guides_view_profile', lang)}
                       </Link>
                     )}
-                    {g.contact_whatsapp && (
-                      <a href={`https://wa.me/${g.contact_whatsapp.replace(/\D/g,'')}`} target="_blank" rel="noopener noreferrer"
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 38, height: 38, backgroundColor: '#25D366', borderRadius: 8, textDecoration: 'none', fontSize: 18 }}>
-                        💬
-                      </a>
-                    )}
-                    {g.contact_line && (
-                      <a href={`https://line.me/R/ti/p/${g.contact_line}`} target="_blank" rel="noopener noreferrer"
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 38, height: 38, backgroundColor: '#00B900', borderRadius: 8, textDecoration: 'none', fontSize: 15, color: '#fff', fontWeight: 800 }}>
-                        L
-                      </a>
-                    )}
-                    {(g.contact_phone ?? g.phone) && !profileHref && (
-                      <a href={`tel:${g.contact_phone ?? g.phone}`}
+                    {!profileHref && (
+                      <a href={whatsappUrl(`${tr('wa_place', lang)} ${displayGuideName(g)}`)} target="_blank" rel="noopener noreferrer"
                         style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--color-gold)', color: '#000', padding: '10px', borderRadius: 8, textDecoration: 'none', fontSize: 12, fontWeight: 700 }}>
-                        📞 {tr('guides_call', lang)}
+                        {tr('gp_contact', lang)}
                       </a>
                     )}
                   </div>
@@ -333,9 +318,6 @@ export default function GuidesClient() {
       {/* BECOME A GUIDE CTA */}
       <section style={{ background: 'linear-gradient(135deg, #0d0d0d 0%, #151208 100%)', borderTop: '1px solid rgba(201,168,76,0.1)', borderBottom: '1px solid rgba(201,168,76,0.1)', padding: '80px 20px', textAlign: 'center' }}>
         <div style={{ maxWidth: 580, margin: '0 auto' }}>
-          <div style={{ display: 'inline-block', backgroundColor: 'rgba(201,168,76,0.1)', color: 'var(--color-gold)', padding: '6px 16px', borderRadius: 99, fontSize: 11, fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 24 }}>
-            AlanGuide · For Guides
-          </div>
           <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 36, fontWeight: 800, color: 'white', letterSpacing: '-1px', lineHeight: 1.2, marginBottom: 16 }}>
             {tr('bag_h1', lang)}
           </h2>
