@@ -68,7 +68,7 @@ function OrderRow({ order, shopId, onVoided, onReprint }: {
   const { lang } = useLang()
   const [printErr, setPrintErr] = useState('')
   const v = useVoid(order, shopId, onVoided)
-  const { state, go } = useReprint(order, onReprint, setPrintErr)
+  const { state, go } = useReprint(order, onReprint, setPrintErr, lang)
   const isVoid = order.status === 'void'
   const no = fmtQueue(order.queue_number)
   const payWord = PAY_WORD[order.payment_method as PaymentMethod]

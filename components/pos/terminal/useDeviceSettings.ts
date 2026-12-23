@@ -53,7 +53,7 @@ export function useDeviceSettings({ onClose, shop }: SettingsProps) {
     setBusy(true)
     setTestMsg(null)
     try {
-      await testPrint(shopName, footerText)
+      await testPrint(shopName || 'ALAN COFFEE & TRAVEL', footerText || 'Thank you for visiting')
       setTestMsg({ word: msg('testSent'), ok: true })
     } catch (e) {
       console.error('[POS] Test print failed:', e)

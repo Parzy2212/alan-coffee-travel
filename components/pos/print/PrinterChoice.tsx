@@ -47,6 +47,19 @@ export function PrinterChoice({ lang, dark, method, onMethod }: { lang: Lang; da
   )
 }
 
+// Clamped on leaving the field or Enter, so that "150" can be typed digit by digit.
+// A form, not a key handler: the new look's window lets no keydown through.
+function NumberField({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (value: number) => void }) {
+  const commit = (input: HTMLInputElement) => { const next = within(input.value, min, max); input.value = String(next); if (next !== value) onChange(next) }
+  return (
+    <form className={css.field} onSubmit={e => { e.preventDefault(); const input = e.currentTarget.querySelector('input'); if (input) commit(input) }}>
+      <label className={css.field}>{label}
+        <input key={value} type="number" inputMode="numeric" defaultValue={value} onBlur={e => commit(e.currentTarget)} />
+      </label>
+    </form>
+  )
+}
+
 function Printer({ p, lang, chosen, connected, busy, onConnect, onUse, onRemove, onChange }: {
   p: SavedPrinter; lang: Lang; chosen: boolean; connected: boolean; busy: boolean
   onConnect: () => void; onUse: () => void; onRemove: () => void; onChange: (patch: Partial<SavedPrinter>) => void
@@ -54,9 +67,7 @@ function Printer({ p, lang, chosen, connected, busy, onConnect, onUse, onRemove,
   const w = (key: PosWord) => t(key, lang)
   const setDots = (dots: number) => onChange({ dots: Math.min(MAX_DOTS, Math.max(MIN_DOTS, dots)) })
   const number = (label: PosWord, key: 'marginDots' | 'chunkBytes' | 'delayMs', min: number, max: number) => (
-    <label className={css.field}>{w(label)}
-      <input type="number" inputMode="numeric" min={min} max={max} value={p[key]} onChange={e => onChange({ [key]: within(e.target.value, min, max) })} />
-    </label>
+    <NumberField label={w(label)} value={p[key]} min={min} max={max} onChange={v => onChange({ [key]: v })} />
   )
   return (
     <div className={css.card} data-printer={p.id}>
@@ -78,10 +89,7 @@ function Printer({ p, lang, chosen, connected, busy, onConnect, onUse, onRemove,
       </div>
       <div className={css.width}>
         <button type="button" className={css.btn} aria-label={w('narrower')} onClick={() => setDots(p.dots - 8)}>−</button>
-        <label className={css.field}>{w('widthDots')}
-          {/* clamped on leaving the field, so that "400" can be typed digit by digit */}
-          <input key={p.dots} type="number" inputMode="numeric" defaultValue={p.dots} onBlur={e => setDots(within(e.target.value, MIN_DOTS, MAX_DOTS))} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
-        </label>
+        <NumberField label={w('widthDots')} value={p.dots} min={MIN_DOTS} max={MAX_DOTS} onChange={setDots} />
         <button type="button" className={css.btn} aria-label={w('wider')} onClick={() => setDots(p.dots + 8)}>+</button>
       </div>
       <div className={css.hint}>{w('widthHelp')}</div>

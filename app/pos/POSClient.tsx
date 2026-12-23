@@ -54,6 +54,7 @@ import { NewOrdersDrawer } from '@/components/pos/look/NewOrdersDrawer'
 import { NewTestPin } from '@/components/pos/look/NewTestPin'
 import { NewShortcuts } from '@/components/pos/look/NewShortcuts'
 import { NewSettingsPopup } from '@/components/pos/look/NewSettingsPopup'
+import { printErrorText } from '@/lib/print/print-error'
 import { NewStuckBills } from '@/components/pos/look/NewStuckBills'
 import { NewCashDrawer } from '@/components/pos/look/NewCashDrawer'
 import { NewCustomerSelector } from '@/components/pos/look/NewCustomerSelector'
@@ -546,7 +547,7 @@ export default function POSClient() {
       record({ result: 'success' })
       setPrintStatus('sent')
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = printErrorText(e, isNew ? lang : 'th')
       console.error('[POS] receipt print failed:', e)
       record({ result: 'error', error: msg })
       setPrintError(msg)

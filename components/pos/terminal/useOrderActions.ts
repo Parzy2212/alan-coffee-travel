@@ -1,5 +1,7 @@
 'use client'
 
+import { printErrorText } from '@/lib/print/print-error'
+import type { Lang } from '@/contexts/LanguageContext'
 import { useRef, useState } from 'react'
 import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from '@/lib/supabase-auth'
 import { pinWaitText } from '@/lib/employee-pin'
@@ -61,7 +63,7 @@ export function useVoid(order: TodayOrder, shopId: string | null, onVoided: () =
   return { open, setOpen, reason, setReason, pin, setPin, loading, errMsg, close, doVoid }
 }
 
-export function useReprint(order: TodayOrder, onReprint: (order: TodayOrder) => Promise<void>, onError: (msg: string) => void) {
+export function useReprint(order: TodayOrder, onReprint: (order: TodayOrder) => Promise<void>, onError: (msg: string) => void, lang: Lang) {
   const [state, setState] = useState<'idle' | 'printing' | 'sent'>('idle')
   async function go() {
     if (state === 'printing') return
@@ -72,7 +74,7 @@ export function useReprint(order: TodayOrder, onReprint: (order: TodayOrder) => 
       setTimeout(() => setState('idle'), 2500)
     } catch (e) {
       setState('idle')
-      onError(e instanceof Error ? e.message : String(e))
+      onError(printErrorText(e, lang))
     }
   }
   return { state, go }

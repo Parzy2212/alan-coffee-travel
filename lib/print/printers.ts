@@ -9,6 +9,7 @@ export type PrinterRole = 'receipt' | 'kitchen' | 'label'
 export type SavedPrinter = {
   id: string                  // Web Bluetooth device id, or the id the app gives
   name: string
+  advertised?: string         // the name the device announces over Bluetooth; `name` can be edited
   transport: Transport
   role: PrinterRole
   dots: number                // printable width
@@ -25,7 +26,7 @@ export const MAX_DOTS = 1680
 
 export function newPrinter(id: string, name: string, transport: Transport): SavedPrinter {
   // the narrowest preset: too narrow still reads, too wide cuts text off
-  return { id, name, transport, role: 'receipt', dots: PAPER_PRESETS[0].printableMm * 8, dotsPerMm: 8, marginDots: 4, cut: false, chunkBytes: 100, delayMs: 20 }
+  return { id, name, advertised: name, transport, role: 'receipt', dots: PAPER_PRESETS[0].printableMm * 8, dotsPerMm: 8, marginDots: 4, cut: false, chunkBytes: 100, delayMs: 20 }
 }
 
 const METHOD_KEY = 'pos_print_method'

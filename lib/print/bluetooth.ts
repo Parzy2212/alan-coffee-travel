@@ -9,7 +9,8 @@ type Characteristic = {
   writeValueWithResponse(value: BufferSource): Promise<void>
   writeValueWithoutResponse(value: BufferSource): Promise<void>
 }
-type Server = { connected: boolean; getPrimaryServices(): Promise<{ getCharacteristics(): Promise<Characteristic[]> }[]> }
+type Service = { uuid: string; getCharacteristics(): Promise<Characteristic[]> }
+type Server = { connected: boolean; getPrimaryServices(): Promise<Service[]> }
 type Device = { id: string; name?: string; gatt?: { connected: boolean; connect(): Promise<Server>; disconnect(): void } }
 type Bluetooth = {
   requestDevice(options: { acceptAllDevices?: boolean; filters?: { name: string }[]; optionalServices: string[] }): Promise<Device>
@@ -17,13 +18,14 @@ type Bluetooth = {
 }
 
 // services that receipt printers commonly offer for writing; a page may only open services it lists here
+// in the order they are tried: fee7 is mostly used for other things, so it comes last
 const SERVICES = [
   '000018f0-0000-1000-8000-00805f9b34fb',
   '0000ff00-0000-1000-8000-00805f9b34fb',
   '0000ffe0-0000-1000-8000-00805f9b34fb',
-  '0000fee7-0000-1000-8000-00805f9b34fb',
   'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
   '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+  '0000fee7-0000-1000-8000-00805f9b34fb',
 ]
 
 const api = () => typeof navigator === 'undefined' ? undefined : (navigator as Navigator & { bluetooth?: Bluetooth }).bluetooth
@@ -66,23 +68,29 @@ async function findDevice(printer: SavedPrinter): Promise<Device> {
   if (known) return known
   // the chooser only opens from a tap; after a reload the reprint button provides one
   if (!navigator.userActivation?.isActive) throw new PrintError('btTapAgain')
-  return choose(printer.name === printer.id ? undefined : printer.name)
+  const advertised = printer.advertised ?? printer.name
+  const device = await choose(advertised === printer.id ? undefined : advertised)
+  // filed under the saved id: the browser may give the same printer a new one
+  picked.set(printer.id, device)
+  return device
 }
 
 export async function connectBluetooth(printer: SavedPrinter): Promise<Characteristic> {
   const device = await findDevice(printer)
   const gatt = device.gatt
   if (!gatt) throw new PrintError('btNoService')
-  const open = channels.get(device.id)
+  const open = channels.get(printer.id)
   if (open && gatt.connected) return open
-  channels.delete(device.id)
+  channels.delete(printer.id)
   try {
     const server = await limit(gatt.connect(), 10000)
-    for (const service of await limit(server.getPrimaryServices(), 10000)) {
+    const services = await limit(server.getPrimaryServices(), 10000)
+    for (const service of services.sort((a, b) => SERVICES.indexOf(a.uuid) - SERVICES.indexOf(b.uuid))) {
       const target = (await limit(service.getCharacteristics(), 10000)).find(c => c.properties.write || c.properties.writeWithoutResponse)
-      if (target) { channels.set(device.id, target); return target }
+      if (target) { channels.set(printer.id, target); return target }
     }
   } catch (e) {
+    gatt.disconnect()                                   // a pending attempt would hold the printer
     if (e instanceof PrintError) throw e
     console.error('[POS] Bluetooth connect failed:', e)
     throw new PrintError('btConnect', { name: printer.name })

@@ -55,7 +55,7 @@ function ReprintButton({ order, onReprint, onError }: {
   onReprint: (order: TodayOrder) => Promise<void>
   onError: (msg: string) => void
 }) {
-  const { state, go } = useReprint(order, onReprint, onError)
+  const { state, go } = useReprint(order, onReprint, onError, 'th')
   return (
     <button onClick={go} disabled={state === 'printing'} aria-label={`พิมพ์ใบเสร็จบิล ${fmtQueue(order.queue_number)} ซ้ำ`} title="พิมพ์ซ้ำ" style={{
       padding: '3px 8px', borderRadius: 4, border: `1px solid ${GOLD}55`, flexShrink: 0,

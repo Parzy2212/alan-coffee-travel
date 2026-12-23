@@ -90,7 +90,7 @@ async function pc() {
   await more('เมนูหลัก'); check('main menu (owner)', await p.getByRole('dialog', { name: 'เมนูหลัก' }).isVisible()); await b(p, 'ปิดเมนู').click()
   await more('เปิดโหมดทดสอบ'); await p.locator('input[type=password]').fill('1234'); await p.keyboard.press('Enter'); await p.getByText('ห้ามรับเงินจริง').waitFor(); check('test mode on', true); await look(x, 'pc-14-testmode', { shot: false })
   await more('ปิดโหมดทดสอบ'); await p.getByText('ห้ามรับเงินจริง').waitFor({ state: 'detached' }); check('test mode off', true)
-  await b(p, 'เปิด/ปิดกะ').click(); await p.waitForTimeout(400); check('shift window', state.rpc.some(r => r.fn === 'cash_session_state')); check('shift window keeps white text', await p.getByRole('dialog').first().evaluate(el => getComputedStyle(el).color) === 'rgb(255, 255, 255)'); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor()
+  await b(p, 'เปิด/ปิดกะ').click(); await p.waitForTimeout(400); check('shift window', state.rpc.some(r => r.fn === 'cash_session_state')); await look(x, 'pc-15-shift', { shot: false }); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor()
   await p.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = async () => { window.__asked = 1 }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e) })
   await more('ติดตั้งแอป'); check('install app', await p.evaluate(() => window.__asked === 1))
   // switch back to the classic look and forth, bill kept

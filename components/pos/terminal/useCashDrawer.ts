@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from '@/lib/supabase-auth'
 import { isAutoPrintOn, printSlip } from '@/lib/thermal-printer'
+import { PrintError, printErrorText } from '@/lib/print/print-error'
 import { msg, type Msg } from '@/lib/pos-i18n'
 import { buildSummaryBlocks, type DrawerState, type Summary } from '@/lib/print/shift-summary'
 
@@ -182,7 +183,7 @@ export function useCashDrawer(shopId: string | null) {
       await printSlip(buildSummaryBlocks(s, shopName), 'th')
       setPrintMsg(msg(error ? 'printedNoName' : 'printedSent'))
     } catch (e) {
-      setPrintMsg(msg('summaryFailed', { e: e instanceof Error ? e.message : String(e) }))
+      setPrintMsg(e instanceof PrintError ? e.word : msg('summaryFailed', { e: printErrorText(e, 'th') }))
     }
   }
 
