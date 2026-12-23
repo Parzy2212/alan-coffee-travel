@@ -1,209 +1,63 @@
 'use client'
 import { usePathname } from 'next/navigation'
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useLang, type Lang } from '@/contexts/LanguageContext'
 import { tr } from '@/lib/translations'
+import { whatsappUrl } from '@/lib/contact'
+import s from './site/site.module.css'
 
-const LANG_OPTIONS: { code: Lang; label: string }[] = [
-  { code: 'en', label: 'EN' },
-  { code: 'lo', label: 'ລາວ' },
-  { code: 'th', label: 'ไทย' },
-]
+const LANGUAGES: { code: Lang; label: string }[] = [{ code: 'th', label: 'ไทย' }, { code: 'lo', label: 'ລາວ' }, { code: 'en', label: 'EN' }]
+const LINKS = [
+  { href: '/#rooms', label: 'nav_rooms' },
+  { href: '/destinations', label: 'nav_destinations' },
+  { href: '/map', label: 'nav_map' },
+  { href: '/about', label: 'nav_about' },
+] as const
 
-export default function Navbar() {
+// `over`: transparent, on top of the homepage picture
+export default function Navbar({ over = false }: { over?: boolean }) {
   const pathname = usePathname()
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
   const { lang, setLang } = useLang()
+  const [open, setOpen] = useState(false)
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
 
-  const links = [
-    { href: '/',             labelKey: 'nav_home'         },
-    { href: '/destinations', labelKey: 'nav_destinations' },
-    { href: '/guides',       labelKey: 'nav_guides'       },
-    { href: '/experiences',  labelKey: 'nav_experiences'  },
-    { href: '/map',          labelKey: 'nav_map'          },
-    { href: '/about',        labelKey: 'nav_about'        },
-    { href: '/contact',      labelKey: 'nav_contact'      },
-  ] as const
-
-  const isActive = (href: string) => pathname === href
+  const links = LINKS.map(l => (
+    <a key={l.href} href={l.href} className={s.link} aria-current={pathname === l.href ? 'page' : undefined} onClick={() => setOpen(false)}>{tr(l.label, lang)}</a>
+  ))
+  const languages = (
+    <div className={s.langs}>
+      {LANGUAGES.map(l => (
+        <button key={l.code} type="button" className={s.lang} aria-pressed={lang === l.code} onClick={() => { setLang(l.code); setOpen(false) }}>{l.label}</button>
+      ))}
+    </div>
+  )
+  const whatsapp = <a className={`${s.btn} ${over && !open ? s.light : ''}`} href={whatsappUrl(tr('wa_hello', lang))} target="_blank" rel="noopener noreferrer">{tr('nav_whatsapp', lang)}</a>
 
   return (
-    <>
-      <nav className={scrolled ? 'nav-scrolled' : ''} style={{ backgroundColor: 'var(--color-white)', borderBottom: '1px solid var(--color-cream-border)', position: 'sticky', top: 0, zIndex: 50, transition: 'box-shadow 0.2s' }}>
-        <div className="nav-inner">
-
-          {/* Logo */}
-          <a href="/" style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none', flexShrink: 0 }}>
-            <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: '20px', color: 'var(--color-black)' }}>ALAN</span>
-            <span style={{ width: '4px', height: '4px', borderRadius: '999px', backgroundColor: 'var(--color-gold)', flexShrink: 0 }} />
-            <span className="nav-logo-tagline" style={{ fontSize: '13px', color: 'var(--color-gray-600)', letterSpacing: '2px', textTransform: 'uppercase' as const }}>Coffee & Travel</span>
-          </a>
-
-          {/* Desktop links */}
-          <div className="nav-links-desktop">
-            {links.map(link => (
-              <a key={link.href} href={link.href} className="nav-link" style={{
-                color: isActive(link.href) ? 'var(--color-black)' : 'var(--color-gray-600)',
-                fontSize: '13px',
-                textDecoration: 'none',
-                fontWeight: isActive(link.href) ? 700 : 500,
-                borderBottom: isActive(link.href) ? '2px solid var(--color-gold)' : '2px solid transparent',
-                paddingBottom: '2px',
-                whiteSpace: 'nowrap' as const,
-              }}>
-                {tr(link.labelKey, lang)}
-              </a>
-            ))}
-          </div>
-
-          {/* Right side */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-
-            {/* Language switcher */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '2px', marginRight: '4px' }}>
-              {LANG_OPTIONS.map((opt, i) => (
-                <button
-                  key={opt.code}
-                  onClick={() => setLang(opt.code)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    minWidth: '44px',
-                    minHeight: '44px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '4px 8px',
-                    fontSize: '12px',
-                    fontWeight: lang === opt.code ? 700 : 400,
-                    color: lang === opt.code ? 'var(--color-gold-dark)' : 'var(--color-gray-600)',
-                    borderRight: i < LANG_OPTIONS.length - 1 ? '1px solid var(--color-cream-border)' : 'none',
-                    lineHeight: 1,
-                    letterSpacing: '0.5px',
-                    transition: 'color 0.15s',
-                    fontFamily: 'var(--font-lao)',
-                  }}
-                  aria-label={`Switch to ${opt.label}`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-
-            <a href="/pos-product" className="nav-cafeos-btn" style={{
-              border: '1px solid rgba(201,168,76,0.35)',
-              color: 'var(--color-gold-dark)',
-              padding: '7px 13px',
-              borderRadius: '4px',
-              textDecoration: 'none',
-              fontWeight: 700,
-              fontSize: '11px',
-              letterSpacing: '1.5px',
-              textTransform: 'uppercase' as const,
-              whiteSpace: 'nowrap' as const,
-            }}>
-              CafeOS
-            </a>
-
-            <a href="/contact" className="nav-contact-btn" style={{
-              backgroundColor: 'var(--color-black)', color: 'var(--color-gold)',
-              padding: '10px 24px', borderRadius: '4px', textDecoration: 'none',
-              fontWeight: 600, fontSize: '13px', letterSpacing: '1px', textTransform: 'uppercase' as const,
-              whiteSpace: 'nowrap' as const,
-            }}>
-              {tr('nav_contact', lang)}
-            </a>
-
-            {/* Hamburger button */}
-            <button
-              className="nav-hamburger"
-              onClick={() => setMenuOpen(!menuOpen)}
-              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '10px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
-            >
-              <span style={{ display: 'block', width: '22px', height: '2px', backgroundColor: 'var(--color-black)', transition: 'all 0.2s', transform: menuOpen ? 'rotate(45deg) translateY(7px)' : 'none' }} />
-              <span style={{ display: 'block', width: '22px', height: '2px', backgroundColor: 'var(--color-black)', transition: 'all 0.2s', opacity: menuOpen ? 0 : 1 }} />
-              <span style={{ display: 'block', width: '22px', height: '2px', backgroundColor: 'var(--color-black)', transition: 'all 0.2s', transform: menuOpen ? 'rotate(-45deg) translateY(-7px)' : 'none' }} />
-            </button>
-          </div>
-
-        </div>
-      </nav>
-
-      {/* Mobile dropdown menu */}
-      <div className={`nav-mobile-menu${menuOpen ? ' open' : ''}`}>
-        {links.map(link => (
-          <a
-            key={link.href}
-            href={link.href}
-            onClick={() => setMenuOpen(false)}
-            style={{
-              color: isActive(link.href) ? 'var(--color-black)' : 'var(--color-gray-600)',
-              fontSize: '16px',
-              textDecoration: 'none',
-              fontWeight: isActive(link.href) ? 700 : 500,
-              padding: '14px 0',
-              borderBottom: '1px solid var(--color-cream-border)',
-              display: 'block',
-            }}
-          >
-            {tr(link.labelKey, lang)}
-          </a>
-        ))}
-
-        {/* Mobile language switcher */}
-        <div style={{ display: 'flex', gap: '8px', padding: '16px 0 8px' }}>
-          {LANG_OPTIONS.map(opt => (
-            <button
-              key={opt.code}
-              onClick={() => { setLang(opt.code); setMenuOpen(false) }}
-              style={{
-                background: lang === opt.code ? 'var(--color-gold)' : 'var(--color-cream-dark)',
-                border: 'none',
-                cursor: 'pointer',
-                minWidth: '44px',
-                minHeight: '44px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '8px 16px',
-                borderRadius: '4px',
-                fontSize: '13px',
-                fontWeight: 700,
-                color: lang === opt.code ? '#0a0a0a' : 'var(--color-gray-600)',
-                fontFamily: 'var(--font-lao)',
-              }}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-
-        <div style={{ paddingTop: '8px', display: 'flex', gap: '10px', flexWrap: 'wrap' as const }}>
-          <a
-            href="/contact"
-            onClick={() => setMenuOpen(false)}
-            style={{ display: 'inline-block', backgroundColor: 'var(--color-black)', color: 'var(--color-gold)', padding: '12px 28px', borderRadius: '4px', textDecoration: 'none', fontWeight: 600, fontSize: '14px', letterSpacing: '1px', textTransform: 'uppercase' as const }}
-          >
-            {tr('nav_contact', lang)}
-          </a>
-          <a
-            href="/pos-product"
-            onClick={() => setMenuOpen(false)}
-            style={{ display: 'inline-block', border: '1px solid rgba(201,168,76,0.4)', color: 'var(--color-gold-dark)', padding: '12px 20px', borderRadius: '4px', textDecoration: 'none', fontWeight: 700, fontSize: '12px', letterSpacing: '1.5px', textTransform: 'uppercase' as const }}
-          >
-            CafeOS
-          </a>
-        </div>
+    <nav className={`site ${s.nav} ${over ? s.over : ''}`} aria-label={tr('nav_menu', lang)}>
+      <div className={`${s.wrap} ${s.bar}`}>
+        <a href="/" className={s.logo}><img src="/site/cat.webp" alt="" width={44} height={44} />Alan Coffee &amp; Travel</a>
+        <div className={s.links}>{links}</div>
+        {languages}
+        {whatsapp}
+        <button type="button" className={s.menuBtn} aria-expanded={open} aria-label={tr(open ? 'nav_close' : 'nav_menu', lang)} onClick={() => setOpen(!open)}>
+          <svg className={s.icon} viewBox="0 0 24 24" aria-hidden><path d={open ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'} /></svg>
+        </button>
       </div>
-    </>
+      {open && (
+        <div className={s.panel}>
+          {links}
+          <a href="/contact" className={s.link} onClick={() => setOpen(false)}>{tr('nav_contact', lang)}</a>
+          {languages}
+          {whatsapp}
+        </div>
+      )}
+    </nav>
   )
 }

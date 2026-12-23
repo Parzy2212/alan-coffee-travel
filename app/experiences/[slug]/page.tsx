@@ -60,14 +60,6 @@ export default async function ExperienceDetailPage({ params }: { params: Promise
     description: experience.summary_en ?? '',
     url: `${BASE_URL}/experiences/${slug}`,
     ...(experience.cover_image_url ? { image: experience.cover_image_url } : {}),
-    ...(experience.price_per_person_lak ? {
-      offers: {
-        '@type': 'Offer',
-        price: experience.price_per_person_lak,
-        priceCurrency: 'LAK',
-        availability: 'https://schema.org/InStock',
-      }
-    } : {}),
     provider: {
       '@type': 'LocalBusiness',
       name: 'Alan Coffee & Travel',

@@ -11,7 +11,7 @@ const FAMILIES = [
   { name: 'Playfair Display', dir: 'playfairdisplay', q: 'Playfair+Display:wght@400;700;800', subsets: ['latin'] },
   { name: 'Inter',            dir: 'inter',           q: 'Inter:wght@100..900',               subsets: ['latin'] },
   { name: 'Sarabun',          dir: 'sarabun',         q: 'Sarabun:wght@400;600;700;800',      subsets: ['thai', 'latin'] },
-  { name: 'Noto Sans Lao',    dir: 'notosanslao',     q: 'Noto+Sans+Lao:wght@400;700',        subsets: ['lao'] },
+  { name: 'Noto Sans Lao',    dir: 'notosanslao',     q: 'Noto+Sans+Lao:wght@400;500;700',        subsets: ['lao'] },
   { name: 'IBM Plex Sans Thai', dir: 'ibmplexsansthai', q: 'IBM+Plex+Sans+Thai:wght@400;500;600', subsets: ['thai', 'latin'] },
 ]
 

@@ -5,10 +5,12 @@ import { AuthProvider } from '@/contexts/AuthContext'
 import { PWAProvider } from '@/components/PWAProvider'
 import { InstallPrompt } from '@/components/InstallPrompt'
 import { OfflineIndicator } from '@/components/OfflineIndicator'
+import { FACEBOOK_URL, PHONE } from '@/lib/contact'
 import './fonts.css'
 import './globals.css'
 
 const BASE_URL = 'https://alancoffeetravel.com'
+const DESCRIPTION = 'Rooms in Attapeu, southern Laos, with a waterfall in the same province. Ask on WhatsApp in Thai, Lao or English. ห้องพักในอัตตะปือ · ຫ້ອງພັກໃນອັດຕະປື'
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
@@ -16,18 +18,17 @@ export const metadata: Metadata = {
     default: 'Alan Coffee & Travel — ທ່ອງທ່ຽວລາວ | Attapeu, Laos',
     template: '%s | Alan Coffee & Travel',
   },
-  description:
-    'Alan Coffee & Travel — the only café in Attapeu built for international travelers. Discover authentic Laos: local guides, curated destinations, and cultural travel across all 18 provinces. ທ່ອງທ່ຽວລາວ | ท่องเที่ยวลาว | Laos travel',
+  description: DESCRIPTION,
   keywords: [
     // English
     'Laos travel', 'Attapeu', 'Laos tourism', 'southern Laos', 'authentic Laos experiences',
-    'Laos local guide', 'Attapeu café', 'coffee Laos', 'Alan Coffee Travel',
+    'Laos local guide', 'Attapeu guesthouse', 'rooms in Attapeu', 'Alan Coffee Travel',
     'things to do in Laos', 'Laos destinations', 'Laos travel guide', 'Laos off the beaten path',
     // Thai
-    'ท่องเที่ยวลาว', 'อัตตะปือ', 'กาแฟลาว', 'ลาวใต้', 'ไกด์ท้องถิ่นลาว',
-    'เที่ยวลาว', 'ท่องเที่ยวอัตตะปือ', 'สถานที่ท่องเที่ยวลาว', 'ร้านกาแฟลาว',
+    'ท่องเที่ยวลาว', 'อัตตะปือ', 'ที่พักอัตตะปือ', 'ลาวใต้', 'ไกด์ท้องถิ่นลาว',
+    'เที่ยวลาว', 'ท่องเที่ยวอัตตะปือ', 'สถานที่ท่องเที่ยวลาว',
     // Lao
-    'ທ່ອງທ່ຽວລາວ', 'ອັດຕະປື', 'ກາເຟລາວ', 'ລາວໃຕ້', 'ທ່ຽວລາວ',
+    'ທ່ອງທ່ຽວລາວ', 'ອັດຕະປື', 'ຫ້ອງພັກອັດຕະປື', 'ລາວໃຕ້', 'ທ່ຽວລາວ',
     'ສະຖານທີ່ທ່ອງທ່ຽວລາວ', 'ມັກກ້ຽວລາວ',
   ],
   authors: [{ name: 'Alan Coffee & Travel', url: BASE_URL }],
@@ -47,15 +48,13 @@ export const metadata: Metadata = {
     alternateLocale: ['th_TH', 'lo_LA'],
     url: BASE_URL,
     siteName: 'Alan Coffee & Travel',
-    title: 'Alan Coffee & Travel — Attapeu, Laos | ທ່ອງທ່ຽວລາວ | ท่องเที่ยวลาว',
-    description:
-      'Discover authentic Laos from Attapeu. Coffee, trusted local guides, and curated travel experiences across all 18 provinces. ທ່ອງທ່ຽວລາວ · ท่องเที่ยวลาว',
+    title: 'Alan Coffee & Travel — Rooms in Attapeu, Laos | ห้องพักอัตตะปือ | ຫ້ອງພັກອັດຕະປື',
+    description: DESCRIPTION,
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Alan Coffee & Travel — Attapeu, Laos',
-    description:
-      'Discover authentic Laos. Coffee, local guides, and curated travel experiences from Attapeu.',
+    description: DESCRIPTION,
   },
   robots: {
     index: true,
@@ -76,7 +75,7 @@ const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
     {
-      '@type': ['LocalBusiness', 'CafeOrCoffeeShop', 'TouristInformationCenter'],
+      '@type': 'LodgingBusiness', // the café and the tours are not open yet
       '@id': `${BASE_URL}/#business`,
       name: 'Alan Coffee & Travel',
       alternateName: [
@@ -84,8 +83,7 @@ const jsonLd = {
         'อาลัน คอฟฟี่ แอนด์ ทราเวล',
         'Alan Coffee Travel Attapeu',
       ],
-      description:
-        'The only café in Attapeu built for international travelers. Coffee, cultural discovery, and curated local travel guidance in one space. ທ່ອງທ່ຽວລາວ | ท่องเที่ยวลาว',
+      description: DESCRIPTION,
       url: BASE_URL,
       address: {
         '@type': 'PostalAddress',
@@ -93,28 +91,9 @@ const jsonLd = {
         addressRegion: 'Attapeu Province',
         addressCountry: 'LA',
       },
-      geo: {
-        '@type': 'GeoCoordinates',
-        latitude: 14.8017,
-        longitude: 106.8404,
-      },
-      openingHoursSpecification: [
-        {
-          '@type': 'OpeningHoursSpecification',
-          dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
-          opens: '08:00',
-          closes: '18:00',
-        },
-        {
-          '@type': 'OpeningHoursSpecification',
-          dayOfWeek: ['Saturday', 'Sunday'],
-          opens: '09:00',
-          closes: '17:00',
-        },
-      ],
-      priceRange: '$$',
-      currenciesAccepted: 'LAK, THB, USD',
-      areaServed: { '@type': 'Country', name: 'Laos' },
+      telephone: PHONE,
+      sameAs: [FACEBOOK_URL],
+      numberOfRooms: 6,
       knowsAbout: ['Laos travel', 'ທ່ອງທ່ຽວລາວ', 'ท่องเที่ยวลาว', 'Attapeu tourism', 'Laos local guides'],
     },
     {
@@ -122,7 +101,7 @@ const jsonLd = {
       '@id': `${BASE_URL}/#website`,
       url: BASE_URL,
       name: 'Alan Coffee & Travel',
-      description: 'Discover authentic Laos travel experiences from Attapeu.',
+      description: DESCRIPTION,
       inLanguage: ['en', 'lo', 'th'],
       potentialAction: {
         '@type': 'SearchAction',

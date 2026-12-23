@@ -28,6 +28,18 @@
   --color-gray-400:     #9e9e9e;
   --color-gray-600:     #5a5a5a;
 
+  /* Public pages since 2026-12 (design: water in the pool, gold only on black). New pages use these, not the ones above. */
+  --font-site:   'IBM Plex Sans Thai', 'Noto Sans Lao', sans-serif;
+  --site-river:   #0f3b36;
+  --site-river-2: #1b524b;
+  --site-bg:      #f6f8f6;
+  --site-card:    #ffffff;
+  --site-raised:  #e9eeea;
+  --site-text:    #14201d;
+  --site-sec:     #465650;
+  --site-mute:    #586862;
+  --site-line:    rgba(20, 32, 29, .1);
+
   --background:         #faf8f4;
   --foreground:         #0f0f0f;
 }
@@ -48,97 +60,21 @@ h1, h2, h3, h4, h5, h6 {
 /* !important is required to override inline fontFamily in JSX components. */
 
 html[data-lang="lo"] body,
-html[data-lang="lo"] body * {
+html[data-lang="lo"] body *:not(.site, .site *) {
   font-family: var(--font-lao) !important;
 }
 
 html[data-lang="th"] body,
-html[data-lang="th"] body * {
+html[data-lang="th"] body *:not(.site, .site *) {
   font-family: var(--font-thai) !important;
 }
 
+/* .site = a part that has the 2026-12 look: one font family that covers all three languages */
+.site, .site :is(h1, h2, h3, button) { font-family: var(--font-site); }
+.site { font-variant-numeric: tabular-nums; }
+
 * {
   box-sizing: border-box;
-}
-
-/* ─── Navbar ──────────────────────────────────────────────── */
-
-.nav-inner {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 24px;
-  height: 68px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-@media (min-width: 1024px) {
-  .nav-inner { padding: 0 48px; }
-}
-
-/* Desktop links — hidden below 1024px so tablets get hamburger */
-.nav-links-desktop {
-  display: none;
-  align-items: center;
-}
-@media (min-width: 1024px) {
-  .nav-links-desktop { display: flex; gap: 36px; }
-}
-
-/* Tagline — hidden on narrow phones so the logo + language switcher
-   don't push the hamburger past the right edge of the viewport */
-.nav-logo-tagline {
-  display: inline;
-}
-@media (max-width: 599px) {
-  .nav-logo-tagline { display: none; }
-}
-
-/* Hamburger — hidden at 1024px+ */
-.nav-hamburger {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 48px;
-  min-height: 48px;
-}
-@media (min-width: 1024px) {
-  .nav-hamburger { display: none; }
-}
-
-.nav-contact-btn {
-  display: none;
-}
-@media (min-width: 1024px) {
-  .nav-contact-btn { display: inline-block; }
-}
-
-/* CafeOS pill — hidden below 1024px (still reachable via the mobile hamburger menu) */
-.nav-cafeos-btn {
-  display: none;
-}
-@media (min-width: 1024px) {
-  .nav-cafeos-btn { display: inline-block; }
-}
-
-.nav-mobile-menu {
-  display: none;
-  position: fixed;
-  top: 68px;
-  left: 0;
-  right: 0;
-  background-color: var(--color-white);
-  border-bottom: 1px solid var(--color-cream-border);
-  padding: 16px 24px 32px;
-  flex-direction: column;
-  z-index: 49;
-  box-shadow: 0 12px 40px rgba(0,0,0,0.1);
-}
-.nav-mobile-menu.open {
-  display: flex;
-}
-@media (min-width: 1024px) {
-  .nav-mobile-menu { display: none !important; }
 }
 
 /* ─── Hero sections ───────────────────────────────────────── */
@@ -306,24 +242,6 @@ html[data-lang="th"] body * {
   .hero-buttons { flex-direction: row; gap: 16px; }
 }
 
-.section-header {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 40px;
-}
-@media (min-width: 768px) {
-  .section-header {
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-    margin-bottom: 52px;
-  }
-}
-@media (min-width: 1024px) {
-  .section-header { margin-bottom: 60px; }
-}
-
 .filter-row {
   display: flex;
   flex-direction: column;
@@ -485,41 +403,9 @@ button, a {
 
 /* ─── Homepage animations ─────────────────────────────────── */
 
-@keyframes scrollBounce {
-  0%, 100% { opacity: 0.4; transform: translateX(-50%) translateY(0); }
-  50%       { opacity: 0.8; transform: translateX(-50%) translateY(7px); }
-}
-
 @keyframes slideDown {
   from { opacity: 0; transform: translateX(-50%) translateY(-16px); }
   to   { opacity: 1; transform: translateX(-50%) translateY(0); }
-}
-
-@keyframes heroPulse {
-  0%, 100% { opacity: 0.08; }
-  50%       { opacity: 0.14; }
-}
-
-/* Scroll-triggered fade-up. Visible by default so server-rendered content
-   shows before JS loads; JS adds .fade-pending only to elements below the fold. */
-.fade-up {
-  transition:
-    opacity  0.65s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-    transform 0.65s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-.fade-up.fade-pending {
-  opacity: 0;
-  transform: translateY(28px);
-}
-
-/* Stats bar — 2 cols mobile → 4 cols desktop */
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 32px 16px;
-}
-@media (min-width: 640px) {
-  .stat-grid { grid-template-columns: repeat(4, 1fr); gap: 0; }
 }
 
 /* Homepage footer grid — stacked → 2 col */
@@ -531,20 +417,6 @@ button, a {
 }
 @media (min-width: 768px) {
   .footer-full { grid-template-columns: 1.4fr 1fr; gap: 80px; }
-}
-
-/* Unified <Footer /> (components/Footer.tsx) — stacked → 2 col → 4 col, per Claude Design 2d */
-.footer-unified-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 32px;
-  padding-bottom: 32px;
-}
-@media (min-width: 640px) {
-  .footer-unified-grid { grid-template-columns: 1fr 1fr; gap: 36px; }
-}
-@media (min-width: 1024px) {
-  .footer-unified-grid { grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 44px; padding-bottom: 40px; }
 }
 
 /* ─── Skeleton loading ─────────────────────────────────────── */
@@ -566,30 +438,6 @@ button, a {
   border-radius: 4px;
 }
 
-.skeleton-light {
-  background-image: linear-gradient(
-    90deg,
-    rgba(15,15,15,0.05) 0%,
-    rgba(15,15,15,0.10) 50%,
-    rgba(15,15,15,0.05) 100%
-  );
-}
-
-/* ─── Interactive states ──────────────────────────────────── */
-
-/* Nav link hover — desktop (non-active links) */
-.nav-link {
-  transition: color 0.15s;
-}
-.nav-link:hover {
-  color: var(--color-black) !important;
-}
-
-/* Navbar scroll shadow */
-.nav-scrolled {
-  box-shadow: 0 2px 24px rgba(0,0,0,0.09);
-}
-
 /* Focus visible — accessible gold outline */
 :focus-visible {
   outline: 2px solid var(--color-gold);
@@ -599,11 +447,6 @@ button, a {
 
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .fade-up {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
-  }
   * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;

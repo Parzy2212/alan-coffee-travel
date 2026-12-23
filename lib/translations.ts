@@ -2,85 +2,59 @@ import type { Lang } from '@/contexts/LanguageContext'
 
 type S = { en: string; lo: string; th: string }
 
-const strings: Record<string, S> = {
+const strings = {
+  // ── Homepage, menu bar and footer (2026-12) ──────────────────────────
+  nav_rooms: { en: 'Rooms', lo: 'ຫ້ອງພັກ', th: 'ห้องพัก' },
+  nav_whatsapp: { en: 'WhatsApp us', lo: 'ທັກ WhatsApp', th: 'ทัก WhatsApp' },
+  nav_menu: { en: 'Menu', lo: 'ເມນູ', th: 'เมนู' },
+  nav_close: { en: 'Close menu', lo: 'ປິດເມນູ', th: 'ปิดเมนู' },
+  wa_hello: { en: 'Hello, I have a question about Attapeu.', lo: 'ສະບາຍດີ ຢາກສອບຖາມເລື່ອງອັດຕະປື', th: 'สวัสดี อยากสอบถามเรื่องอัตตะปือ' },
+  wa_room: { en: 'Hello, do you have a room free? Dates: … Number of guests: …', lo: 'ສະບາຍດີ ມີຫ້ອງຫວ່າງບໍ? ວັນທີ: … ຈຳນວນຄົນ: …', th: 'สวัสดี มีห้องว่างไหม วันที่: … จำนวนคน: …' },
+  home_title: { en: 'Come to Attapeu,\nstay with Alan', lo: 'ມາອັດຕະປື\nພັກກັບ Alan', th: 'มาอัตตะปือ\nพักกับ Alan' },
+  home_sub: { en: 'Rooms in Attapeu, southern Laos, and a waterfall in the same province', lo: 'ຫ້ອງພັກໃນອັດຕະປື ແລະ ນ້ຳຕົກໃນແຂວງດຽວກັນ', th: 'ห้องพักในอัตตะปือ กับน้ำตกในแขวงเดียวกัน' },
+  home_ask_whatsapp: { en: 'Ask about a room on WhatsApp', lo: 'ຖາມຫ້ອງຫວ່າງທາງ WhatsApp', th: 'ถามห้องว่างทาง WhatsApp' },
+  home_see_places: { en: 'See places to visit', lo: 'ເບິ່ງບ່ອນທ່ຽວ', th: 'ดูที่เที่ยว' },
+  home_rooms_title: { en: '6 rooms,\neach with its own bathroom', lo: 'ຫ້ອງພັກ 6 ຫ້ອງ\nມີຫ້ອງນ້ຳທຸກຫ້ອງ', th: 'ห้องพัก 6 ห้อง\nมีห้องน้ำทุกห้อง' },
+  home_price: { en: 'Ask for the price on WhatsApp', lo: 'ຖາມລາຄາທາງ WhatsApp', th: 'ถามราคาทาง WhatsApp' },
+  home_rooms: { en: 'Rooms', lo: 'ຫ້ອງ', th: 'ห้อง' },
+  home_rooms_text: { en: '2 with a fan, 4 with air conditioning', lo: 'ຫ້ອງພັດລົມ 2 ຫ້ອງ ຫ້ອງແອ 4 ຫ້ອງ', th: 'ห้องพัดลม 2 ห้อง ห้องแอร์ 4 ห้อง' },
+  home_given: { en: 'Included', lo: 'ມີໃຫ້', th: 'มีให้' },
+  home_given_text: { en: 'Towel, small soap, 2 bottles of drinking water', lo: 'ຜ້າເຊັດໂຕ ສະບູກ້ອນນ້ອຍ ນ້ຳດື່ມ 2 ຕຸກ', th: 'ผ้าเช็ดตัว สบู่ก้อนเล็ก น้ำดื่ม 2 ขวด' },
+  home_bring: { en: 'Please bring', lo: 'ກຽມມາເອງ', th: 'เตรียมมาเอง' },
+  home_bring_text: { en: 'Shampoo, toothbrush', lo: 'ຢາສະຜົມ ແປງຖູແຂ້ວ', th: 'แชมพู แปรงสีฟัน' },
+  home_times: { en: 'Times', lo: 'ເວລາ', th: 'เวลา' },
+  home_times_text: { en: 'Check-in 14:00, check-out 11:00', lo: 'ເຂົ້າພັກ 14:00 ອອກ 11:00', th: 'เข้าพัก 14:00 ออก 11:00' },
+  home_ask_room: { en: 'Ask about a room', lo: 'ຖາມຫ້ອງຫວ່າງ', th: 'ถามห้องว่าง' },
+  home_room_alt: { en: 'A room', lo: 'ຫ້ອງພັກ', th: 'ห้องพัก' },
+  home_place_title: { en: 'Sae Pong Lai Waterfall', lo: 'ນ້ຳຕົກແຊປ່ອງໄລ', th: 'น้ำตกเซปองลาย' },
+  home_place_text: { en: 'A waterfall in several steps over volcanic rock, falling into a wide pool. On a clear day you can see a rainbow in the spray.', lo: 'ນ້ຳຕົກຫຼາຍຊັ້ນເທິງຫີນພູເຂົາໄຟ ໄຫຼລົງອ່າງນ້ຳກວ້າງ ມື້ທີ່ຟ້າແຈ້ງຈະເຫັນຮຸ້ງກິນນ້ຳໃນລະອອງນ້ຳ', th: 'น้ำตกหลายชั้นบนหินภูเขาไฟ ไหลลงแอ่งน้ำกว้าง วันที่ฟ้าเปิดจะเห็นรุ้งในละอองน้ำ' },
+  home_place_where: { en: 'Attapeu province', lo: 'ແຂວງອັດຕະປື', th: 'แขวงอัตตะปือ' },
+  home_place_walk: { en: 'Park where the road ends, then walk through the forest', lo: 'ຈອດລົດສຸດທາງ ແລ້ວຍ່າງປ່າຕໍ່', th: 'จอดรถสุดถนน แล้วเดินป่าต่อ' },
+  home_place_signal: { en: 'No phone signal. Download the map before you leave.', lo: 'ບໍ່ມີສັນຍານໂທລະສັບ ໂຫຼດແຜນທີ່ໄວ້ກ່ອນອອກເດີນທາງ', th: 'ไม่มีสัญญาณโทรศัพท์ โหลดแผนที่ก่อนออกเดินทาง' },
+  home_place_how: { en: 'How to get there', lo: 'ເບິ່ງວິທີໄປ', th: 'ดูวิธีไป' },
+  home_who_title: { en: 'Ask someone who has been there', lo: 'ຖາມຄົນທີ່ເຄີຍໄປມາແລ້ວ', th: 'ถามคนที่ไปมาแล้วจริง' },
+  home_who_text: { en: 'Alan answers the messages in person, speaks Thai and Lao, and is learning English. Write in any language.', lo: 'Alan ຕອບຂໍ້ຄວາມເອງ ເວົ້າໄທ ແລະ ລາວໄດ້ ພາສາອັງກິດກຳລັງຮຽນ ພິມມາໄດ້ທຸກພາສາ', th: 'Alan ตอบข้อความเอง พูดไทยและลาวได้ ภาษาอังกฤษกำลังเรียน พิมพ์มาได้ทุกภาษา' },
+  home_tours: { en: 'Tours', lo: 'ທົວ', th: 'ทัวร์' },
+  home_tours_text: { en: 'Not open yet. We will announce it on this page.', lo: 'ຍັງບໍ່ທັນເປີດຮັບ ເມື່ອເປີດຈະແຈ້ງຢູ່ໜ້ານີ້', th: 'ยังไม่เปิดรับ เมื่อเปิดจะประกาศที่หน้านี้' },
+  home_cafe_title: { en: 'The café is getting ready to open', lo: 'ຮ້ານກາເຟກຳລັງກຽມເປີດ', th: 'ร้านกาแฟกำลังเตรียมเปิด' },
+  home_cafe_text: { en: 'The menu and opening day will be on this page.', lo: 'ເມນູ ແລະ ວັນເປີດຈະຂຶ້ນຢູ່ໜ້ານີ້', th: 'เมนูและวันเปิดจะขึ้นที่หน้านี้' },
+  footer_name: { en: 'Alan Coffee & Travel, Attapeu, Laos', lo: 'Alan Coffee & Travel ອັດຕະປື ລາວ', th: 'Alan Coffee & Travel อัตตะปือ ลาว' },
+  footer_join: { en: 'Become a guide', lo: 'ສະໝັກເປັນໄກດ໌', th: 'สมัครเป็นไกด์' },
+  footer_staff: { en: 'For staff', lo: 'ສຳລັບພະນັກງານ', th: 'สำหรับพนักงาน' },
+
   // ── Navbar ──────────────────────────────────────────────────────────
-  nav_home:          { en: 'Home',             lo: 'ໜ້າຫຼັກ',      th: 'หน้าแรก'     },
-  nav_destinations:  { en: 'Destinations',     lo: 'ສະຖານທີ່',     th: 'จุดหมาย'     },
+  nav_destinations:  { en: 'Places to visit',  lo: 'ບ່ອນທ່ຽວ',     th: 'ที่เที่ยว'     },
   nav_guides:        { en: 'Guides',           lo: 'ມັກກ້ຽວ',      th: 'ไกด์'        },
   nav_map:           { en: 'Map',              lo: 'ແຜນທີ່',       th: 'แผนที่'      },
-  nav_about:         { en: 'About',            lo: 'ກ່ຽວກັບ',      th: 'เกี่ยวกับ'   },
+  nav_about:         { en: 'About us',         lo: 'ກ່ຽວກັບເຮົາ',   th: 'เกี่ยวกับเรา'   },
   nav_contact:       { en: 'Contact',          lo: 'ຕິດຕໍ່',       th: 'ติดต่อ'      },
 
   // ── Hero ─────────────────────────────────────────────────────────────
   // Eyebrow is a trilingual brand mark — intentionally kept the same across all versions
-  hero_eyebrow: {
-    en: 'ທ່ອງທ່ຽວລາວ · Laos Travel · ท่องเที่ยวลาว',
-    lo: 'ທ່ອງທ່ຽວລາວ · Laos Travel · ท่องเที่ยวลาว',
-    th: 'ທ່ອງທ່ຽວລາວ · Laos Travel · ท่องเที่ยวลาว',
-  },
-  hero_h1_line1: {
-    en: 'Discover Laos.',
-    lo: 'ສຳຫຼວດລາວ.',
-    th: 'สัมผัสลาว.',
-  },
-  hero_h1_line2: {
-    en: 'Travel Deeply.',
-    lo: 'ທ່ຽວໃຫ້ຄຸ້ມ.',
-    th: 'เที่ยวให้สุดใจ.',
-  },
-  hero_sub: {
-    en: 'From a quiet café in Attapeu — the only travel-focused coffeehouse in Southern Laos — we find the places worth going, connect you with guides who actually know the land, and share the roads most travelers never find.',
-    lo: 'ຈາກຮ້ານກາເຟໃນອັດຕະປື — ຮ້ານດຽວໃນລາວໃຕ້ທີ່ຕັ້ງໃຈຊ່ວຍນັກທ່ຽວ — ເຮົາຊ່ວຍຫາບ່ອນທ່ຽວດີໆ, ແນະນຳມັກກ້ຽວທ້ອງຖິ່ນທີ່ໄວ້ໃຈໄດ້, ແລະ ພາໄປຮູ້ຈັກເສັ້ນທາງທ່ຽວທີ່ຄົນສ່ວນໃຫຍ່ຍັງບໍ່ທັນຮູ້.',
-    th: 'จากร้านกาแฟเล็กๆ ในอัตตะปือ — ร้านเดียวในลาวใต้ที่อยู่เพื่อนักเดินทางโดยเฉพาะ — เราคัดสรรสถานที่ที่ควรไป แนะนำไกด์ท้องถิ่นที่ไว้ใจได้ และพาคุณค้นพบเส้นทางที่คนส่วนใหญ่ไม่เคยรู้จัก',
-  },
-  hero_cta_explore: {
-    en: 'Explore Destinations',
-    lo: 'ເບິ່ງບ່ອນທ່ຽວ',
-    th: 'สำรวจจุดหมาย',
-  },
-  hero_cta_map: {
-    en: 'View the Map →',
-    lo: 'ເບິ່ງແຜນທີ່ →',
-    th: 'ดูแผนที่ →',
-  },
-  hero_trust: {
-    en: 'Alan Coffee & Travel · Attapeu · Southern Laos',
-    lo: 'ອາລັນ ກາເຟ & ທ່ຽວ · ອັດຕະປື · ລາວໃຕ້',
-    th: 'Alan Coffee & Travel · อัตตะปือ · ลาวใต้',
-  },
-  scroll: {
-    en: 'Scroll',
-    lo: 'ເລື່ອນລົງ',
-    th: 'เลื่อนลง',
-  },
 
   // ── Stats ────────────────────────────────────────────────────────────
-  stat_provinces:    { en: 'Provinces',    lo: 'ແຂວງ',          th: 'จังหวัด'      },
-  stat_districts:    { en: 'Districts',    lo: 'ເມືອງ',         th: 'อำเภอ'        },
-  stat_destinations: { en: 'Destinations', lo: 'ບ່ອນທ່ຽວ',      th: 'จุดหมาย'      },
-  stat_homebase:     { en: 'Home Base',    lo: 'ຖານທີ່ຕັ້ງ',    th: 'ฐานที่ตั้ง'   },
 
   // ── Featured destinations ────────────────────────────────────────────
-  section_curated:  {
-    en: 'Curated Places',
-    lo: 'ບ່ອນທ່ຽວທີ່ເລືອກໄວ້ໃຫ້',
-    th: 'สถานที่คัดสรรมาเพื่อคุณ',
-  },
-  section_featured: {
-    en: 'Featured Destinations',
-    lo: 'ບ່ອນທ່ຽວແນະນຳ',
-    th: 'จุดหมายแนะนำ',
-  },
-  view_all_dest: {
-    en: 'All destinations →',
-    lo: 'ເບິ່ງທຸກບ່ອນ →',
-    th: 'ดูจุดหมายทั้งหมด →',
-  },
-  dest_coming_soon: {
-    en: 'More places on the way.',
-    lo: 'ກຳລັງເພີ່ມບ່ອນທ່ຽວໃໝ່.',
-    th: 'กำลังเพิ่มจุดหมายใหม่เร็วๆ นี้',
-  },
   // Shared: real fetch failure (network/timeout/db down), distinct from a
   // genuinely empty result set -- see dest_coming_soon / dest_no_results
   // for the "no data yet" message, which this must never be confused with.
@@ -94,121 +68,14 @@ const strings: Record<string, S> = {
     lo: 'ຍັງບໍ່ທັນໃຫ້ຄະແນນ',
     th: 'ยังไม่ได้ให้คะแนน',
   },
-  discover_arrow: {
-    en: 'Explore →',
-    lo: 'ເບິ່ງລາຍລະອຽດ →',
-    th: 'ดูเพิ่มเติม →',
-  },
 
   // ── Alan Travel Standard ─────────────────────────────────────────────
-  standard_eyebrow: {
-    en: 'The Alan Travel Standard',
-    lo: 'ມາດຕະຖານ Alan Travel',
-    th: 'มาตรฐาน Alan Travel',
-  },
-  standard_h2_line1: {
-    en: 'Every destination earns',
-    lo: 'ທຸກບ່ອນທ່ຽວຕ້ອງ',
-    th: 'ทุกที่ที่อยู่ที่นี่',
-  },
-  standard_h2_line2: {
-    en: 'its place here.',
-    lo: 'ຜ່ານດ້ວຍຕົນເອງ.',
-    th: 'ผ่านมาตรฐานจริงๆ.',
-  },
-  standard_cta: {
-    en: 'See Rated Destinations',
-    lo: 'ເບິ່ງບ່ອນທ່ຽວທີ່ຜ່ານມາດຕະຖານ',
-    th: 'ดูจุดหมายที่ผ่านการประเมิน',
-  },
-  standard_note: {
-    en: 'Honest ratings only. No sponsorships, ever.',
-    lo: 'ຄະແນນຂອງເຮົາເປັນກາງ — ບໍ່ມີໃຜຈ່າຍໃຫ້.',
-    th: 'คะแนนจริง ไม่มีสปอนเซอร์ ไม่เคยมี',
-  },
 
   // ── Steps ─────────────────────────────────────────────────────────────
-  step1_title: {
-    en: 'We go there ourselves.',
-    lo: 'ເຮົາໄປຕົ້ວເອງທຸກບ່ອນ.',
-    th: 'เราลงพื้นที่เองทุกที่',
-  },
-  step1_desc: {
-    en: "Every place on this site has been visited by our team before it goes live. No borrowed reviews. No educated guesses. If we haven't been there, it isn't here.",
-    lo: 'ທຸກບ່ອນທ່ຽວໃນເວັບນີ້ — ທີມງານຂອງເຮົາໄປຮອດດ້ວຍຕົນເອງກ່ອນ. ບໍ່ໄດ້ເອົາຂໍ້ມູນຈາກທາງອ້ອມ. ຖ້າເຮົາຍັງບໍ່ທັນໄປ, ກໍຈະຍັງບໍ່ລົງໃນນີ້.',
-    th: 'ทุกสถานที่ในเว็บนี้ ทีมงานเราเดินทางไปสำรวจด้วยตัวเองก่อนเสมอ ไม่มีรีวิวมือสอง ไม่มีการเดาเอา ถ้าเรายังไม่ได้ไป ก็จะยังไม่อยู่ที่นี่',
-  },
-  step2_title: {
-    en: 'We rate what actually matters.',
-    lo: 'ເຮົາໃຫ້ຄະແນນ 5 ດ້ານ.',
-    th: 'เราวัดผลใน 5 มิติ',
-  },
-  step2_desc: {
-    en: 'Experience, Accessibility, Authenticity, Tranquility, and Traveler Value — five dimensions, each scored 1–5 against a standard we built from the ground up in Attapeu.',
-    lo: 'ປະສົບການ, ການເດີນທາງເຂົ້າຮອດ, ຄວາມເປັນຕົ້ນສະບັບ, ຄວາມສະຫງົບ, ແລະ ຄວາມຄຸ້ມຄ່າ — ແຕ່ລະດ້ານໃຫ້ຄະແນນ 1–5 ຕາມມາດຕະຖານທີ່ເຮົາສ້າງຂຶ້ນເອງໃນອັດຕະປື.',
-    th: 'ประสบการณ์ การเข้าถึง ความเป็นเอกลักษณ์ ความสงบ และความคุ้มค่า — ห้ามิติที่วัดด้วยมาตรฐาน 1–5 ที่เราพัฒนาขึ้นเองจากอัตตะปือ',
-  },
-  step3_title: {
-    en: "If it doesn't pass, it isn't here.",
-    lo: 'ຖ້າບໍ່ຜ່ານ, ກໍຍັງບໍ່ລົງ.',
-    th: 'ไม่ผ่าน ก็ไม่ลง',
-  },
-  step3_desc: {
-    en: "No paid placements. No inflated scores. Every destination here cleared a bar most places can't reach — and that's exactly the point.",
-    lo: 'ບໍ່ມີການຈ່າຍຕຳແໜ່ງ. ຄະແນນບໍ່ໄດ້ບວກໃຫ້. ທຸກບ່ອນທ່ຽວທີ່ຢູ່ໃນນີ້ — ຜ່ານມາດຕະຖານຂອງເຮົາແທ້ໆ. ນັ້ນຄືໃຈຄວາມ.',
-    th: 'ไม่มีสปอนเซอร์ ไม่มีการบวกคะแนน ทุกสถานที่ที่อยู่ที่นี่ผ่านมาตรฐานจริงๆ — และนั่นคือสิ่งที่ทำให้ที่นี่ต่างออกไป',
-  },
 
   // ── Guides ───────────────────────────────────────────────────────────
-  section_local: {
-    en: 'People Who Know the Land',
-    lo: 'ຄົນທ້ອງຖິ່ນທີ່ຮູ້ຈັກດີ',
-    th: 'คนท้องถิ่นที่รู้จักดีที่สุด',
-  },
-  section_guides: {
-    en: 'Verified Local Guides',
-    lo: 'ມັກກ້ຽວທ້ອງຖິ່ນທີ່ໄວ້ໃຈໄດ້',
-    th: 'ไกด์ท้องถิ่นที่ผ่านการรับรอง',
-  },
-  view_all_guides: {
-    en: 'All guides →',
-    lo: 'ເບິ່ງທຸກຄົນ →',
-    th: 'ดูไกด์ทั้งหมด →',
-  },
-  meet_all_guides: {
-    en: 'Meet All Guides',
-    lo: 'ພົບທຸກຄົນ',
-    th: 'พบไกด์ทุกคน',
-  },
-  label_languages:   { en: 'Languages',   lo: 'ພາສາ',          th: 'ภาษา'           },
-  label_specialties: { en: 'Specialties', lo: 'ຄວາມຊ່ຽວຊານ',   th: 'ความเชี่ยวชาญ'  },
 
   // ── Map teaser ───────────────────────────────────────────────────────
-  map_eyebrow: {
-    en: 'Interactive Map',
-    lo: 'ແຜນທີ່ອອນໄລ',
-    th: 'แผนที่ออนไลน์',
-  },
-  map_h2_line1: {
-    en: 'Starting in Attapeu.',
-    lo: 'ເລີ່ມທີ່ອັດຕະປື.',
-    th: 'เริ่มต้นที่อัตตะปือ.',
-  },
-  map_h2_line2: {
-    en: 'Expanding across Laos.',
-    lo: 'ຂະຫຍາຍທົ່ວລາວ.',
-    th: 'ขยายทั่วลาว.',
-  },
-  map_desc: {
-    en: "Tap any of Laos's 18 provinces to see its districts. Pinned destinations with real GPS coordinates start right here in Attapeu — and we're mapping the rest of Laos as we go.",
-    lo: 'ກົດເບິ່ງໄດ້ທັງ 18 ແຂວງຂອງລາວ ເພື່ອເບິ່ງເມືອງ. ບ່ອນທ່ຽວທີ່ປັກໝຸດພ້ອມ GPS ແທ້ ເລີ່ມທີ່ອັດຕະປືກ່ອນ — ແລ້ວພວກເຮົາກຳລັງເພີ່ມແຂວງອື່ນຕໍ່ໄປ.',
-    th: 'แตะได้ครบทั้ง 18 จังหวัดของลาวเพื่อดูอำเภอ จุดหมายที่ปักหมุดพร้อมพิกัด GPS จริงเริ่มต้นที่อัตตะปือก่อน — แล้วเรากำลังเพิ่มจังหวัดอื่นตามมาเรื่อยๆ',
-  },
-  map_cta: {
-    en: 'Open the Map',
-    lo: 'ເປີດແຜນທີ່',
-    th: 'เปิดแผนที่',
-  },
 
   // ── Map page ─────────────────────────────────────────────────────────
   map_page_all_dest:       { en: 'All Destinations →',     lo: 'ທຸກບ່ອນທ່ຽວ →',               th: 'จุดหมายทั้งหมด →'          },
@@ -271,7 +138,7 @@ const strings: Record<string, S> = {
   detail_guide_avail:    { en: '✓ Guide Available',          lo: '✓ ມີມັກກ້ຽວ',            th: '✓ มีไกด์'                },
   detail_view_maps:      { en: 'View on Google Maps 🗺️',    lo: 'ເບິ່ງໃນ Google Maps 🗺️',  th: 'ดูใน Google Maps 🗺️'    },
   detail_alan_standard:  { en: '★ Alan Travel Standard',    lo: '★ Alan Travel Standard',  th: '★ Alan Travel Standard'  },
-  detail_book:           { en: 'Book Experience',            lo: 'ຈອງປະສົບການ',             th: 'จองประสบการณ์'           },
+  detail_book: { en: 'Ask about this place', lo: 'ຖາມເລື່ອງບ່ອນນີ້', th: 'ถามเรื่องที่นี่' },
   detail_chat_whatsapp:  { en: 'Chat on WhatsApp',           lo: 'ສົນທະນາທາງ WhatsApp',      th: 'แชทผ่าน WhatsApp'        },
   detail_other_ways:     { en: 'Other ways to contact',      lo: 'ຊ່ອງທາງອື່ນ',              th: 'ช่องทางอื่น'             },
   detail_guides_h2:      { en: 'Available Guides',           lo: 'ມັກກ້ຽວທີ່ມີ',            th: 'ไกด์ที่พร้อม'            },
@@ -322,19 +189,11 @@ const strings: Record<string, S> = {
     lo: 'ຮ່ອງຮອຍຂອງຕົ້ນກຳເນີດນັ້ນ ຍັງຢູ່ໃນທຸກໆ ມຸມຂອງສະຖານທີ່. ບໍ່ແມ່ນໃນຮູບຂອງເລື່ອງທີ່ເຮົາເລົ່າ — ແຕ່ເປັນຄຸນນະພາບທີ່ເຈົ້າຮູ້ສຶກໄດ້ຕອນກ້າວເຂົ້າມາ.',
     th: 'ร่องรอยของจุดเริ่มต้นนั้นยังอยู่ในทุกมุมของพื้นที่ ไม่ใช่เป็นเรื่องเล่า แต่เป็นคุณภาพที่คุณสัมผัสได้เมื่อก้าวเข้ามา',
   },
-  about_s3_eyebrow: { en: 'What Makes It Different', lo: 'ສິ່ງທີ່ເຮັດໃຫ້ຕ່າງ', th: 'อะไรที่ทำให้แตกต่าง' },
-  about_s3_h2_line1: { en: 'The only café in Attapeu', lo: 'ຮ້ານກາເຟດຽວໃນອັດຕະປື', th: 'ร้านกาแฟเดียวในอัตตะปือ' },
-  about_s3_h2_line2: { en: 'built for the world.', lo: 'ທີ່ຊ່ວຍນັກທ່ຽວໂລກ.', th: 'ที่สร้างเพื่อนักเดินทางโลก.' },
-  about_s3_p1: {
-    en: 'Most cafés in this region serve locals. Alan serves anyone who travels with purpose. It is the only space in Attapeu that positions itself as a direct touchpoint for international travellers — offering not just coffee, but cultural orientation, local knowledge, and curated travel guidance.',
-    lo: 'ຮ້ານກາເຟສ່ວນໃຫຍ່ໃນພາກນີ້ຮັບໃຊ້ຄົນທ້ອງຖິ່ນ. ອາລັນ ຮັບໃຊ້ທຸກຄົນທີ່ທ່ຽວດ້ວຍຈຸດປະສົງ. ມັນເປັນສະຖານທີ່ດຽວໃນອັດຕະປື ທີ່ເປັນຈຸດເຊື່ອມຕໍ່ສຳລັບນັກທ່ຽວຕ່າງປະເທດ — ໃຫ້ບໍ່ພຽງແຕ່ກາເຟ, ແຕ່ຄວາມຮູ້ດ້ານວັດທະນະທຳ, ຂໍ້ມູນທ້ອງຖິ່ນ, ແລະ ຄຳແນະນຳການທ່ຽວ.',
-    th: 'ร้านกาแฟส่วนใหญ่ในภูมิภาคนี้ให้บริการคนท้องถิ่น Alan ให้บริการทุกคนที่เดินทางอย่างมีจุดมุ่งหมาย มันคือพื้นที่เดียวในอัตตะปือที่เป็นจุดสัมผัสโดยตรงสำหรับนักเดินทางนานาชาติ ไม่ใช่แค่กาแฟ แต่ยังมีความรู้ทางวัฒนธรรม ข้อมูลท้องถิ่น และคำแนะนำการท่องเที่ยว',
-  },
-  about_s3_p2: {
-    en: 'Coffee. Cultural discovery. Travel guidance. In one room.',
-    lo: 'ກາເຟ. ການຄົ້ນພົບວັດທະນະທຳ. ຄຳແນະນຳການທ່ຽວ. ໃນຫ້ອງດຽວ.',
-    th: 'กาแฟ ความค้นพบทางวัฒนธรรม คำแนะนำการเดินทาง ในที่เดียว',
-  },
+  about_s3_eyebrow: { en: 'What is open now', lo: 'ສິ່ງທີ່ເປີດແລ້ວ', th: 'สิ่งที่เปิดแล้ว' },
+  about_s3_h2_line1: { en: 'Rooms are open.', lo: 'ຫ້ອງພັກເປີດແລ້ວ.', th: 'ห้องพักเปิดแล้ว' },
+  about_s3_h2_line2: { en: 'The café is getting ready.', lo: 'ຮ້ານກາເຟກຳລັງກຽມເປີດ.', th: 'ร้านกาแฟกำลังเตรียมเปิด' },
+  about_s3_p1: { en: 'There are 6 rooms, each with its own bathroom. Ask about a room on WhatsApp.', lo: 'ມີຫ້ອງພັກ 6 ຫ້ອງ ມີຫ້ອງນ້ຳທຸກຫ້ອງ ຖາມຫ້ອງຫວ່າງທາງ WhatsApp ໄດ້', th: 'มีห้องพัก 6 ห้อง มีห้องน้ำทุกห้อง ถามห้องว่างทาง WhatsApp ได้' },
+  about_s3_p2: { en: 'Tours are not open yet. We will announce the café and tours on this site.', lo: 'ທົວຍັງບໍ່ທັນເປີດ ເມື່ອຮ້ານກາເຟ ແລະ ທົວເປີດ ຈະແຈ້ງຢູ່ເວັບນີ້', th: 'ทัวร์ยังไม่เปิดรับ เมื่อร้านกาแฟและทัวร์เปิดจะประกาศที่เว็บนี้' },
   about_s4_eyebrow: { en: 'What You Will Feel Here', lo: 'ສິ່ງທີ່ເຈົ້າຈະຮູ້ສຶກທີ່ນີ້', th: 'สิ่งที่คุณจะรู้สึกที่นี่' },
   about_s4_h2: { en: 'Quiet courage.', lo: 'ຄວາມກ້າ ຢ່າງງຽບໆ.', th: 'ความกล้าอย่างสงบ.' },
   about_s4_p1: {
@@ -367,10 +226,6 @@ const strings: Record<string, S> = {
   },
   contact_find_us:         { en: 'Find Us',       lo: 'ຫາເຮົາ',          th: 'หาเรา'            },
   contact_location_label:  { en: 'Location',      lo: 'ທີ່ຕັ້ງ',         th: 'ที่ตั้ง'           },
-  contact_hours_label:     { en: 'Hours',         lo: 'ເວລາທຳການ',      th: 'เวลาทำการ'         },
-  contact_hours_weekday:   { en: 'Monday — Friday',       lo: 'ຈັນ — ສຸກ',       th: 'จันทร์ — ศุกร์'  },
-  contact_hours_weekday_t: { en: '8:00 AM — 6:00 PM',     lo: '8:00 — 18:00',    th: '8:00 — 18:00'    },
-  contact_hours_weekend:   { en: 'Saturday — Sunday: 9:00 AM — 5:00 PM', lo: 'ເສົາ — ອາທິດ: 9:00 — 17:00', th: 'เสาร์ — อาทิตย์: 9:00 — 17:00' },
   contact_social_label:    { en: 'Social',        lo: 'ສັງຄົມ',          th: 'โซเชียล'           },
   contact_partners_label:  { en: 'For Partners',  lo: 'ສຳລັບພາກີ',      th: 'สำหรับพาร์ตเนอร์'  },
   contact_partners_text: {
@@ -449,7 +304,6 @@ const strings: Record<string, S> = {
   guides_cta_btn: { en: 'Get in Touch', lo: 'ຕິດຕໍ່ຫາ', th: 'ติดต่อเรา' },
 
   // ── AlanGuide Marketplace ─────────────────────────────────────────────
-  nav_experiences: { en: 'Experiences', lo: 'ທ່ຽວ', th: 'ทัวร์' },
   nav_become_guide: { en: 'List Your Tours', lo: 'ລົງທະບຽນໄກດ໌', th: 'ลงทะเบียนไกด์' },
 
   // Guides browse
@@ -478,13 +332,9 @@ const strings: Record<string, S> = {
   gp_no_reviews:    { en: 'No reviews yet — be the first!', lo: 'ຍັງບໍ່ມີລີວີວ', th: 'ยังไม่มีรีวิว' },
 
   // Experiences browse
-  exp_eyebrow:  { en: 'Curated Tours & Trips', lo: 'ທ່ຽວລາວ',           th: 'ทัวร์คัดสรร'         },
-  exp_h1:       { en: 'Find an Experience',    lo: 'ຄົ້ນຫາທ່ຽວ',        th: 'ค้นหาประสบการณ์'    },
-  exp_sub:      {
-    en: 'Handpicked tours, treks, and cultural experiences led by certified local guides across Laos.',
-    lo: 'ທ່ຽວ, ເດີນປ່າ, ແລະ ປະສົບການວັດທະນະທຳ ນຳໂດຍໄກດ໌ທ້ອງຖິ່ນ.',
-    th: 'ทัวร์ เดินป่า และประสบการณ์วัฒนธรรม นำโดยไกด์ท้องถิ่นที่ผ่านการรับรองทั่วลาว',
-  },
+  exp_eyebrow: { en: 'Tours', lo: 'ທົວ', th: 'ทัวร์' },
+  exp_h1: { en: 'Tours are not open yet', lo: 'ທົວຍັງບໍ່ທັນເປີດ', th: 'ทัวร์ยังไม่เปิดรับ' },
+  exp_sub: { en: 'We will announce it here when they open. Until then, ask us about places to visit.', lo: 'ເມື່ອເປີດຈະແຈ້ງຢູ່ໜ້ານີ້ ລະຫວ່າງນີ້ຖາມເລື່ອງບ່ອນທ່ຽວໄດ້', th: 'เมื่อเปิดจะประกาศที่หน้านี้ ระหว่างนี้ถามเรื่องที่เที่ยวได้' },
   exp_all_cats:    { en: 'All Categories', lo: 'ທຸກປະເພດ',   th: 'ทุกหมวด'        },
   exp_all_regions: { en: 'All Regions',    lo: 'ທຸກພາກ',     th: 'ทุกภาค'         },
   exp_all_diff:    { en: 'All Levels',     lo: 'ທຸກລະດັບ',   th: 'ทุกระดับ'       },
@@ -509,7 +359,7 @@ const strings: Record<string, S> = {
   exp_about_guide:   { en: 'About Your Guide', lo: 'ກ່ຽວກັບໄກດ໌', th: 'เกี่ยวกับไกด์' },
   exp_similar:       { en: 'Similar Experiences', lo: 'ທ່ຽວທີ່ຄ້າຍ', th: 'ทัวร์ที่คล้ายกัน' },
   exp_contact_guide: { en: 'Contact Guide',    lo: 'ຕິດຕໍ່ໄກດ໌',  th: 'ติดต่อไกด์'  },
-  exp_book:          { en: 'Book This Tour',   lo: 'ຈອງທ່ຽວນີ້',  th: 'จองทัวร์นี้'  },
+  exp_book: { en: 'Ask about this trip', lo: 'ຖາມເລື່ອງທຣິບນີ້', th: 'ถามเรื่องทริปนี้' },
   exp_group:         { en: 'Group',            lo: 'ກຸ່ມ',        th: 'กลุ่ม'        },
   exp_min_max:       { en: 'people',           lo: 'ຄົນ',         th: 'คน'           },
   exp_difficulty:    { en: 'Difficulty',       lo: 'ລະດັບ',       th: 'ระดับ'        },
@@ -557,42 +407,19 @@ const strings: Record<string, S> = {
   gdash_login_err:   { en: 'Email or phone not found. Contact AlanGuide support.', lo: 'ບໍ່ພົບ. ຕິດຕໍ່ AlanGuide.', th: 'ไม่พบข้อมูล กรุณาติดต่อ AlanGuide' },
 
   // ── Homepage — AlanGuide sections ───────────────────────────────────
-  home_exp_eyebrow: { en: 'Popular Tours & Trips',            lo: 'ທ່ຽວທີ່ນິຍົມ',               th: 'ทัวร์ยอดนิยม'              },
-  home_exp_h2:      { en: 'Book a Real Laos Experience',      lo: 'ຈອງທ່ຽວລາວແທ້ໆ',             th: 'จองประสบการณ์ลาวแท้ๆ'      },
   home_exp_sub: {
     en: 'Day trips, multi-day treks, cultural encounters — curated by guides who live the land.',
     lo: 'ທ່ຽວໜຶ່ງວັນ, ທ່ຽວຫຼາຍວັນ, ພົບປະວັດທະນະທຳ — ຈັດໂດຍໄກດ໌ທ້ອງຖິ່ນ.',
     th: 'ทริปหนึ่งวัน เดินป่าหลายวัน สัมผัสวัฒนธรรม — คัดสรรโดยไกด์ท้องถิ่น',
   },
-  view_all_exp:     { en: 'All experiences →',               lo: 'ເບິ່ງທັງໝົດ →',              th: 'ดูทั้งหมด →'               },
-  home_guide_cta:   { en: 'Find a Guide',                    lo: 'ຫາມັກກ້ຽວ',                  th: 'หาไกด์'                    },
-  home_exp_cta:     { en: 'Browse Experiences',              lo: 'ເບິ່ງທ່ຽວ',                  th: 'ดูทัวร์ทั้งหมด'            },
-  home_exp_empty:   { en: 'Tours coming soon — guides are building their listings.', lo: 'ກຳລັງເພີ່ມທ່ຽວ...', th: 'กำลังเพิ่มทัวร์เร็วๆ นี้' },
 
   // ── Footer ───────────────────────────────────────────────────────────
-  footer_tagline: {
-    en: "A café built for travelers in Attapeu — come for the coffee, leave knowing exactly where to go next.",
-    lo: 'ຮ້ານກາເຟທີ່ຕັ້ງໃຈຊ່ວຍນັກທ່ຽວໃນອັດຕະປື — ແວ່ຍຄຸຍ, ດື່ມກາເຟ, ແລ້ວໄປທ່ຽວຕໍ່.',
-    th: 'ร้านกาแฟในอัตตะปือที่มีไว้เพื่อนักเดินทาง — แวะดื่มกาแฟ แล้วออกเดินทางต่ออย่างมั่นใจ',
-  },
-  footer_location: {
-    en: 'Attapeu Province · Southern Laos',
-    lo: 'ແຂວງອັດຕະປື · ລາວໃຕ້',
-    th: 'จังหวัดอัตตะปือ · ลาวใต้',
-  },
   footer_hours: {
     en: '6:30–11:30am · 3:00–10:00pm (closed for lunch)',
     lo: '06:30–11:30 · 15:00–22:00 (ພັກທ່ຽງ)',
     th: '06:30–11:30 น. · 15:00–22:00 น. (พักเที่ยง)',
   },
-  footer_nav:     { en: 'Navigate', lo: 'ລາຍການ',   th: 'เมนู'        },
-  footer_company: { en: 'Company',  lo: 'ກ່ຽວກັບ',  th: 'เกี่ยวกับเรา' },
-  footer_copy: {
-    en: '© 2026 Alan Coffee & Travel — Attapeu, Laos',
-    lo: '© 2026 ອາລັນ ກາເຟ & ທ່ຽວ — ອັດຕະປື, ລາວ',
-    th: '© 2026 Alan Coffee & Travel — อัตตะปือ, ลาว',
-  },
-}
+} satisfies Record<string, S>
 
 export function tr(key: keyof typeof strings, lang: Lang): string {
   return strings[key][lang]

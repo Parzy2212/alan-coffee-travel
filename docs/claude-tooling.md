@@ -119,7 +119,7 @@ Why: `next/font/google` downloaded the fonts from Google during every build, and
 | Sarabun | latin | 700 | v17 | https://fonts.gstatic.com/s/sarabun/v17/DtVmJx26TKEr37c9YK5silss6w.woff2 |
 | Sarabun | thai | 800 | v17 | https://fonts.gstatic.com/s/sarabun/v17/DtVmJx26TKEr37c9YLJvik8s6zDX.woff2 |
 | Sarabun | latin | 800 | v17 | https://fonts.gstatic.com/s/sarabun/v17/DtVmJx26TKEr37c9YLJvilss6w.woff2 |
-| Noto Sans Lao | lao | 400, 700 | v33 | https://fonts.gstatic.com/s/notosanslao/v33/bx6QNx2Ol_ixgdYWLm9BwxM3NW6BOkuf763Clj73Cg46D6ELWw.woff2 |
+| Noto Sans Lao | lao | 400, 500, 700 | v33 | https://fonts.gstatic.com/s/notosanslao/v33/bx6QNx2Ol_ixgdYWLm9BwxM3NW6BOkuf763Clj73Cg46D6ELWw.woff2 |
 | IBM Plex Sans Thai | thai | 400 | v11 | https://fonts.gstatic.com/s/ibmplexsansthai/v11/m8JPje1VVIzcq1HzJq2AEdo2Tj_qvLqMHdYgVcM.woff2 |
 | IBM Plex Sans Thai | latin | 400 | v11 | https://fonts.gstatic.com/s/ibmplexsansthai/v11/m8JPje1VVIzcq1HzJq2AEdo2Tj_qvLqMCdYg.woff2 |
 | IBM Plex Sans Thai | thai | 500 | v11 | https://fonts.gstatic.com/s/ibmplexsansthai/v11/m8JMje1VVIzcq1HzJq2AEdo2Tj_qvLqE-vU1fuJHa74.woff2 |

@@ -55,15 +55,6 @@ export default function ContactClient() {
               </div>
 
               <div>
-                <p style={{ color: 'var(--color-black)', fontWeight: 700, fontSize: '14px', letterSpacing: '1px', textTransform: 'uppercase' as const, marginBottom: '8px' }}>{tr('contact_hours_label', lang)}</p>
-                <p style={{ color: 'var(--color-gray-600)', fontSize: '16px', lineHeight: 1.7 }}>
-                  {tr('contact_hours_weekday', lang)}<br />
-                  {tr('contact_hours_weekday_t', lang)}<br />
-                  <span style={{ color: 'var(--color-gray-600)', fontSize: '14px' }}>{tr('contact_hours_weekend', lang)}</span>
-                </p>
-              </div>
-
-              <div>
                 <p style={{ color: 'var(--color-black)', fontWeight: 700, fontSize: '14px', letterSpacing: '1px', textTransform: 'uppercase' as const, marginBottom: '8px' }}>{tr('contact_social_label', lang)}</p>
                 <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '8px' }}>
                   <a href="#" style={{ color: 'var(--color-gold-dark)', fontSize: '15px', textDecoration: 'none', fontWeight: 500 }}>Facebook →</a>
