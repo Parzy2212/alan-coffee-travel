@@ -121,18 +121,7 @@ export default function OnboardingPage() {
       if (shopId) {
         await authClient.from('shops').update({ name: shopName.trim(), city }).eq('id', shopId)
       } else {
-        // Never attach to someone else's shop just because the slug collides —
-        // disambiguate and create a fresh shop instead.
-        const { data: collision } = await authClient
-          .from('shops')
-          .select('id')
-          .eq('slug', slug)
-          .maybeSingle()
-        if (collision?.id) {
-          slug = `${baseSlug}-${Math.random().toString(36).slice(2, 8)}`
-        }
-
-        const { data: newShop, error: shopErr } = await authClient
+        const createShop = () => authClient
           .from('shops')
           .insert({
             slug,
@@ -148,7 +137,15 @@ export default function OnboardingPage() {
           .select('id')
           .single()
 
+        // Never attach to someone else's shop just because the slug collides: 23505 = the slug is taken
+        // (other shops cannot be looked up), so create a fresh shop under another one.
+        let { data: newShop, error: shopErr } = await createShop()
+        if (shopErr?.code === '23505') {
+          slug = `${baseSlug}-${Math.random().toString(36).slice(2, 8)}`
+          ;({ data: newShop, error: shopErr } = await createShop())
+        }
         if (shopErr) throw shopErr
+        if (!newShop) throw new Error('shop was not created')
         shopId = newShop.id
       }
 

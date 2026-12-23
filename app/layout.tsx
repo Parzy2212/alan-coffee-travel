@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import Script from 'next/script'
 import { LanguageProvider } from '@/contexts/LanguageContext'
 import { AuthProvider } from '@/contexts/AuthContext'
-import { ShopProvider } from '@/contexts/ShopContext'
 import { PWAProvider } from '@/components/PWAProvider'
 import { InstallPrompt } from '@/components/InstallPrompt'
 import { OfflineIndicator } from '@/components/OfflineIndicator'
@@ -195,11 +194,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <PWAProvider>
           <AuthProvider>
-            <ShopProvider>
               <LanguageProvider>
                 {children}
               </LanguageProvider>
-            </ShopProvider>
           </AuthProvider>
           <InstallPrompt />
           <OfflineIndicator />

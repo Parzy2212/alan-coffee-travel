@@ -140,9 +140,10 @@ function MenuWizard({
     setUploading(true)
     const ext  = file.name.split('.').pop() ?? 'jpg'
     const path = `recipes/${Date.now()}.${ext}`
-    const { data: up, error } = await supabase.storage.from('menu-images').upload(path, file, { upsert: true })
-    if (!error && up) {
-      const { data: url } = supabase.storage.from('menu-images').getPublicUrl(up.path)
+    const { data: up, error } = await authClient.storage.from('menu-images').upload(path, file, { upsert: true })
+    if (error) showToast('อัปโหลดรูปไม่ได้: ' + error.message)
+    else if (up) {
+      const { data: url } = authClient.storage.from('menu-images').getPublicUrl(up.path)
       onChange({ ...data, image_url: url.publicUrl })
     }
     setUploading(false)
@@ -522,7 +523,7 @@ function RecipeCard({
     setSaving(true)
     // update_recipe_full still writes this column: send the value save_recipe_lines last set,
     // read now, not the one loaded with this tab (the recipe page may have changed it since)
-    const cur = await supabase.from('recipes').select('cost_per_cup_lak').eq('id', r.id).single()
+    const cur = await authClient.from('recipes').select('cost_per_cup_lak').eq('id', r.id).single()
     if (cur.error) { showMsg('โหลดต้นทุนล่าสุดไม่ได้: ' + dbErrorText(cur.error)); setSaving(false); return }
     const { error } = await authClient.rpc('update_recipe_full', {
       p_recipe_id:      r.id,
@@ -879,7 +880,7 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
     const [rRes, cRes, vRes, mcRes] = await Promise.all([
       authClient.rpc('get_menu_with_stats'),
       supabase.from('categories').select('id, name, name_th, name_lo, parent_id').eq('is_active', true).order('sort_order'),
-      supabase.from('menu_variants').select('id, recipe_id, kind, price_lak, is_active'),
+      authClient.from('menu_variants').select('id, recipe_id, kind, price_lak, is_active'),
       authClient.rpc('get_menu_costs'),
     ])
     // owner / manager only (42501 for anyone else: they see "—"); any other failure is shown

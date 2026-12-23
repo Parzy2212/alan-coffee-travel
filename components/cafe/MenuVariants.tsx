@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabase'
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
 import { MoneyInput } from '@/components/MoneyInput'
 import { GOLD, CARD, BORDER, RED, GREEN, inputStyle, btnStyleSm, fmtLAK } from '@/components/cafe/shared'
@@ -104,8 +103,8 @@ export function ExtraShotSettings({ shopId }: { shopId: string }) {
   useEffect(() => {
     let cancelled = false
     void Promise.all([
-      supabase.from('shops').select('extra_shot_price_lak, extra_shot_inventory_id, extra_shot_qty').eq('id', shopId).maybeSingle(),
-      supabase.from('inventory').select('id, name, name_th, unit, is_active').order('name'),
+      authClient.from('shops').select('extra_shot_price_lak, extra_shot_inventory_id, extra_shot_qty').eq('id', shopId).maybeSingle(),
+      authClient.from('inventory').select('id, name, name_th, unit, is_active').order('name'),
     ]).then(([s, i]) => {
       if (cancelled) return
       const err = s.error ?? i.error

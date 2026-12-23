@@ -39,8 +39,8 @@ export function GettingStartedChecklist() {
     try { printer = JSON.parse(localStorage.getItem('pos_last_print_info') || 'null')?.result === 'success' } catch { /* corrupt: not done */ }
 
     Promise.all([
-      supabase.from('recipes').select('id', { count: 'exact', head: true }),
-      supabase.from('inventory').select('id', { count: 'exact', head: true }),
+      authClient.from('recipes').select('id', { count: 'exact', head: true }),
+      authClient.from('inventory').select('id', { count: 'exact', head: true }),
       authClient.from('employees').select('id', { count: 'exact', head: true }),
       authClient.from('orders').select('id', { count: 'exact', head: true }),
       supabase.rpc('get_site_settings'),

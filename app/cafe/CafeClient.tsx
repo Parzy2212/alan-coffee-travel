@@ -2058,7 +2058,7 @@ function AlertsSection() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    const { data, error } = await supabase
+    const { data, error } = await authClient
       .from('alerts')
       .select('*')
       .order('created_at', { ascending: false })
@@ -2071,7 +2071,7 @@ function AlertsSection() {
   useEffect(() => { void load() }, [load])
 
   async function acknowledge(id: string) {
-    await supabase.from('alerts').update({ status: 'acknowledged', acknowledged_at: new Date().toISOString() }).eq('id', id)
+    await authClient.from('alerts').update({ status: 'acknowledged', acknowledged_at: new Date().toISOString() }).eq('id', id)
     setAlerts(as => as.map(a => a.id === id ? { ...a, status: 'acknowledged', acknowledged_at: new Date().toISOString() } : a))
   }
 
@@ -2163,7 +2163,7 @@ function QuestsSection() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    const { data } = await supabase
+    const { data } = await authClient
       .from('alan_quests')
       .select('*')
       .in('status', ['active', 'accepted', 'in_progress', 'completed'])
@@ -2190,12 +2190,12 @@ function QuestsSection() {
   }
 
   async function acceptQuest(id: string) {
-    await supabase.from('alan_quests').update({ status: 'in_progress', accepted_at: new Date().toISOString() }).eq('id', id)
+    await authClient.from('alan_quests').update({ status: 'in_progress', accepted_at: new Date().toISOString() }).eq('id', id)
     setQuests(qs => qs.map(q => q.id === id ? { ...q, status: 'in_progress', accepted_at: new Date().toISOString() } : q))
   }
 
   async function completeQuest(id: string, actualLak: number) {
-    await supabase.from('alan_quests').update({
+    await authClient.from('alan_quests').update({
       status: 'completed',
       completed_at: new Date().toISOString(),
       actual_outcome_lak: actualLak,
@@ -2208,7 +2208,7 @@ function QuestsSection() {
   }
 
   async function rejectQuest(id: string) {
-    await supabase.from('alan_quests').update({ status: 'rejected' }).eq('id', id)
+    await authClient.from('alan_quests').update({ status: 'rejected' }).eq('id', id)
     setQuests(qs => qs.filter(q => q.id !== id))
   }
 
@@ -2428,7 +2428,7 @@ function InsightsSection() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    const { data } = await supabase.from('alan_insights')
+    const { data } = await authClient.from('alan_insights')
       .select('*').eq('date', todayVN).order('created_at', { ascending: true })
     setInsights((data as AlanInsight[] | null) ?? [])
     setLoading(false)
@@ -2452,7 +2452,7 @@ function InsightsSection() {
   }
 
   async function updateStatus(id: string, status: string) {
-    await supabase.from('alan_insights').update({ status }).eq('id', id)
+    await authClient.from('alan_insights').update({ status }).eq('id', id)
     setInsights(ins => ins.map(i => i.id === id ? { ...i, status } : i))
   }
 
@@ -2576,7 +2576,7 @@ function ActionLogSection() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    supabase.from('alan_insights')
+    authClient.from('alan_insights')
       .select('*')
       .in('status', ['accepted', 'completed', 'rejected'])
       .order('created_at', { ascending: false })

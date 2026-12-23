@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { supabase } from '@/lib/supabase'
 import { authClient, dbErrorText, isNetworkError } from '@/lib/supabase-auth'
 import { MoneyInput } from '@/components/MoneyInput'
 import {
@@ -119,7 +118,7 @@ function SweetenerToggle({ inventoryId }: { inventoryId: string }) {
 
   useEffect(() => {
     let cancelled = false
-    void supabase.from('inventory').select('is_sweetener').eq('id', inventoryId).maybeSingle().then(({ data, error }) => {
+    void authClient.from('inventory').select('is_sweetener').eq('id', inventoryId).maybeSingle().then(({ data, error }) => {
       if (cancelled) return
       if (error) { setErr('โหลดค่าความหวานไม่ได้: ' + dbErrorText(error)); return }
       setOn(Boolean(data?.is_sweetener))

@@ -2470,7 +2470,7 @@ export default function POSClient() {
   const loadMenu = useCallback(async () => {
     const seq = ++menuSeq.current
     const { getCached, setCache } = await import('@/lib/menu-cache')
-    const { data, error } = await supabase
+    const { data, error } = await authClient
       .from('recipes')
       .select('id, product_name, product_name_th, product_name_lo, category_id, price_lak, image_url, requires_customization, default_sweetness, menu_variants(id, kind, price_lak, sort_order, is_active)')
       .eq('is_active', true)
@@ -2508,12 +2508,12 @@ export default function POSClient() {
 
   useEffect(() => {
     void loadMenu()
-    const channel = supabase.channel('recipes-changes')
+    const channel = authClient.channel('recipes-changes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'recipes' }, () => { void loadMenu() })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_variants' }, () => { void loadMenu() })
       .subscribe()
 
-    return () => { supabase.removeChannel(channel) }
+    return () => { authClient.removeChannel(channel) }
   }, [loadMenu])
 
   // Extra shot price (072): no price set = no extra shot option. The last value is kept on this
@@ -2525,7 +2525,7 @@ export default function POSClient() {
       if (saved !== null) { hadSaved = true; setExtraShotPrice(saved === '' ? null : Number(saved)) }
     } catch { /* storage blocked */ }
     if (!shopId) return
-    supabase.from('shops').select('extra_shot_price_lak').eq('id', shopId).maybeSingle()
+    authClient.from('shops').select('extra_shot_price_lak').eq('id', shopId).maybeSingle()
       .then(({ data, error }) => {
         if (error) {
           setShotNote(hadSaved

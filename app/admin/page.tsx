@@ -27,6 +27,25 @@ async function adminDb(payload: AdminDbPayload): Promise<{ ok: boolean; data?: u
   return json
 }
 
+// The server signs an upload link for one file (the public key may not upload); returns the public address.
+async function uploadPicture(bucket: string, path: string, file: File): Promise<string> {
+  const res = await fetch('/api/admin/db', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'sign_upload', data: { bucket, path } }),
+  })
+  const json = await res.json()
+  if (!res.ok) throw new Error(json.error || 'Upload was refused.')
+  const { error } = await supabase.storage.from(bucket).uploadToSignedUrl(path, json.data.token, file)
+  if (error) throw error
+  return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
+}
+
+// The server accepts plain characters only in a file address, so the picture's own name is not used
+function pictureExt(file: File): string {
+  return (file.name.match(/\.([a-z0-9]{1,5})$/i)?.[1] ?? 'jpg').toLowerCase()
+}
+
 // Province → district mapping extracted from lao_admin2.geojson
 // Attapeu entries use corrected display names and DB slugs for backward compat
 const PROVINCE_DISTRICTS: Record<string, { name: string; slug: string }[]> = {
@@ -424,14 +443,8 @@ export default function AdminPage() {
     setSettingsUploading(true)
     setSettingsMsg('')
     try {
-      const ext = heroImageFile.name.split('.').pop() ?? 'jpg'
-      const path = `hero.${ext}`
-      // Storage upload still uses anon client (bucket policy allows it)
-      const { error: uploadError } = await supabase.storage
-        .from('site-assets')
-        .upload(path, heroImageFile, { upsert: true })
-      if (uploadError) throw uploadError
-      const { data: { publicUrl } } = supabase.storage.from('site-assets').getPublicUrl(path)
+      const path = `hero.${pictureExt(heroImageFile)}`
+      const publicUrl = await uploadPicture('site-assets', path, heroImageFile)
       // DB write goes through secure API route
       await adminDb({ table: 'site_settings', action: 'upsert', data: { key: 'hero_image_url', value: publicUrl } })
       setHeroImageUrl(publicUrl)
@@ -512,12 +525,14 @@ export default function AdminPage() {
 
   async function uploadImages(files: File[]): Promise<string[] | null> {
     const urls: string[] = []
-    for (const file of files) {
-      const path = `${form.slug}/${Date.now()}-${file.name}`
-      const { error } = await supabase.storage.from('destination-images').upload(path, file, { upsert: true })
-      if (error) { setMsg('❌ Image upload failed: ' + error.message); return null }
-      const { data: urlData } = supabase.storage.from('destination-images').getPublicUrl(path)
-      urls.push(urlData.publicUrl)
+    for (const [i, file] of files.entries()) {
+      const path = `${form.slug}/${Date.now()}-${i}.${pictureExt(file)}`
+      try {
+        urls.push(await uploadPicture('destination-images', path, file))
+      } catch (e) {
+        setMsg('❌ Image upload failed: ' + (e instanceof Error ? e.message : String(e)))
+        return null
+      }
     }
     return urls
   }
@@ -595,11 +610,13 @@ export default function AdminPage() {
   }
 
   async function uploadGuidePhoto(file: File, name: string): Promise<string | null> {
-    const ext = file.name.split('.').pop() || 'jpg'
-    const path = `${name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}-${Date.now()}.${ext}`
-    const { error } = await supabase.storage.from('guide-photos').upload(path, file, { upsert: true })
-    if (error) { setGuideMsg('❌ Photo upload failed: ' + error.message); return null }
-    return supabase.storage.from('guide-photos').getPublicUrl(path).data.publicUrl
+    const path = `${name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}-${Date.now()}.${pictureExt(file)}`
+    try {
+      return await uploadPicture('guide-photos', path, file)
+    } catch (e) {
+      setGuideMsg('❌ Photo upload failed: ' + (e instanceof Error ? e.message : String(e)))
+      return null
+    }
   }
 
   async function saveGuideDestinations(guideId: string, destIds: string[]) {

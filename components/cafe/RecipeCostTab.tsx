@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { supabase } from '@/lib/supabase'
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
 import type { MenuVariantRow } from '@/components/cafe/MenuVariants'
 import {
@@ -45,7 +44,7 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, setMsg }: {
   const [loaded,    setLoaded]    = useState(false)
 
   useEffect(() => {
-    supabase.from('recipes')
+    authClient.from('recipes')
       .select('id, product_name, product_name_th, price_lak')
       .eq('is_active', true)
       .neq('is_archived', true)
@@ -80,7 +79,7 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, setMsg }: {
       authClient.from('recipe_ingredients')
         .select('inventory_id, base_id, variant_id, qty_normal, qty_less, qty_more, sort_order')
         .eq('recipe_id', recipeId).order('sort_order'),
-      supabase.from('menu_variants').select('id, recipe_id, kind, price_lak, is_active').eq('recipe_id', recipeId),
+      authClient.from('menu_variants').select('id, recipe_id, kind, price_lak, is_active').eq('recipe_id', recipeId),
     ]).then(([ri, mv]) => {
       if (cancelled) return
       const err = ri.error ?? mv.error
@@ -349,7 +348,7 @@ export default function RecipeCostTab() {
   const [msg,          setMsg]         = useState<string | null>(null)
 
   const loadInventory = useCallback(() => {
-    supabase.from('inventory')
+    authClient.from('inventory')
       .select('id, name, name_th, unit, cost_per_unit, current_qty')
       .eq('is_active', true)
       .order('name')
@@ -660,7 +659,7 @@ export default function RecipeCostTab() {
 
     useEffect(() => {
       void Promise.all([
-        supabase.from('recipes')
+        authClient.from('recipes')
           .select('id, product_name, product_name_th')
           .eq('is_active', true)
           .neq('is_archived', true)

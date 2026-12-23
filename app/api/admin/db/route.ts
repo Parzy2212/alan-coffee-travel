@@ -27,6 +27,12 @@ type AllowedAction = (typeof ALLOWED_ACTIONS)[number]
 // delete_match only allowed on specific columns (prevent arbitrary column injection)
 const ALLOWED_MATCH_COLUMNS = ['guide_id', 'id', 'key'] as const
 
+// Picture folders /admin may upload to. The browser gets a one-file upload link: the public key has no
+// upload right of its own.
+// Plain characters only, no ".." folder: anything else (%2e%2e, a backslash) could lead the server's own key elsewhere.
+const UPLOAD_PATH = /^(?!\.{1,2}(\/|$))[A-Za-z0-9._-]+(\/(?!\.{1,2}(\/|$))[A-Za-z0-9._-]+)*$/
+const UPLOAD_BUCKETS = ['site-assets', 'destination-images', 'guide-photos'] as const
+
 // ─── Service-role Supabase client (server-side only, bypasses RLS) ───────────
 
 function getServiceClient() {
@@ -73,6 +79,18 @@ export async function POST(request: Request) {
     }
 
     const { table, action, data, id, column, value, rows } = body
+
+    if (action === 'sign_upload') {
+      const d = data as Record<string, unknown> | null | undefined
+      const bucket = d?.bucket, path = d?.path
+      if (typeof bucket !== 'string' || !(UPLOAD_BUCKETS as readonly string[]).includes(bucket)
+        || typeof path !== 'string' || path.length > 300 || !UPLOAD_PATH.test(path)) {
+        return NextResponse.json({ error: 'This upload is not allowed.' }, { status: 400 })
+      }
+      const { data: signed, error } = await getServiceClient().storage.from(bucket).createSignedUploadUrl(path, { upsert: true })
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+      return NextResponse.json({ ok: true, data: { token: signed.token } })
+    }
 
     if (typeof table !== 'string' || !(ALLOWED_TABLES as readonly string[]).includes(table)) {
       return NextResponse.json({ error: `Table '${table}' is not allowed.` }, { status: 400 })

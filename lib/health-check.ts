@@ -29,11 +29,11 @@ export async function runHealthCheck(): Promise<HealthReport> {
     settingsRes,
     recipesMissingPriceRes,
   ] = await Promise.all([
-    supabase.from('recipes').select('id, price_lak, requires_customization', { count: 'exact' }).eq('is_active', true),
-    supabase.from('inventory').select('id, current_qty', { count: 'exact' }).eq('is_active', true),
+    authClient.from('recipes').select('id, price_lak, requires_customization', { count: 'exact' }).eq('is_active', true),
+    authClient.from('inventory').select('id, current_qty', { count: 'exact' }).eq('is_active', true),
     authClient.from('employees').select('id', { count: 'exact', head: true }),
     supabase.rpc('get_site_settings'),
-    supabase.from('recipes').select('id').eq('is_active', true).eq('price_lak', 0),
+    authClient.from('recipes').select('id').eq('is_active', true).eq('price_lak', 0),
   ])
 
   const recipeCount     = recipesRes.count ?? 0

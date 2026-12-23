@@ -1,4 +1,3 @@
-import { supabase } from './supabase'
 import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from './supabase-auth'
 
 export type VipTier = 'regular' | 'silver' | 'gold' | 'platinum'
@@ -95,7 +94,7 @@ export async function getCustomerOrders(customerId: string, limit = 10) {
 }
 
 export async function getLoyaltyTransactions(customerId: string, limit = 20): Promise<LoyaltyTransaction[]> {
-  const { data, error } = await supabase
+  const { data, error } = await authClient
     .from('loyalty_transactions')
     .select('*')
     .eq('customer_id', customerId)
@@ -107,7 +106,7 @@ export async function getLoyaltyTransactions(customerId: string, limit = 20): Pr
 
 // null = the shop has saved nothing yet (the app and the database then use DEFAULT_SETTINGS)
 export async function getLoyaltySettings(shopId: string): Promise<LoyaltySettings | null> {
-  const { data, error } = await supabase
+  const { data, error } = await authClient
     .from('loyalty_settings')
     .select('*')
     .eq('shop_id', shopId)
