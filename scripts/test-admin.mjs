@@ -277,11 +277,16 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   const hero = () => db('site_settings?key=eq.hero_image_url').then(r => r[0].value); T('nothing changes before save', (await hero()) === pic(2))
   await saveBtn.click(); T('hero saved', await see('หน้าแรกใช้รูปใหม่แล้ว') && /site-assets\/hero-\d+\.png$/.test(await hero()), await hero())
   await B('เอารูปออก').click(); await page.locator('dialog').getByRole('button', { name: 'เอารูปออก' }).click(); T('hero removed', await see('เอารูปออกแล้ว') && (await hero()) === '')
-  const room = () => db('site_settings?key=eq.room_image_url').then(r => r[0]?.value), roomPart = page.locator('section', { hasText: 'รูปห้องพัก' })
-  await roomPart.locator('input[type=file]').setInputFiles({ name: 'room.png', mimeType: 'image/png', buffer: PICTURES[1] }); await see('รูปห้องพัก: รูปใหม่ ยังไม่ได้บันทึก'); T('room: nothing changes before save', !(await room()))
-  await saveBtn.click(); T('room picture saved, the hero stays as it was', await see('หน้าแรกใช้รูปใหม่แล้ว (รูปห้องพัก)') && /site-assets\/room-\d+\.png$/.test(await room()) && (await hero()) === '', await room())
-  await page.reload(); await nav('ตั้งค่าเว็บ'); T('room picture is there after loading the page again', await roomPart.locator('img').count() === 1); await shot('52-settings-room')
-  await roomPart.getByRole('button', { name: 'เอารูปออก' }).click(); await page.locator('dialog').getByRole('button', { name: 'เอารูปออก' }).click(); T('room picture removed', await see('เอารูปออกแล้ว') && (await room()) === '')
+  const airbnb = () => db('site_settings?key=eq.airbnb_url').then(r => r[0]?.value), linkBox = page.getByLabel('ลิงก์ Airbnb'), saveLink = B('บันทึกลิงก์')
+  await db('site_settings?key=eq.airbnb_url', 'DELETE'); await page.reload(); await nav('ตั้งค่าเว็บ'); await see('หน้าแรกไม่แสดงแถบห้องพัก')
+  for (const wrong of ['http://www.airbnb.com/rooms/1', 'https://airbnb.com.evil.test/rooms/1', 'https://evil.test/https://www.airbnb.com/rooms/1', 'https://www.airbnb.com@evil.test/rooms/1', 'https://notairbnb.com/rooms/1', 'https://www.airbnb.com/', 'javascript:alert(1)//airbnb.com/rooms/1']) {
+    await linkBox.fill(wrong); await saveLink.click(); T(`Airbnb link refused on the page: ${wrong}`, await see('ลิงก์นี้ใช้ไม่ได้'))
+    T('… and by the server', await page.evaluate(value => fetch('/api/admin/db', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ table: 'site_settings', action: 'upsert', data: { key: 'airbnb_url', value } }) }).then(r => r.status), wrong) === 403)
+  }
+  T('refused links are not saved', (await airbnb()) === undefined); await shot('52-airbnb-refused')
+  await linkBox.fill(' https://www.airbnb.com/rooms/123456?adults=2&source=x '); await saveLink.click(); T('Airbnb link saved without the tracking part', await see('แถบห้องพักขึ้นท้ายหน้าแรกแล้ว') && (await airbnb()) === 'https://www.airbnb.com/rooms/123456', await airbnb())
+  await page.reload(); await nav('ตั้งค่าเว็บ'); await see('แถบห้องพักแสดงอยู่ท้ายหน้าแรก'); T('Airbnb link is there after loading the page again', await linkBox.inputValue() === 'https://www.airbnb.com/rooms/123456'); await shot('53-airbnb')
+  await linkBox.fill(''); await saveLink.click(); T('emptied: hidden again', await see('ซ่อนแถบห้องพักแล้ว') && (await airbnb()) === '')
 
   // the site-wide Thai/Lao font rule must not reach this page or a printed receipt
   for (const lang of ['lo', 'th']) {

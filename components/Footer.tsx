@@ -8,6 +8,7 @@ export default function Footer({ lang, paddingBottom = 40 }: { lang: Lang; paddi
     <footer className={`site ${s.footer}`} style={{ paddingBottom }}>
       <div className={s.wrap}>
         <span>{tr('footer_name', lang)}</span>
+        <a href="/about">{tr('nav_about', lang)}</a>
         <a href="/guides">{tr('nav_guides', lang)}</a>
         <a href="/contact">{tr('nav_contact', lang)}</a>
         <a href="/become-a-guide">{tr('footer_join', lang)}</a>

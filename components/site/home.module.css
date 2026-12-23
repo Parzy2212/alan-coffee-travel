@@ -1,5 +1,5 @@
 .page { background: var(--site-bg); color: var(--site-text); font-size: 17px; line-height: 1.7; }
-:where(.page) :is(h1, h2) { margin: 0; font-weight: 500; }
+:where(.page) :is(h1, h2, h3) { margin: 0; font-weight: 500; }
 .page h2 { font-size: 29px; line-height: 1.35; text-wrap: balance; white-space: pre-line; }
 :where(.page) p { margin: 0; }
 
@@ -14,15 +14,6 @@
 .more { display: inline-flex; align-items: center; min-height: 52px; color: #fff; font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
 
 .section { padding: 64px 0; scroll-margin-top: 16px; }
-.stay { display: grid; gap: 32px; }
-.room { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; background: var(--site-raised); }
-.price { margin: 16px 0 20px; font-size: 22px; font-weight: 500; }
-.list { margin: 0; border-top: 1px solid var(--site-line); }
-.list div { display: grid; grid-template-columns: 104px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--site-line); }
-.list dt { color: var(--site-mute); }
-.list dd { margin: 0; }
-.ask { width: 100%; margin-top: 28px; }
-
 .place { display: grid; background: var(--site-river); color: #fff; }
 .placeImg { width: 100%; height: 460px; object-fit: cover; }
 .placeText { padding: 40px 20px 56px; }
@@ -31,22 +22,31 @@
 .facts li { display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; border-top: 1px solid rgba(255, 255, 255, .18); }
 .facts svg { margin-top: 6px; }
 
-.who { display: grid; gap: 32px; }
-.who p { max-width: 460px; margin-top: 16px; color: var(--site-sec); }
-.ways { list-style: none; margin: 0; padding: 0; }
-.ways li { border-top: 1px solid var(--site-line); }
-.ways a, .ways li > div { display: block; padding: 20px 0; color: inherit; text-decoration: none; }
-.ways b { display: block; font-size: 19px; font-weight: 500; }
-.ways span { color: var(--site-sec); }
-.ways a span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.history, .two { display: grid; gap: 32px; }
+.history > div > p { max-width: 380px; margin-top: 16px; color: var(--site-sec); }
+.history article { padding: 28px 0 12px; border-top: 1px solid var(--site-line); }
+.history article:last-child { border-bottom: 1px solid var(--site-line); }
+.history h3 { font-size: 23px; line-height: 1.4; }
+.history article p { max-width: 620px; margin-top: 8px; color: var(--site-sec); }
+.history a { display: inline-flex; align-items: center; min-height: 44px; color: var(--site-mute); font-size: 15px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.river { display: block; width: 100%; height: 320px; object-fit: cover; object-position: center 60%; }
 
-.cafe { background: #000; color: #fff; }
-.cafeIn { display: grid; padding-top: 56px; }
-.cafe p { max-width: 520px; margin-top: 12px; color: #cfcfcf; }
-.cat { order: 2; width: 210px; height: auto; margin: 24px auto 0; }
+.guide { background: var(--site-river); color: #fff; }
+.guide p { max-width: 520px; margin-top: 16px; color: #dbe7e3; }
+.guideActs { margin-top: 32px; }
+.ways { list-style: none; margin: 0; padding: 0; }
+.ways li { display: flex; align-items: center; min-height: 60px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, .18); }
+.ways a { display: flex; align-items: center; min-height: 44px; color: inherit; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+
+.stay { padding: 48px 0; }
+.stay > div { display: grid; gap: 20px; }
+.page .stay h2 { font-size: 25px; }
+.stay p { margin-top: 4px; color: var(--site-sec); }
 
 @media (min-width: 768px) {
   .page h2 { font-size: 38px; }
+  .stay > div { display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+  .river { height: 520px; }
   .hero h1 { font-size: 60px; }
   .hero p { font-size: 19px; }
   .hero { min-height: 760px; min-height: min(760px, 100svh); }
@@ -54,21 +54,16 @@
   .heroText { padding-bottom: 56px; }
   .acts { display: flex; gap: 24px; align-items: center; }
   .acts > :first-child { width: auto; }
-  .ask { width: auto; }
   .placeText { padding: 56px 32px 64px; }
-  .cafeIn { grid-template-columns: 240px 1fr; gap: 48px; align-items: center; min-height: 440px; }
-  .cat { order: 0; width: 220px; margin: 0; align-self: end; }
 }
 @media (min-width: 1024px) {
   .heroText { display: flex; align-items: flex-end; justify-content: space-between; gap: 48px; }
   .acts { flex: none; margin-top: 0; }
   .section { padding: 104px 0; }
-  .stay { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: start; }
-  .withRoom { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: center; }
   .place { position: relative; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); min-height: 680px; }
   .placeImg { position: absolute; right: 0; width: calc(110% / 2.1); height: 100%; }
   .placeText { align-self: center; padding: 96px 72px 96px max(32px, calc((100vw - 1240px) / 2)); }
-  .who { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 80px; }
-  .cafeIn { grid-template-columns: 320px 1fr; gap: 72px; }
-  .cat { width: 300px; }
+  .history { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 80px; }
+  .two { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 80px; align-items: start; }
+  .guideActs { margin-top: 32px; }
 }

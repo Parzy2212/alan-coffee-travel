@@ -4,7 +4,7 @@ import Footer from '@/components/Footer'
 import { useLang } from '@/contexts/LanguageContext'
 import { tr } from '@/lib/translations'
 import { PLACE_SLUG, type HomeData } from '@/lib/home-data'
-import { FACEBOOK_NAME, FACEBOOK_URL, PHONE_LABEL, whatsappUrl } from '@/lib/contact'
+import { FACEBOOK_NAME, FACEBOOK_URL, PHONE, PHONE_LABEL, whatsappUrl } from '@/lib/contact'
 import site from './site/site.module.css'
 import s from './site/home.module.css'
 
@@ -16,20 +16,10 @@ const WALK = 'M13 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM10 21l2-6-3-3 1-5 4 1 2 3 3 1M1
 const NO_SIGNAL = 'M2 20h.01M7 20v-4M12 20v-8M17 20v-8M22 4v16M2 2l20 20'
 const MESSAGE = 'M7.9 20A9 9 0 1 0 4 16.1L2 22Z'
 
+const HISTORY_SOURCE = 'https://www.tourismlaos.org/southern-provinces/attapeu-province/'
+
 export default function HomeClient({ data }: { data: HomeData }) {
   const { lang } = useLang()
-  const askRoom = { href: whatsappUrl(tr('wa_room', lang)), target: '_blank', rel: 'noopener noreferrer' }
-
-  const roomList = (
-    <dl className={s.list}>
-      {(['rooms', 'given', 'bring'] as const).map(k => (
-        <div key={k}><dt>{tr(`home_${k}`, lang)}</dt><dd>{tr(`home_${k}_text`, lang)}</dd></div>
-      ))}
-    </dl>
-  )
-  const roomTitle = <><h2>{tr('home_rooms_title', lang)}</h2><p className={s.price}>{tr('home_price', lang)}</p></>
-  const roomButton = <a className={`${site.btn} ${s.ask}`} {...askRoom}>{tr('home_ask_room', lang)}</a>
-
   return (
     <div className={`site ${s.page}`}>
       <Navbar over />
@@ -40,22 +30,11 @@ export default function HomeClient({ data }: { data: HomeData }) {
           <div className={`${site.wrap} ${s.heroText}`}>
             <div><h1>{tr('home_title', lang)}</h1><p>{tr('home_sub', lang)}</p></div>
             <div className={s.acts}>
-              <a className={`${site.btn} ${site.light}`} {...askRoom}><Icon d={MESSAGE} />{tr('home_ask_whatsapp', lang)}</a>
-              <a className={s.more} href="/destinations">{tr('home_see_places', lang)}</a>
+              <a className={`${site.btn} ${site.light}`} href="/destinations">{tr('home_see_places', lang)}</a>
+              <a className={s.more} href="/map">{tr('home_open_map', lang)}</a>
             </div>
           </div>
         </header>
-
-        <section id="rooms" className={s.section}>
-          {data.roomImageUrl ? (
-            <div className={`${site.wrap} ${s.stay} ${s.withRoom}`}>
-              <img className={s.room} src={data.roomImageUrl} alt={tr('home_room_alt', lang)} loading="lazy" />
-              <div>{roomTitle}{roomList}{roomButton}</div>
-            </div>
-          ) : (
-            <div className={`${site.wrap} ${s.stay}`}><div>{roomTitle}</div><div>{roomList}{roomButton}</div></div>
-          )}
-        </section>
 
         {data.placeOnline && (
           <section className={s.place}>
@@ -73,23 +52,48 @@ export default function HomeClient({ data }: { data: HomeData }) {
           </section>
         )}
 
-        <section className={s.section}>
-          <div className={`${site.wrap} ${s.who}`}>
-            <div><h2>{tr('home_who_title', lang)}</h2><p>{tr('home_who_text', lang)}</p></div>
+        <section id="history" className={s.section}>
+          <div className={`${site.wrap} ${s.history}`}>
+            <div><h2>{tr('home_history_title', lang)}</h2><p>{tr('home_history_sub', lang)}</p></div>
+            <div>
+              {(['stupa', 'trail', 'rivers'] as const).map(k => (
+                <article key={k}>
+                  <h3>{tr(`home_${k}_title`, lang)}</h3>
+                  <p>{tr(`home_${k}_text`, lang)}</p>
+                  <a href={HISTORY_SOURCE} target="_blank" rel="noopener noreferrer">{tr('home_source', lang)}</a>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+        <img className={s.river} src="/site/river.webp" alt={tr('home_river_alt', lang)} width={1600} height={1066} loading="lazy" />
+
+        <section id="guide" className={`${s.section} ${s.guide}`}>
+          <div className={`${site.wrap} ${s.two}`}>
+            <div>
+              <h2>{tr('home_who_title', lang)}</h2>
+              <p>{tr('home_who_text', lang)}</p>
+              <div className={`${s.acts} ${s.guideActs}`}>
+                <a className={`${site.btn} ${site.light}`} href={whatsappUrl(tr('wa_hello', lang))} target="_blank" rel="noopener noreferrer"><Icon d={MESSAGE} />{tr('home_ask_whatsapp', lang)}</a>
+                <a className={s.more} href="/become-a-guide">{tr('footer_join', lang)}</a>
+              </div>
+            </div>
             <ul className={s.ways}>
-              <li><a href={whatsappUrl(tr('wa_hello', lang))} target="_blank" rel="noopener noreferrer"><b>WhatsApp</b><span>{PHONE_LABEL}</span></a></li>
-              <li><a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer"><b>Facebook</b><span>{FACEBOOK_NAME}</span></a></li>
-              <li><div><b>{tr('home_tours', lang)}</b><span>{tr('home_tours_text', lang)}</span></div></li>
+              <li>{tr('home_tours_text', lang)}</li>
+              <li><a href={`tel:${PHONE}`}>{PHONE_LABEL}</a></li>
+              <li><a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer">Facebook: {FACEBOOK_NAME}</a></li>
             </ul>
           </div>
         </section>
 
-        <section className={s.cafe}>
-          <div className={`${site.wrap} ${s.cafeIn}`}>
-            <img className={s.cat} src="/site/cat.webp" alt="" width={500} height={648} loading="lazy" />
-            <div><h2>{tr('home_cafe_title', lang)}</h2><p>{tr('home_cafe_text', lang)}</p></div>
-          </div>
-        </section>
+        {data.airbnbUrl && (
+          <section className={s.stay}>
+            <div className={site.wrap}>
+              <div><h2>{tr('home_stay_title', lang)}</h2><p>{tr('home_stay_text', lang)}</p></div>
+              <a className={site.btn} href={data.airbnbUrl} target="_blank" rel="noopener noreferrer">{tr('home_stay_button', lang)}</a>
+            </div>
+          </section>
+        )}
       </main>
       <Footer lang={lang} />
     </div>

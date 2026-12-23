@@ -4,8 +4,8 @@ import { fetchHomeData } from '@/lib/home-data'
 
 export const runtime = 'edge'
 
-const title = 'Alan Coffee & Travel — Rooms in Attapeu, Laos | ห้องพักอัตตะปือ | ຫ້ອງພັກອັດຕະປື'
-const description = 'Rooms in Attapeu, southern Laos, with a waterfall in the same province. Ask on WhatsApp. ห้องพักในอัตตะปือ · ຫ້ອງພັກໃນອັດຕະປື'
+const title = 'Attapeu, Laos: places to visit and history | ที่เที่ยวอัตตะปือ | ທ່ຽວອັດຕະປື — Alan Coffee & Travel'
+const description = 'Attapeu, southern Laos: waterfalls, the old stupa, rivers and a map. ที่เที่ยวและประวัติศาสตร์อัตตะปือ ลาวใต้ · ບ່ອນທ່ຽວ ແລະ ປະຫວັດສາດອັດຕະປື'
 
 export const metadata: Metadata = {
   title: { absolute: title },

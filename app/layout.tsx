@@ -11,7 +11,7 @@ import './fonts.css'
 import './globals.css'
 
 const BASE_URL = 'https://alancoffeetravel.com'
-const DESCRIPTION = 'Rooms in Attapeu, southern Laos, with a waterfall in the same province. Ask on WhatsApp. ห้องพักในอัตตะปือ · ຫ້ອງພັກໃນອັດຕະປື'
+const DESCRIPTION = 'Attapeu, southern Laos: waterfalls, the old stupa, rivers and a map. ที่เที่ยวและประวัติศาสตร์อัตตะปือ ลาวใต้ · ບ່ອນທ່ຽວ ແລະ ປະຫວັດສາດອັດຕະປື'
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     alternateLocale: ['th_TH', 'lo_LA'],
     url: BASE_URL,
     siteName: 'Alan Coffee & Travel',
-    title: 'Alan Coffee & Travel — Rooms in Attapeu, Laos | ห้องพักอัตตะปือ | ຫ້ອງພັກອັດຕະປື',
+    title: 'Attapeu, Laos: places to visit and history | ที่เที่ยวอัตตะปือ | ທ່ຽວອັດຕະປື',
     description: DESCRIPTION,
   },
   twitter: {

@@ -1,3 +1,4 @@
+import { airbnbUrl } from '@/lib/airbnb'
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { isAdminAuthConfigured, readAdminCookies, verifyAdminSession } from '@/lib/admin-session'
@@ -138,11 +139,11 @@ export async function POST(request: Request) {
     // setting: those are owner-only through update_payment_setting / update_site_setting (051/052).
     if (safeTable === 'site_settings') {
       const d = data as Record<string, unknown> | null
-      const pictureOnly = safeAction === 'upsert' && !!d && typeof d === 'object' && !Array.isArray(d)
+      const allowed = safeAction === 'upsert' && !!d && typeof d === 'object' && !Array.isArray(d)
         && Object.keys(d).every(k => k === 'key' || k === 'value')
-        && (d.key === 'hero_image_url' || d.key === 'room_image_url') && typeof d.value === 'string'
-      if (!pictureOnly) {
-        return NextResponse.json({ error: 'Only the homepage pictures can be changed here.' }, { status: 403 })
+        && typeof d.value === 'string' && (d.key === 'hero_image_url' || (d.key === 'airbnb_url' && (d.value === '' || airbnbUrl(d.value) === d.value)))
+      if (!allowed) {
+        return NextResponse.json({ error: 'Only the homepage picture and a link to Airbnb can be changed here.' }, { status: 403 })
       }
     }
 

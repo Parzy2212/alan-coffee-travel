@@ -1,13 +1,13 @@
 'use client'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { supabase } from '@/lib/supabase'
+import { airbnbUrl } from '@/lib/airbnb'
 import { adminDb, pictureExt, uploadPicture } from './api'
-import { Box, ErrorBox, FormFrame, Sheet, useBackCloses, useChange } from './ui'
+import { Box, ErrorBox, Field, FormFrame, Sheet, useBackCloses, useChange } from './ui'
 import s from './admin.module.css'
 
 const PICTURES = [
   { key: 'hero_image_url', file: 'hero', title: 'รูปใหญ่หน้าแรก', hint: 'ใช้รูปแนวนอน กว้างอย่างน้อย 1920 พิกเซล เว็บจะทำให้รูปมืดลงเล็กน้อยเพื่อให้อ่านตัวหนังสือได้', without: 'หน้าแรกใช้รูปน้ำตกที่มากับเว็บ' },
-  { key: 'room_image_url', file: 'room', title: 'รูปห้องพัก', hint: 'ใช้รูปแนวนอนของห้องจริง ส่วนที่เกินสัดส่วน 4:3 จะถูกตัดออก', without: 'หน้าแรกไม่แสดงช่องรูปห้อง' },
 ] as const
 type Picture = (typeof PICTURES)[number]
 const savePicture = (picture: Picture, value: string) => adminDb({ table: 'site_settings', action: 'upsert', data: { key: picture.key, value } })
@@ -86,6 +86,33 @@ function PictureSetting({ picture, value, onPick, onRemoved }: { picture: Pictur
   )
 }
 
+function AirbnbLink({ value, onSaved }: { value: string; onSaved: (url: string) => void }) {
+  const [text, setText] = useState(value)
+  const [wrong, setWrong] = useState(false)
+  const save = useChange()
+
+  async function onSave() {
+    const url = text.trim() ? airbnbUrl(text) : ''
+    setWrong(url === null)
+    if (url === null || !await save.run(async () => { await adminDb({ table: 'site_settings', action: 'upsert', data: { key: 'airbnb_url', value: url } }) })) return
+    setText(url)
+    onSaved(url)
+  }
+
+  return (
+    <section className={s.col}>
+      <h2>ลิงก์ห้องพักบน Airbnb</h2>
+      <p className={`${s.sm} ${s.mu}`}>{value ? 'แถบห้องพักแสดงอยู่ท้ายหน้าแรก' : 'ยังไม่มีลิงก์ หน้าแรกไม่แสดงแถบห้องพัก'}</p>
+      <Field label="ลิงก์ Airbnb" hint="เปิดหน้าห้องหรือหน้าโปรไฟล์ใน Airbnb แล้วก๊อปลิงก์มาวาง ลบให้ว่างแล้วบันทึกเพื่อซ่อนแถบนี้">
+        <input className={s.in} type="url" inputMode="url" value={text} placeholder="https://www.airbnb.com/rooms/…" onChange={e => { setText(e.target.value); setWrong(false) }} />
+      </Field>
+      {wrong && <Box kind="er" title="ลิงก์นี้ใช้ไม่ได้"><p className={s.sm}>ต้องเป็นลิงก์หน้าห้องหรือโปรไฟล์ ที่ขึ้นต้นด้วย https://www.airbnb.com/ ลิงก์แบบย่อใช้ไม่ได้ ให้เปิดก่อนแล้วก๊อปจากช่องที่อยู่เว็บ</p></Box>}
+      {save.error ? <ErrorBox title="ยังไม่ได้บันทึกลิงก์" error={save.error} /> : null}
+      <button className={`${s.bt} ${s.big} ${s.pr}`} disabled={save.busy || text === value} onClick={() => void onSave()}>{save.busy ? 'กำลังบันทึก…' : 'บันทึกลิงก์'}</button>
+    </section>
+  )
+}
+
 export function SettingsTab({ header, onForm }: { header: ReactNode; onForm: (open: boolean) => void }) {
   const [values, setValues] = useState<Record<string, string> | null>(null)
   const [loadError, setLoadError] = useState<unknown>(null)
@@ -94,7 +121,7 @@ export function SettingsTab({ header, onForm }: { header: ReactNode; onForm: (op
 
   const load = useCallback(async () => {
     setLoadError(null)
-    const { data, error } = await supabase.from('site_settings').select('key,value').in('key', PICTURES.map(p => p.key))
+    const { data, error } = await supabase.from('site_settings').select('key,value').in('key', [...PICTURES.map(p => p.key), 'airbnb_url'])
     if (error) setLoadError(new Error(error.message))
     else setValues(Object.fromEntries(data.map(r => [r.key, r.value ?? ''])))
   }, [])
@@ -112,9 +139,12 @@ export function SettingsTab({ header, onForm }: { header: ReactNode; onForm: (op
       {header}
       <div className={`${s.body} ${s.narrow}`}>
         {notice && <Box kind="ok" title="บันทึกแล้ว"><p className={s.sm}>{notice}</p></Box>}
-        {loadError ? <><ErrorBox title="โหลดรูปที่ใช้อยู่ไม่ได้" error={loadError} /><button className={s.bt} onClick={() => void load()}>ลองอีกครั้ง</button></>
+        {loadError ? <><ErrorBox title="โหลดการตั้งค่าไม่ได้" error={loadError} /><button className={s.bt} onClick={() => void load()}>ลองอีกครั้ง</button></>
           : values === null ? <p className={s.empty}>กำลังโหลด…</p>
-          : PICTURES.map(p => <PictureSetting key={p.key} picture={p} value={values[p.key] ?? ''} onPick={f => pick(p, f)} onRemoved={() => changed(p, '', `เอารูปออกแล้ว ${p.without}`)} />)}
+          : <>
+            {PICTURES.map(p => <PictureSetting key={p.key} picture={p} value={values[p.key] ?? ''} onPick={f => pick(p, f)} onRemoved={() => changed(p, '', `เอารูปออกแล้ว ${p.without}`)} />)}
+            <AirbnbLink value={values.airbnb_url ?? ''} onSaved={url => { setValues(v => ({ ...v, airbnb_url: url })); setNotice(url ? 'แถบห้องพักขึ้นท้ายหน้าแรกแล้ว' : 'ซ่อนแถบห้องพักแล้ว') }} />
+          </>}
       </div>
     </>
   )

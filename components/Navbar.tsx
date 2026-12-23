@@ -8,10 +8,10 @@ import s from './site/site.module.css'
 
 const LANGUAGES: { code: Lang; label: string }[] = [{ code: 'th', label: 'ไทย' }, { code: 'lo', label: 'ລາວ' }, { code: 'en', label: 'EN' }]
 const LINKS = [
-  { href: '/#rooms', label: 'nav_rooms' },
   { href: '/destinations', label: 'nav_destinations' },
+  { href: '/#history', label: 'nav_history' },
+  { href: '/#guide', label: 'nav_guides' },
   { href: '/map', label: 'nav_map' },
-  { href: '/about', label: 'nav_about' },
 ] as const
 
 // `over`: transparent, on top of the homepage picture
@@ -53,6 +53,7 @@ export default function Navbar({ over = false }: { over?: boolean }) {
       {open && (
         <div className={s.panel}>
           {links}
+          <a href="/about" className={s.link} onClick={() => setOpen(false)}>{tr('nav_about', lang)}</a>
           <a href="/contact" className={s.link} onClick={() => setOpen(false)}>{tr('nav_contact', lang)}</a>
           {languages}
           {whatsapp}
