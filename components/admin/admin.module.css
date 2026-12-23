@@ -92,10 +92,6 @@ output.in { overflow-wrap: anywhere; color: #b4b0a6; }
 .fold > summary::after { content: ''; width: 10px; height: 10px; border: solid #b4b0a6; border-width: 0 2px 2px 0; transform: rotate(45deg); flex-shrink: 0; }
 .fold[open] > summary::after { transform: rotate(225deg); }
 .foldBody { border-top: 1px solid #2f2c26; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
-.rating { border-top: 1px solid #2f2c26; padding-top: 12px; }
-.stars { display: flex; gap: 4px; margin-left: -8px; }
-.stars button { width: 44px; height: 44px; font-size: 30px; line-height: 1; color: #6b665a; background: none; border: 0; padding: 0; }
-.stars button.starOn { color: #c9a84c; }
 
 /* lists */
 .tools { display: flex; flex-direction: column; gap: 16px; }

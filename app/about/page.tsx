@@ -4,7 +4,7 @@ import AboutClient from './AboutClient'
 export const metadata: Metadata = {
   title: 'About — ກ່ຽວກັບເຮົາ | ท่องเที่ยวลาว',
   description:
-    'Alan Coffee & Travel in Attapeu, southern Laos. Rooms are open; the café and tours are not open yet. ອັດຕະປື ລາວ | อัตตะปือ ลาว',
+    'Attapeu, southern Laos: places to visit and how to reach Alan Coffee & Travel. The café and tours are not open yet. ອັດຕະປື ລາວ | อัตตะปือ ลาว',
   keywords: [
     'about Alan Coffee Travel', 'Attapeu guesthouse',
     'ກ່ຽວກັບ Alan Coffee', 'ອັດຕະປື', 'อัตตะปือ', 'ท่องเที่ยวลาว', 'ທ່ອງທ່ຽວລາວ',
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'About Alan Coffee & Travel — Attapeu, Laos',
     description:
-      'Rooms in Attapeu, southern Laos. The café and tours are not open yet. ອັດຕະປື ລາວ | อัตตะปือ',
+      'Attapeu, southern Laos: places to visit. The café and tours are not open yet. ອັດຕະປື ລາວ | อัตตะปือ',
     url: 'https://alancoffeetravel.com/about',
     images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Alan Coffee & Travel — Attapeu, Laos' }],
   },

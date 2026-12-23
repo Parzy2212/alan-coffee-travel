@@ -7,15 +7,6 @@ import { LocationField, type LatLng } from './LocationField'
 import { Box, ErrorBox, Field, Fold, FormFrame, Sheet, Toggle, useBackCloses, useChange } from './ui'
 import s from './admin.module.css'
 
-const RATINGS = [
-  { key: 'rating_experience', label: 'ประสบการณ์', levels: ['ธรรมดา ไม่มีอะไรเด่น', 'น่าสนใจเล็กน้อย', 'น่าจดจำ คุ้มที่จะไป', 'โดดเด่น น่าประทับใจมาก', 'พิเศษสุด ครั้งหนึ่งในชีวิต'] },
-  { key: 'rating_accessibility', label: 'เดินทางสะดวก', levels: ['ต้องเดินป่าหลายวันหรือใช้รถเฉพาะทาง', 'ยาก ต้องใช้รถ 4x4 และออกแรงมาก', 'ปานกลาง ใช้รถทั่วไป เดินเล็กน้อย', 'ง่าย ถนนดี เดินไม่ไกล', 'ง่ายมาก ถนนลาดยาง ไปได้ทุกคน'] },
-  { key: 'rating_authenticity', label: 'ความเป็นท้องถิ่น', levels: ['เป็นแหล่งท่องเที่ยวเชิงพาณิชย์เต็มตัว', 'มีความเป็นท้องถิ่นบ้าง นักท่องเที่ยวปะปน', 'เป็นท้องถิ่นส่วนใหญ่ นักท่องเที่ยวไม่มาก', 'เป็นท้องถิ่นมาก นักท่องเที่ยวน้อย', 'บริสุทธิ์ ยังไม่มีใครค้นพบ'] },
-  { key: 'rating_tranquility', label: 'ความเงียบสงบ', levels: ['คนแน่นและเสียงดังตลอด', 'คนเยอะบางช่วง มีเวลาเงียบบ้าง', 'สงบเป็นส่วนใหญ่', 'เงียบมาก คนมาน้อย', 'เงียบสนิท เป็นธรรมชาติแท้'] },
-  { key: 'rating_traveler_value', label: 'ความคุ้มค่า', levels: ['ไม่คุ้ม แพงเกินไป', 'คุ้มน้อยกว่าที่ควร', 'พอดี สมราคา', 'คุ้มค่ามาก', 'คุ้มสุด ๆ ไม่ว่าราคาเท่าไร'] },
-] as const
-type RatingKey = (typeof RATINGS)[number]['key']
-
 type Picture = { url: string } | { file: File; preview: string }
 const srcOf = (p: Picture) => 'url' in p ? p.url : p.preview
 
@@ -33,15 +24,12 @@ function startValues(p: Place | null) {
     transport_price: p?.transport_price ?? '',
     has_guide: p?.has_guide ?? false,
     status: p?.status ?? 'active',
-    assessed: p?.assessment_status === 'assessed',
-    ratings: Object.fromEntries(RATINGS.map(r => [r.key, p?.[r.key] ?? null])) as Record<RatingKey, number | null>,
     point: { lat: p?.location_lat?.toString() ?? '', lng: p?.location_lng?.toString() ?? '' } as LatLng,
   }
 }
 
 type Values = ReturnType<typeof startValues>
 const cleanSlug = (slug: string) => slug.replace(/^-+|-+$/g, '')
-const RATING_KEYS = RATINGS.map(r => r.key)
 
 function toColumns(form: Values, image_urls: string[]) {
   return {
@@ -50,14 +38,12 @@ function toColumns(form: Values, image_urls: string[]) {
     location_lat: form.point.lat.trim() ? Number(form.point.lat) : null,
     location_lng: form.point.lng.trim() ? Number(form.point.lng) : null,
     transport_price: form.transport_price, has_guide: form.has_guide, status: form.status,
-    assessment_status: form.assessed ? 'assessed' : 'not_assessed',
-    // the cards on the website show stars whenever there are numbers, assessed or not
-    ...Object.fromEntries(RATING_KEYS.map(k => [k, form.assessed ? form.ratings[k] : null])) as Record<RatingKey, number | null>,
+    // ratings and assessment_status are not on this form and never sent, so a save leaves them as they are
     image_urls,
   }
 }
 type Columns = ReturnType<typeof toColumns>
-const TOGETHER: (keyof Columns)[][] = [['location_lat', 'location_lng'], ['region', 'district'], ['assessment_status', ...RATING_KEYS]]
+const TOGETHER: (keyof Columns)[][] = [['location_lat', 'location_lng'], ['region', 'district']]
 
 export function PlaceForm({ place, list, onClose, onDone }: { place: Place | null; list: AdminList<Place>; onClose: () => void; onDone: (title: string, text: string) => void }) {
   const [start] = useState(() => startValues(place))
@@ -108,7 +94,7 @@ export function PlaceForm({ place, list, onClose, onDone }: { place: Place | nul
       }
       const columns = toColumns(form, urls)
       if (!place) { await insertOnce('destinations', newId, columns); return }
-      const data = changedColumns({ ...toColumns(start, place.image_urls ?? []), ...start.ratings }, columns, TOGETHER, tried.current)
+      const data = changedColumns(toColumns(start, place.image_urls ?? []), columns, TOGETHER, tried.current)
       if (!Object.keys(data).length) return
       await adminDb({ table: 'destinations', action: 'update', id: place.id, data })
       list.patch(place.id, data)
@@ -125,7 +111,6 @@ export function PlaceForm({ place, list, onClose, onDone }: { place: Place | nul
   }
 
   const districts = PROVINCE_DISTRICTS[form.province] ?? []
-  const rated = RATINGS.filter(r => form.ratings[r.key]).length
   const shown = viewing === null ? null : pictures[viewing]
 
   return (
@@ -192,24 +177,6 @@ export function PlaceForm({ place, list, onClose, onDone }: { place: Place | nul
                 : <output className={s.in}>/destinations/{form.slug}</output>}
             </Field>
             {!slugOpen && <button type="button" className={s.bt} onClick={() => setSlugOpen(true)}>แก้ที่อยู่หน้าเว็บ</button>}
-          </Fold>
-          <Fold title="คะแนนจาก Alan" summary={!form.assessed ? 'ยังไม่ได้ประเมิน' : rated === RATINGS.length ? 'ให้ครบแล้ว 5 ด้าน' : `ให้แล้ว ${rated} จาก 5 ด้าน`}>
-            <Toggle label="ประเมินแล้ว" hint={!form.assessed && rated ? 'ถ้าบันทึกตอนนี้ คะแนนเดิมจะถูกลบ' : 'ปิดไว้ถ้ายังไม่ได้ไปดูที่จริง'} on={form.assessed} onChange={assessed => set({ assessed })} />
-            {form.assessed && RATINGS.map(r => {
-              const value = form.ratings[r.key]
-              return (
-                <div key={r.key} className={s.rating} role="group" aria-label={r.label}>
-                  <div className={s.spread}><b>{r.label}</b><span className={s.hint}>{value ? `${value} / 5` : 'ยังไม่ให้คะแนน'}</span></div>
-                  <div className={s.stars}>
-                    {[1, 2, 3, 4, 5].map(n => (
-                      <button key={n} type="button" aria-label={`${n} คะแนน`} aria-pressed={value === n} className={value && n <= value ? s.starOn : ''}
-                        onClick={() => set({ ratings: { ...form.ratings, [r.key]: value === n ? null : n } })}>★</button>
-                    ))}
-                  </div>
-                  {value ? <span className={s.hint}>{r.levels[value - 1]}</span> : null}
-                </div>
-              )
-            })}
           </Fold>
           {place && <button type="button" className={`${s.bt} ${s.dg}`} onClick={() => setDeleting(true)}>ลบสถานที่นี้</button>}
         </div>

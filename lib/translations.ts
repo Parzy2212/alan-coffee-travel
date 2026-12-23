@@ -40,6 +40,24 @@ const strings = {
   footer_join: { en: 'Become a guide', lo: 'ສະໝັກເປັນໄກດ໌', th: 'สมัครเป็นไกด์' },
   footer_staff: { en: 'For staff', lo: 'ສຳລັບພະນັກງານ', th: 'สำหรับพนักงาน' },
 
+  // ── About and contact ──
+  about_intro: { en: 'Alan Coffee & Travel is in Attapeu, in the south of Laos. This site is about Attapeu: places to visit, and how to reach us.', lo: 'Alan Coffee & Travel ຢູ່ອັດຕະປື ພາກໃຕ້ຂອງລາວ ເວັບນີ້ເລົ່າເລື່ອງອັດຕະປື ບ່ອນທ່ຽວ ແລະ ຊ່ອງທາງຕິດຕໍ່ເຮົາ', th: 'Alan Coffee & Travel อยู่ที่อัตตะปือ ทางใต้ของลาว เว็บนี้เล่าเรื่องอัตตะปือ ที่เที่ยว และช่องทางติดต่อเรา' },
+  about_places: { en: 'Places', lo: 'ບ່ອນທ່ຽວ', th: 'ที่เที่ยว' },
+  about_places_text: { en: 'Start with Sae Pong Lai Waterfall, with pictures and a pin on the map.', lo: 'ເລີ່ມຈາກນ້ຳຕົກແຊປ່ອງໄລ ມີຮູບ ແລະ ໝຸດໃນແຜນທີ່', th: 'เริ่มจากน้ำตกเซปองลาย มีรูปและหมุดบนแผนที่' },
+  about_places_link: { en: 'See the places', lo: 'ເບິ່ງບ່ອນທ່ຽວ', th: 'ดูที่เที่ยว' },
+  about_guide: { en: 'Guide', lo: 'ໄກດ໌', th: 'ไกด์' },
+  about_guide_text: { en: 'Our guide speaks Thai and Lao, and is learning English. Tours are not open yet.', lo: 'ໄກດ໌ຂອງເຮົາເວົ້າໄທ ແລະ ລາວ ກຳລັງຮຽນອັງກິດ ທົວຍັງບໍ່ທັນເປີດ', th: 'ไกด์ของเราพูดไทยและลาว กำลังเรียนอังกฤษ ทัวร์ยังไม่เปิด' },
+  about_rooms_text: { en: 'We also have rooms in Attapeu.', lo: 'ເຮົາມີຫ້ອງພັກຢູ່ອັດຕະປືນຳ', th: 'เรามีห้องพักในอัตตะปือด้วย' },
+  about_rooms_link: { en: 'Ask about a room', lo: 'ຖາມເລື່ອງຫ້ອງພັກ', th: 'ถามเรื่องห้องพัก' },
+  about_cafe: { en: 'Café', lo: 'ຮ້ານກາເຟ', th: 'ร้านกาแฟ' },
+  about_cafe_text: { en: 'The café is not open yet. We will say so here when it opens.', lo: 'ຮ້ານກາເຟຍັງບໍ່ທັນເປີດ ເມື່ອເປີດຈະແຈ້ງຢູ່ນີ້', th: 'ร้านกาแฟยังไม่เปิด เมื่อเปิดจะแจ้งที่นี่' },
+  contact_title: { en: 'Contact us', lo: 'ຕິດຕໍ່ເຮົາ', th: 'ติดต่อเรา' },
+  contact_intro: { en: 'Ask about Attapeu, the places or a room. You can write in Thai, Lao or English.', lo: 'ຖາມເລື່ອງອັດຕະປື ບ່ອນທ່ຽວ ຫຼື ຫ້ອງພັກໄດ້ ຂຽນເປັນໄທ ລາວ ຫຼື ອັງກິດກໍໄດ້', th: 'ถามเรื่องอัตตะปือ ที่เที่ยว หรือห้องพักได้ เขียนเป็นไทย ลาว หรืออังกฤษก็ได้' },
+  contact_whatsapp: { en: 'Write on WhatsApp', lo: 'ຂຽນຫາທາງ WhatsApp', th: 'ส่งข้อความทาง WhatsApp' },
+  contact_call: { en: 'Call', lo: 'ໂທ', th: 'โทร' },
+  contact_where: { en: 'Where we are', lo: 'ທີ່ຕັ້ງ', th: 'ที่ตั้ง' },
+  contact_where_text: { en: 'Attapeu, Laos. Ask us for the pin on WhatsApp.', lo: 'ອັດຕະປື ລາວ ຂໍໝຸດໄດ້ທາງ WhatsApp', th: 'อัตตะปือ ลาว ขอหมุดได้ทาง WhatsApp' },
+
   // ── Places ──
   place_sub: { en: 'Places around Attapeu. Ask on WhatsApp before you go if you want to know about the road.', lo: 'ບ່ອນທ່ຽວອ້ອມອັດຕະປື ຢາກຮູ້ເລື່ອງທາງ ຖາມທາງ WhatsApp ກ່ອນໄປໄດ້', th: 'ที่เที่ยวรอบอัตตะปือ อยากรู้เรื่องทาง ถามทาง WhatsApp ก่อนไปได้' },
   place_loading: { en: 'Loading places', lo: 'ກຳລັງໂຫຼດ', th: 'กำลังโหลด' },
@@ -94,102 +112,6 @@ const strings = {
   detail_view_maps:      { en: 'Open in Google Maps',    lo: 'ເປີດໃນ Google Maps',  th: 'เปิดใน Google Maps'    },
   detail_book: { en: 'Ask about this place', lo: 'ຖາມເລື່ອງບ່ອນນີ້', th: 'ถามเรื่องที่นี่' },
 
-
-  // ── About page ───────────────────────────────────────────────────────
-  about_eyebrow: { en: 'Attapeu, Laos', lo: 'ອັດຕະປື, ລາວ', th: 'อัตตะปือ, ลาว' },
-  about_h1_line1: { en: 'A place to arrive.', lo: 'ມາຮອດ, ຫາຍໃຈ.', th: 'มาถึง หยุดพัก.' },
-  about_h1_line2: { en: 'Before you continue.', lo: 'ກ່ອນທີ່ຈະໄປຕໍ່.', th: 'ก่อนจะเดินทางต่อ.' },
-  about_sub: {
-    en: 'Alan is a café in Attapeu built for those who travel with intention. Not a stopover. A destination in itself.',
-    lo: 'ອາລັນ ຄືຮ້ານກາເຟໃນອັດຕະປື ທີ່ສ້າງຂຶ້ນສຳລັບຄົນທ່ຽວທີ່ມາດ້ວຍໃຈ. ບໍ່ແມ່ນໂດຍຜ່ານ — ແຕ່ເປັນຈຸດໝາຍໃນຕົນເອງ.',
-    th: 'Alan คือร้านกาแฟในอัตตะปือที่สร้างขึ้นสำหรับนักเดินทางที่มีจุดมุ่งหมาย ไม่ใช่แค่ทางผ่าน แต่คือจุดหมายในตัวเอง',
-  },
-  about_s1_eyebrow: { en: 'What Alan Is', lo: 'ອາລັນ ຄືຫຍັງ', th: 'Alan คืออะไร' },
-  about_s1_h2: { en: 'A meeting place for travelers.', lo: 'ສະຖານທີ່ສຳລັບນັກທ່ຽວ.', th: 'ที่พบปะของนักเดินทาง.' },
-  about_s1_p1: {
-    en: 'Alan is not defined by its menu. It is defined by its quality of space — calm, refined, and unhurried. A room where a traveller can sit without agenda, order something honest, and feel the weight of the road begin to lift.',
-    lo: 'ອາລັນ ບໍ່ໄດ້ນິຍາມດ້ວຍເມນູ. ແຕ່ດ້ວຍຄຸນນະພາບຂອງບ່ອນ — ສະຫງົບ, ສ້ວຍງາມ, ແລະ ບໍ່ຮີບ. ຫ້ອງທີ່ນັກທ່ຽວສາມາດນັ່ງໂດຍບໍ່ຕ້ອງຄິດຫຍັງ, ສັ່ງຂອງດີໆ, ແລ້ວຮູ້ສຶກຜ່ອນຄາຍຈາກຄວາມເໜື່ອຍ.',
-    th: 'Alan ไม่ได้นิยามตัวเองด้วยเมนู แต่ด้วยคุณภาพของพื้นที่ — สงบ ประณีต ไม่เร่งรีบ ห้องที่นักเดินทางนั่งได้โดยไม่ต้องมีวาระ สั่งอะไรที่ดีจริงๆ แล้วรู้สึกว่าความหนักของถนนเริ่มเบาลง',
-  },
-  about_s1_p2: {
-    en: 'It exists at the intersection of coffee culture and travel culture — where the two have always belonged together.',
-    lo: 'ຢູ່ທີ່ຈຸດຕັດຂອງວັດທະນະທຳກາເຟ ແລະ ການທ່ອງທ່ຽວ — ສອງສິ່ງທີ່ຕ້ອງຢູ່ດ້ວຍກັນສະເໝີ.',
-    th: 'อยู่ที่จุดตัดระหว่างวัฒนธรรมกาแฟและการเดินทาง — สองสิ่งที่ควรอยู่ด้วยกันมาตลอด',
-  },
-  about_s2_eyebrow: { en: 'Why It Exists', lo: 'ເປັນຫຍັງຈຶ່ງມີ', th: 'ทำไมถึงมีที่นี่' },
-  about_s2_h2_line1: { en: 'Built from doubt.', lo: 'ເກີດຈາກຄວາມສົງໄສ.', th: 'เกิดจากความสงสัย.' },
-  about_s2_h2_line2: { en: 'Shaped by stillness.', lo: 'ຖືກຮູບຮ່າງໂດຍຄວາມສງົບ.', th: 'หล่อหลอมด้วยความสงบ.' },
-  about_s2_p1: {
-    en: 'Alan did not begin with confidence. It began with the honest recognition that we were not yet good enough — and the decision to build anyway. Quietly. Carefully. Without noise.',
-    lo: 'ອາລັນ ບໍ່ໄດ້ເລີ່ມດ້ວຍຄວາມໝັ້ນໃຈ. ມັນເລີ່ມດ້ວຍການຍອມຮັບຢ່າງຈິງໃຈວ່າ ເຮົາຍັງບໍ່ດີພໍ — ແລ້ວຕັດສິນໃຈສ້າງຢ່າງໃດກໍດ. ຢ່າງງຽບໆ. ຢ່າງລະອຽດ. ໂດຍບໍ່ມີສຽງໂຫ່ຮ້ອງ.',
-    th: 'Alan ไม่ได้เริ่มต้นด้วยความมั่นใจ แต่เริ่มจากการยอมรับอย่างตรงไปตรงมาว่าเรายังไม่ดีพอ — แล้วตัดสินใจสร้างมันขึ้นมาอยู่ดี อย่างเงียบๆ อย่างพิถีพิถัน ไม่มีเสียงโห่ฮิ้ว',
-  },
-  about_s2_p2: {
-    en: 'That origin is still present in every corner of the space. Not as a story we tell — but as a quality you feel when you walk in.',
-    lo: 'ຮ່ອງຮອຍຂອງຕົ້ນກຳເນີດນັ້ນ ຍັງຢູ່ໃນທຸກໆ ມຸມຂອງສະຖານທີ່. ບໍ່ແມ່ນໃນຮູບຂອງເລື່ອງທີ່ເຮົາເລົ່າ — ແຕ່ເປັນຄຸນນະພາບທີ່ເຈົ້າຮູ້ສຶກໄດ້ຕອນກ້າວເຂົ້າມາ.',
-    th: 'ร่องรอยของจุดเริ่มต้นนั้นยังอยู่ในทุกมุมของพื้นที่ ไม่ใช่เป็นเรื่องเล่า แต่เป็นคุณภาพที่คุณสัมผัสได้เมื่อก้าวเข้ามา',
-  },
-  about_s3_eyebrow: { en: 'What is open now', lo: 'ສິ່ງທີ່ເປີດແລ້ວ', th: 'สิ่งที่เปิดแล้ว' },
-  about_s3_h2_line1: { en: 'Rooms are open.', lo: 'ຫ້ອງພັກເປີດແລ້ວ.', th: 'ห้องพักเปิดแล้ว' },
-  about_s3_h2_line2: { en: 'The café is getting ready.', lo: 'ຮ້ານກາເຟກຳລັງກຽມເປີດ.', th: 'ร้านกาแฟกำลังเตรียมเปิด' },
-  about_s3_p1: { en: 'There are 6 rooms, each with its own bathroom. Ask about a room on WhatsApp.', lo: 'ມີຫ້ອງພັກ 6 ຫ້ອງ ມີຫ້ອງນ້ຳທຸກຫ້ອງ ຖາມຫ້ອງຫວ່າງທາງ WhatsApp ໄດ້', th: 'มีห้องพัก 6 ห้อง มีห้องน้ำทุกห้อง ถามห้องว่างทาง WhatsApp ได้' },
-  about_s3_p2: { en: 'Tours are not open yet. We will announce the café and tours on this site.', lo: 'ທົວຍັງບໍ່ທັນເປີດ ເມື່ອຮ້ານກາເຟ ແລະ ທົວເປີດ ຈະແຈ້ງຢູ່ເວັບນີ້', th: 'ทัวร์ยังไม่เปิดรับ เมื่อร้านกาแฟและทัวร์เปิดจะประกาศที่เว็บนี้' },
-  about_s4_eyebrow: { en: 'What You Will Feel Here', lo: 'ສິ່ງທີ່ເຈົ້າຈະຮູ້ສຶກທີ່ນີ້', th: 'สิ่งที่คุณจะรู้สึกที่นี่' },
-  about_s4_h2: { en: 'Quiet courage.', lo: 'ຄວາມກ້າ ຢ່າງງຽບໆ.', th: 'ความกล้าอย่างสงบ.' },
-  about_s4_p1: {
-    en: 'Not inspiration. Not motivation. Something quieter than that.',
-    lo: 'ບໍ່ແມ່ນການດົນໃຈ. ບໍ່ແມ່ນແຮງຈູງໃຈ. ແຕ່ເປັນບາງສິ່ງທີ່ງຽບກວ່ານັ້ນ.',
-    th: 'ไม่ใช่แรงบันดาลใจ ไม่ใช่แรงกระตุ้น แต่เป็นสิ่งที่เงียบกว่านั้น',
-  },
-  about_s4_p2: {
-    en: 'Alan is for the traveller who is tired — not of the journey, but of the noise around it. For those who feel lost and need space to think. For those who already know what they want to do, but need a moment of stillness before they begin.',
-    lo: 'ອາລັນ ສຳລັບນັກທ່ຽວທີ່ເໜື່ອຍ — ບໍ່ແມ່ນເໜື່ອຍກັບການທ່ຽວ, ແຕ່ເໜື່ອຍກັບສຽງຮົບກວນອ້ອມຂ້າງ. ສຳລັບຄົນທີ່ຮູ້ສຶກສູນເສຍ ແລ້ວຕ້ອງການທີ່ວ່າງໃຫ້ຄິດ. ສຳລັບຄົນທີ່ຮູ້ຢູ່ແລ້ວວ່າຢາກເຮັດຫຍັງ, ແຕ່ຕ້ອງການຄວາມສງົບກ່ອນຈະເລີ່ມ.',
-    th: 'Alan สำหรับนักเดินทางที่เหนื่อย ไม่ใช่เหนื่อยกับการเดินทาง แต่เหนื่อยกับเสียงรบกวนรอบข้าง สำหรับคนที่รู้สึกหลงทางและต้องการพื้นที่คิด สำหรับคนที่รู้อยู่แล้วว่าอยากทำอะไร แต่ต้องการความสงบก่อนจะเริ่ม',
-  },
-  about_s4_p3: {
-    en: 'You will leave feeling ready. Not loud. Not rushed. Just ready.',
-    lo: 'ເຈົ້າຈະອອກໄປດ້ວຍຄວາມພ້ອມ. ບໍ່ດ້ວຍສຽງໂຫ່. ບໍ່ດ້ວຍຄວາມຮີບ. ພ້ອມ.',
-    th: 'คุณจะออกไปด้วยความพร้อม ไม่ใช่ด้วยเสียงโห่ร้อง ไม่ใช่ด้วยความรีบ แค่พร้อม',
-  },
-  about_closing_h2_line1: { en: 'Attapeu, Laos.', lo: 'ອັດຕະປື, ລາວ.', th: 'อัตตะปือ, ลาว.' },
-  about_closing_h2_line2: { en: 'Where the journey slows down.', lo: 'ທີ່ທີ່ການທ່ຽວຊ້າລົງ.', th: 'ที่ที่การเดินทางช้าลง.' },
-  about_closing_cta: { en: 'Explore Destinations', lo: 'ເບິ່ງບ່ອນທ່ຽວ', th: 'สำรวจจุดหมาย' },
-
-  // ── Contact page ─────────────────────────────────────────────────────
-  contact_eyebrow:    { en: 'Contact',       lo: 'ຕິດຕໍ່',          th: 'ติดต่อ'              },
-  contact_h1_line1:   { en: 'Come find us.', lo: 'ມາຫາເຮົາ.',        th: 'มาหาเรา.'            },
-  contact_h1_line2:   { en: 'Or reach out.', lo: 'ຫຼື ຕິດຕໍ່ຫາ.',   th: 'หรือส่งข้อความมา.'  },
-  contact_sub: {
-    en: 'We are always happy to hear from travelers, partners, and anyone curious about Attapeu and Laos.',
-    lo: 'ເຮົາຍິນດີສະເໝີ ທີ່ຈະຮັບຟັງຈາກນັກທ່ຽວ, ພາກີ, ແລະ ທຸກຄົນທີ່ຢາກຮູ້ຈັກອັດຕະປື ແລະ ລາວ.',
-    th: 'เรายินดีรับฟังเสมอ ไม่ว่าจะเป็นนักเดินทาง พาร์ตเนอร์ หรือใครก็ตามที่อยากรู้จักอัตตะปือและลาว',
-  },
-  contact_find_us:         { en: 'Find Us',       lo: 'ຫາເຮົາ',          th: 'หาเรา'            },
-  contact_location_label:  { en: 'Location',      lo: 'ທີ່ຕັ້ງ',         th: 'ที่ตั้ง'           },
-  contact_social_label:    { en: 'Social',        lo: 'ສັງຄົມ',          th: 'โซเชียล'           },
-  contact_partners_label:  { en: 'For Partners',  lo: 'ສຳລັບພາກີ',      th: 'สำหรับพาร์ตเนอร์'  },
-  contact_partners_text: {
-    en: "Want to list your province or local experience on Alan Coffee Travel? We'd love to hear from you.",
-    lo: 'ຢາກລົງທະບຽນແຂວງ ຫຼື ປະສົບການທ້ອງຖິ່ນຂອງທ່ານກັບ Alan Coffee Travel ບໍ? ເຮົາຍິນດີຮັບຟັງ.',
-    th: 'อยากลงรายชื่อจังหวัดหรือประสบการณ์ท้องถิ่นของคุณบน Alan Coffee Travel? เรายินดีรับฟัง',
-  },
-  contact_send_label:    { en: 'Send a Message', lo: 'ສົ່ງຂໍ້ຄວາມ',   th: 'ส่งข้อความ'    },
-  contact_name_label:    { en: 'Name',            lo: 'ຊື່',             th: 'ชื่อ'           },
-  contact_name_ph:       { en: 'Your name',       lo: 'ຊື່ຂອງທ່ານ',    th: 'ชื่อของคุณ'    },
-  contact_email_label:   { en: 'Email',           lo: 'ອີເມວ',           th: 'อีเมล'          },
-  contact_msg_label:     { en: 'Message',         lo: 'ຂໍ້ຄວາມ',         th: 'ข้อความ'        },
-  contact_msg_ph: {
-    en: "Tell us what's on your mind...",
-    lo: 'ບອກເຮົາວ່າທ່ານຢາກຖາມຫຍັງ...',
-    th: 'บอกเราว่าคุณอยากพูดถึงอะไร...',
-  },
-  contact_send_btn: { en: 'Send Message', lo: 'ສົ່ງຂໍ້ຄວາມ', th: 'ส่งข้อความ' },
-  contact_sent_h3:  { en: 'Message received.', lo: 'ໄດ້ຮັບຂໍ້ຄວາມແລ້ວ.', th: 'ได้รับข้อความแล้ว.' },
-  contact_sent_p: {
-    en: 'Thank you for reaching out. We will get back to you shortly — over a good cup of coffee.',
-    lo: 'ຂອບໃຈທີ່ຕິດຕໍ່ຫາ. ເຮົາຈະຕອບທ່ານໄວໆ ນີ້ — ພ້ອມກາເຟຮ້ອນໆ ໃນໃຈ.',
-    th: 'ขอบคุณที่ติดต่อมา เราจะตอบกลับเร็วๆ นี้ — พร้อมกาแฟดีๆ ในใจ',
-  },
 
   // ── Destinations page ─────────────────────────────────────────────────
   dest_search_ph:           { en: 'Search places',  lo: 'ຄົ້ນຫາບ່ອນທ່ຽວ...',  th: 'ค้นหาจุดหมาย...'      },

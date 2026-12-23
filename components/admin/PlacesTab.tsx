@@ -67,7 +67,6 @@ export function PlacesTab({ list, header, onForm }: { list: AdminList<Place>; he
               <div className={s.placeText}><b>{p.title_en}</b><span className={s.mu}>{where(p)}</span></div>
               <div className={s.placeState}>
                 <span className={`${s.st} ${isLive(p) ? s.okText : s.mu}`}>{isLive(p) ? 'แสดงบนเว็บ' : 'ฉบับร่าง'}</span>
-                {p.assessment_status === 'assessed' && <span className={`${s.sm} ${s.gold}`}>★ ประเมินแล้ว</span>}
                 {!hasPoint(p) && <span className={`${s.sm} ${s.waText}`}>ยังไม่มีตำแหน่งบนแผนที่</span>}
               </div>
               <div className={s.placeButtons}>
