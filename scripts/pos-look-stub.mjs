@@ -41,7 +41,7 @@ export async function openPos(browser, app, opts = {}) {
     get_site_settings: () => settings,
     get_today_pos_queue: () => state.queue,
     get_today_orders: () => state.orders,
-    pos_test_mode_state: () => ({ on: false }),
+    pos_test_mode_state: () => ({ on: !!storage.pos_test_mode }),
     pos_test_mode_start: a => a.p_manager_pin === '1234' ? { ok: true, until: new Date(Date.now() + 18e5).toISOString() } : { ok: false },
     pos_test_mode_stop: () => null,
     pos_discount_approve: a => ({ ok: a.p_manager_pin === '1234' }),

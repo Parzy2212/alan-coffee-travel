@@ -5,6 +5,7 @@ import { useLang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
 import { getMenuName } from '@/lib/menu-i18n'
 import type { Category, Recipe } from '@/components/pos/terminal/types'
+import { explained } from '@/components/pos/look/ExplainMode'
 import { Icon } from '@/components/pos/look/icons'
 import { ItemPicture } from '@/components/pos/look/ItemPicture'
 import { num } from '@/components/pos/look/words'
@@ -36,19 +37,19 @@ export function MenuPanel(p: MenuPanelProps) {
   const tab = (on: boolean) => ({ 'aria-pressed': on, className: on ? css.on : '' })
   return (
     <>
-      <nav className={css.rail}>
+      <nav className={css.rail} {...explained('category')}>
         <button {...tab(p.activeL1 === 'All')} onClick={() => p.selectL1('All')}>{t('all', lang)}</button>
         {p.l1Categories.map(c => <button key={c.id} {...tab(p.activeL1 === c.id)} onClick={() => p.selectL1(c.id)}>{label(c)}</button>)}
       </nav>
       <div className={css.middle}>
         {p.notes.map(n => (
-          <div key={n.text} role="alert" className={css.warn}>
+          <div key={n.text} role="alert" className={css.warn} {...explained('notice')}>
             <span className={css.grow}>{n.text}</span>
             <button className={css.warnBtn} onClick={n.onRetry}>{t('retry', lang)}</button>
           </div>
         ))}
         {p.l2Categories.length > 0 && (
-          <div className={css.subRail}>
+          <div className={css.subRail} {...explained('category')}>
             {p.l2Categories.map(c => <button key={c.id} {...tab(p.activeL2 === c.id)} onClick={() => p.setActiveL2(p.activeL2 === c.id ? null : c.id)}>{label(c)}</button>)}
           </div>
         )}
@@ -78,7 +79,7 @@ const ItemCard = React.memo(function ItemCard({ recipe, categoryName, pinned, sh
   const other = lang !== 'en' ? recipe.product_name : recipe.product_name_lo
   return (
     <div className={css.item}>
-      <button className={`${css.itemMain} ${qty > 0 ? css.inBill : ''}`} onClick={() => onAdd(recipe)}>
+      <button {...explained('item')} className={`${css.itemMain} ${qty > 0 ? css.inBill : ''}`} onClick={() => onAdd(recipe)}>
         <ItemPicture recipe={recipe} name={name} categoryName={categoryName} />
         <span className={css.itemName}>{name}</span>
         {other && other !== name && <span className={css.itemAlt}>{other}</span>}
@@ -88,7 +89,7 @@ const ItemCard = React.memo(function ItemCard({ recipe, categoryName, pinned, sh
         {shortcutKey && <span className={`${css.itemKey} ${css.wideOnly}`} aria-hidden="true">{shortcutKey}</span>}
         {qty > 0 && <span className={css.itemQty}>{qty}</span>}
       </span>
-      <button className={`${css.star} ${pinned ? css.starOn : ''}`} onClick={() => onPin(recipe.id)} aria-pressed={pinned}
+      <button {...explained('pin')} className={`${css.star} ${pinned ? css.starOn : ''}`} onClick={() => onPin(recipe.id)} aria-pressed={pinned}
         aria-label={`${t(pinned ? 'unpin' : 'pin', lang)}: ${name}`} title={t(pinned ? 'unpin' : 'pin', lang)}><Icon name="star" filled={pinned} /></button>
     </div>
   )

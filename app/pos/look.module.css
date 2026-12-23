@@ -99,6 +99,16 @@
 .segment > .on { border-color: var(--river); }
 .phoneOnly { display: none !important; }
 
+/* ── explain mode ── */
+.topOn { background: var(--river-money); color: #000; }
+.helpBar { flex: none; min-height: 56px; padding: 6px 16px; display: flex; align-items: center; justify-content: center; gap: 20px; background: var(--river-money); color: var(--text); font-weight: 500; line-height: 1.35; }
+.helpClose { min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--text); color: #fff; flex: none; }
+.helpRing { position: fixed; z-index: 160; border-radius: 12px; outline: 4px solid var(--gold); outline-offset: 2px; pointer-events: none; }
+.helpTip { position: fixed; z-index: 161; overflow-y: auto; padding: 16px 20px; border-radius: 14px; background: var(--card); color: var(--text); box-shadow: 0 12px 40px rgba(0, 0, 0, .35); }
+.helpTip b { font-size: 20px; font-weight: 500; }
+.helpTip dt { margin-top: 8px; color: var(--mute); font-size: 14px; }
+.helpTip dd { margin: 0; }
+
 /* ── selling screen ── */
 .sell { flex: 1; min-height: 0; display: grid; grid-template-columns: 112px minmax(0, 1fr) 392px; }
 .rail { background: var(--card); border-right: 1px solid var(--line); padding: 12px 8px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
@@ -224,7 +234,8 @@ textarea.field { height: auto; padding: 10px 14px; resize: none; }
   .wideOnly { display: none !important; }
   .top { flex-wrap: wrap; padding: 10px 12px; }
   .cat { margin-right: auto; }
-  .topName { max-width: 96px; }
+  .topName { max-width: 64px; }
+  .topBtn { padding: 0 10px; }
   .search { order: 9; flex: 1 0 100%; margin: 0; }
   .sell { display: flex; flex-direction: column; }
   .rail { flex-direction: row; flex: none; border-right: 0; overflow: auto hidden; padding: 8px 12px; }

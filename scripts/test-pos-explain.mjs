@@ -1,0 +1,83 @@
+// Explain mode of the new POS look: every control on the screen (also disabled ones) and every shortcut is tried
+// while it is on, with mouse, touch and keyboard. Nothing may be sent, changed or saved.
+//   node scripts/test-pos-explain.mjs [http://localhost:3160] [screenshot folder]
+import { launch, openPos } from './pos-look-stub.mjs'
+const APP = process.argv[2] ?? 'http://localhost:3160', SHOTS = process.argv[3]
+let bad = 0
+const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); if (!ok) bad++ }
+const browser = await launch()
+const NAME = { th: 'อธิบายหน้านี้', lo: 'ອະທິບາຍໜ້ານີ້', en: 'Explain this page' }
+const testUntil = () => new Date(Date.now() + 15e5).toISOString()
+
+async function run(label, { size, touch, lang = 'th', prepare }) {
+  const x = await openPos(browser, APP, { look: 'new', lang, size, storage: { pos_test_mode: testUntil() } }), { page: p, state } = x
+  await prepare(p, x)
+  // everything an action could leave behind: requests, saved data, what is on the bill, open windows, typed text
+  const snapshot = async () => JSON.stringify({
+    rpc: state.rpc.length, writes: state.writes.length, calls: x.calls.filter(c => !c.startsWith('GET')).length, prints: await p.evaluate(() => window.__prints),
+    page: await p.evaluate(() => ({
+      local: { ...localStorage }, url: location.href, bill: document.querySelector('aside').innerText, dialogs: document.querySelectorAll('[role=dialog]').length,
+      fields: [...document.querySelectorAll('input')].map(i => i.value), pressed: [...document.querySelectorAll('[aria-pressed=true]:not([data-help-ui])')].map(b => b.textContent || b.ariaLabel),
+      focusInField: document.activeElement.matches('input, textarea'), scrollItems: document.querySelectorAll('main [class*=itemMain]').length,
+    })),
+  })
+  await p.evaluate(() => document.activeElement?.blur()); await p.waitForTimeout(600)
+  const sw = p.locator('header').getByRole('button', { name: NAME[lang] })
+  await (touch ? sw.tap() : sw.click())
+  const before = await snapshot(), changed = [], silent = []
+  const compare = async what => { const now = await snapshot(); if (now !== before) changed.push(what) }
+  const boxes = await p.evaluate(() => [...document.querySelectorAll('button, a, input, select, textarea')].filter(el => !el.closest('[data-help-ui]') && el.checkVisibility()).map(el => {
+    el.scrollIntoView({ block: 'nearest' });
+    return { name: el.ariaLabel || el.textContent.trim().slice(0, 30) || el.placeholder, n: [...document.querySelectorAll('button, a, input, select, textarea')].indexOf(el), off: el.disabled }
+  }))
+  let tried = 0
+  for (const b of boxes) {
+    const at = await p.evaluate(async n => { const el = document.querySelectorAll('button, a, input, select, textarea')[n]; el.scrollIntoView({ block: 'center' })
+      // scrolling hides the card, and its event comes a frame later: tap after that, as a finger would
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+      const r = el.getBoundingClientRect(), px = r.x + r.width / 2, py = r.y + r.height / 2, hit = document.elementFromPoint(px, py); return el.contains(hit) || hit?.contains(el) ? { px, py } : null }, b.n)
+    if (!at) continue // under the bottom bar or outside the screen: a finger cannot reach it either
+    tried++
+    if (touch) await p.touchscreen.tap(at.px, at.py); else await p.mouse.click(at.px, at.py)
+    await p.waitForTimeout(40)
+    if (!await p.locator('[role=status] b').count()) silent.push(b.name)
+    await compare(`tap ${b.name}`)
+  }
+  check(`${label}: ${tried} controls tapped (${boxes.filter(b => b.off).length} disabled), each shows a text`, tried > 12 && !silent.length, silent.join(' | '))
+  if (!touch) {
+    for (const key of ['Space', 'Enter', '1', '2', '3', '9', '/', '?', '@', 'F1', 'Control+p', 'Control+h', 'Control+l', 'Backspace', 'Delete', 'a']) { await p.keyboard.press(key); await p.waitForTimeout(30); await compare(`key ${key}`) }
+    // Tab to controls, then Enter, Space and typing on each
+    for (let i = 0; i < boxes.length + 4; i++) {
+      await p.keyboard.press('Tab')
+      const where = await p.evaluate(() => { const el = document.activeElement; return el.closest('[data-help-ui]') || el === document.body ? null : el.matches('input') ? 'field' : 'button' })
+      if (!where) continue
+      for (const key of ['Enter', 'Space', '5']) await p.keyboard.press(key)
+      if (where === 'field') { await p.keyboard.insertText('x'); await p.evaluate(() => document.activeElement.blur()) }
+      const now = JSON.parse(await snapshot()), was = JSON.parse(before); now.page.focusInField = was.page.focusInField
+      if (JSON.stringify(now) !== JSON.stringify(was)) changed.push(`keyboard on control ${i}: ${Object.keys(was.page).filter(k => JSON.stringify(was.page[k]) !== JSON.stringify(now.page[k])).map(k => `${k} ${JSON.stringify(was.page[k])} -> ${JSON.stringify(now.page[k])}`)} rpc ${was.rpc}->${now.rpc} calls ${was.calls}->${now.calls} ${x.calls.slice(-2)}`)
+    }
+  }
+  check(`${label}: no request, no bill change, nothing saved, no window opened`, !changed.length, changed.join(' | '))
+  if (SHOTS) { await p.locator('aside [data-help=holdBill], [data-help=viewBill]').locator('visible=true').first().dispatchEvent('click'); await p.waitForTimeout(100); await p.screenshot({ path: `${SHOTS}/${label}.png` }) }
+  if (touch) await p.locator('[class*=helpClose]').tap(); else { await p.evaluate(() => document.activeElement?.blur()); await p.keyboard.press('Escape') }
+  check(`${label}: mode closes`, !await p.locator('[class*=helpBar]').count())
+  const pay = p.locator('[data-help=takeMoney]').locator('visible=true').first()
+  if (await pay.isEnabled()) { await (touch ? pay.tap() : pay.click()); check(`${label}: buttons work again afterwards`, await p.getByRole('dialog').count() === 1) }
+  check(`${label}: no page errors`, !x.errors.length && !state.unknown.length, [...x.errors, ...state.unknown].join())
+  await x.context.close()
+}
+const fullBill = async p => {
+  await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click(); await p.locator('main button', { hasText: 'ชาดำเย็น' }).first().click(); await p.locator('button', { hasText: 'เพิ่มลงบิล' }).click()
+  await p.keyboard.press('@'); await p.getByLabel('เบอร์โทรลูกค้า').fill('02055550001'); await p.keyboard.press('Enter'); await p.locator('button', { hasText: 'Test Customer' }).last().click()
+  await p.getByRole('button', { name: 'ส่วนลด', exact: true }).click(); await p.locator('aside button', { hasText: 'อื่นๆ' }).click(); await p.getByPlaceholder('จำนวนเงิน').fill('5000')
+  await p.locator('nav').getByRole('button', { name: 'Coffee' }).click(); await p.getByLabel('ค้นหาเมนู (กด /)').fill('a'); await p.getByRole('button', { name: 'ล้างบิล' }).click()
+}
+const PC = { width: 1366, height: 768 }, PHONE = { width: 390, height: 844 }
+await Promise.all([
+  ['explain-pc-full-bill', { size: PC, prepare: fullBill }],
+  ['explain-pc-empty-bill', { size: PC, prepare: async () => {} }],
+  ['explain-pc', { size: PC, prepare: async p => { await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click() } }],
+  ['explain-phone', { size: PHONE, touch: true, prepare: async p => { await p.locator('main button', { hasText: 'ครัวซองต์' }).first().tap() } }],
+  ['explain-lo', { size: PC, lang: 'lo', prepare: async p => { await p.locator('main button', { hasText: 'ຄົວຊອງ' }).first().click() } }],
+].map(([n, o]) => run(n, o).catch(e => check(`${n} finished`, false, String(e.stack).slice(0, 500)))))
+await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)

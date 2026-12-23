@@ -41,6 +41,7 @@ import { PrintFallbackToast } from '@/components/pos/terminal/PrintFallbackToast
 import { MenuCard } from '@/components/pos/terminal/MenuCard'
 import { EmptyCartState, CartItemCard } from '@/components/pos/terminal/CartItemCard'
 import { usePosLook } from '@/components/pos/look/use-pos-look'
+import { ExplainMode, explained } from '@/components/pos/look/ExplainMode'
 import { TopBar } from '@/components/pos/look/TopBar'
 import { MenuPanel } from '@/components/pos/look/MenuPanel'
 import { BillPanel } from '@/components/pos/look/BillPanel'
@@ -745,6 +746,10 @@ export default function POSClient() {
 
   const isNew = usePosLook() === 'new'
   const Look = isNew ? NEW : CLASSIC
+  const [explainOn, setExplainOn] = useState(false)
+  const stopExplaining = useCallback(() => setExplainOn(false), [])
+  // the PIN pad can come up by itself (new day, shift ended): it must take keys at once
+  const explaining = isNew && explainOn && !!activeEmployee
   const toggleTestMode = () => { if (testMode) void stopTestMode(); else setShowTestPin(true) }
   const installApp = async () => {
     if (!pwaPrompt) return
@@ -879,7 +884,8 @@ export default function POSClient() {
           employee={activeEmployee} onClockOut={clockOut} testMode={testMode} onTestMode={toggleTestMode}
           onSettings={() => setShowSettings(true)} onShortcuts={() => setShowShortcuts(true)}
           onInstall={pwaPrompt ? () => void installApp() : null}
-          onAppMenu={canOpenAppMenu ? () => setShowAppMenu(true) : null} moreBtnRef={appMenuBtnRef} />
+          onAppMenu={canOpenAppMenu ? () => setShowAppMenu(true) : null} moreBtnRef={appMenuBtnRef}
+          explaining={explaining} onExplain={() => setExplainOn(v => !v)} />
       ) : (
       <header style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -971,7 +977,8 @@ export default function POSClient() {
       )}
 
       {/* ── TEST MODE BANNER */}
-      <div className={isNew ? lookCss.night : undefined} style={{ flexShrink: 0 }}>
+      {explaining && <ExplainMode onClose={stopExplaining} />}
+      <div {...explained('notice')} className={isNew ? lookCss.night : undefined} style={{ flexShrink: 0 }}>
         {testMode && <TestModeBanner until={testUntil} onDisable={() => void stopTestMode()} />}
         <StuckBillsBanner shopId={shopId} />
       </div>

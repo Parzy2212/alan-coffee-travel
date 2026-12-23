@@ -7,6 +7,8 @@ import type { ActiveEmployee } from '@/lib/active-employee'
 import { useClockOut } from '@/components/pos/ActiveEmployeeBadge'
 import { SyncStatus } from '@/components/SyncStatus'
 import { PosClockDisplay } from '@/components/pos/terminal/PosClockDisplay'
+import { explained, EXPLAIN_UI } from '@/components/pos/look/ExplainMode'
+import { HELP_UI } from '@/lib/help-text'
 import { Dialog } from '@/components/pos/look/Dialog'
 import { Icon } from '@/components/pos/look/icons'
 import cat from '@/components/pos/cat.png'
@@ -34,6 +36,8 @@ export type TopBarProps = {
   onInstall: (() => void) | null
   // null = cashier: the main menu is for managers and owners
   onAppMenu: (() => void) | null
+  explaining: boolean
+  onExplain: () => void
   moreBtnRef: RefObject<HTMLButtonElement | null>
 }
 
@@ -47,18 +51,21 @@ export function TopBar(p: TopBarProps) {
   return (
     <header className={css.top}>
       <img src={cat.src} alt="Alan" className={css.cat} />
-      <div className={css.search}>
+      <div className={css.search} {...explained('search')}>
         <Icon name="search" />
         <input ref={p.searchInputRef} value={p.searchQuery} onChange={e => p.setSearchQuery(e.target.value)}
           placeholder={t('searchMenu', lang)} aria-label={t('searchMenu', lang)} />
         {p.searchQuery && <button onClick={() => p.setSearchQuery('')} aria-label={t('clearSearch', lang)}><Icon name="close" /></button>}
       </div>
       <SyncStatus />
-      <button className={css.topBtn} onClick={p.onQueue}>{t('queueShort', lang)}{queueNumber > 0 && <span className={css.count}>{queueNumber}</span>}</button>
-      <button className={`${css.topBtn} ${css.wideOnly}`} onClick={p.onHeld}>{t('heldBills', lang)}{heldBadge}</button>
+      <button {...explained('queue')} className={css.topBtn} onClick={p.onQueue}>{t('queueShort', lang)}{queueNumber > 0 && <span className={css.count}>{queueNumber}</span>}</button>
+      <button {...explained('heldBills')} className={`${css.topBtn} ${css.wideOnly}`} onClick={p.onHeld}>{t('heldBills', lang)}{heldBadge}</button>
       {p.employee && <StaffButton employee={p.employee} onClockOut={p.onClockOut} />}
-      <button className={`${css.topBtn} ${css.wideOnly}`} onClick={p.onShift}>{t('shift', lang)}</button>
-      <button ref={p.moreBtnRef} className={css.topBtn} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-label={t('more', lang)}><Icon name="more" /></button>
+      <button {...explained('shift')} className={`${css.topBtn} ${css.wideOnly}`} onClick={p.onShift}>{t('shift', lang)}</button>
+      <button {...EXPLAIN_UI} className={`${css.topBtn} ${p.explaining ? css.topOn : ''}`} onClick={p.onExplain} aria-pressed={p.explaining} aria-label={HELP_UI[lang].button}>
+        <span className={css.wideOnly}>{HELP_UI[lang].button}</span><span className={css.phoneOnly} aria-hidden="true">?</span>
+      </button>
+      <button {...explained('more')} ref={p.moreBtnRef} className={css.topBtn} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-label={t('more', lang)}><Icon name="more" /></button>
 
       {open && (
         <div className={css.menuShade} onClick={e => { if (e.target === e.currentTarget) setOpen(false) }}
@@ -98,7 +105,7 @@ function StaffButton({ employee, onClockOut }: { employee: ActiveEmployee; onClo
   const since = new Date(employee.clockedInAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
   return (
     <>
-      <button className={css.topBtn} onClick={() => setConfirming(true)} title={`${employee.name} · ${t('inSince', lang, { t: since })}`}>
+      <button {...explained('staff')} className={css.topBtn} onClick={() => setConfirming(true)} title={`${employee.name} · ${t('inSince', lang, { t: since })}`}>
         <Icon name="user" /><span className={`${css.cut} ${css.topName}`}>{employee.name}</span>
       </button>
       {confirming && (
