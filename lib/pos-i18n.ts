@@ -542,6 +542,8 @@ const LOOK = {
   btConnect:      ['Cannot connect to {name}. Turn it off and on, then try again', 'เชื่อมต่อ {name} ไม่ได้ ปิดแล้วเปิดเครื่องพิมพ์ แล้วลองใหม่', 'ເຊື່ອມຕໍ່ {name} ບໍ່ໄດ້ ປິດແລ້ວເປີດເຄື່ອງພິມ ແລ້ວລອງໃໝ່'],
   btBroke:        ['Printing to {name} stopped halfway. Check the paper, then print again', 'ส่งไป {name} ไม่จบ ตรวจกระดาษ แล้วกดพิมพ์ซ้ำ', 'ສົ່ງໄປ {name} ບໍ່ຈົບ ກວດເຈ້ຍ ແລ້ວກົດພິມຄືນ'],
   appNone:        ['The printing app is not available here', 'ไม่ได้เปิดจากแอปพิมพ์', 'ບໍ່ໄດ້ເປີດຈາກແອັບພິມ'],
+  appBlocked:     ['Bluetooth is off, or this app may not use it. Turn Bluetooth on, then allow Nearby devices for this app in the phone settings', 'บลูทูธปิดอยู่ หรือแอปนี้ยังไม่ได้รับอนุญาต เปิดบลูทูธ แล้วอนุญาต อุปกรณ์ใกล้เคียง ให้แอปนี้ในการตั้งค่าโทรศัพท์', 'Bluetooth ປິດຢູ່ ຫຼື ແອັບນີ້ຍັງບໍ່ໄດ້ຮັບອະນຸຍາດ ເປີດ Bluetooth ແລ້ວອະນຸຍາດ ອຸປະກອນໃກ້ຄຽງ ໃຫ້ແອັບນີ້ໃນການຕັ້ງຄ່າໂທລະສັບ'],
+  appNotPrinter:  ['This device does not accept printing. Choose another one', 'เครื่องนี้ไม่รับการพิมพ์ เลือกเครื่องอื่น', 'ເຄື່ອງນີ້ບໍ່ຮັບການພິມ ເລືອກເຄື່ອງອື່ນ'],
   appFailed:      ['The app could not print: {why}', 'แอปพิมพ์ไม่ได้: {why}', 'ແອັບພິມບໍ່ໄດ້: {why}'],
   noPrinter:      ['No printer is set up on this device. Open settings', 'ยังไม่ได้ตั้งเครื่องพิมพ์ของเครื่องนี้ เปิดตั้งค่า', 'ຍັງບໍ່ໄດ້ຕັ້ງເຄື່ອງພິມຂອງເຄື່ອງນີ້ ເປີດການຕັ້ງຄ່າ'],
   printBusy:      ['Another slip is still printing. Wait, then press again', 'กำลังพิมพ์อีกใบอยู่ รอสักครู่แล้วกดใหม่', 'ກຳລັງພິມອີກໃບ ລໍຖ້າແລ້ວກົດໃໝ່'],

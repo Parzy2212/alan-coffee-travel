@@ -19,7 +19,7 @@ export function PrinterChoice({ lang, dark, method, onMethod }: { lang: Lang; da
   const c = usePrinterChoice(method, onMethod)
   const w = (key: PosWord, vars?: Record<string, string | number>) => t(key, lang, vars)
   const offered = (['windows', 'system', 'bluetooth', 'app'] as const)
-    .filter(m => m === method || (m === 'bluetooth' ? c.can.bluetooth : m === 'app' ? c.can.app : true))
+    .filter(m => c.can.app ? m === 'app' : m === method || (m === 'bluetooth' ? c.can.bluetooth : m !== 'app'))
 
   return (
     <div className={`${css.box} ${dark ? css.dark : ''}`}>
@@ -27,7 +27,7 @@ export function PrinterChoice({ lang, dark, method, onMethod }: { lang: Lang; da
       <div className={css.options} role="group" aria-label={w('printHow')}>
         {offered.map(m => <button key={m} type="button" data-method={m} className={m === method ? css.on : css.btn} aria-pressed={m === method} onClick={() => c.choose(m)}>{w(METHOD_WORD[m])}</button>)}
       </div>
-      {!c.can.bluetooth && <div className={css.hint}>{w(c.can.apple ? 'btIos' : 'btUnsupported')}</div>}
+      {!c.can.bluetooth && !c.can.app && <div className={css.hint}>{w(c.can.apple ? 'btIos' : 'btUnsupported')}</div>}
       <ol className={css.steps}>{STEPS[method].map(k => <li key={k}>{w(k)}</li>)}</ol>
       {isDirect(method) && (<>
         <div className={css.hint}>{w('rasterOnly')}</div>
