@@ -102,7 +102,7 @@ test('short link without coordinates, dead link, loop, slow or broken Google', a
 
 test('two links or points in one text: no guess', () => {
   const a = 'https://www.google.com/maps/place/A/@1,1,5z/data=!8m2!3d14.81!4d106.83', b = 'https://www.google.com/maps/place/B/@1,1,5z/data=!8m2!3d15.5!4d106.5', c = 'https://maps.app.goo.gl/abc'
-  for (const t of [a + b, `${a} ${b}`, c + c, `${c}\n${a}`, a + '?entry=ttu 15.5, 106.5', 'maps.app.goo.gl/x maps.app.goo.gl/y']) assert.equal(readMapLink(t).kind, 'many', t)
+  for (const t of [a + b, `${a} ${b}`, c + c, `${c}\n${a}`, a + '?entry=ttu 15.5, 106.5', 'maps.app.goo.gl/x maps.app.goo.gl/y', a + 'https://share.google/abc', a + 'https://maps.apple.com/?ll=15.5,106.5']) assert.equal(readMapLink(t).kind, 'many', t)
   for (const t of [a, `Cafe 3.5 stars\n${a}`, `${a}\nNice place`]) assert.equal(readMapLink(t).kind, 'point', t)
   assert.equal(readMapLink(`Cafe\n${c}`).kind, 'short')
 })

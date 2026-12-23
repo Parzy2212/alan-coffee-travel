@@ -212,6 +212,9 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   T('numbers by hand: the bad link is put away', await link.inputValue() === ''); await link.fill('https://example.com/x'); await see('ไม่ใช่ลิงก์ Google Maps'); await B('ล้าง').click(); T('a bad link and "clear" keep the numbers typed by hand', await page.getByLabel('ละติจูด').inputValue() === '15.2')
   await saveBtn.and(page.locator(':enabled')).click(); await see('บันทึกแล้ว'); await page.waitForTimeout(500); p = await place(2); T('and those numbers are saved', p.location_lat === 15.2 && p.location_lng === 106.3)
 
+  await card('Sample Coffee Farm').getByRole('button', { name: 'แก้ไข' }).click(); await B('กรอกตัวเลขพิกัดเอง').click(); await link.fill('https://www.google.com/maps/@15.1,106.1,9z'); T('middle of the screen: warned with the number fields open too', await see('ได้แค่จุดกลางจอแผนที่')); await page.getByLabel('ละติจูด').fill(''); await page.getByLabel('ลองจิจูด').fill(''); await B('ซ่อนช่องตัวเลขพิกัด').click()
+  await link.fill('https://example.com/x'); await see('ไม่ใช่ลิงก์ Google Maps'); T('emptied numbers: the warning stays when the fields are hidden', await see('ตำแหน่งเดิมจะถูกลบ')); await page.locator('form').getByRole('button', { name: 'ยกเลิก' }).click(); await B('ทิ้งที่แก้ไว้').click(); await page.waitForTimeout(700)
+
   // delete
   await card('Sample Coffee Farm').getByRole('button', { name: 'แก้ไข' }).click(); await B('ลบสถานที่นี้').click(); await shot('17-delete')
   stub.fail = m => m === 'DELETE'; await B('ลบถาวร').click(); T('delete failed: said', await see('ยังไม่ได้ลบ')); stub.fail = null

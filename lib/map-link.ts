@@ -62,7 +62,7 @@ function readUrl(u: URL): MapLink {
 
 export function readMapLink(text: string): MapLink {
   // a second link or point pasted behind the first one: which of the two is meant would be a guess
-  if ((text.match(/(?:maps\.app\.goo\.gl|goo\.gl\/maps|google\.[a-z.]+)\//gi)?.length ?? 0) > 1
+  if ((text.match(/(?:^|[^=])https?:\/\//gi)?.length ?? 0) > 1 || (text.match(/(?:maps\.app\.goo\.gl|goo\.gl\/maps|google\.[a-z.]+)\//gi)?.length ?? 0) > 1
     || /(?:goo\.gl|google\.[a-z.]+)\/\S*\s+\(?-?\d+\.\d+/i.test(text)) return { kind: 'many' }
   const plain = pair(text)
   if (plain) return { kind: 'point', exact: true, ...plain }

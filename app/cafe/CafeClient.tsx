@@ -3185,7 +3185,7 @@ function AuditTab() {
         <select value={actionFilter} onChange={e => { setActionFilter(e.target.value); setPage(0) }}
           style={{ padding: '8px 12px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: CARD, color: '#fff', fontSize: 13, cursor: 'pointer' }}>
           <option value="all">ทุก Action</option>
-          {['insert', 'update', 'delete', 'upsert', 'insert_many', 'delete_match'].map(a => (
+          {['insert', 'update', 'delete', 'upsert', 'set_guide_places', 'insert_many', 'delete_match'].map(a => (
             <option key={a} value={a}>{a}</option>
           ))}
         </select>

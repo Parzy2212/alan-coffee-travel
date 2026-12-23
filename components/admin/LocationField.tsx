@@ -121,7 +121,7 @@ export function LocationField({ value, saved, onChange, onBlock }: {
 
   const link = readMapLink(text)
   const failed = reading && (reading.kind === 'no-point' || reading.kind === 'many' || reading.kind === 'not-maps' || reading.kind === 'dead' || reading.kind === 'failed')
-  const fresh = reading?.kind === 'point' && !manual
+  const fresh = reading?.kind === 'point'
 
   return (
     <section className={s.col}>
@@ -203,9 +203,9 @@ export function LocationField({ value, saved, onChange, onBlock }: {
             <Field label="ลองจิจูด (ตัวที่สอง)"><input className={s.in} inputMode="decimal" value={value.lng} onChange={e => typedNumbers({ ...value, lng: e.target.value })} /></Field>
           </div>
           <p className={s.hint}>ในลาว เลขตัวแรกอยู่ราว 14–22 ตัวที่สองราว 100–107</p>
-          {empty && !isSaved && <p className={s.waText}>ถ้าบันทึกตอนนี้ ตำแหน่งเดิมจะถูกลบ</p>}
         </div>
       )}
+      {empty && !isSaved && <p className={s.waText}>ถ้าบันทึกตอนนี้ ตำแหน่งเดิมจะถูกลบ</p>}
 
       {outside && (
         <Box kind="wa" title="จุดนี้อยู่นอกประเทศลาว">
