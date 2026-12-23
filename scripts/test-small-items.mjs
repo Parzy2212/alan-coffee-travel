@@ -22,7 +22,7 @@ let t = await text(); check('26 menu card: no 100% margin, says there is no cost
 { const y = await openContext(browser), p = y.page // its own window: that page asks for a map from outside, which is blocked here
   await p.goto(APP + '/destinations'); await p.waitForTimeout(1500); await banner(p); await p.waitForTimeout(500); check('29 the banner still shows on the travel pages', await p.getByRole('button', { name: /install/i }).count() > 0); await y.context.close() }
 if (process.env.HIDDEN) { await page.goto(APP + '/cafe?tab=recipe-cost'); await page.getByRole('button', { name: 'ราคา & Margin' }).click(); await page.getByText('ตั้งค่า Margin').waitFor(); await page.waitForTimeout(1000); t = await text()
-  check('26 price list: menu without cost is listed as such, not "✓ ดี"', t.includes('ยังไม่มีราคาทุน (คิดต้นทุนไม่ได้)') && !t.includes('✓ ดี') && !t.includes('100.0%'), t.match(/\d+ รายการมีวัตถุดิบ.{0,60}/)?.[0]); await shot('price-list') }
+  check('26 price list: menu without cost is listed as such, not "✓ ดี"', t.includes('ยังไม่มีราคาทุน (คิดต้นทุนไม่ได้)') && !t.includes('✓ ดี') && t.includes('ยังไม่มีเมนูที่คิดต้นทุนได้') && !t.includes('100.0%'), t.match(/\d+ รายการมีวัตถุดิบ.{0,60}/)?.[0]); await shot('price-list') }
 // the settings page embeds a Google map; it is blocked here, and the harness's own start script fails inside that empty frame
 x.leaks = x.leaks.filter(u => !u.startsWith('https://maps.google.com/')); x.errors = x.errors.filter(e => !e.includes("'sessionStorage' property from 'Window'"))
 check('nothing else tried to leave the machine', !x.leaks.filter(u => !u.includes('/storage/v1/object/public/')).length, x.leaks.join().slice(0, 200)); check('no page errors', !x.errors.length, x.errors.join().slice(0, 200))

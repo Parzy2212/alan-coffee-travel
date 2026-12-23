@@ -758,7 +758,7 @@ export default function RecipeCostTab() {
 
         {withCost.length === 0 ? (
           <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.25)', padding: '60px 0', fontSize: 14 }}>
-            ยังไม่มีสูตร — ไปสร้างสูตรในแท็บ &ldquo;สร้างสูตร&rdquo; ก่อน
+            {noPrice.length > 0 ? 'ยังไม่มีเมนูที่คิดต้นทุนได้ — ใส่ราคาทุนของวัตถุดิบก่อน' : 'ยังไม่มีสูตร — ไปสร้างสูตรในแท็บ “สร้างสูตร” ก่อน'}
           </div>
         ) : (
           <SectionCard
