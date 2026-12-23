@@ -464,6 +464,7 @@ const LOOK = {
   kSearch:        ['Go to menu search', 'โฟกัสช่องค้นหาเมนู', 'ໄປທີ່ຊ່ອງຄົ້ນຫາ'],
   kClose:         ['Close the window', 'ปิด popup / modal', 'ປິດໜ້າຕ່າງ'],
   kList:          ['Show or hide this list', 'แสดง / ซ่อน shortcuts', 'ສະແດງ / ເຊື່ອງລາຍການນີ້'],
+  kPayOpen:       ['Open the payment window', 'เปิดหน้าชำระเงิน', 'ເປີດໜ້າຮັບເງິນ'],
   kQuick:         ['While paying', 'ในหน้าชำระเงิน', 'ໃນໜ້າຮັບເງິນ'],
   kSelling:       ['Selling', 'หน้าขาย', 'ໜ້າຂາຍ'],
 } as const satisfies Record<string, readonly [string, string, string]>

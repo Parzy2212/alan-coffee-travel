@@ -1,7 +1,7 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import type { TestModeStartResult } from '@/lib/test-mode'
+import { useTestPin, type TestPinProps } from '@/components/pos/terminal/useTestPin'
+import { say } from '@/lib/pos-i18n'
 
 const YELLOW = '#f59e0b'
 const RED    = '#e05555'
@@ -38,28 +38,8 @@ export function TestModeBanner({ until, onDisable }: { until: number; onDisable:
   )
 }
 
-export function TestModePinDialog({ onStart, onClose }: {
-  onStart: (managerPin: string) => Promise<TestModeStartResult>
-  onClose: () => void
-}) {
-  const [pin,     setPin]     = useState('')
-  const [errMsg,  setErrMsg]  = useState('')
-  const [loading, setLoading] = useState(false)
-  const inFlight = useRef(false)
-
-  async function submit() {
-    if (inFlight.current) return
-    if (pin.length !== 4) { setErrMsg('ใส่ PIN ผู้จัดการ 4 หลัก'); return }
-    inFlight.current = true
-    setLoading(true); setErrMsg('')
-    const r = await onStart(pin)
-    inFlight.current = false
-    setLoading(false)
-    if (r.ok) { onClose(); return }
-    setErrMsg(r.error); setPin('')
-  }
-
-  const input: React.CSSProperties = { width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.14)', backgroundColor: '#1a1a1a', color: '#fff', fontSize: 16, outline: 'none', boxSizing: 'border-box' }
+export function TestModePinDialog({ onStart, onClose }: TestPinProps) {
+  const { pin, setPin, err, loading, submit } = useTestPin({ onStart, onClose })
 
   return (
     <div onClick={e => { if (e.target === e.currentTarget && !loading) onClose() }}
@@ -73,10 +53,10 @@ export function TestModePinDialog({ onStart, onClose }: {
             บิลทดสอบไม่ตัดสต็อก ไม่เข้ายอดขาย แต่ขึ้นเป็นบรรทัดแยกในใบสรุปปิดกะ · ต้องใช้ PIN ผู้จัดการ (แจ้งเจ้าของร้าน)
           </div>
         </div>
-        <input value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+        <input value={pin} onChange={e => setPin(e.target.value)}
           placeholder="PIN ผู้จัดการ" type="password" inputMode="numeric" autoComplete="off" autoFocus disabled={loading}
           style={{ ...input, letterSpacing: pin ? '0.4em' : undefined }} />
-        {errMsg && <div role="alert" style={{ color: RED, fontSize: 13 }}>{errMsg}</div>}
+        {err && <div role="alert" style={{ color: RED, fontSize: 13 }}>{say(err, 'th')}</div>}
         <div style={{ display: 'flex', gap: 8 }}>
           <button type="button" onClick={onClose} disabled={loading}
             style={{ flex: 1, padding: 10, borderRadius: 8, border: '1px solid rgba(255,255,255,0.15)', backgroundColor: 'transparent', color: 'rgba(255,255,255,0.7)', fontSize: 14, cursor: 'pointer' }}>

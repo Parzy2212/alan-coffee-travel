@@ -51,13 +51,16 @@ import { NewOrderSuccess } from '@/components/pos/look/NewOrderSuccess'
 import { NewPinPad } from '@/components/pos/look/NewPinPad'
 import { NewHeldOrdersModal, NewHoldModal } from '@/components/pos/look/NewHeldBills'
 import { NewOrdersDrawer } from '@/components/pos/look/NewOrdersDrawer'
+import { NewTestPin } from '@/components/pos/look/NewTestPin'
+import { NewShortcuts } from '@/components/pos/look/NewShortcuts'
+import { NewStuckBills } from '@/components/pos/look/NewStuckBills'
 import { NewCashDrawer } from '@/components/pos/look/NewCashDrawer'
 import { NewCustomerSelector } from '@/components/pos/look/NewCustomerSelector'
 import lookCss from '@/app/pos/look.module.css'
 
 // The two looks of the same popups. All state and every action stay in POSClient and the shared hooks.
-const CLASSIC = { Option: CustomPopup, Charge: ChargePopup, Success: OrderSuccess, Pin: PinPad, Held: HeldOrdersModal, Hold: HoldModal, Drawer: OrdersDrawer, Customer: CustomerSelector, Shift: CashDrawer }
-const NEW: typeof CLASSIC = { Option: NewCustomPopup, Charge: NewChargePopup, Success: NewOrderSuccess, Pin: NewPinPad, Held: NewHeldOrdersModal, Hold: NewHoldModal, Drawer: NewOrdersDrawer, Customer: NewCustomerSelector, Shift: NewCashDrawer }
+const CLASSIC = { Option: CustomPopup, Charge: ChargePopup, Success: OrderSuccess, Pin: PinPad, Held: HeldOrdersModal, Hold: HoldModal, Drawer: OrdersDrawer, Customer: CustomerSelector, Shift: CashDrawer, TestPin: TestModePinDialog, Shortcuts: KeyboardShortcuts, Stuck: StuckBillsBanner }
+const NEW: typeof CLASSIC = { Option: NewCustomPopup, Charge: NewChargePopup, Success: NewOrderSuccess, Pin: NewPinPad, Held: NewHeldOrdersModal, Hold: NewHoldModal, Drawer: NewOrdersDrawer, Customer: NewCustomerSelector, Shift: NewCashDrawer, TestPin: NewTestPin, Shortcuts: NewShortcuts, Stuck: NewStuckBills }
 
 export default function POSClient() {
   const { employee: activeEmployee, ready: employeeReady, clockIn, clockOut } = useActiveEmployee()
@@ -831,8 +834,8 @@ export default function POSClient() {
         />
       )}
       {showShiftClose && <Look.Shift shopId={shopId} onClose={() => setShowShiftClose(false)} />}
-      {showShortcuts && <KeyboardShortcuts onClose={() => setShowShortcuts(false)} />}
-      {showTestPin && <TestModePinDialog onStart={startTestMode} onClose={() => setShowTestPin(false)} />}
+      {showShortcuts && <Look.Shortcuts onClose={() => setShowShortcuts(false)} />}
+      {showTestPin && <Look.TestPin onStart={startTestMode} onClose={() => setShowTestPin(false)} />}
       </div>
       {showHoldModal && (
         <Look.Hold onConfirm={(t, c) => holdCart(t, c)} onClose={() => { setShowHoldModal(false); setHeldErr(null) }} saving={holdSaving} error={heldErr} />
@@ -1000,7 +1003,7 @@ export default function POSClient() {
       {explaining && <ExplainMode onClose={stopExplaining} />}
       <div {...explained('notice')} className={isNew ? lookCss.night : undefined} style={{ flexShrink: 0 }}>
         {testMode && <TestModeBanner until={testUntil} onDisable={() => void stopTestMode()} />}
-        <StuckBillsBanner shopId={shopId} />
+        <Look.Stuck shopId={shopId} />
       </div>
 
       {/* ── PRINT LANGUAGE FALLBACK TOAST */}
