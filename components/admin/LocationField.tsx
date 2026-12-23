@@ -28,6 +28,8 @@ export function LocationField({ value, saved, onChange, onBlock }: {
   const [confirmed, setConfirmed] = useState('')
   const [pasteHelp, setPasteHelp] = useState(false)
   const request = useRef(0)
+  const byHand = useRef<LatLng | null>(null) // numbers the owner typed: no failed or cleared link may take them away
+  const without = () => byHand.current ?? saved // the point when there is no readable link
 
   const key = keyOf(value)
   const point = toPoint(value.lat, value.lng)
@@ -63,7 +65,7 @@ export function LocationField({ value, saved, onChange, onBlock }: {
 
   function show(r: Exclude<Reading, null>) {
     setReading(r)
-    onChange(r.kind === 'point' ? { lat: String(r.lat), lng: String(r.lng) } : saved)
+    onChange(r.kind === 'point' ? { lat: String(r.lat), lng: String(r.lng) } : without())
   }
 
   useEffect(() => () => clearTimeout(pause.current), [])
@@ -71,7 +73,7 @@ export function LocationField({ value, saved, onChange, onBlock }: {
   async function read(input: string) {
     clearTimeout(pause.current)
     const mine = ++request.current
-    if (!input.trim()) { setReading(null); onChange(saved); return }
+    if (!input.trim()) { setReading(null); onChange(without()); return }
     const found = readMapLink(input)
     if (found.kind !== 'short') { show(found); return }
     show({ kind: 'loading' })
@@ -89,9 +91,19 @@ export function LocationField({ value, saved, onChange, onBlock }: {
     request.current++
     setText(next)
     setReading(null)
-    onChange(saved)
+    onChange(without())
     clearTimeout(pause.current)
     pause.current = setTimeout(() => void read(next), 500)
+  }
+
+  // Numbers typed by hand win over the link, also over one that is still being opened.
+  function typedNumbers(next: LatLng) {
+    clearTimeout(pause.current)
+    request.current++
+    setText('')
+    setReading(null)
+    byHand.current = next
+    onChange(next)
   }
 
   async function paste() {
@@ -108,14 +120,14 @@ export function LocationField({ value, saved, onChange, onBlock }: {
   }
 
   const link = readMapLink(text)
-  const failed = reading && (reading.kind === 'no-point' || reading.kind === 'not-maps' || reading.kind === 'dead' || reading.kind === 'failed')
+  const failed = reading && (reading.kind === 'no-point' || reading.kind === 'many' || reading.kind === 'not-maps' || reading.kind === 'dead' || reading.kind === 'failed')
   const fresh = reading?.kind === 'point' && !manual
 
   return (
     <section className={s.col}>
       <h2>ตำแหน่งบนแผนที่</h2>
 
-      {isSaved && point && !failed && !fresh && (
+      {isSaved && point && !failed && (
         <>
           <MapPreview {...point} />
           <p className={s.sm}><span className={s.okText}>ตำแหน่งที่บันทึกไว้</span> <span className={s.mu}>{key.replace(',', ', ')}</span></p>
@@ -149,6 +161,11 @@ export function LocationField({ value, saved, onChange, onBlock }: {
           <a className={s.bt} href={reading.url} target="_blank" rel="noopener noreferrer">เปิดลิงก์เดิม</a>
         </>
       )}
+      {reading?.kind === 'many' && (
+        <Box kind="er" title="มีมากกว่าหนึ่งตำแหน่งในช่องนี้">
+          <p className={s.sm}>ระบบจึงไม่เดาว่าใช้อันไหน กด “ล้าง” แล้ววางเฉพาะลิงก์ที่ต้องการ</p>
+        </Box>
+      )}
       {reading?.kind === 'not-maps' && (
         <Box kind="er" title="ไม่ใช่ลิงก์ Google Maps">
           <p className={s.sm}>กด “ล้าง” แล้วคัดลอกลิงก์จากแอป Google Maps มาวาง หรือใส่ตัวเลขพิกัด เช่น 15.18, 106.12</p>
@@ -168,7 +185,7 @@ export function LocationField({ value, saved, onChange, onBlock }: {
 
       {fresh && !outside && (
         reading.exact
-          ? <Box kind="ok" title="พบตำแหน่งแล้ว"><p className={s.sm}>ดูว่าหมุดตรงจุดไหม ถ้าตรงแล้วกดบันทึก</p></Box>
+          ? <Box kind="ok" title={isSaved ? 'ตรงกับตำแหน่งที่บันทึกไว้' : 'พบตำแหน่งแล้ว'}><p className={s.sm}>ดูว่าหมุดตรงจุดไหม ถ้าตรงแล้วกดบันทึก</p></Box>
           : <Box kind="wa" title="ได้แค่จุดกลางจอแผนที่"><p className={s.sm}>ลิงก์นี้ไม่ได้ปักหมุดไว้ จุดอาจคลาดเคลื่อน ดูหมุดให้ดีก่อนกดบันทึก</p></Box>
       )}
 
@@ -182,8 +199,8 @@ export function LocationField({ value, saved, onChange, onBlock }: {
       {manual && (
         <div className={`${s.card} ${s.col}`}>
           <div className={s.two}>
-            <Field label="ละติจูด (เลขตัวแรก)"><input className={s.in} inputMode="decimal" value={value.lat} onChange={e => onChange({ ...value, lat: e.target.value })} /></Field>
-            <Field label="ลองจิจูด (ตัวที่สอง)"><input className={s.in} inputMode="decimal" value={value.lng} onChange={e => onChange({ ...value, lng: e.target.value })} /></Field>
+            <Field label="ละติจูด (เลขตัวแรก)"><input className={s.in} inputMode="decimal" value={value.lat} onChange={e => typedNumbers({ ...value, lat: e.target.value })} /></Field>
+            <Field label="ลองจิจูด (ตัวที่สอง)"><input className={s.in} inputMode="decimal" value={value.lng} onChange={e => typedNumbers({ ...value, lng: e.target.value })} /></Field>
           </div>
           <p className={s.hint}>ในลาว เลขตัวแรกอยู่ราว 14–22 ตัวที่สองราว 100–107</p>
           {empty && !isSaved && <p className={s.waText}>ถ้าบันทึกตอนนี้ ตำแหน่งเดิมจะถูกลบ</p>}

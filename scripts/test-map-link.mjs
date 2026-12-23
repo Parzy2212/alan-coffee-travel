@@ -100,6 +100,13 @@ test('short link without coordinates, dead link, loop, slow or broken Google', a
   assert.equal(notMaps.opened.length, 0)
 })
 
+test('two links or points in one text: no guess', () => {
+  const a = 'https://www.google.com/maps/place/A/@1,1,5z/data=!8m2!3d14.81!4d106.83', b = 'https://www.google.com/maps/place/B/@1,1,5z/data=!8m2!3d15.5!4d106.5', c = 'https://maps.app.goo.gl/abc'
+  for (const t of [a + b, `${a} ${b}`, c + c, `${c}\n${a}`, a + '?entry=ttu 15.5, 106.5', 'maps.app.goo.gl/x maps.app.goo.gl/y']) assert.equal(readMapLink(t).kind, 'many', t)
+  for (const t of [a, `Cafe 3.5 stars\n${a}`, `${a}\nNice place`]) assert.equal(readMapLink(t).kind, 'point', t)
+  assert.equal(readMapLink(`Cafe\n${c}`).kind, 'short')
+})
+
 test('inside Laos or not', () => {
   const map = JSON.parse(readFileSync('public/lao_admin1.geojson', 'utf8'))
   for (const [name, lat, lng, inLaos] of [['Tad Fane', 15.1836, 106.1286, true], ['Attapeu', 14.81, 106.83, true], ['Vientiane', 17.97, 102.61, true], ['Phongsaly', 21.68, 102.1, true],

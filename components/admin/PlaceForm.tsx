@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PROVINCES, PROVINCE_DISTRICTS, PROVINCE_TH, provinceOf } from '@/lib/lao-districts'
-import { adminDb, insertOnce, pictureExt, uploadPicture, type AdminList } from './api'
+import { adminDb, changedColumns, insertOnce, pictureExt, uploadPicture, type AdminList } from './api'
 import type { Place } from './types'
 import { LocationField, type LatLng } from './LocationField'
 import { Box, ErrorBox, Field, Fold, FormFrame, Sheet, Toggle, useBackCloses, useChange } from './ui'
@@ -39,9 +39,30 @@ function startValues(p: Place | null) {
   }
 }
 
+type Values = ReturnType<typeof startValues>
+const cleanSlug = (slug: string) => slug.replace(/^-+|-+$/g, '')
+const RATING_KEYS = RATINGS.map(r => r.key)
+
+function toColumns(form: Values, image_urls: string[]) {
+  return {
+    title_en: form.title_en.trim(), slug: cleanSlug(form.slug), excerpt_en: form.excerpt_en,
+    region: form.region || form.province, district: form.district,
+    location_lat: form.point.lat.trim() ? Number(form.point.lat) : null,
+    location_lng: form.point.lng.trim() ? Number(form.point.lng) : null,
+    transport_price: form.transport_price, has_guide: form.has_guide, status: form.status,
+    assessment_status: form.assessed ? 'assessed' : 'not_assessed',
+    // the cards on the website show stars whenever there are numbers, assessed or not
+    ...Object.fromEntries(RATING_KEYS.map(k => [k, form.assessed ? form.ratings[k] : null])) as Record<RatingKey, number | null>,
+    image_urls,
+  }
+}
+type Columns = ReturnType<typeof toColumns>
+const TOGETHER: (keyof Columns)[][] = [['location_lat', 'location_lng'], ['region', 'district'], ['assessment_status', ...RATING_KEYS]]
+
 export function PlaceForm({ place, list, onClose, onDone }: { place: Place | null; list: AdminList<Place>; onClose: () => void; onDone: (title: string, text: string) => void }) {
   const [start] = useState(() => startValues(place))
   const [newId] = useState(() => crypto.randomUUID())
+  const tried = useRef(new Set<keyof Columns>())
   const [form, setForm] = useState(start)
   const [pictures, setPictures] = useState<Picture[]>(() => (place?.image_urls ?? []).map(url => ({ url })))
   const [slugOpen, setSlugOpen] = useState(false)
@@ -54,7 +75,10 @@ export function PlaceForm({ place, list, onClose, onDone }: { place: Place | nul
 
   const pictureKey = pictures.map(srcOf).join('\n')
   const dirty = JSON.stringify(form) !== JSON.stringify(start) || pictureKey !== (place?.image_urls ?? []).join('\n')
-  const back = useBackCloses(dirty, save.busy || remove.busy, onClose)
+  const back = useBackCloses(dirty, save.busy || remove.busy, () => {
+    if (save.error || remove.error) void list.reload() // a change can be saved although its answer got lost
+    onClose()
+  })
   const set = (change: Partial<typeof form>) => { setMissing(''); setForm(f => ({ ...f, ...change })) }
   const setPoint = useCallback((point: LatLng) => setForm(f => ({ ...f, point })), [])
 
@@ -68,7 +92,7 @@ export function PlaceForm({ place, list, onClose, onDone }: { place: Place | nul
   }
 
   async function onSave() {
-    const slug = form.slug.replace(/^-+|-+$/g, '')
+    const slug = cleanSlug(form.slug)
     const problem = !form.title_en.trim() ? 'ใส่ชื่อสถานที่ก่อน'
       : !slug ? 'ชื่อต้องมีตัวอักษรภาษาอังกฤษ เพราะใช้ทำที่อยู่หน้าเว็บ' : ''
     setMissing(problem)
@@ -82,21 +106,12 @@ export function PlaceForm({ place, list, onClose, onDone }: { place: Place | nul
         // remembered at once, so trying again after a failure does not upload it twice
         setPictures(all => all.map(x => x === p ? { url } : x))
       }
-      const data = {
-        title_en: form.title_en.trim(), slug, excerpt_en: form.excerpt_en,
-        region: form.region || form.province, district: form.district,
-        location_lat: form.point.lat.trim() ? Number(form.point.lat) : null,
-        location_lng: form.point.lng.trim() ? Number(form.point.lng) : null,
-        transport_price: form.transport_price, has_guide: form.has_guide, status: form.status,
-        assessment_status: form.assessed ? 'assessed' : 'not_assessed',
-        // the cards on the website show stars whenever there are numbers, assessed or not
-        ...Object.fromEntries(RATINGS.map(r => [r.key, form.assessed ? form.ratings[r.key] : null])),
-        image_urls: urls,
-      }
-      if (place) {
-        await adminDb({ table: 'destinations', action: 'update', id: place.id, data })
-        list.patch(place.id, data)
-      } else await insertOnce('destinations', newId, data)
+      const columns = toColumns(form, urls)
+      if (!place) { await insertOnce('destinations', newId, columns); return }
+      const data = changedColumns({ ...toColumns(start, place.image_urls ?? []), ...start.ratings }, columns, TOGETHER, tried.current)
+      if (!Object.keys(data).length) return
+      await adminDb({ table: 'destinations', action: 'update', id: place.id, data })
+      list.patch(place.id, data)
     })
     if (!ok) return
     onDone('บันทึกแล้ว', `${form.title_en.trim()} ${form.status === 'active' ? 'แสดงบนเว็บแล้ว' : 'เก็บเป็นฉบับร่าง ยังไม่แสดงบนเว็บ'}`)

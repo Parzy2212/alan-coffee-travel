@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { PROVINCES, PROVINCE_DISTRICTS, PROVINCE_TH, districtTh } from '@/lib/lao-districts'
-import { adminDb, insertOnce, pictureExt, uploadPicture, type AdminList } from './api'
+import { adminDb, changedColumns, insertOnce, pictureExt, uploadPicture, type AdminList } from './api'
 import { guideVerified, guideVisible, type Guide, type Place } from './types'
 import { Avatar } from './GuidesTab'
 import { Box, Chips, ErrorBox, Field, Fold, FormFrame, ListState, Sheet, Toggle, useBackCloses, useChange } from './ui'
@@ -41,6 +41,20 @@ function startValues(g: Guide | null) {
   }
 }
 
+// The website reads the newer column of each pair first and older code the other, so both get the value.
+function toColumns(form: ReturnType<typeof startValues>) {
+  const bio = form.bio.trim() || null, phone = form.phone.trim() || null, years = form.years ? Number(form.years) : null
+  return {
+    name: form.name.trim(), province: form.province, districts: form.districts, specialties: form.specialties,
+    facebook: form.facebook.trim(), contact_whatsapp: form.whatsapp.trim() || null,
+    bio, bio_en: bio, phone, contact_phone: phone, experience_years: years, years_experience: years,
+    languages: form.languages, languages_spoken: form.languages,
+    verified: form.verified, is_verified: form.verified,
+    active: form.visible, status: form.visible ? 'active' : 'inactive', featured: form.featured,
+  }
+}
+type Columns = ReturnType<typeof toColumns>
+
 export function GuideForm({ guide, list, places, onClose, onDone }: { guide: Guide | null; list: AdminList<Guide>; places: AdminList<Place>; onClose: () => void; onDone: (title: string, text: string) => void }) {
   const [start] = useState(() => startValues(guide))
   const [form, setForm] = useState(start)
@@ -51,10 +65,13 @@ export function GuideForm({ guide, list, places, onClose, onDone }: { guide: Gui
   const remove = useChange()
   const [newId] = useState(() => crypto.randomUUID())
   const uploaded = useRef<{ file: File; url: string } | null>(null) // trying again does not upload the photo twice
-  // What the database holds now. A save can fail halfway, so this is not always what the form started with.
-  const stored = useRef<Record<keyof typeof start, unknown> | null>(guide ? start : null)
+  const tried = useRef(new Set<keyof Columns>())
+  const placesTried = useRef(false)
 
-  const back = useBackCloses(!!photo || JSON.stringify(form) !== JSON.stringify(start), save.busy || remove.busy, onClose)
+  const back = useBackCloses(!!photo || JSON.stringify(form) !== JSON.stringify(start), save.busy || remove.busy, () => {
+    if (save.error || remove.error) void list.reload() // a change can be saved although its answer got lost
+    onClose()
+  })
   const set = (change: Partial<typeof form>) => { setMissing(''); setForm(f => ({ ...f, ...change })) }
 
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.preview) }, [photo])
@@ -76,36 +93,16 @@ export function GuideForm({ guide, list, places, onClose, onDone }: { guide: Gui
     const ok = await save.run(async () => {
       const url = await photoUrl()
       const id = guide?.id ?? newId
-      const changed = (key: keyof typeof form) => JSON.stringify(stored.current?.[key]) !== JSON.stringify(form[key])
-      const bio = form.bio.trim() || null, phone = form.phone.trim() || null, years = form.years ? Number(form.years) : null
-      // The website reads the newer column of each pair first and older code the other, so both get the value.
-      // Only what was changed here is written: the two can differ, and an unrelated edit must not settle that.
-      const data: Partial<Guide> = {
-        ...(changed('name') && { name: form.name.trim() }),
-        ...(changed('province') && { province: form.province }),
-        ...(changed('districts') && { districts: form.districts }),
-        ...(changed('specialties') && { specialties: form.specialties }),
-        ...(changed('facebook') && { facebook: form.facebook.trim() }),
-        ...(changed('whatsapp') && { contact_whatsapp: form.whatsapp.trim() || null }),
-        ...(changed('bio') && { bio, bio_en: bio }),
-        ...(changed('phone') && { phone, contact_phone: phone }),
-        ...(changed('years') && { experience_years: years, years_experience: years }),
-        ...(changed('languages') && { languages: form.languages, languages_spoken: form.languages }),
-        ...(changed('verified') && { verified: form.verified, is_verified: form.verified }),
-        ...(changed('visible') && { active: form.visible, status: form.visible ? 'active' : 'inactive' }),
-        ...(changed('featured') && { featured: form.featured }),
-        ...(url && { photo_url: url, profile_photo_url: url }),
-      }
-      if (!guide && !stored.current) await insertOnce('guides', id, data)
-      else if (Object.keys(data).length) await adminDb({ table: 'guides', action: 'update', id, data })
-      list.patch(id, data)
-      stored.current = { ...form, places: stored.current?.places ?? [] }
-      if (changed('places')) {
-        stored.current.places = null // unknown until both steps are done
-        await adminDb({ table: 'guide_destinations', action: 'delete_match', column: 'guide_id', value: id })
-        await adminDb({ table: 'guide_destinations', action: 'insert_many', rows: form.places.map(destination_id => ({ guide_id: id, destination_id })) })
-        stored.current.places = form.places
-        list.patch(id, { guide_destinations: form.places.map(destination_id => ({ destination_id })) })
+      const photoColumns = url ? { photo_url: url, profile_photo_url: url } : {}
+      if (guide) {
+        const data = { ...changedColumns(toColumns(start), toColumns(form), [['province', 'districts']], tried.current), ...photoColumns }
+        if (Object.keys(data).length) await adminDb({ table: 'guides', action: 'update', id, data })
+        list.patch(id, data)
+      } else await insertOnce('guides', id, { ...toColumns(form), ...photoColumns })
+      if (placesTried.current || JSON.stringify(form.places) !== JSON.stringify(start.places)) {
+        placesTried.current = true
+        const kept = await adminDb<string[]>({ table: 'guide_destinations', action: 'set_guide_places', id, data: { destination_ids: form.places } })
+        list.patch(id, { guide_destinations: kept.map(destination_id => ({ destination_id })) })
       }
     })
     if (!ok) return
@@ -119,6 +116,8 @@ export function GuideForm({ guide, list, places, onClose, onDone }: { guide: Gui
     back.leave()
   }
 
+  // a place deleted since the guides were loaded has no button here, so it is not counted either
+  const goesTo = places.state === 'ready' ? form.places.filter(p => places.rows.some(r => r.id === p)).length : form.places.length
   const districts = Object.fromEntries((PROVINCE_DISTRICTS[form.province] ?? []).map(d => [d.slug, d.th]))
   const names = (keys: string[], th: Record<string, string>) => keys.map(k => th[k] ?? k).join(' ') || 'ยังไม่ได้เลือก'
 
@@ -160,7 +159,7 @@ export function GuideForm({ guide, list, places, onClose, onDone }: { guide: Gui
           <Fold title="ความถนัด" summary={names(form.specialties, SPECIALTY_TH)}>
             <Chips options={choices(SPECIALTY_TH, form.specialties)} picked={form.specialties} onPick={k => set({ specialties: toggled(form.specialties, k) })} />
           </Fold>
-          <Fold title="สถานที่ที่พาไป" summary={form.places.length ? `เลือกไว้ ${form.places.length} แห่ง` : 'ยังไม่ได้เลือก'}>
+          <Fold title="สถานที่ที่พาไป" summary={goesTo ? `เลือกไว้ ${goesTo} แห่ง` : 'ยังไม่ได้เลือก'}>
             <ListState list={places} what="สถานที่" empty="ยังไม่มีสถานที่ให้เลือก" />
             <Chips options={places.rows.map(p => ({ key: p.id, label: p.title_en }))} picked={form.places} onPick={k => set({ places: toggled(form.places, k) })} />
           </Fold>

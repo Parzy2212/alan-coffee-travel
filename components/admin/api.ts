@@ -30,8 +30,7 @@ type AdminDbPayload =
   | { table: string; action: 'insert' | 'upsert'; data: Record<string, unknown> }
   | { table: string; action: 'update'; id: string; data: Record<string, unknown> }
   | { table: string; action: 'delete'; id: string }
-  | { table: string; action: 'delete_match'; column: string; value: string }
-  | { table: string; action: 'insert_many'; rows: Record<string, unknown>[] }
+  | { table: 'guide_destinations'; action: 'set_guide_places'; id: string; data: { destination_ids: string[] } }
 
 export const adminDb = <T = unknown>(payload: AdminDbPayload) => post<T>('/api/admin/db', payload)
 
@@ -44,6 +43,18 @@ export async function insertOnce(table: string, id: string, data: Record<string,
     if (!(e instanceof AdminError && e.code === '23505' && e.message.includes('_pkey'))) throw e
     await adminDb({ table, action: 'update', id, data })
   }
+}
+
+// Only the columns that were changed on this page: the row may have been changed on another device since it was loaded.
+// Columns in one group belong together (both halves of a map point) and are sent together. `tried` remembers what an
+// earlier attempt sent: its answer may have got lost, so those columns are sent again even when changed back.
+export function changedColumns<T extends object>(before: T, after: T, groups: (keyof T)[][], tried: Set<keyof T>): Partial<T> {
+  const keys = Object.keys(after) as (keyof T)[]
+  for (const k of keys) if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) tried.add(k)
+  for (const g of groups) if (g.some(k => tried.has(k))) g.forEach(k => tried.add(k))
+  const change: Partial<T> = {}
+  for (const k of keys) if (tried.has(k)) change[k] = after[k]
+  return change
 }
 
 export const openMapLink = (url: string) => post<MapLink | { kind: 'dead' }>('/api/admin/db/map-link', { url })

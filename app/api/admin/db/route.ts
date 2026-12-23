@@ -18,8 +18,7 @@ const ALLOWED_ACTIONS = [
   'insert',
   'update',
   'delete',
-  'delete_match',
-  'insert_many',
+  'set_guide_places',
   'upsert',
 ] as const
 type AllowedAction = (typeof ALLOWED_ACTIONS)[number]
@@ -42,8 +41,7 @@ const LIMITED_UPDATES: Record<string, Record<string, (v: unknown) => boolean>> =
   inquiries: { status: v => v === 'contacted' || v === 'closed' },
 }
 
-// delete_match only allowed on specific columns (prevent arbitrary column injection)
-const ALLOWED_MATCH_COLUMNS = ['guide_id', 'id', 'key'] as const
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 // Picture folders /admin may upload to. The browser gets a one-file upload link: the public key has no
 // upload right of its own.
@@ -86,9 +84,6 @@ export async function POST(request: Request) {
       action?: unknown
       data?: unknown
       id?: unknown
-      column?: unknown
-      value?: unknown
-      rows?: unknown
     }
     try {
       body = await request.json()
@@ -96,7 +91,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 })
     }
 
-    const { table, action, data, id, column, value, rows } = body
+    const { table, action, data, id } = body
 
     if (action === 'sign_upload') {
       const d = data as Record<string, unknown> | null | undefined
@@ -192,28 +187,27 @@ export async function POST(request: Request) {
         break
       }
 
-      case 'delete_match': {
-        if (
-          typeof column !== 'string' ||
-          !(ALLOWED_MATCH_COLUMNS as readonly string[]).includes(column)
-        ) {
-          return NextResponse.json({ error: `Column '${column}' is not allowed for delete_match.` }, { status: 400 })
+      // The whole set of places one guide goes to. Adds before it removes, so stopping halfway never leaves the
+      // guide with fewer places than before or after, and sending the same set again is harmless.
+      case 'set_guide_places': {
+        const wanted = (data as { destination_ids?: unknown } | null | undefined)?.destination_ids
+        if (safeTable !== 'guide_destinations' || typeof id !== 'string' || !UUID.test(id)
+          || !Array.isArray(wanted) || wanted.length > 200 || !wanted.every(w => typeof w === 'string' && UUID.test(w))) {
+          return NextResponse.json({ error: 'guide id and destination_ids (up to 200) required.' }, { status: 400 })
         }
-        if (typeof value !== 'string' || !value) {
-          return NextResponse.json({ error: 'value (string) required for delete_match.' }, { status: 400 })
+        // the page may still list a place that was deleted meanwhile
+        const { data: places, error: findError } = await supabase.from('destinations').select('id').in('id', wanted)
+        if (findError) return NextResponse.json({ error: findError.message, code: findError.code }, { status: 500 })
+        const ids: string[] = places.map(p => p.id)
+        if (ids.length) {
+          const { error } = await supabase.from('guide_destinations')
+            .upsert(ids.map(destination_id => ({ guide_id: id, destination_id })), { onConflict: 'guide_id,destination_id', ignoreDuplicates: true })
+          if (error) return NextResponse.json({ error: error.message, code: error.code }, { status: 500 })
         }
-        const { error } = await supabase.from(safeTable).delete().eq(column, value)
+        const others = supabase.from('guide_destinations').delete().eq('guide_id', id)
+        const { error } = await (ids.length ? others.not('destination_id', 'in', `(${ids.join(',')})`) : others)
         if (error) return NextResponse.json({ error: error.message, code: error.code }, { status: 500 })
-        break
-      }
-
-      case 'insert_many': {
-        if (!Array.isArray(rows)) {
-          return NextResponse.json({ error: 'rows (array) required for insert_many.' }, { status: 400 })
-        }
-        if (rows.length === 0) break // nothing to insert, return ok
-        const { error } = await supabase.from(safeTable).insert(rows)
-        if (error) return NextResponse.json({ error: error.message, code: error.code }, { status: 500 })
+        result = ids
         break
       }
 
@@ -231,7 +225,7 @@ export async function POST(request: Request) {
       action:     safeAction,
       table_name: safeTable,
       row_id:     typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) ? id : null,
-      after_data: (data ?? rows ?? (column ? { column, value } : {})) as Record<string, unknown>,
+      after_data: (data ?? {}) as Record<string, unknown>,
       staff_name: 'admin (shared password)',
       ip_address: request.headers.get('cf-connecting-ip'),
     })

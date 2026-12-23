@@ -7,6 +7,7 @@ export type MapLink =
   | { kind: 'short'; url: string }                 // has to be opened by the server first
   | { kind: 'no-point'; url: string }
   | { kind: 'not-maps' }
+  | { kind: 'many' }                               // more than one link or point in the text
 
 // Whole host names, no patterns: the server opens links on these hosts only.
 const MAP_HOSTS = [
@@ -60,6 +61,9 @@ function readUrl(u: URL): MapLink {
 }
 
 export function readMapLink(text: string): MapLink {
+  // a second link or point pasted behind the first one: which of the two is meant would be a guess
+  if ((text.match(/(?:maps\.app\.goo\.gl|goo\.gl\/maps|google\.[a-z.]+)\//gi)?.length ?? 0) > 1
+    || /(?:goo\.gl|google\.[a-z.]+)\/\S*\s+\(?-?\d+\.\d+/i.test(text)) return { kind: 'many' }
   const plain = pair(text)
   if (plain) return { kind: 'point', exact: true, ...plain }
   // a phone's share text is often "Place name\nhttps://maps.app.goo.gl/…"
