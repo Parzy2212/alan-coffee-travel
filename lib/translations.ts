@@ -40,6 +40,17 @@ const strings = {
   footer_join: { en: 'Become a guide', lo: 'ສະໝັກເປັນໄກດ໌', th: 'สมัครเป็นไกด์' },
   footer_staff: { en: 'For staff', lo: 'ສຳລັບພະນັກງານ', th: 'สำหรับพนักงาน' },
 
+  // ── Places ──
+  place_sub: { en: 'Places around Attapeu. Ask on WhatsApp before you go if you want to know about the road.', lo: 'ບ່ອນທ່ຽວອ້ອມອັດຕະປື ຢາກຮູ້ເລື່ອງທາງ ຖາມທາງ WhatsApp ກ່ອນໄປໄດ້', th: 'ที่เที่ยวรอบอัตตะปือ อยากรู้เรื่องทาง ถามทาง WhatsApp ก่อนไปได้' },
+  place_loading: { en: 'Loading places', lo: 'ກຳລັງໂຫຼດ', th: 'กำลังโหลด' },
+  place_empty: { en: 'No places yet.', lo: 'ຍັງບໍ່ມີບ່ອນທ່ຽວ', th: 'ยังไม่มีที่เที่ยว' },
+  place_details: { en: 'See details', lo: 'ເບິ່ງລາຍລະອຽດ', th: 'ดูรายละเอียด' },
+  place_on_map: { en: 'Show on the map', lo: 'ເບິ່ງໃນແຜນທີ່', th: 'ดูบนแผนที่' },
+  place_all: { en: 'All places', lo: 'ທຸກບ່ອນທ່ຽວ', th: 'ที่เที่ยวทั้งหมด' },
+  place_ask: { en: 'Ask about this place', lo: 'ຖາມເລື່ອງບ່ອນນີ້', th: 'ถามเรื่องที่นี่' },
+  place_ask_more: { en: 'Ask us about this place on WhatsApp.', lo: 'ຖາມເລື່ອງບ່ອນນີ້ທາງ WhatsApp ໄດ້', th: 'ถามเรื่องที่นี่ทาง WhatsApp ได้' },
+  wa_place: { en: 'Hello, I would like to ask about', lo: 'ສະບາຍດີ ຢາກສອບຖາມເລື່ອງ', th: 'สวัสดี อยากสอบถามเรื่อง' },
+
   // ── Navbar ──────────────────────────────────────────────────────────
   nav_destinations:  { en: 'Places to visit',  lo: 'ບ່ອນທ່ຽວ',     th: 'ที่เที่ยว'     },
   nav_guides:        { en: 'Guides',           lo: 'ໄກດ໌',      th: 'ไกด์'        },
@@ -77,81 +88,15 @@ const strings = {
 
   // ── Map page ─────────────────────────────────────────────────────────
   map_page_all_dest:       { en: 'All Destinations →',     lo: 'ທຸກບ່ອນທ່ຽວ →',               th: 'จุดหมายทั้งหมด →'          },
-  map_province_suffix:     { en: 'Province',               lo: 'ແຂວງ',                         th: 'จังหวัด'                   },
-  map_district_suffix:     { en: 'District',               lo: 'ເມືອງ',                        th: 'อำเภอ'                     },
-  map_h1_laos:             { en: 'Explore Laos.',          lo: 'ສຳຫຼວດລາວ.',                   th: 'สำรวจลาว.'                  },
-  map_h1_province:         { en: 'Select a District.',     lo: 'ເລືອກເມືອງ.',                  th: 'เลือกอำเภอ.'                },
-  map_h1_district:         { en: 'Destinations.',          lo: 'ບ່ອນທ່ຽວ.',                    th: 'จุดหมาย.'                  },
-  map_bc_laos:             { en: 'Laos',                   lo: 'ລາວ',                          th: 'ลาว'                       },
-  map_back:                { en: '← Back',                 lo: '← ກັບ',                        th: '← กลับ'                    },
-  map_how_to:              { en: 'How to Navigate',        lo: 'ວິທີໃຊ້ງານ',                  th: 'วิธีใช้งาน'                },
-  map_nav_step1: {
-    en: 'Hover any province to highlight it',
-    lo: 'ກົດໃສ່ແຂວງທີ່ຢາກສຳຫຼວດ',
-    th: 'คลิกจังหวัดที่อยากสำรวจ',
-  },
-  map_nav_step2: {
-    en: 'Click any province to explore its districts',
-    lo: 'ກົດແຂວງ ເພື່ອເບິ່ງເມືອງໃນນັ້ນ',
-    th: 'คลิกจังหวัดเพื่อดูอำเภอในนั้น',
-  },
-  map_nav_step3: {
-    en: 'Click a district to see destinations & map pins',
-    lo: 'ກົດເມືອງ ເພື່ອເບິ່ງບ່ອນທ່ຽວ ແລະ ຈຸດໝາຍ',
-    th: 'คลิกอำเภอเพื่อดูจุดหมายและพินบนแผนที่',
-  },
-  map_starting_point: { en: '★ Starting Point', lo: '★ ຈຸດເລີ່ມ', th: '★ จุดเริ่มต้น' },
-  map_starting_text: {
-    en: 'Alan Coffee & Travel is based in Attapeu — Southern Laos. Click it to begin.',
-    lo: 'Alan Coffee & Travel ຕັ້ງຢູ່ທີ່ອັດຕະປື — ລາວໃຕ້. ກົດທີ່ນັ້ນເພື່ອເລີ່ມ.',
-    th: 'Alan Coffee & Travel ตั้งอยู่ที่อัตตะปือ — ลาวใต้ คลิกเพื่อเริ่ม',
-  },
-  map_districts_label:  { en: 'Districts',              lo: 'ເມືອງ',                  th: 'อำเภอ'                  },
-  map_district_explore: { en: 'click one to explore',   lo: 'ກົດເພື່ອສຳຫຼວດ',         th: 'คลิกเพื่อสำรวจ'         },
-  map_pin_hint: {
-    en: 'Click a pin on the map to view details',
-    lo: 'ກົດຈຸດໝາຍໃນແຜນທີ່ ເພື່ອດູລາຍລະອຽດ',
-    th: 'คลิกพินบนแผนที่เพื่อดูรายละเอียด',
-  },
-  map_no_dest:       { en: 'No destinations yet.',   lo: 'ຍັງບໍ່ທັນມີບ່ອນທ່ຽວ.',  th: 'ยังไม่มีจุดหมาย.'       },
-  map_no_dest_admin: { en: 'Add via Admin Panel.',   lo: 'ເພີ່ມຜ່ານ Admin.',        th: 'เพิ่มผ่าน Admin'         },
-  map_go_admin:      { en: 'Go to Admin →',          lo: 'ໄປ Admin →',              th: 'ไปที่ Admin →'           },
-  map_guide_avail:   { en: 'Guide Available',        lo: 'ມີໄກດ໌',              th: 'มีไกด์'                  },
   map_details:       { en: 'Details',                lo: 'ລາຍລະອຽດ',               th: 'รายละเอียด'              },
   map_coming_soon:   { en: 'Coming soon',            lo: 'ກຳລັງຈະມາ',             th: 'เร็วๆ นี้'               },
-  dest_show_map:     { en: 'Show Map',               lo: 'ສະແດງແຜນທີ່',            th: 'แสดงแผนที่'              },
-  dest_show_list:    { en: 'Show List',              lo: 'ສະແດງລາຍການ',           th: 'แสดงรายการ'              },
 
   // ── Destination detail page ───────────────────────────────────────────
-  detail_all_dest:       { en: '← All Destinations',        lo: '← ທຸກບ່ອນທ່ຽວ',         th: '← จุดหมายทั้งหมด'       },
-  detail_about_eyebrow:  { en: 'About',                      lo: 'ກ່ຽວກັບ',                th: 'เกี่ยวกับ'               },
-  detail_desc_coming:    { en: 'Full description coming soon.', lo: 'ກຳລັງຂຽນ...',         th: 'กำลังเขียน...'           },
-  detail_photo_coming:   { en: 'Photo coming soon',          lo: 'ກຳລັງເພີ່ມຮູບ',         th: 'กำลังเพิ่มรูป'           },
-  detail_details_card:   { en: 'Details',                    lo: 'ລາຍລະອຽດ',               th: 'รายละเอียด'              },
-  detail_label_region:   { en: 'Region',                     lo: 'ແຂວງ',                   th: 'จังหวัด'                 },
-  detail_label_assessment: { en: 'Assessment',               lo: 'ການປະເມີນ',               th: 'การประเมิน'              },
-  detail_assessed_badge: { en: '★ Assessed',                 lo: '★ ປະເມີນແລ້ວ',           th: '★ ผ่านการประเมิน'        },
-  detail_not_assessed:   { en: 'Not yet assessed',           lo: 'ຍັງບໍ່ທັນປະເມີນ',        th: 'ยังไม่ได้ประเมิน'        },
   detail_label_transport: { en: 'Transport',                 lo: 'ການເດີນທາງ',              th: 'การเดินทาง'              },
-  detail_guide_avail:    { en: '✓ Guide Available',          lo: '✓ ມີໄກດ໌',            th: '✓ มีไกด์'                },
-  detail_view_maps:      { en: 'View on Google Maps 🗺️',    lo: 'ເບິ່ງໃນ Google Maps 🗺️',  th: 'ดูใน Google Maps 🗺️'    },
-  detail_alan_standard:  { en: '★ Alan Travel Standard',    lo: '★ Alan Travel Standard',  th: '★ Alan Travel Standard'  },
+  detail_view_maps:      { en: 'Open in Google Maps',    lo: 'ເປີດໃນ Google Maps',  th: 'เปิดใน Google Maps'    },
   detail_book: { en: 'Ask about this place', lo: 'ຖາມເລື່ອງບ່ອນນີ້', th: 'ถามเรื่องที่นี่' },
-  detail_chat_whatsapp:  { en: 'Chat on WhatsApp',           lo: 'ສົນທະນາທາງ WhatsApp',      th: 'แชทผ่าน WhatsApp'        },
-  detail_other_ways:     { en: 'Other ways to contact',      lo: 'ຊ່ອງທາງອື່ນ',              th: 'ช่องทางอื่น'             },
-  detail_guides_h2:      { en: 'Available Guides',           lo: 'ໄກດ໌ທີ່ມີ',            th: 'ไกด์ที่พร้อม'            },
-  detail_more_guides: {
-    en: 'More guides available at',
-    lo: 'ມີໄກດ໌ເພີ່ມເຕີມທີ່',
-    th: 'มีไกด์เพิ่มเติมที่',
-  },
 
   // ── Rating dimension labels ───────────────────────────────────────────
-  rating_exp:    { en: 'Experience',    lo: 'ປະສົບການ',            th: 'ประสบการณ์'    },
-  rating_access: { en: 'Accessibility', lo: 'ການເຂົ້າຮອດ',         th: 'การเข้าถึง'    },
-  rating_auth:   { en: 'Authenticity',  lo: 'ຄວາມເປັນຕົ້ນສະບັບ',  th: 'ความเป็นเอกลักษณ์' },
-  rating_tranq:  { en: 'Tranquility',   lo: 'ຄວາມສງົບ',            th: 'ความสงบ'       },
-  rating_value:  { en: 'Traveler Value', lo: 'ຄວາມຄຸ້ມຄ່າ',        th: 'ความคุ้มค่า'   },
 
   // ── About page ───────────────────────────────────────────────────────
   about_eyebrow: { en: 'Attapeu, Laos', lo: 'ອັດຕະປື, ລາວ', th: 'อัตตะปือ, ลาว' },
@@ -250,25 +195,10 @@ const strings = {
   },
 
   // ── Destinations page ─────────────────────────────────────────────────
-  dest_eyebrow: { en: 'Laos', lo: 'ລາວ', th: 'ลาว' },
-  dest_h1:      { en: 'All Destinations', lo: 'ທຸກບ່ອນທ່ຽວ', th: 'จุดหมายทั้งหมด' },
-  dest_sub: {
-    en: 'Curated places across Laos — assessed for experience, authenticity, and tranquility.',
-    lo: 'ບ່ອນທ່ຽວທີ່ຄັດເລືອກທົ່ວລາວ — ປະເມີນດ້ານປະສົບການ, ຄວາມເປັນຕົ້ນສະບັບ, ແລະ ຄວາມສງົບ.',
-    th: 'สถานที่คัดสรรทั่วลาว — ประเมินด้านประสบการณ์ ความเป็นเอกลักษณ์ และความสงบ',
-  },
-  dest_search_ph:           { en: 'Search destinations...',  lo: 'ຄົ້ນຫາບ່ອນທ່ຽວ...',  th: 'ค้นหาจุดหมาย...'      },
+  dest_search_ph:           { en: 'Search places',  lo: 'ຄົ້ນຫາບ່ອນທ່ຽວ...',  th: 'ค้นหาจุดหมาย...'      },
   dest_all_provinces:       { en: 'All Provinces',           lo: 'ທຸກແຂວງ',             th: 'ทุกจังหวัด'            },
-  dest_all_status:          { en: 'All Status',              lo: 'ທຸກສະຖານະ',           th: 'ทุกสถานะ'              },
-  dest_filter_assessed:     { en: 'Assessed',                lo: 'ໄດ້ຮັບການປະເມີນ',    th: 'ผ่านการประเมิน'        },
-  dest_filter_not_assessed: { en: 'Not Yet Assessed',        lo: 'ຍັງບໍ່ທັນປະເມີນ',    th: 'ยังไม่ได้ประเมิน'      },
-  dest_singular:            { en: 'destination',             lo: 'ບ່ອນທ່ຽວ',            th: 'จุดหมาย'               },
-  dest_plural:              { en: 'destinations',            lo: 'ບ່ອນທ່ຽວ',            th: 'จุดหมาย'               },
   dest_no_results:          { en: 'No destinations found',   lo: 'ບໍ່ພົບບ່ອນທ່ຽວ',     th: 'ไม่พบจุดหมาย'          },
   dest_no_results_sub:      { en: 'Try adjusting your filters or search term.', lo: 'ລອງປ່ຽນການກັ່ນຕອງ ຫຼື ຄຳຄົ້ນຫາ.', th: 'ลองปรับตัวกรองหรือคำค้นหา' },
-  dest_discover_link:       { en: 'Discover →',              lo: 'ເບິ່ງ →',              th: 'ดูเพิ่มเติม →'         },
-  dest_not_assessed_label:  { en: 'Not assessed',            lo: 'ຍັງບໍ່ທັນປະເມີນ',    th: 'ยังไม่ได้ประเมิน'      },
-  dest_badge_assessed:      { en: '★ Assessed',              lo: '★ ປະເມີນແລ້ວ',       th: '★ ผ่านการประเมิน'      },
   try_again:                { en: 'Try Again',               lo: 'ລອງໃໝ່',              th: 'ลองอีกครั้ง'           },
 
   // ── Guides page ───────────────────────────────────────────────────────

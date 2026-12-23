@@ -10,7 +10,6 @@ type Destination = {
   excerpt_en: string | null
   region: string | null
   transport_price: string | null
-  has_guide: boolean | null
   location_lat: number | null
   location_lng: number | null
 }
@@ -42,8 +41,8 @@ export default function DestinationMap({
   const selectSourceRef = useRef<'marker' | null>(null)
   const [mapReady, setMapReady] = useState(false)
 
-  const stringsRef = useRef({ guideAvail: tr('map_guide_avail', lang), details: tr('map_details', lang), comingSoon: tr('map_coming_soon', lang) })
-  stringsRef.current = { guideAvail: tr('map_guide_avail', lang), details: tr('map_details', lang), comingSoon: tr('map_coming_soon', lang) }
+  const stringsRef = useRef({ details: tr('map_details', lang), comingSoon: tr('map_coming_soon', lang) })
+  stringsRef.current = { details: tr('map_details', lang), comingSoon: tr('map_coming_soon', lang) }
 
   // Redraw markers + re-check which provinces have data whenever the
   // (filtered) destination list changes. This also covers the initial
@@ -92,8 +91,8 @@ export default function DestinationMap({
       // CARTO's free basemap tiles now require a signed-up API key (their
       // anonymous tier was retired) -- without one every tile just shows an
       // "API KEY REQUIRED" watermark, which at a glance looks like a broken
-      // map. Esri's World Dark Gray Base is a real no-signup alternative.
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      // map. Esri's World Light Gray Base is a real no-signup alternative.
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
         attribution: '© Esri',
         maxZoom: 16,
       }).addTo(map)
@@ -102,8 +101,8 @@ export default function DestinationMap({
       const admin1 = await res.json()
       if (cancelled) return
 
-      const activeStyle = { color: '#c9a84c', weight: 1.5, fillColor: '#c9a84c', fillOpacity: 0.06 }
-      const dimStyle = { color: 'rgba(255,255,255,0.15)', weight: 1, fillColor: '#333', fillOpacity: 0.03 }
+      const activeStyle = { color: '#0f3b36', weight: 1.5, fillColor: '#0f3b36', fillOpacity: 0.06 }
+      const dimStyle = { color: 'rgba(20,32,29,0.25)', weight: 1, fillColor: '#14201d', fillOpacity: 0.02 }
 
       let homeBounds: any = null
 
@@ -117,7 +116,7 @@ export default function DestinationMap({
           if (name === HOME_PROVINCE) homeBounds = layer.getBounds()
 
           layer.on('mouseover', () => {
-            layer.setStyle(layer._hasData ? { fillOpacity: 0.35, weight: 2.5 } : { fillOpacity: 0.08 })
+            layer.setStyle(layer._hasData ? { fillOpacity: 0.15, weight: 2.5 } : { fillOpacity: 0.08 })
           })
           layer.on('mouseout', () => layer.setStyle(layer._hasData ? activeStyle : dimStyle))
           layer.on('click', () => {
@@ -125,7 +124,7 @@ export default function DestinationMap({
               map.fitBounds(layer.getBounds().pad(0.15))
             } else {
               layer.bindTooltip(
-                `<div style="background:#1a1a1a;color:rgba(255,255,255,0.6);border:1px solid rgba(255,255,255,0.15);padding:6px 12px;border-radius:4px;font-size:12px;font-weight:600">${name} — ${stringsRef.current.comingSoon}</div>`,
+                `<div style="background:#fff;color:#14201d;border:1px solid rgba(20,32,29,.2);padding:6px 12px;border-radius:4px;font-size:12px;font-weight:600">${name} — ${stringsRef.current.comingSoon}</div>`,
                 { sticky: true }
               ).openTooltip(layer.getBounds().getCenter())
               setTimeout(() => layer.closeTooltip(), 2000)
@@ -158,19 +157,18 @@ export default function DestinationMap({
           if (!dest.location_lat || !dest.location_lng) return
           const pinIcon = L.divIcon({
             className: '',
-            html: `<div style="background:#c9a84c;width:14px;height:14px;border-radius:999px;border:2px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.6);cursor:pointer"></div>`,
-            iconAnchor: [7, 7],
+            html: `<div style="background:#0f3b36;width:18px;height:18px;border-radius:999px;border:2px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.6);cursor:pointer"></div>`,
+            iconAnchor: [11, 11],
           })
           const markerLabel = dest.region ? `${dest.title_en} — ${dest.region}` : dest.title_en
           const marker = L.marker([dest.location_lat, dest.location_lng], { icon: pinIcon, alt: markerLabel })
             .addTo(map)
             .bindPopup(
-              `<div style="background:#1a1a1a;border:1px solid rgba(201,168,76,0.25);border-radius:8px;padding:16px;min-width:220px;font-family:sans-serif">
-                <p style="color:white;font-weight:700;font-size:15px;margin:0 0 6px">${dest.title_en}</p>
-                <p style="color:rgba(255,255,255,0.45);font-size:12px;line-height:1.5;margin:0 0 10px">${dest.excerpt_en || ''}</p>
-                ${dest.transport_price ? `<p style="color:#c9a84c;font-size:12px;margin:0 0 6px">🚗 ${dest.transport_price}</p>` : ''}
-                ${dest.has_guide ? `<p style="color:#4caf50;font-size:12px;margin:0 0 10px">✓ ${stringsRef.current.guideAvail}</p>` : ''}
-                <a href="/destinations/${dest.slug}" style="display:block;background:var(--color-gold,#c9a84c);color:#0a0a0a;padding:8px;border-radius:4px;font-size:12px;font-weight:700;text-decoration:none;text-align:center;margin-top:4px">${stringsRef.current.details}</a>
+              `<div style="background:#fff;border-radius:10px;padding:16px;min-width:220px;box-shadow:0 4px 20px rgba(20,32,29,.25);font-family:var(--font-site)">
+                <p style="color:#14201d;font-weight:500;font-size:17px;margin:0 20px 6px 0">${dest.title_en}</p>
+                <p style="color:#465650;font-size:14px;line-height:1.5;margin:0 0 10px">${dest.excerpt_en || ''}</p>
+                ${dest.transport_price ? `<p style="color:#14201d;font-size:14px;margin:0 0 6px">${dest.transport_price}</p>` : ''}
+                <a href="/destinations/${dest.slug}" style="display:flex;align-items:center;justify-content:center;min-height:44px;background:#0f3b36;color:#fff;border-radius:10px;font-size:15px;font-weight:500;text-decoration:none">${stringsRef.current.details}</a>
               </div>`,
               { className: 'custom-popup', maxWidth: 280 }
             )
@@ -241,7 +239,7 @@ export default function DestinationMap({
         .custom-popup .leaflet-popup-content-wrapper { background:transparent !important; border:none !important; box-shadow:none !important; padding:0 !important; }
         .custom-popup .leaflet-popup-content { margin:0 !important; }
         .custom-popup .leaflet-popup-tip-container { display:none !important; }
-        .leaflet-popup-close-button { color:rgba(255,255,255,0.5) !important; top:8px !important; right:8px !important; }
+        .leaflet-popup-close-button { color:#465650 !important; top:8px !important; right:8px !important; }
       `}</style>
       <div id="dest-map" style={{ height: '100%', width: '100%', minHeight: '360px' }} />
     </>

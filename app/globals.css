@@ -38,6 +38,7 @@
   --site-text:    #14201d;
   --site-sec:     #465650;
   --site-mute:    #586862;
+  --site-ctl:     #7d8a85;
   --site-line:    rgba(20, 32, 29, .1);
 
   --background:         #faf8f4;
@@ -243,24 +244,6 @@ html[data-lang="th"] body *:not(:where(.site, .site *)) {
   .hero-buttons { flex-direction: row; gap: 16px; }
 }
 
-.filter-row {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-@media (min-width: 768px) {
-  .filter-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
-}
-
-.filter-select {
-  width: 100%;
-  min-height: 48px;
-  box-sizing: border-box;
-}
-@media (min-width: 768px) {
-  .filter-select { width: auto; min-width: 160px; min-height: 44px; }
-}
-
 /* ─── Footer ──────────────────────────────────────────────── */
 
 .footer-layout {
@@ -283,112 +266,6 @@ html[data-lang="th"] body *:not(:where(.site, .site *)) {
 }
 @media (min-width: 768px) {
   .footer-links { gap: 36px; }
-}
-
-/* ─── Map page ────────────────────────────────────────────── */
-
-/* Stack on mobile/tablet, side-by-side on desktop */
-.map-layout {
-  display: flex;
-  flex-direction: column;
-}
-@media (min-width: 1024px) {
-  .map-layout {
-    display: grid;
-    grid-template-columns: 1fr 380px;
-    height: calc(100vh - 180px);
-  }
-}
-
-.map-container {
-  height: 55vh;
-  min-height: 320px;
-  position: relative;
-  overflow: hidden;
-}
-@media (min-width: 1024px) {
-  .map-container { height: 100%; min-height: 0; }
-}
-
-.map-sidebar {
-  background-color: #111;
-  border-top: 1px solid rgba(255,255,255,0.06);
-  overflow-y: auto;
-  padding: 24px;
-  max-height: 44vh;
-}
-@media (min-width: 1024px) {
-  .map-sidebar {
-    border-left: 1px solid rgba(255,255,255,0.06);
-    border-top: none;
-    padding: 32px;
-    max-height: none;
-  }
-}
-
-.map-header-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-@media (min-width: 768px) {
-  .map-header-inner {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-}
-
-/* ─── Destinations split view (list + map, Airbnb-style) ────── */
-
-.dest-split {
-  position: relative;
-  height: calc(100vh - 180px);
-  min-height: 480px;
-}
-.dest-split-list,
-.dest-split-map {
-  display: none;
-  height: 100%;
-}
-.dest-split.show-list .dest-split-list { display: block; }
-.dest-split.show-map .dest-split-map { display: block; }
-.dest-split-list { overflow-y: auto; padding: 20px; }
-.dest-split-map { position: relative; }
-
-@media (min-width: 1024px) {
-  .dest-split {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .dest-split-list,
-  .dest-split-map {
-    display: block !important;
-  }
-  .dest-split-list { padding: 24px 32px; }
-}
-
-.dest-map-toggle {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 40;
-  background-color: var(--color-gold);
-  color: #000;
-  border: none;
-  border-radius: 999px;
-  padding: 12px 24px;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  cursor: pointer;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-}
-@media (min-width: 1024px) {
-  .dest-map-toggle { display: none; }
 }
 
 /* ─── Touch targets ───────────────────────────────────────── */

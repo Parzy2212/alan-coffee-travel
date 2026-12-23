@@ -23,14 +23,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const description =
     data.excerpt_en
       ? `${data.excerpt_en} — ${region}, Laos. ທ່ອງທ່ຽວລາວ | ท่องเที่ยวลาว`
-      : `Discover ${title} — ${region}, Laos. Authentic local experience curated by Alan Coffee & Travel. ທ່ອງທ່ຽວລາວ | ท่องเที่ยวลาว`
+      : `${title} — ${region}, Laos. ທ່ອງທ່ຽວລາວ | ท่องเที่ยวลาว`
 
   return {
     title: `${title} — ${region}`,
     description,
     keywords: [
       title, region, 'Laos travel', 'ທ່ອງທ່ຽວລາວ', 'ท่องเที่ยวลาว',
-      `${region} tourism`, `${region} Laos`, 'authentic Laos', 'Laos destinations',
+      `${region} tourism`, `${region} Laos`, 'Laos destinations',
       `สถานที่ท่องเที่ยว${region}`, `ທ່ຽວ${region}`,
       ...(data.title_lo ? [data.title_lo] : []),
     ],
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     },
     openGraph: {
       title: `${title} — ${region}, Laos | Alan Coffee & Travel`,
-      description: data.excerpt_en || `Discover ${title} in ${region}, Laos.`,
+      description: data.excerpt_en || `${title} — ${region}, Laos`,
       url: `${BASE_URL}/destinations/${slug}`,
       images: heroImage
         ? [{ url: heroImage, width: 1200, height: 630, alt: `${title} — ${region}, Laos` }]
@@ -67,7 +67,6 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
     description: destination.excerpt_en || destination.description_en || `${destination.title_en} — ${destination.region}, Laos`,
     url: `${BASE_URL}/destinations/${slug}`,
     ...(destination.image_urls?.[0] && { image: destination.image_urls[0] }),
-    touristType: ['Adventure', 'Nature', 'Cultural'],
     address: {
       '@type': 'PostalAddress',
       addressLocality: destination.district || destination.region,
@@ -81,25 +80,11 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
         longitude: destination.location_lng,
       },
     }),
-    isAccessibleForFree: true,
-    inLanguage: ['en', 'lo', 'th'],
-    provider: {
-      '@type': 'LocalBusiness',
-      name: 'Alan Coffee & Travel',
-      url: BASE_URL,
-    },
   }
-
-  const { data: guideRows } = await supabase
-    .from('guide_destinations')
-    .select('guides(*)')
-    .eq('destination_id', destination.id)
-  const linkedGuides: any[] = (guideRows ?? []).map((r: any) => r.guides).filter(Boolean)
 
   return (
     <DestinationDetailClient
       destination={destination}
-      linkedGuides={linkedGuides}
       attractionJsonLd={attractionJsonLd}
     />
   )
