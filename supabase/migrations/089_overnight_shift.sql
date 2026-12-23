@@ -1,6 +1,6 @@
 -- Migration 089: a drawer session left open overnight must be closed before the next sale; a manager may let it pass
 -- for that day with a PIN, and it is recorded who did. A day starts at shops.day_start_time (04:00, Laos time).
--- Run AFTER the POS version that knows SHIFT_OVERNIGHT is live: an older one could only show the bare error.
+-- Run AFTER the POS version that knows SHIFT_OVERNIGHT is live: an older one only says "try again".
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 
@@ -25,6 +25,10 @@ CREATE TABLE public.cash_overnight_skips (
 );
 ALTER TABLE public.cash_overnight_skips ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.cash_overnight_skips FROM PUBLIC, anon, authenticated;
+-- the owner reads who let it pass, as with cash_sessions
+GRANT SELECT ON public.cash_overnight_skips TO authenticated;
+CREATE POLICY c_cash_overnight_skips_owner_read ON public.cash_overnight_skips FOR SELECT TO authenticated
+  USING (public.real_shop_role_in(ARRAY['owner'::text]));
 
 CREATE FUNCTION public.shop_business_day(p_shop_id uuid, p_at timestamptz) RETURNS date
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
