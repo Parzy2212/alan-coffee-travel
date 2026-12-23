@@ -80,6 +80,19 @@ export type Message = {
   destination_id: string | null
 }
 
+export type StaffReport = {
+  id: string
+  number: number
+  kind: string
+  can_sell: boolean
+  note: string | null
+  info: { lastQueue?: number | null; waitingBills?: number | string; online?: boolean; device?: string; lastPrint?: { result?: string; error?: string } | null }
+  reported_at: string
+  status: string
+  answer: string | null
+  employees: { name: string } | null
+}
+
 export const guideVerified = (g: Guide) => g.verified ?? g.is_verified ?? false
 // the public key only gets rows whose status is 'active', whatever the older `active` column says
 export const guideVisible = (g: Guide) => g.status === 'active'

@@ -11,8 +11,8 @@ const PAGE = 1000 // the server sends the newest 1000
 const STATUS_TH: Record<string, string> = { new: 'ใหม่', contacted: 'ติดต่อแล้ว', closed: 'ปิดแล้ว' }
 export const isNew = (m: Message) => (m.status ?? 'new') === 'new'
 
-const day = (iso: string) => new Date(iso).toLocaleDateString('th-TH-u-ca-gregory', { day: 'numeric', month: 'short', year: 'numeric' })
-const time = (iso: string) => new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+export const day = (iso: string) => new Date(iso).toLocaleDateString('th-TH-u-ca-gregory', { day: 'numeric', month: 'short', year: 'numeric' })
+export const time = (iso: string) => new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
 
 export function MessagesTab({ list, places, guides, trips, header }: {
   list: AdminList<Message>; places: AdminList<Place>; guides: AdminList<Guide>; trips: AdminList<Trip>; header: ReactNode

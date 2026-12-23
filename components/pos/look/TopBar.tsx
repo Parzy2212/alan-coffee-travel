@@ -34,6 +34,7 @@ export type TopBarProps = {
   onTestMode: () => void
   onSettings: () => void
   onShortcuts: () => void
+  onReport: () => void
   // null = this browser does not offer installing
   onInstall: (() => void) | null
   // null = cashier: the main menu is for managers and owners
@@ -93,6 +94,7 @@ export function TopBar(p: TopBarProps) {
             <button onClick={go(p.onTestMode)}>{t(p.testMode ? 'testOff' : 'testOn', lang)}</button>
             <button onClick={go(p.onSettings)}>{t('settings', lang)}</button>
             <button onClick={go(p.onShortcuts)}>{t('shortcuts', lang)}</button>
+            <button onClick={go(p.onReport)}>{t('rpTitle', lang)}</button>
             {p.onInstall && <button onClick={go(p.onInstall)}>{t('install', lang)}</button>}
           </div>
         </div>

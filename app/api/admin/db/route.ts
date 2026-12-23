@@ -31,6 +31,7 @@ const LISTS = {
   guides: { select: '*, guide_destinations(destination_id)', limit: 1000 },
   experiences: { select: 'id, slug, title_en, category, region, price_per_person_lak, status, featured, rating_avg, review_count, guide_id', limit: 1000 },
   inquiries: { select: 'id, name, phone, email, country, preferred_date, group_size, message, contact_via, status, created_at, guide_id, experience_id, destination_id', limit: 1000 },
+  pos_reports: { select: 'id, number, kind, can_sell, note, info, reported_at, created_at, status, answer, employees(name)', limit: 200 },
 } as const
 
 // Tables where /admin may only change these fields, to these values, one row at a time.
@@ -40,6 +41,7 @@ const LIMITED_UPDATES: Record<string, Record<string, (v: unknown) => boolean>> =
     featured: v => typeof v === 'boolean',
   },
   inquiries: { status: v => v === 'contacted' || v === 'closed' },
+  pos_reports: { status: v => v === 'new' || v === 'done' },
 }
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
@@ -132,7 +134,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: `Action '${action}' is not allowed.` }, { status: 400 })
     }
 
-    const safeTable = table as AllowedTable | 'experiences' | 'inquiries'
+    const safeTable = table as AllowedTable | 'experiences' | 'inquiries' | 'pos_reports'
     const safeAction = action as AllowedAction
 
     // The shared admin password must not reach the shop's payment details or any other shop

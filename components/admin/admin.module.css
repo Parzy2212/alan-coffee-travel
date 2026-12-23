@@ -16,6 +16,7 @@
 .gold { color: #c9a84c; }
 .okText { color: #7fd69a; }
 .waText { color: #f2b866; }
+.erText { color: #ff9d92; }
 .name { font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
 .wrap { overflow-wrap: anywhere; }
 .message { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -138,6 +139,8 @@ output.in { overflow-wrap: anywhere; color: #b4b0a6; }
 .formCols { display: flex; flex-direction: column; gap: 24px; }
 .left, .right { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
+.inboxes { padding: 16px 16px 0; }
+
 /* sheet: from the bottom on a phone, in the middle on a PC */
 .sheet { width: 100%; max-width: none; max-height: 90dvh; margin: auto 0 0; padding: 0; border: 0; border-top: 1px solid #5a554a; border-radius: 16px 16px 0 0; background: #1d1b17; color: #f4f1e9; }
 .sheet::backdrop { background: rgb(0 0 0 / .65); }
@@ -151,6 +154,7 @@ output.in { overflow-wrap: anywhere; color: #b4b0a6; }
   .main { position: relative; max-width: 1400px; padding: 32px 40px; }
   .top { padding: 0; border: 0; min-height: 54px; margin-bottom: 20px; }
   .top h1, .formTop h1 { font-size: 28px; line-height: 1.35; overflow-wrap: anywhere; }
+  .inboxes { padding: 0 0 20px; }
   .body { padding: 0; gap: 20px; }
   .add { position: absolute; top: 32px; right: 40px; }
   .tools { flex-direction: row; align-items: center; }
