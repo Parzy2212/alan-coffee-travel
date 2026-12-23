@@ -19,30 +19,20 @@ const HOME_PROVINCE = 'Attapeu'
 export default function DestinationMap({
   destinations,
   lang,
-  selectedId,
-  onSelect,
+  selected,
 }: {
   destinations: Destination[]
   lang: Lang
-  selectedId?: string | null
-  onSelect?: (id: string) => void
+  selected: { id: string } | null // a new object for each request, so asking for the same place again moves the map back to it
 }) {
   const destinationsRef = useRef(destinations)
   destinationsRef.current = destinations
 
-  const onSelectRef = useRef(onSelect)
-  onSelectRef.current = onSelect
-
   const markersByIdRef = useRef<Record<string, any>>({})
-  // 'marker' when the current selectedId change originated from clicking a
-  // pin directly (Leaflet already opened its popup with zero camera move --
-  // panning/zooming again would be an unrequested, jarring side effect).
-  // Left null/'list' for a card click, where the map genuinely needs to fly.
-  const selectSourceRef = useRef<'marker' | null>(null)
   const [mapReady, setMapReady] = useState(false)
 
-  const stringsRef = useRef({ details: tr('map_details', lang), comingSoon: tr('map_coming_soon', lang) })
-  stringsRef.current = { details: tr('map_details', lang), comingSoon: tr('map_coming_soon', lang) }
+  const stringsRef = useRef({ details: tr('map_details', lang) })
+  stringsRef.current = { details: tr('map_details', lang) }
 
   // Redraw markers + re-check which provinces have data whenever the
   // (filtered) destination list changes. This also covers the initial
@@ -124,7 +114,7 @@ export default function DestinationMap({
               map.fitBounds(layer.getBounds().pad(0.15))
             } else {
               layer.bindTooltip(
-                `<div style="background:#fff;color:#14201d;border:1px solid rgba(20,32,29,.2);padding:6px 12px;border-radius:4px;font-size:12px;font-weight:600">${name} — ${stringsRef.current.comingSoon}</div>`,
+                `<div style="background:#fff;color:#14201d;border:1px solid rgba(20,32,29,.2);padding:6px 12px;border-radius:4px;font-size:12px;font-weight:600">${name}</div>`,
                 { sticky: true }
               ).openTooltip(layer.getBounds().getCenter())
               setTimeout(() => layer.closeTooltip(), 2000)
@@ -172,10 +162,6 @@ export default function DestinationMap({
               </div>`,
               { className: 'custom-popup', maxWidth: 280 }
             )
-            .on('click', () => {
-              selectSourceRef.current = 'marker'
-              onSelectRef.current?.(dest.id)
-            })
           const markerEl = marker.getElement()
           if (markerEl) {
             markerEl.setAttribute('aria-label', markerLabel)
@@ -186,8 +172,7 @@ export default function DestinationMap({
         })
       }
 
-      function flyToMarker(id: string | null | undefined) {
-        if (!id) return
+      function flyToMarker(id: string) {
         const entry = markersByIdRef.current[id]
         if (!entry) return
         const { marker, dest } = entry
@@ -216,22 +201,10 @@ export default function DestinationMap({
     }
   }, [])
 
-  // Card (in the list) was clicked/selected from outside -- pan the map to
-  // that marker and open its popup, mirroring what clicking the marker
-  // itself already does in the other direction. Depends on mapReady too:
-  // Leaflet's script/CSS load asynchronously, so a card click that lands
-  // before that resolves must still be honored once the map finishes
-  // setting up, not silently dropped.
+  // Also runs when mapReady changes: Leaflet loads asynchronously, and a request made before that must still be honoured.
   useEffect(() => {
-    if (selectSourceRef.current === 'marker') {
-      // Selection came from clicking the pin itself -- Leaflet already
-      // opened its popup with no camera move needed; don't re-pan/zoom.
-      selectSourceRef.current = null
-      return
-    }
-    const flyToMarker = (window as any)._destFlyToMarker
-    if (flyToMarker) flyToMarker(selectedId)
-  }, [selectedId, mapReady])
+    if (selected) (window as any)._destFlyToMarker?.(selected.id)
+  }, [selected, mapReady])
 
   return (
     <>

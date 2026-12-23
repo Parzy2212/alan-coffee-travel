@@ -18,7 +18,7 @@ export default function DestinationsClient() {
   const { places, failed, load } = usePlaces()
   const [search, setSearch] = useState('')
   const [province, setProvince] = useState('all')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selected, setSelected] = useState<{ id: string } | null>(null)
   const map = useRef<HTMLDivElement>(null)
 
   const provinces = useMemo(() => [...new Set((places ?? []).flatMap(p => p.region ?? []))].sort(), [places])
@@ -30,8 +30,7 @@ export default function DestinationsClient() {
   const pins = useMemo(() => forMap(shown, lang), [shown, lang])
 
   function showOnMap(id: string) {
-    setSelectedId(null) // the same place again: move the map back to it
-    requestAnimationFrame(() => setSelectedId(id))
+    setSelected({ id })
     map.current?.scrollIntoView({ block: 'nearest' })
   }
 
@@ -87,7 +86,7 @@ export default function DestinationsClient() {
             </ul>
           )}
           <div className={s.map} ref={map}>
-            <DestinationMap destinations={pins} lang={lang} selectedId={selectedId} onSelect={setSelectedId} />
+            <DestinationMap destinations={pins} lang={lang} selected={selected} />
           </div>
         </div>
       </main>

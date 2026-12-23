@@ -65,7 +65,7 @@ const strings = {
 
   // ── Featured destinations ────────────────────────────────────────────
   // Shared: real fetch failure (network/timeout/db down), distinct from a
-  // genuinely empty result set -- see dest_coming_soon / dest_no_results
+  // genuinely empty result set -- see place_empty / dest_no_results
   // for the "no data yet" message, which this must never be confused with.
   fetch_error_msg: {
     en: "Couldn't load this right now. Please try again.",
@@ -87,16 +87,13 @@ const strings = {
   // ── Map teaser ───────────────────────────────────────────────────────
 
   // ── Map page ─────────────────────────────────────────────────────────
-  map_page_all_dest:       { en: 'All Destinations →',     lo: 'ທຸກບ່ອນທ່ຽວ →',               th: 'จุดหมายทั้งหมด →'          },
   map_details:       { en: 'Details',                lo: 'ລາຍລະອຽດ',               th: 'รายละเอียด'              },
-  map_coming_soon:   { en: 'Coming soon',            lo: 'ກຳລັງຈະມາ',             th: 'เร็วๆ นี้'               },
 
   // ── Destination detail page ───────────────────────────────────────────
   detail_label_transport: { en: 'Transport',                 lo: 'ການເດີນທາງ',              th: 'การเดินทาง'              },
   detail_view_maps:      { en: 'Open in Google Maps',    lo: 'ເປີດໃນ Google Maps',  th: 'เปิดใน Google Maps'    },
   detail_book: { en: 'Ask about this place', lo: 'ຖາມເລື່ອງບ່ອນນີ້', th: 'ถามเรื่องที่นี่' },
 
-  // ── Rating dimension labels ───────────────────────────────────────────
 
   // ── About page ───────────────────────────────────────────────────────
   about_eyebrow: { en: 'Attapeu, Laos', lo: 'ອັດຕະປື, ລາວ', th: 'อัตตะปือ, ลาว' },

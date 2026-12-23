@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import DestinationDetailClient from './DestinationDetailClient'
+import { PROVINCE_DISTRICTS } from '@/lib/lao-districts'
 
 export const runtime = 'edge'
 
@@ -59,6 +60,9 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
 
   if (!destination) notFound()
 
+  // the row holds the district's slug
+  const district = PROVINCE_DISTRICTS[destination.region]?.find(d => d.slug === destination.district) ?? null
+
   const attractionJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'TouristAttraction',
@@ -69,7 +73,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
     ...(destination.image_urls?.[0] && { image: destination.image_urls[0] }),
     address: {
       '@type': 'PostalAddress',
-      addressLocality: destination.district || destination.region,
+      addressLocality: district?.name ?? destination.region,
       addressRegion: destination.region,
       addressCountry: 'LA',
     },
@@ -85,6 +89,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
   return (
     <DestinationDetailClient
       destination={destination}
+      district={district}
       attractionJsonLd={attractionJsonLd}
     />
   )

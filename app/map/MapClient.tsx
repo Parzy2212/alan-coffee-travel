@@ -13,7 +13,7 @@ import s from '../destinations/places.module.css'
 export default function MapClient() {
   const { lang } = useLang()
   const { places, failed, load } = usePlaces()
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selected, setSelected] = useState<{ id: string } | null>(null)
   const pins = useMemo(() => forMap((places ?? []).filter(p => p.location_lat && p.location_lng), lang), [places, lang])
 
   return (
@@ -31,11 +31,11 @@ export default function MapClient() {
             : pins.length === 0 ? <p className={s.sec}>{tr('place_empty', lang)}</p>
             : (
               <ul className={s.names}>
-                {pins.map(p => <li key={p.id}><button type="button" className={s.link} aria-pressed={selectedId === p.id} onClick={() => setSelectedId(p.id)}>{placeTitle(p, lang)}</button></li>)}
+                {pins.map(p => <li key={p.id}><button type="button" className={s.link} onClick={() => setSelected({ id: p.id })}>{placeTitle(p, lang)}</button></li>)}
               </ul>
             )}
         </header>
-        <div className={s.bigMap}><DestinationMap destinations={pins} lang={lang} selectedId={selectedId} onSelect={setSelectedId} /></div>
+        <div className={s.bigMap}><DestinationMap destinations={pins} lang={lang} selected={selected} /></div>
       </main>
       <Footer lang={lang} />
     </div>

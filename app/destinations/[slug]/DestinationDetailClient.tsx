@@ -6,18 +6,18 @@ import { tr } from '@/lib/translations'
 import { whatsappUrl } from '@/lib/contact'
 import { PLACE_SLUG } from '@/lib/home-data'
 import { placeRegion, placeText, placeTitle, type PlaceText } from '@/lib/place-text'
+import type { District } from '@/lib/lao-districts'
 import site from '@/components/site/site.module.css'
 import s from '../places.module.css'
 
 type Destination = PlaceText & {
-  district: string | null
   image_urls: string[] | null
   transport_price: string | null
   location_lat: number | null
   location_lng: number | null
 }
 
-export default function DestinationDetailClient({ destination, attractionJsonLd }: { destination: Destination; attractionJsonLd: object }) {
+export default function DestinationDetailClient({ destination, district, attractionJsonLd }: { destination: Destination; district: District | null; attractionJsonLd: object }) {
   const { lang } = useLang()
   const title = placeTitle(destination, lang)
   const text = placeText(destination, lang, false)
@@ -30,7 +30,7 @@ export default function DestinationDetailClient({ destination, attractionJsonLd 
       <main className={`${site.wrap} ${s.detail}`}>
         <p className={s.back}><a className={s.link} href="/destinations">{tr('place_all', lang)}</a></p>
         <h1>{title}</h1>
-        {destination.region && <p className={s.sec}>{[destination.district, placeRegion(destination, lang)].filter(Boolean).join(', ')}</p>}
+        {destination.region && <p className={s.sec}>{[lang === 'th' ? district?.th : district?.name, placeRegion(destination, lang)].filter(Boolean).join(', ')}</p>}
 
         {first && <img className={s.photo} src={first} alt={title} fetchPriority="high" />}
         {more.length > 0 && <div className={s.more}>{more.map((url, i) => <a key={url} href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt={`${title} ${i + 2}`} loading="lazy" /></a>)}</div>}
