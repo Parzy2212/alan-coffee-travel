@@ -53,7 +53,7 @@ for (const [name, body, want, h] of [
   ['not JSON', 'x', '400 invalid'], ['null', 'null', '400 invalid'], ['form type of another site', JSON.stringify({ ...good, id: uuid() }), '415 invalid', { 'content-type': 'text/plain' }],
   ['too large', { ...good, id: uuid(), message: 'x'.repeat(21000) }, '413 invalid'], ['no id', good, '400 invalid'], ['no way to answer', { ...good, id: uuid(), phone: ' ' }, '400 invalid'],
   ['bad date', { ...good, id: uuid(), date: '2026-13-45' }, '400 invalid'], ['half a person', { ...good, id: uuid(), group: 1.5 }, '400 invalid'], ['objects instead of text', { ...good, id: uuid(), name: { a: 1 } }, '400 invalid'],
-  ['30 February', { ...good, id: uuid(), date: '2026-02-30' }, '400 invalid'], ['a million people', { ...good, id: uuid(), group: 1e10 }, '400 invalid'], ['a zero character', { ...good, id: uuid(), message: 'a\0b' }, '400 invalid'],
+  ['30 February', { ...good, id: uuid(), date: '2026-02-30' }, '400 invalid'], ['a million people', { ...good, id: uuid(), group: 1e10 }, '400 invalid'], ['minus people', { ...good, id: uuid(), group: -1e10 }, '400 invalid'], ['a zero character', { ...good, id: uuid(), message: 'a\0b' }, '400 invalid'],
   ['old click kind', { ...good, id: uuid(), kind: 'whatsapp' }, '400 invalid'],
 ]) { const got = await post(body, h); T(`route: ${name}`, got === want, got) }
 T('route: refused ones left nothing', (await rows()).length === 0)

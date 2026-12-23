@@ -28,7 +28,7 @@ const strings = {
   home_stupa_title: { en: 'That Saysettha stupa', lo: 'ພະທາດໄຊເຊດຖາ', th: 'พระธาตุไชยเชษฐา' },
   home_stupa_text: { en: 'An old stupa in Saysettha district. Local people believe it holds the remains of King Saysetthathirath of the Lane Xang kingdom.', lo: 'ທາດເກົ່າໃນເມືອງໄຊເຊດຖາ ຄົນໃນພື້ນທີ່ເຊື່ອວ່າເປັນບ່ອນເກັບອັດຖິຂອງພະເຈົ້າໄຊເຊດຖາທິລາດ ກະສັດແຫ່ງອານາຈັກລ້ານຊ້າງ', th: 'พระธาตุเก่าในเมืองไชยเชษฐา คนในพื้นที่เชื่อว่าเป็นที่เก็บพระอัฐิของพระเจ้าไชยเชษฐาธิราช กษัตริย์แห่งอาณาจักรล้านช้าง' },
   home_trail_title: { en: 'Ho Chi Minh Trail', lo: 'ເສັ້ນທາງໂຮຈິມິນ', th: 'เส้นทางโฮจิมินห์' },
-  home_trail_text: { en: 'Part of this wartime supply route ran through the province, and parts of it can still be visited from Attapeu.', lo: 'ບາງສ່ວນຂອງເສັ້ນທາງຂົນສົ່ງໃນສະໄໝສົງຄາມຜ່ານແຂວງນີ້ ແລະ ຍັງໄປເບິ່ງໄດ້ຈາກອັດຕະປື', th: 'บางส่วนของเส้นทางลำเลียงในสมัยสงครามผ่านแขวงนี้ และยังตามไปดูได้จากอัตตะปือ' },
+  home_trail_text: { en: 'Part of this wartime supply route ran through the province. Parts of it can be visited from Attapeu, but you need a local guide.', lo: 'ບາງສ່ວນຂອງເສັ້ນທາງຂົນສົ່ງໃນສະໄໝສົງຄາມຜ່ານແຂວງນີ້ ໄປເບິ່ງໄດ້ຈາກອັດຕະປື ແຕ່ຕ້ອງໄປກັບຄົນນຳທາງໃນພື້ນທີ່', th: 'บางส่วนของเส้นทางลำเลียงในสมัยสงครามผ่านแขวงนี้ ไปดูได้จากอัตตะปือ แต่ต้องไปกับคนนำทางในพื้นที่' },
   home_rivers_title: { en: 'Three rivers', lo: 'ແມ່ນ້ຳສາມສາຍ', th: 'แม่น้ำสามสาย' },
   home_rivers_text: { en: 'The Xekong, Xe Kaman and Xe Xou all run through the province.', lo: 'ເຊກອງ ເຊກະໝານ ແລະ ເຊຊູ ແມ່ນແມ່ນ້ຳໃນແຂວງນີ້', th: 'เซกอง เซกะหมาน และเซซู คือแม่น้ำในแขวงนี้' },
   home_source: { en: 'Source: Tourism Laos', lo: 'ທີ່ມາ: ການທ່ອງທ່ຽວລາວ', th: 'ที่มา: การท่องเที่ยวลาว' },
@@ -144,7 +144,6 @@ const strings = {
   // ── Destination detail page ───────────────────────────────────────────
   detail_label_transport: { en: 'Transport',                 lo: 'ການເດີນທາງ',              th: 'การเดินทาง'              },
   detail_view_maps:      { en: 'Open in Google Maps',    lo: 'ເປີດໃນ Google Maps',  th: 'เปิดใน Google Maps'    },
-  detail_book: { en: 'Ask about this place', lo: 'ຖາມເລື່ອງບ່ອນນີ້', th: 'ถามเรื่องที่นี่' },
 
 
   // ── Destinations page ─────────────────────────────────────────────────

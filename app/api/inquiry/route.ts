@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   const id = (v: unknown) => typeof v === 'string' && UUID.test(v) ? v : null
   const date = text(body.date)
   if (date && !isDate(date)) return answer('invalid', 400)
-  if (body.group != null && !(Number.isInteger(body.group) && Number(body.group) <= 100)) return answer('invalid', 400)
+  if (body.group != null && !(Number.isInteger(body.group) && Number(body.group) >= 1 && Number(body.group) <= 100)) return answer('invalid', 400)
   if (Object.values(body).some(v => typeof v === 'string' && v.includes('\0'))) return answer('invalid', 400) // Postgres cannot store it
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL

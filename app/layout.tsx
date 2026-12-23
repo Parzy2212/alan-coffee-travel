@@ -23,13 +23,13 @@ export const metadata: Metadata = {
   keywords: [
     // English
     'Laos travel', 'Attapeu', 'Laos tourism', 'southern Laos', 'authentic Laos experiences',
-    'Laos local guide', 'Attapeu guesthouse', 'rooms in Attapeu', 'Alan Coffee Travel',
+    'Laos local guide', 'Alan Coffee Travel',
     'things to do in Laos', 'Laos destinations', 'Laos travel guide', 'Laos off the beaten path',
     // Thai
-    'ท่องเที่ยวลาว', 'อัตตะปือ', 'ที่พักอัตตะปือ', 'ลาวใต้', 'ไกด์ท้องถิ่นลาว',
+    'ท่องเที่ยวลาว', 'อัตตะปือ', 'ลาวใต้', 'ไกด์ท้องถิ่นลาว',
     'เที่ยวลาว', 'ท่องเที่ยวอัตตะปือ', 'สถานที่ท่องเที่ยวลาว',
     // Lao
-    'ທ່ອງທ່ຽວລາວ', 'ອັດຕະປື', 'ຫ້ອງພັກອັດຕະປື', 'ລາວໃຕ້', 'ທ່ຽວລາວ',
+    'ທ່ອງທ່ຽວລາວ', 'ອັດຕະປື', 'ລາວໃຕ້', 'ທ່ຽວລາວ',
     'ສະຖານທີ່ທ່ອງທ່ຽວລາວ', 'ໄກດ໌ລາວ',
   ],
   authors: [{ name: 'Alan Coffee & Travel', url: BASE_URL }],
@@ -94,7 +94,6 @@ const jsonLd = {
       },
       telephone: PHONE,
       sameAs: [FACEBOOK_URL],
-      numberOfRooms: 6,
       knowsAbout: ['Laos travel', 'ທ່ອງທ່ຽວລາວ', 'ท่องเที่ยวลาว', 'Attapeu tourism', 'Laos local guides'],
     },
     {
