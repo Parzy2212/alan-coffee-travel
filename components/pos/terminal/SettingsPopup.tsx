@@ -3,6 +3,7 @@
 import React, { useState, useRef } from 'react'
 import { isAutoPrintOn, getPrinterName as getSavedPrinterName, getPrinterIp, testPrint as thermalTestPrint, AUTO_PRINT_KEY, setPrinterName as saveServerPrinterName, setPrinterIp, getReceiptDesign } from '@/lib/thermal-printer'
 import { type ReceiptLang, buildReceiptHtml } from '@/lib/receipt-print'
+import { usePosLook, savePosLook } from '@/components/pos/look/use-pos-look'
 import { GOLD, GREEN, BLACK } from '@/components/pos/terminal/helpers'
 
 // Per-device settings only. Shop name, address, phone, receipt footer, VAT and payment details
@@ -22,6 +23,8 @@ export function SettingsPopup({ onClose, shop }: {
 
   const [paperWidth, setPaperWidth] = useState<'58' | '80'>(() => ls('pos_paper_width', '80') === '80' ? '80' : '58')
   const [autoPrint,  setAutoPrint]  = useState(isAutoPrintOn)
+  const savedLook = usePosLook()
+  const [look, setLook] = useState(savedLook)
 
   const [showPreview,    setShowPreview]    = useState(false)
   const [previewLang,    setPreviewLang]    = useState<ReceiptLang>('th')
@@ -58,6 +61,7 @@ export function SettingsPopup({ onClose, shop }: {
     try {
       localStorage.setItem('pos_paper_width', paperWidth)
       localStorage.setItem(AUTO_PRINT_KEY,    String(autoPrint))
+      savePosLook(look)
       saveServerPrinterName('')
       setPrinterIp('')
       RETIRED_DEVICE_KEYS.forEach(k => localStorage.removeItem(k))
@@ -95,6 +99,22 @@ export function SettingsPopup({ onClose, shop }: {
             <div style={{ marginTop: 6 }}>
               <a href="/cafe?tab=settings" target="_blank" rel="noopener noreferrer" style={{ color: GOLD, fontWeight: 700, textDecoration: 'none' }}>⚙️ ไปหน้าตั้งค่าร้าน →</a>
             </div>
+          </div>
+
+          {/* Look of the POS on this device */}
+          <div>
+            <div style={sectionLabel}>หน้าตา POS (เครื่องนี้)</div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {([['classic', 'แบบเดิม'], ['new', 'แบบใหม่ (ทดลอง)']] as const).map(([value, label]) => (
+                <button key={value} onClick={() => setLook(value)} aria-pressed={look === value} style={{
+                  flex: 1, minHeight: 44, borderRadius: 7, cursor: 'pointer', fontSize: 13, fontWeight: look === value ? 700 : 400,
+                  border: `1px solid ${look === value ? GOLD : 'rgba(255,255,255,0.1)'}`,
+                  backgroundColor: look === value ? `${GOLD}18` : 'transparent',
+                  color: look === value ? GOLD : 'rgba(255,255,255,0.6)',
+                }}>{label}</button>
+              ))}
+            </div>
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', marginTop: 6 }}>กด บันทึก แล้วเปลี่ยนทันที บิลในตะกร้าไม่หาย</div>
           </div>
 
           {/* Printer */}

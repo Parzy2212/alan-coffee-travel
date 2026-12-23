@@ -40,6 +40,21 @@ import { PosClockDisplay } from '@/components/pos/terminal/PosClockDisplay'
 import { PrintFallbackToast } from '@/components/pos/terminal/PrintFallbackToast'
 import { MenuCard } from '@/components/pos/terminal/MenuCard'
 import { EmptyCartState, CartItemCard } from '@/components/pos/terminal/CartItemCard'
+import { usePosLook } from '@/components/pos/look/use-pos-look'
+import { TopBar } from '@/components/pos/look/TopBar'
+import { MenuPanel } from '@/components/pos/look/MenuPanel'
+import { BillPanel } from '@/components/pos/look/BillPanel'
+import { NewCustomPopup } from '@/components/pos/look/NewCustomPopup'
+import { NewChargePopup } from '@/components/pos/look/NewChargePopup'
+import { NewOrderSuccess } from '@/components/pos/look/NewOrderSuccess'
+import { NewPinPad } from '@/components/pos/look/NewPinPad'
+import { NewHeldOrdersModal, NewHoldModal } from '@/components/pos/look/NewHeldBills'
+import { NewOrdersDrawer } from '@/components/pos/look/NewOrdersDrawer'
+import lookCss from '@/app/pos/look.module.css'
+
+// The two looks of the same popups. All state and every action stay in POSClient and the shared hooks.
+const CLASSIC = { Option: CustomPopup, Charge: ChargePopup, Success: OrderSuccess, Pin: PinPad, Held: HeldOrdersModal, Hold: HoldModal, Drawer: OrdersDrawer }
+const NEW: typeof CLASSIC = { Option: NewCustomPopup, Charge: NewChargePopup, Success: NewOrderSuccess, Pin: NewPinPad, Held: NewHeldOrdersModal, Hold: NewHoldModal, Drawer: NewOrdersDrawer }
 
 export default function POSClient() {
   const { employee: activeEmployee, ready: employeeReady, clockIn, clockOut } = useActiveEmployee()
@@ -728,8 +743,20 @@ export default function POSClient() {
   const todayTotal  = todayOrders.filter(o => o.status === 'paid').reduce((s, o) => s + o.total_lak, 0)
   const todayCount  = todayOrders.filter(o => o.status === 'paid').length
 
+  const isNew = usePosLook() === 'new'
+  const Look = isNew ? NEW : CLASSIC
+  const toggleTestMode = () => { if (testMode) void stopTestMode(); else setShowTestPin(true) }
+  const installApp = async () => {
+    if (!pwaPrompt) return
+    await pwaPrompt.prompt()
+    const { outcome } = await pwaPrompt.userChoice
+    if (outcome === 'accepted') setPwaPrompt(null)
+  }
+  const qtyInBill = new Map<string, number>()
+  for (const i of cart) qtyInBill.set(i.recipe.id, (qtyInBill.get(i.recipe.id) ?? 0) + i.qty)
+
   return (
-    <div style={{
+    <div className={isNew ? `${lookCss.tokens} ${lookCss.root}` : undefined} style={isNew ? undefined : {
       display: 'flex', flexDirection: 'column', height: '100dvh',
       backgroundColor: BLACK, color: '#fff',
       fontFamily: 'var(--font-body, Inter, sans-serif)', overflow: 'hidden',
@@ -737,7 +764,7 @@ export default function POSClient() {
 
       {/* Popups */}
       {pendingRecipe && (
-        <CustomPopup recipe={pendingRecipe} shotPrice={extraShotPrice}
+        <Look.Option recipe={pendingRecipe} shotPrice={extraShotPrice}
           onConfirm={line => addToCartWithCustomization(pendingRecipe, line)}
           onClose={() => setPendingRecipe(null)} />
       )}
@@ -746,7 +773,7 @@ export default function POSClient() {
         const editItem = cart.find(i => i.cartKey === editingCartKey)
         if (!editItem) return null
         return (
-          <CustomPopup recipe={editItem.recipe} shotPrice={extraShotPrice}
+          <Look.Option recipe={editItem.recipe} shotPrice={extraShotPrice}
             initialCustomization={editItem.customization}
             initialQty={editItem.qty}
             initialVariantId={editItem.variantId}
@@ -757,7 +784,7 @@ export default function POSClient() {
       })()}
 
       {showCharge && (
-        <ChargePopup subtotal={subtotal} cartPayload={cartPayload}
+        <Look.Charge subtotal={subtotal} cartPayload={cartPayload}
           discount={String(discountAmt)} discountReason={discountLabel}
           discountCapLak={discountCapLak} vipPct={vipPct}
           activeEmployeeId={activeEmployee?.id ?? null}
@@ -781,10 +808,10 @@ export default function POSClient() {
         />
       )}
       {showHoldModal && (
-        <HoldModal onConfirm={(t, c) => holdCart(t, c)} onClose={() => { setShowHoldModal(false); setHeldErr(null) }} saving={holdSaving} error={heldErr} />
+        <Look.Hold onConfirm={(t, c) => holdCart(t, c)} onClose={() => { setShowHoldModal(false); setHeldErr(null) }} saving={holdSaving} error={heldErr} />
       )}
       {showHeldModal && (
-        <HeldOrdersModal
+        <Look.Held
           heldOrders={heldOrders}
           onResume={resumeHeld}
           onDelete={deleteHeld}
@@ -793,7 +820,7 @@ export default function POSClient() {
           loadError={heldLoadErr}
         />
       )}
-      <OrdersDrawer
+      <Look.Drawer
         open={showDrawer}
         onClose={() => { setShowDrawer(false); setQueueErr(null) }}
         queueEntries={queueEntries}
@@ -826,7 +853,7 @@ export default function POSClient() {
 
       {/* ── Order success celebration ── */}
       {showOrderSuccess && successData && (
-        <OrderSuccess
+        <Look.Success
           queue={successData.queue}
           total={successData.finalTotal}
           change={successData.change}
@@ -841,10 +868,19 @@ export default function POSClient() {
 
       {/* ── PIN PAD OVERLAY — shown when no employee is clocked in */}
       {mounted && employeeReady && !activeEmployee && shopId && (
-        <PinPad shopId={shopId} onClockIn={clockIn} />
+        <Look.Pin shopId={shopId} onClockIn={clockIn} />
       )}
 
       {/* ── TOP BAR */}
+      {isNew ? (
+        <TopBar searchInputRef={searchInputRef} searchQuery={searchQuery} setSearchQuery={setSearchQuery}
+          queueCount={queueEntries.length} todayCount={todayCount} heldCount={heldOrders.length}
+          onQueue={() => setShowDrawer(true)} onHeld={() => setShowHeldModal(true)} onShift={() => setShowShiftClose(true)}
+          employee={activeEmployee} onClockOut={clockOut} testMode={testMode} onTestMode={toggleTestMode}
+          onSettings={() => setShowSettings(true)} onShortcuts={() => setShowShortcuts(true)}
+          onInstall={pwaPrompt ? () => void installApp() : null}
+          onAppMenu={canOpenAppMenu ? () => setShowAppMenu(true) : null} moreBtnRef={appMenuBtnRef} />
+      ) : (
       <header style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '0 20px', height: 56,
@@ -904,7 +940,7 @@ export default function POSClient() {
             backgroundColor: `${GOLD}10`, color: GOLD, fontSize: 12, fontWeight: 700, cursor: 'pointer',
           }}>เปิด/ปิดกะ</button>
           <button
-            onClick={() => { if (testMode) void stopTestMode(); else setShowTestPin(true) }}
+            onClick={toggleTestMode}
             title={testMode ? 'ปิดโหมดทดสอบ' : 'เปิดโหมดทดสอบ'}
             style={{
               padding: '0 12px', height: 36, borderRadius: 8, fontSize: 11, fontWeight: 700, cursor: 'pointer',
@@ -916,11 +952,7 @@ export default function POSClient() {
           <LanguageSwitcher />
           {pwaPrompt && (
             <button
-              onClick={async () => {
-                await pwaPrompt.prompt()
-                const { outcome } = await pwaPrompt.userChoice
-                if (outcome === 'accepted') setPwaPrompt(null)
-              }}
+              onClick={() => void installApp()}
               title="Install as app — pin to taskbar and start faster"
               style={{
                 padding: '0 12px', height: 36, borderRadius: 8, fontSize: 11, fontWeight: 700, cursor: 'pointer',
@@ -936,12 +968,14 @@ export default function POSClient() {
           }}>⚙️</button>
         </div>
       </header>
+      )}
 
       {/* ── TEST MODE BANNER */}
-      {testMode && <TestModeBanner until={testUntil} onDisable={() => void stopTestMode()} />}
+      <div className={isNew ? lookCss.night : undefined} style={{ flexShrink: 0 }}>
+        {testMode && <TestModeBanner until={testUntil} onDisable={() => void stopTestMode()} />}
+        <StuckBillsBanner shopId={shopId} />
+      </div>
       {showTestPin && <TestModePinDialog onStart={startTestMode} onClose={() => setShowTestPin(false)} />}
-
-      <StuckBillsBanner shopId={shopId} />
 
       {/* ── PRINT LANGUAGE FALLBACK TOAST */}
       {printFallbackLang && (
@@ -952,6 +986,34 @@ export default function POSClient() {
         />
       )}
 
+      {isNew && (
+        <main className={lookCss.sell}>
+          <MenuPanel
+            notes={[
+              ...(menuNote ? [{ text: menuNote, onRetry: () => void loadMenu() }] : []),
+              ...(shotNote ? [{ text: shotNote, onRetry: loadExtraShotPrice }] : []),
+            ]}
+            categories={categories} l1Categories={l1Categories} l2Categories={l2Categories}
+            activeL1={activeL1} activeL2={activeL2} selectL1={selectL1} setActiveL2={setActiveL2}
+            loading={loading} searchQuery={searchQuery} recipes={displayRecipes} pinnedIds={pinnedIds}
+            qtyInBill={qtyInBill} onAdd={handleMenuAdd} onPin={handleMenuPin} />
+          <BillPanel
+            cart={cart} totalItems={totalItems} subtotal={subtotal} discountAmt={discountAmt} finalTotal={finalTotal}
+            discountRounded={discountAmt !== Math.min(baseDiscountAmt + vipDiscountAmt, subtotal)}
+            discountRoundStep={discountRoundStep} discountCapLak={discountCapLak}
+            canClear={cart.length > 0 && !showOrderSuccess} confirmClear={confirmClear} setConfirmClear={setConfirmClear}
+            onClear={() => { setCart([]); setConfirmClear(false) }}
+            onDecrement={decrement} onIncrement={incrementCartItem} onEdit={setEditingCartKey}
+            onDelete={key => setCart(prev => prev.filter(i => i.cartKey !== key))}
+            selectedCustomer={selectedCustomer} onPickCustomer={() => setShowCustomerSelector(true)} onRemoveCustomer={() => setSelectedCustomer(null)}
+            discountPreset={discountPreset} setDiscountPreset={setDiscountPreset}
+            discountOtherAmt={discountOtherAmt} setDiscountOtherAmt={setDiscountOtherAmt}
+            discountOtherReason={discountOtherReason} setDiscountOtherReason={setDiscountOtherReason}
+            onHold={() => setShowHoldModal(true)} onCharge={() => setShowCharge(true)} />
+        </main>
+      )}
+
+      {!isNew && <>
       {/* ── MAIN SPLIT 60/40 */}
       <div style={{ display: 'grid', gridTemplateColumns: '65% 35%', flex: 1, overflow: 'hidden', minHeight: 0 }}>
 
@@ -1242,6 +1304,7 @@ export default function POSClient() {
         onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'rgba(201,168,76,0.12)'; e.currentTarget.style.color = GOLD; e.currentTarget.style.borderColor = `rgba(201,168,76,0.3)` }}
         onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.04)'; e.currentTarget.style.color = 'rgba(255,255,255,0.3)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)' }}
       >?</button>
+      </>}
     </div>
   )
 }

@@ -1,0 +1,115 @@
+'use client'
+
+import { useState, type RefObject } from 'react'
+import { useLang, type Lang } from '@/contexts/LanguageContext'
+import { t } from '@/lib/pos-i18n'
+import type { ActiveEmployee } from '@/lib/active-employee'
+import { useClockOut } from '@/components/pos/ActiveEmployeeBadge'
+import { SyncStatus } from '@/components/SyncStatus'
+import { PosClockDisplay } from '@/components/pos/terminal/PosClockDisplay'
+import { Dialog } from '@/components/pos/look/Dialog'
+import { Icon } from '@/components/pos/look/icons'
+import cat from '@/components/pos/cat.png'
+import css from '@/app/pos/look.module.css'
+
+const LANGS: { code: Lang; label: string }[] = [{ code: 'th', label: 'ไทย' }, { code: 'lo', label: 'ລາວ' }, { code: 'en', label: 'EN' }]
+
+export type TopBarProps = {
+  searchInputRef: RefObject<HTMLInputElement | null>
+  searchQuery: string
+  setSearchQuery: (q: string) => void
+  queueCount: number
+  todayCount: number
+  heldCount: number
+  onQueue: () => void
+  onHeld: () => void
+  onShift: () => void
+  employee: ActiveEmployee | null
+  onClockOut: () => void
+  testMode: boolean
+  onTestMode: () => void
+  onSettings: () => void
+  onShortcuts: () => void
+  // null = this browser does not offer installing
+  onInstall: (() => void) | null
+  // null = cashier: the main menu is for managers and owners
+  onAppMenu: (() => void) | null
+  moreBtnRef: RefObject<HTMLButtonElement | null>
+}
+
+export function TopBar(p: TopBarProps) {
+  const { lang, setLang } = useLang()
+  const [open, setOpen] = useState(false)
+  const go = (fn: () => void) => () => { setOpen(false); fn() }
+  const heldBadge = p.heldCount > 0 && <span className={css.count}>{p.heldCount}</span>
+  const queueNumber = p.queueCount > 0 ? p.queueCount : p.todayCount
+
+  return (
+    <header className={css.top}>
+      <img src={cat.src} alt="Alan" className={css.cat} />
+      <div className={css.search}>
+        <Icon name="search" />
+        <input ref={p.searchInputRef} value={p.searchQuery} onChange={e => p.setSearchQuery(e.target.value)}
+          placeholder={t('searchMenu', lang)} aria-label={t('searchMenu', lang)} />
+        {p.searchQuery && <button onClick={() => p.setSearchQuery('')} aria-label={t('clearSearch', lang)}><Icon name="close" /></button>}
+      </div>
+      <SyncStatus />
+      <button className={css.topBtn} onClick={p.onQueue}>{t('queueShort', lang)}{queueNumber > 0 && <span className={css.count}>{queueNumber}</span>}</button>
+      <button className={`${css.topBtn} ${css.wideOnly}`} onClick={p.onHeld}>{t('heldBills', lang)}{heldBadge}</button>
+      {p.employee && <StaffButton employee={p.employee} onClockOut={p.onClockOut} />}
+      <button className={`${css.topBtn} ${css.wideOnly}`} onClick={p.onShift}>{t('shift', lang)}</button>
+      <button ref={p.moreBtnRef} className={css.topBtn} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-label={t('more', lang)}><Icon name="more" /></button>
+
+      {open && (
+        <div className={css.menuShade} onClick={e => { if (e.target === e.currentTarget) setOpen(false) }}
+          onKeyDown={e => { if (e.key === 'Escape') { e.nativeEvent.stopImmediatePropagation(); setOpen(false); p.moreBtnRef.current?.focus() } }}>
+          <div role="dialog" aria-label={t('more', lang)} className={css.menu}>
+            <div className={css.menuPart}>
+              <div className={css.row} style={{ marginBottom: 8 }}><Clock /></div>
+              <div className={css.segment} role="group" aria-label={t('language', lang)}>
+                {LANGS.map((l, i) => (
+                  <button key={l.code} autoFocus={i === 0} aria-pressed={lang === l.code} className={lang === l.code ? css.on : ''} onClick={() => setLang(l.code)}>{l.label}</button>
+                ))}
+              </div>
+            </div>
+            <button className={css.phoneOnly} onClick={go(p.onHeld)}>{t('heldBills', lang)}{heldBadge}</button>
+            <button className={css.phoneOnly} onClick={go(p.onShift)}>{t('shift', lang)}</button>
+            {p.onAppMenu && <button onClick={go(p.onAppMenu)}>{t('mainMenu', lang)}</button>}
+            <button onClick={go(p.onTestMode)}>{t(p.testMode ? 'testOff' : 'testOn', lang)}</button>
+            <button onClick={go(p.onSettings)}>{t('settings', lang)}</button>
+            <button onClick={go(p.onShortcuts)}>{t('shortcuts', lang)}</button>
+            {p.onInstall && <button onClick={go(p.onInstall)}>{t('install', lang)}</button>}
+          </div>
+        </div>
+      )}
+    </header>
+  )
+}
+
+// The classic clock is gold on black, so it keeps a black plate here
+function Clock() {
+  return <span className={`${css.night} ${css.row}`} style={{ padding: '6px 12px', borderRadius: 8 }}><PosClockDisplay /></span>
+}
+
+function StaffButton({ employee, onClockOut }: { employee: ActiveEmployee; onClockOut: () => void }) {
+  const { lang } = useLang()
+  const { confirming, setConfirming, loading, err, setErr, handleClockOut } = useClockOut({ employee, onClockOut })
+  const close = () => { setErr(''); setConfirming(false) }
+  const since = new Date(employee.clockedInAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  return (
+    <>
+      <button className={css.topBtn} onClick={() => setConfirming(true)} title={`${employee.name} · ${t('inSince', lang, { t: since })}`}>
+        <Icon name="user" /><span className={`${css.cut} ${css.topName}`}>{employee.name}</span>
+      </button>
+      {confirming && (
+        <Dialog narrow title={t('leaveShift', lang)} sub={`${employee.name} · ${t('inSince', lang, { t: since })}`} onClose={close}
+          foot={<>
+            {err && <div role="alert" className={css.alert}>{err}<br />{t('leaveWarn', lang)}</div>}
+            <button className={css.btnMain} onClick={handleClockOut} disabled={loading}>{loading ? t('saving', lang) : t(err ? 'retry' : 'confirm', lang)}</button>
+            {err && <button className={css.btn} onClick={() => { close(); onClockOut() }}>{t('leaveUnsaved', lang)}</button>}
+            <button className={css.btn} onClick={close}>{t('cancel', lang)}</button>
+          </>} />
+      )}
+    </>
+  )
+}

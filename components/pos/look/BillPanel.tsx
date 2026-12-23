@@ -1,0 +1,157 @@
+'use client'
+
+import { useState } from 'react'
+import { useLang } from '@/contexts/LanguageContext'
+import { t } from '@/lib/pos-i18n'
+import { getMenuName } from '@/lib/menu-i18n'
+import { formatSecondary } from '@/lib/currency'
+import { TIER_META } from '@/lib/loyalty'
+import type { PosCustomer } from '@/lib/customers'
+import { MoneyInput } from '@/components/MoneyInput'
+import { DISCOUNT_PRESETS, lineUnitPrice } from '@/components/pos/terminal/helpers'
+import type { CartItem, DiscountKey } from '@/components/pos/terminal/types'
+import { Icon } from '@/components/pos/look/icons'
+import { DISCOUNT_WORD, kip, noteText, num } from '@/components/pos/look/words'
+import css from '@/app/pos/look.module.css'
+
+export type BillPanelProps = {
+  cart: CartItem[]
+  totalItems: number
+  subtotal: number
+  discountAmt: number
+  // the discount was made bigger so the total ends on a round number
+  discountRounded: boolean
+  discountRoundStep: number
+  discountCapLak: number
+  finalTotal: number
+  canClear: boolean
+  confirmClear: boolean
+  setConfirmClear: (on: boolean) => void
+  onClear: () => void
+  onDecrement: (cartKey: string) => void
+  onIncrement: (cartKey: string) => void
+  onEdit: (cartKey: string) => void
+  onDelete: (cartKey: string) => void
+  selectedCustomer: PosCustomer | null
+  onPickCustomer: () => void
+  onRemoveCustomer: () => void
+  discountPreset: DiscountKey | ''
+  setDiscountPreset: (key: DiscountKey | '') => void
+  discountOtherAmt: string
+  setDiscountOtherAmt: (v: string) => void
+  discountOtherReason: string
+  setDiscountOtherReason: (v: string) => void
+  onHold: () => void
+  onCharge: () => void
+}
+
+export function BillPanel(p: BillPanelProps) {
+  const { lang } = useLang()
+  // phones only: the bill covers the menu when opened from the bottom bar
+  const [open, setOpen] = useState(false)
+  const [showDiscount, setShowDiscount] = useState(false)
+  const empty = p.cart.length === 0
+  const secondary = empty ? '' : formatSecondary(p.finalTotal)
+  // leaving the bill also closes what was opened on it, so the next bill starts clean
+  const leave = (next: () => void) => () => { setOpen(false); setShowDiscount(false); next() }
+  const items = t('nItems', lang, { n: p.totalItems })
+
+  return (
+    <>
+      <aside className={`${css.bill} ${open ? css.billOpen : ''}`} aria-label={t('thisBill', lang)}>
+        <div className={css.billHead}>
+          <button className={`${css.icon} ${css.phoneOnly}`} style={{ alignItems: 'center', justifyContent: 'center' }} onClick={() => setOpen(false)} aria-label={t('back', lang)}><Icon name="back" /></button>
+          <span className={css.billTitle}>{p.confirmClear && p.canClear ? t('clearAsk', lang) : <>{t('thisBill', lang)} {!empty && items}</>}</span>
+          {p.canClear && (p.confirmClear ? (<>
+            <button className={css.btnBad} style={{ minHeight: 44 }} onClick={p.onClear}>{t('confirm', lang)}</button>
+            <button className={css.btnQuiet} style={{ minHeight: 44 }} onClick={() => p.setConfirmClear(false)}>{t('cancel', lang)}</button>
+          </>) : <button className={css.btnQuiet} style={{ minHeight: 44 }} onClick={() => p.setConfirmClear(true)}>{t('clearBill', lang)}</button>)}
+        </div>
+
+        <div className={css.lines}>
+          {empty
+            ? <div className={css.empty}><div className={css.strong}>{t('emptyBill', lang)}</div>{t('emptyBillHint', lang)}</div>
+            : p.cart.map(item => (
+              <div key={item.cartKey} className={css.line}>
+                <div className={css.row}>
+                  <span className={css.lineName}>{getMenuName(item.recipe, lang)}</span>
+                  <span className={css.linePrice}>{num(lineUnitPrice(item) * item.qty)}</span>
+                </div>
+                {item.customization && <div className={`${css.sec} ${css.wrap}`}>{noteText(item.customization, lang)}</div>}
+                <div className={css.row} style={{ marginTop: 8, gap: 0 }}>
+                  <div className={css.stepper}>
+                    <button className={css.icon} onClick={() => p.onDecrement(item.cartKey)} aria-label={t('less', lang)}><Icon name="minus" /></button>
+                    <b>{item.qty}</b>
+                    <button className={css.icon} onClick={() => p.onIncrement(item.cartKey)} aria-label={t('add', lang)}><Icon name="plus" /></button>
+                  </div>
+                  <span className={css.grow} />
+                  <button className={css.icon} onClick={() => p.onEdit(item.cartKey)} aria-label={t('edit', lang)}><Icon name="edit" /></button>
+                  <button className={css.icon} onClick={() => p.onDelete(item.cartKey)} aria-label={t('remove', lang)}><Icon name="trash" /></button>
+                </div>
+              </div>
+            ))}
+        </div>
+
+        <div className={css.billFoot}>
+          {p.selectedCustomer && (
+            <div className={css.customer}>
+              <button onClick={p.onPickCustomer}>
+                <span className={css.strong}>{p.selectedCustomer.name ?? '—'}</span>
+                <span className={css.sec}>
+                  {p.selectedCustomer.vip_tier !== 'regular' && ` · ${TIER_META[p.selectedCustomer.vip_tier].label}`} · {num(p.selectedCustomer.loyalty_points)} {t('points', lang)}
+                  {p.selectedCustomer.is_birthday_today && ` · ${t('birthday', lang)}`}
+                </span>
+              </button>
+              <button className={css.icon} onClick={p.onRemoveCustomer} aria-label={t('removeCustomer', lang)}><Icon name="close" /></button>
+            </div>
+          )}
+          <div className={css.two}>
+            <button className={css.btn} onClick={p.onPickCustomer}><Icon name="user" />{t('customer', lang)}</button>
+            <button className={css.btn} disabled={empty} aria-expanded={showDiscount} onClick={() => setShowDiscount(v => !v)}>{t('discount', lang)}</button>
+          </div>
+          {showDiscount && !empty && (
+            <div className={css.two}>
+              {DISCOUNT_PRESETS.map(d => {
+                const on = p.discountPreset === d.key
+                return (
+                  <button key={d.key} aria-pressed={on} className={`${css.btn} ${on ? css.on : ''}`} onClick={() => p.setDiscountPreset(on ? '' : d.key)}>
+                    {t(DISCOUNT_WORD[d.key], lang)}{d.pct > 0 && ` ${d.pct}%`}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          {!empty && p.discountPreset === 'other' && (
+            <div className={css.two}>
+              {/* MoneyInput takes a style, not a class */}
+              <MoneyInput value={p.discountOtherAmt} onChange={p.setDiscountOtherAmt} placeholder={t('amount', lang)} ariaLabel={t('amount', lang)}
+                style={{ width: '100%', height: 48, padding: '0 14px', border: '1px solid var(--ctl)', borderRadius: 10, backgroundColor: 'var(--card)' }} />
+              <input className={css.field} value={p.discountOtherReason} onChange={e => p.setDiscountOtherReason(e.target.value)} placeholder={t('reason', lang)} aria-label={t('reason', lang)} />
+            </div>
+          )}
+          {p.discountAmt > 0 && (
+            <div className={css.sec}>
+              <div className={css.total}><span>{t('beforeDiscount', lang)}</span><span>{num(p.subtotal)}</span></div>
+              <div className={css.total}>
+                <span>{t('discount', lang)}{p.discountPreset && ` · ${t(DISCOUNT_WORD[p.discountPreset], lang)}`}{p.discountRounded && ` · ${t('roundedTo', lang, { n: num(p.discountRoundStep) })}`}</span>
+                <span>−{num(p.discountAmt)}</span>
+              </div>
+              {p.discountAmt > p.discountCapLak && <div className={css.bad}>{t('overCap', lang, { n: num(p.discountCapLak) })}</div>}
+            </div>
+          )}
+          <div className={css.total}><span>{t('sum', lang)}</span><b>{kip(p.finalTotal, lang)}</b></div>
+          {secondary && <div className={css.sec} style={{ textAlign: 'right' }}>{secondary}</div>}
+          <div className={css.payRow}>
+            <button className={css.btn} disabled={empty} onClick={leave(p.onHold)}>{t('holdBill', lang)}</button>
+            <button className={`${css.btnMain} ${css.big}`} disabled={empty} onClick={leave(p.onCharge)}>{t('takeMoney', lang)}</button>
+          </div>
+        </div>
+      </aside>
+
+      <div className={css.bar}>
+        <button onClick={() => setOpen(true)}>{t('viewBill', lang)}{!empty && ` · ${p.totalItems}`}</button>
+        <button disabled={empty} onClick={leave(p.onCharge)}>{empty ? t('emptyBill', lang) : `${t('takeMoney', lang)} ${kip(p.finalTotal, lang)}`}</button>
+      </div>
+    </>
+  )
+}
