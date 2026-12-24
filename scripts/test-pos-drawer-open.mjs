@@ -17,13 +17,13 @@ const W = {
 
 // answers the drawer functions the way migrations 059 and 120 do
 async function drawer(browser, look, lang, session) {
-  const x = await openPos(browser, APP, { look, lang }), calls = [], d = { cash: 500000, session, result: session ? { counted: 140000, expected: 150000, difference: -10000, cash_before_open: 0, cash_sales: 50000, paid_out: 0, paid_in: 0, recounts: 0 } : null }
+  const x = await openPos(browser, APP, { look, lang }), calls = [], d = { cash: 500000, wait: 0, session, result: session ? { counted: 140000, expected: 150000, difference: -10000, cash_before_open: 0, cash_sales: 50000, paid_out: 0, paid_in: 0, recounts: 0 } : null }
   await x.context.route(u => u.pathname.startsWith('/rest/v1/rpc/cash_'), async route => {
     if (route.request().method() === 'OPTIONS') return route.fallback()
     const fn = new URL(route.request().url()).pathname.split('/').pop(), args = route.request().postDataJSON()
     const answer = (body, status = 200) => route.fulfill({ status, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(body) })
     const refuse = message => answer({ code: '22023', message }, 400)
-    if (fn === 'cash_session_state') return answer({ session: d.session, carried_over: d.cash, cash_since_count: d.cash - 500000, carried_from: COUNTED, movements: [], sales: { bills: 1, void_bills: 0, by_method: { cash: { bills: 1 } }, total: 50000 }, result: d.result })
+    if (fn === 'cash_session_state') { await new Promise(ok => setTimeout(ok, d.wait)); return answer({ session: d.session, carried_over: d.cash, cash_since_count: d.cash - 500000, carried_from: COUNTED, movements: [], sales: { bills: 1, void_bills: 0, by_method: { cash: { bills: 1 } }, total: 50000 }, result: d.result }) }
     calls.push({ fn, args })
     if (fn === 'cash_session_open') {
       if (args.p_opening_cash !== d.cash && !args.p_reason) return refuse('REASON_REQUIRED')
@@ -34,7 +34,7 @@ async function drawer(browser, look, lang, session) {
   })
   const p = x.page, box = p.getByRole('dialog')
   await p.getByRole('button', { name: W[lang].shift }).first().click()
-  const pad = async digits => { for (const n of digits) await box.locator('button', { hasText: new RegExp(`^${n}$`) }).click() }
+  const pad = async digits => { for (const n of digits) await box.locator('button', { hasText: n === '⌫' ? /^(⌫|ลบ)$/ : new RegExp(`^${n}$`) }).click() }
   return { x, p, box, d, calls, pad }
 }
 const shot = (p, n) => SHOTS && p.screenshot({ path: `${SHOTS}/${n}.png` })
@@ -59,6 +59,20 @@ async function opening(browser, look, lang) {
   await x.context.close()
 }
 
+// a slow answer must not replace what the cashier types, and a reason left from an amount that was corrected does not count
+async function traps(browser, look) {
+  const { x, box, d, calls, pad } = await drawer(browser, look, 'th', null), start = box.getByRole('button', { name: 'เริ่มกะ' }), pinBox = box.getByRole('button', { name: /PIN/ }).last()
+  await box.getByText('500,000').first().waitFor()
+  await pad('⌫⌫⌫⌫⌫⌫400000'); await box.locator('input:not([type=password]), textarea').first().fill('ฝากธนาคาร'); await pad('⌫⌫⌫⌫⌫⌫500000')
+  await pinBox.click(); await pad('1111')
+  d.cash = 535000; d.wait = 2000
+  await start.click(); await x.page.waitForTimeout(700)
+  check(`${look}: a reason that is no longer on screen is not sent`, calls.length === 1 && calls[0].args.p_reason === null && !d.session, JSON.stringify(calls))
+  check(`${look}: nothing can be typed until the new amount is there`, await box.locator('button', { hasText: /^5$/ }).count() === 0)
+  await box.getByText(W.th.again).waitFor(); await box.getByText('535,000').first().waitFor()
+  await x.context.close()
+}
+
 async function closing(browser, look) {
   const { x, box, calls, pad } = await drawer(browser, look, 'th', { id: 's1', status: 'counted', opened_at: '2026-01-02T01:00:00Z', opened_by: 'Noi', opening_cash: 100000, carried_over: 100000, opening_reason: null, counted_at: '2026-01-02T09:00:00Z', counted_by: 'Noi' })
   const alone = box.getByRole('button', { name: /อยู่คนเดียว/ })
@@ -75,5 +89,6 @@ async function closing(browser, look) {
 const browser = await launch()
 const run = (name, job) => job().catch(e => check(name, false, String(e).slice(0, 500)))
 for (const [look, lang] of [['new', 'th'], ['classic', 'th'], ['new', 'lo'], ['new', 'en']]) await run(`${look} ${lang}: opening`, () => opening(browser, look, lang))
+for (const look of ['new', 'classic']) await run(`${look}: slow answer and old reason`, () => traps(browser, look))
 for (const look of ['new', 'classic']) await run(`${look}: closing`, () => closing(browser, look))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)

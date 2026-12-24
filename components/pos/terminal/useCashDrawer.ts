@@ -99,9 +99,10 @@ export function useCashDrawer(shopId: string | null) {
       const { data, error } = await authClient.rpc(fn, args)
       if (error) {
         // REASON_REQUIRED when opening: a sale came in after the amount was offered. The PIN goes too, so that
-        // a second tap cannot open the shift with an amount nobody counted.
+        // a second tap cannot open the shift with an amount nobody counted. The form is away until the new amount
+        // is here, so that it cannot replace what is being typed.
         if (fn === 'cash_session_open' && error.message.includes('REASON_REQUIRED')) {
-          resetInputs('main'); setErr(msg('errOpenChanged'))
+          resetInputs('main'); setSt(null); setErr(msg('errOpenChanged'))
         } else setErr(drawerErrorText(error.message))
         if (/REASON_REQUIRED|SESSION_ALREADY_OPEN|NO_OPEN_SESSION|NOT_COUNTED|ALREADY_COUNTED|already counted/.test(error.message)) void load()
         return null
@@ -128,7 +129,7 @@ export function useCashDrawer(shopId: string | null) {
     if (amount === '') { setErr(msg('errDrawerAmount')); return }
     if (differs && !reason.trim()) { setErr(msg('errCarried')); return }
     if (pin.length !== 4) { setErr(msg('errPin4')); setField('pin'); return }
-    const r = await call('cash_session_open', { p_shop_id: shopId, p_pin: pin, p_opening_cash: Number(amount), p_reason: reason.trim() || null })
+    const r = await call('cash_session_open', { p_shop_id: shopId, p_pin: pin, p_opening_cash: Number(amount), p_reason: differs ? reason.trim() : null })
     if (r) { resetInputs('main'); await load() }
   }
 
