@@ -98,8 +98,11 @@ export function useCashDrawer(shopId: string | null) {
     try {
       const { data, error } = await authClient.rpc(fn, args)
       if (error) {
-        setErr(drawerErrorText(error.message))
-        // REASON_REQUIRED when opening: a sale came in after the amount was offered, so offer the new one
+        // REASON_REQUIRED when opening: a sale came in after the amount was offered. The PIN goes too, so that
+        // a second tap cannot open the shift with an amount nobody counted.
+        if (fn === 'cash_session_open' && error.message.includes('REASON_REQUIRED')) {
+          resetInputs('main'); setErr(msg('errOpenChanged'))
+        } else setErr(drawerErrorText(error.message))
         if (/REASON_REQUIRED|SESSION_ALREADY_OPEN|NO_OPEN_SESSION|NOT_COUNTED|ALREADY_COUNTED|already counted/.test(error.message)) void load()
         return null
       }

@@ -301,6 +301,7 @@ const LOOK = {
   noShopYet:      ['The shop is not known yet. Wait a moment and open again', 'ยังไม่รู้ว่าเป็นร้านไหน — รอสักครู่แล้วเปิดใหม่', 'ຍັງບໍ່ຮູ້ວ່າຮ້ານໃດ ລໍຖ້າຈັກໜ້ອຍ ແລ້ວເປີດໃໝ່'],
   errOpenAlready: ['A shift is already open (maybe from another device). Reloaded', 'มีกะเปิดอยู่แล้ว (อาจเปิดจากอีกเครื่อง) — โหลดข้อมูลใหม่แล้ว', 'ມີກະເປີດຢູ່ແລ້ວ (ອາດເປີດຈາກເຄື່ອງອື່ນ) ໂຫຼດຂໍ້ມູນໃໝ່ແລ້ວ'],
   errNeedReason:  ['A reason is required', 'ต้องใส่เหตุผล', 'ຕ້ອງໃສ່ເຫດຜົນ'],
+  errOpenChanged: ['A new cash sale came in and the amount changed. Count the drawer again', 'มีบิลเงินสดเข้ามาใหม่ ยอดเปลี่ยนแล้ว นับเงินในลิ้นชักอีกครั้ง', 'ມີບິນເງິນສົດເຂົ້າມາໃໝ່ ຍອດປ່ຽນແລ້ວ ນັບເງິນໃນລິ້ນຊັກອີກຄັ້ງ'],
   errNoOpen:      ['No shift is open, or it was already counted. Reloaded', 'ยังไม่ได้เปิดกะ หรือกะนี้นับเงินไปแล้ว — โหลดข้อมูลใหม่แล้ว', 'ຍັງບໍ່ໄດ້ເປີດກະ ຫຼື ກະນີ້ນັບເງິນແລ້ວ ໂຫຼດຂໍ້ມູນໃໝ່ແລ້ວ'],
   errCounted:     ['Already counted. A manager must count again if it was wrong', 'กะนี้นับเงินไปแล้ว ถ้านับผิดต้องให้ผู้จัดการนับซ้ำ', 'ກະນີ້ນັບເງິນແລ້ວ ຖ້ານັບຜິດ ຕ້ອງໃຫ້ຜູ້ຈັດການນັບຄືນ'],
   errNotCounted:  ['Not counted yet. Reloaded', 'ยังไม่ได้นับเงิน — โหลดข้อมูลใหม่แล้ว', 'ຍັງບໍ່ໄດ້ນັບເງິນ ໂຫຼດຂໍ້ມູນໃໝ່ແລ້ວ'],

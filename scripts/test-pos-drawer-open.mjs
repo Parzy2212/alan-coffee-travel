@@ -1,0 +1,79 @@
+// Opening a shift while another device sells: the database refuses the old amount, and the screen asks for a new count and
+// the PIN again, so nobody opens with an amount they did not count. Closing with a difference still asks for a reason.
+// Needs a production build with the stub address (see test-pos-look.mjs), no database.
+//   node scripts/test-pos-drawer-open.mjs [http://localhost:3160] [shotsDir]
+import { mkdirSync } from 'node:fs'
+import { launch, openPos } from './pos-look-stub.mjs'
+const APP = process.argv[2] ?? 'http://localhost:3160', SHOTS = process.argv[3]
+if (SHOTS) mkdirSync(SHOTS, { recursive: true })
+let bad = 0
+const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); if (!ok) bad++ }
+const COUNTED = { counted_at: '2026-01-01T10:00:00Z', counted_by: 'Noi' }
+const W = {
+  th: { shift: 'เปิด/ปิดกะ', pin: 'PIN ของคุณ', start: 'เริ่มกะ', again: 'มีบิลเงินสดเข้ามาใหม่ ยอดเปลี่ยนแล้ว นับเงินในลิ้นชักอีกครั้ง', pin4: 'ใส่ PIN 4 หลัก' },
+  lo: { shift: 'ເປີດ/ປິດກະ', again: 'ມີບິນເງິນສົດເຂົ້າມາໃໝ່ ຍອດປ່ຽນແລ້ວ ນັບເງິນໃນລິ້ນຊັກອີກຄັ້ງ', pin4: 'ໃສ່ PIN 4 ຕົວ' },
+  en: { shift: 'Open/close shift', again: 'A new cash sale came in and the amount changed. Count the drawer again', pin4: 'Enter the 4-digit PIN' },
+}
+
+// answers the drawer functions the way migrations 059 and 120 do
+async function drawer(browser, look, lang, session) {
+  const x = await openPos(browser, APP, { look, lang }), calls = [], d = { cash: 500000, session, result: session ? { counted: 140000, expected: 150000, difference: -10000, cash_before_open: 0, cash_sales: 50000, paid_out: 0, paid_in: 0, recounts: 0 } : null }
+  await x.context.route(u => u.pathname.startsWith('/rest/v1/rpc/cash_'), async route => {
+    if (route.request().method() === 'OPTIONS') return route.fallback()
+    const fn = new URL(route.request().url()).pathname.split('/').pop(), args = route.request().postDataJSON()
+    const answer = (body, status = 200) => route.fulfill({ status, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(body) })
+    const refuse = message => answer({ code: '22023', message }, 400)
+    if (fn === 'cash_session_state') return answer({ session: d.session, carried_over: d.cash, cash_since_count: d.cash - 500000, carried_from: COUNTED, movements: [], sales: { bills: 1, void_bills: 0, by_method: { cash: { bills: 1 } }, total: 50000 }, result: d.result })
+    calls.push({ fn, args })
+    if (fn === 'cash_session_open') {
+      if (args.p_opening_cash !== d.cash && !args.p_reason) return refuse('REASON_REQUIRED')
+      d.session = { id: 's1', status: 'open', opened_at: '2026-01-02T01:00:00Z', opened_by: 'Noi', opening_cash: args.p_opening_cash, carried_over: d.cash, opening_reason: args.p_reason, counted_at: null, counted_by: null }
+      return answer({ ok: true })
+    }
+    return refuse('REASON_REQUIRED')
+  })
+  const p = x.page, box = p.getByRole('dialog')
+  await p.getByRole('button', { name: W[lang].shift }).first().click()
+  const pad = async digits => { for (const n of digits) await box.locator('button', { hasText: new RegExp(`^${n}$`) }).click() }
+  return { x, p, box, d, calls, pad }
+}
+const shot = (p, n) => SHOTS && p.screenshot({ path: `${SHOTS}/${n}.png` })
+
+async function opening(browser, look, lang) {
+  const tag = `${look} ${lang}`, w = W[lang], { x, p, box, d, calls, pad } = await drawer(browser, look, lang, null)
+  const start = box.getByRole('button').filter({ hasText: { th: /เริ่มกะ/, lo: /ເລີ່ມກະ/, en: /Start/i }[lang] }).last()
+  const pinBox = box.getByRole('button', { name: /PIN/ }).last()
+  await box.getByText('500,000').first().waitFor()
+  await pinBox.click(); await pad('1111')
+  d.cash = 535000 // another device sells for 35,000 in cash
+  await start.click()
+  await box.getByText(w.again).waitFor()
+  await box.getByText('535,000').first().waitFor()
+  await shot(p, `drawer-open-${look}-${lang}`)
+  await start.click(); await box.getByText(w.pin4).first().waitFor()
+  check(`${tag}: refused, new amount and message shown; a second tap opens nothing because the PIN is empty`, calls.length === 1 && !d.session, JSON.stringify(calls))
+  await pinBox.click(); await pad('1111'); await start.click()
+  await box.getByText('535,000').first().waitFor()
+  await p.waitForTimeout(300)
+  check(`${tag}: after a new count and PIN the shift opens with the new amount`, d.session?.opening_cash === 535000 && calls.length === 2 && !x.errors.length, JSON.stringify([calls, x.errors]))
+  await x.context.close()
+}
+
+async function closing(browser, look) {
+  const { x, box, calls, pad } = await drawer(browser, look, 'th', { id: 's1', status: 'counted', opened_at: '2026-01-02T01:00:00Z', opened_by: 'Noi', opening_cash: 100000, carried_over: 100000, opening_reason: null, counted_at: '2026-01-02T09:00:00Z', counted_by: 'Noi' })
+  const alone = box.getByRole('button', { name: /อยู่คนเดียว/ })
+  await alone.click(); await box.getByText('เงินขาดหรือเกิน ต้องใส่เหตุผล').waitFor()
+  check(`${look}: closing with a difference asks for a reason first`, calls.length === 0)
+  const why = box.locator('input:not([type=password]), textarea').first()
+  await why.fill('ทอนผิด')
+  await box.getByRole('button', { name: /PIN/ }).first().click(); await pad('1111'); await alone.click()
+  await box.getByText('ต้องใส่เหตุผล', { exact: true }).waitFor()
+  check(`${look}: a refused close keeps its own message and the typed reason`, await why.inputValue() === 'ทอนผิด' && calls.length === 1 && calls[0].args.p_diff_reason === 'ทอนผิด' && await box.getByText(W.th.again).count() === 0, JSON.stringify(calls))
+  await x.context.close()
+}
+
+const browser = await launch()
+const run = (name, job) => job().catch(e => check(name, false, String(e).slice(0, 500)))
+for (const [look, lang] of [['new', 'th'], ['classic', 'th'], ['new', 'lo'], ['new', 'en']]) await run(`${look} ${lang}: opening`, () => opening(browser, look, lang))
+for (const look of ['new', 'classic']) await run(`${look}: closing`, () => closing(browser, look))
+await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)
