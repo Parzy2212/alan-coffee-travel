@@ -99,7 +99,8 @@ export function useCashDrawer(shopId: string | null) {
       const { data, error } = await authClient.rpc(fn, args)
       if (error) {
         setErr(drawerErrorText(error.message))
-        if (/SESSION_ALREADY_OPEN|NO_OPEN_SESSION|NOT_COUNTED|ALREADY_COUNTED|already counted/.test(error.message)) void load()
+        // REASON_REQUIRED when opening: a sale came in after the amount was offered, so offer the new one
+        if (/REASON_REQUIRED|SESSION_ALREADY_OPEN|NO_OPEN_SESSION|NOT_COUNTED|ALREADY_COUNTED|already counted/.test(error.message)) void load()
         return null
       }
       const r = data as Record<string, unknown> & { ok?: boolean; error?: string; wait?: number }
