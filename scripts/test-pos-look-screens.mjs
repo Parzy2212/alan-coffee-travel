@@ -107,7 +107,7 @@ async function pc() {
   for (const k of '9999') await p.keyboard.press(k); await p.getByText('PIN ไม่ถูกต้อง').waitFor(); await p.waitForTimeout(1000); await look(x, 'pc-16-pin')
   await b(p, 'ลืม PIN?').click(); await b(p, 'เข้าใจแล้ว').click(); for (const k of '1234') await b(p, k).click(); await b(p, 'ลืม PIN?').waitFor({ state: 'detached' }); await p.getByText('สวัสดี พนักงานขาย').waitFor({ state: 'detached' }); check('PIN clocks in', await p.locator('header button', { hasText: 'พนักงานขาย' }).isVisible())
   // menu cannot load: message, retry, sells from the saved copy
-  state.down = true; await p.reload(); await p.getByText(/โหลดเมนูจากระบบไม่ได้/).waitFor(); check('menu problem shown, saved menu used', await p.getByText('ครัวซองต์').first().isVisible()); state.down = false; await b(p, 'ลองใหม่').first().click(); await p.getByText(/โหลดเมนูจากระบบไม่ได้/).waitFor({ state: 'detached' }); check('retry loads the menu', true)
+  state.down = true; await p.reload(); await p.getByText(/โหลดเมนูจากระบบไม่ได้/).waitFor({ timeout: 16000 /* the database client asks again for 7 s first */ }); check('menu problem shown, saved menu used', await p.getByText('ครัวซองต์').first().isVisible()); state.down = false; await b(p, 'ลองใหม่').first().click(); await p.getByText(/โหลดเมนูจากระบบไม่ได้/).waitFor({ state: 'detached' }); check('retry loads the menu', true)
   check('pc: no page errors', !x.errors.length && !state.unknown.length, [...x.errors, ...state.unknown].join())
 }
 async function phone() {

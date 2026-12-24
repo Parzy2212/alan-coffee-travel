@@ -930,6 +930,7 @@ export default function POSClient() {
           isTestMode={testMode}
           onTestModeOff={practiceOver}
           onOvernight={() => { void refreshOvernight(); setShowOvernight('refused') }}
+          onPriceChanged={() => { void loadMenu(); void loadExtraShotPrice() }}
           defaultLang={lang}
           onSuccess={handleChargeSuccess} onClose={() => setShowCharge(false)} />
       )}

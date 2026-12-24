@@ -8,7 +8,7 @@ const APP = process.argv[2] ?? 'http://localhost:3150', SHOTS = process.argv[3]
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 let failed = 0
 const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); if (!ok) failed++ }
-const browser = await launch(), croissant = RECIPES[2], OLD = croissant.price_lak, NEW = 31_000
+const browser = await launch(), croissant = RECIPES[2], OLD = croissant.price_lak, NEW = 31_000, LATER = 33_000
 const strip = p => p.getByText(/ใช้เมนูที่บันทึกไว้ในเครื่อง/)
 const seen = (l, state, timeout) => l.first().waitFor({ state, timeout }).then(() => true, () => false)
 const cart = p => p.evaluate(() => JSON.parse(localStorage.getItem('pos_cart') ?? '[]').map(i => i.recipe.price_lak * i.qty).join())
@@ -39,6 +39,16 @@ async function whilePaying(x, look) {
   await p.keyboard.press('Escape'); await p.waitForTimeout(500)
   check(`${look}: paying: closed, the bill gets the new price`, await cart(p) === String(NEW), await cart(p))
 }
+// the price changed and this device was not told: the refusal itself fetches the new menu, no reload needed
+async function priceRefused(x, look) {
+  const { page: p, state } = x, pay = p.locator('button', { hasText: look === 'new' ? /^รับเงิน$/ : /^ชำระเงิน/ }).last()
+  croissant.price_lak = LATER; state.refuse = { checkout_order: 'PRICE_CHANGED' }
+  await pay.click(); await p.getByRole('button', { name: look === 'new' ? 'QR โค้ด' : /QR/ }).first().click(); await p.keyboard.press('Enter')
+  check(`${look}: refused: says the bill is not saved and to close the window`, await seen(p.getByText(/บิลนี้ยังไม่ถูกบันทึก ปิดหน้าต่างนี้/), 'visible', 5000)); await p.waitForTimeout(1500)
+  check(`${look}: refused: the open payment keeps its amount`, await cart(p) === String(NEW), await cart(p))
+  await p.keyboard.press('Escape'); await p.waitForTimeout(500)
+  check(`${look}: refused: closed, the bill has the new price`, await cart(p) === String(LATER), await cart(p)); state.refuse = null
+}
 async function serverAway(x, look) {
   const { page: p, state } = x, coffee = p.getByRole('button', { name: 'Coffee', exact: true })
   state.down = true; await p.reload()
@@ -59,7 +69,7 @@ async function serverAway(x, look) {
 const pages = []
 for (const look of ['new', 'classic']) { const x = await openPos(browser, APP, { look }); await x.page.waitForTimeout(800); pages.push([x, look]) }
 croissant.price_lak = NEW
-for (const step of [slowOnce, whilePaying, serverAway]) await Promise.all(pages.map(async ([x, look]) => {
+for (const step of [slowOnce, whilePaying, priceRefused, serverAway]) await Promise.all(pages.map(async ([x, look]) => {
   await step(x, look).catch(e => check(`${look}: finished`, false, String(e).slice(0, 300)))
 }))
 for (const [x, look] of pages) check(`${look}: no page errors`, !x.errors.length, x.errors.join())

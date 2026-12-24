@@ -146,7 +146,7 @@ export function translateError(msg: string): string {
   if (msg.includes('DISCOUNT_NEEDS_PIN')) return 'ส่วนลดเกินเพดาน ต้องใช้ PIN ผู้จัดการ'
   if (msg.includes('SHIFT_OVERNIGHT')) return 'กะของวันก่อนยังไม่ปิด ปิดกะก่อน แล้วกดยืนยันอีกครั้ง'
   if (msg.includes('TEST_MODE_OFF')) return 'โหมดทดสอบหมดเวลาหรือถูกปิดแล้ว กดคิดเงินอีกครั้ง บิลนี้จะเป็นบิลจริง'
-  if (msg.includes('PRICE_CHANGED')) return 'ราคาเมนูเปลี่ยนแล้ว กด F5 โหลดหน้าใหม่ (ยอดในตะกร้าจะเป็นราคาใหม่) แล้วคิดเงินอีกครั้ง'
+  if (msg.includes('PRICE_CHANGED')) return 'ราคาเมนูเปลี่ยนแล้ว บิลนี้ยังไม่ถูกบันทึก ปิดหน้าต่างนี้ บิลจะเป็นราคาใหม่ แล้วรับเงินอีกครั้ง ถ้าลูกค้าจ่ายยอดเดิมมาแล้ว ให้ดูส่วนต่างก่อน'
   if (msg.includes('menu item not available')) return 'มีเมนู (หรือแบบร้อน/เย็น) ในบิลที่ถูกปิดหรือลบไปแล้ว ลบรายการนั้นออกจากตะกร้า แล้วเพิ่มใหม่'
   if (msg.includes('cash received is less')) return 'เงินที่รับมาไม่เพียงพอ'
   if (msg.includes('discount must be')) return 'ส่วนลดมากกว่ายอดบิล'

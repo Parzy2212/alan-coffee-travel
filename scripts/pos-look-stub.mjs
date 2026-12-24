@@ -31,6 +31,10 @@ const CATEGORIES = [[1, 'Coffee', 'ກາເຟ'], [2, 'Tea & Cocoa', 'ຊາ & 
   .map(([n, name, name_lo, parent]) => ({ id: id('d', n), name, name_lo, parent_id: parent ? id('d', parent) : null, sort_order: n }))
 const CUSTOMER = { id: id('e', 1), name: 'Test Customer', phone: '02055550001', vip_tier: 'gold', loyalty_points: 1250, is_birthday_today: true }
 
+// Pages of one suite load one after another: many together starve each other on a busy computer. Afterwards they run side by side
+let turn = Promise.resolve()
+const oneAtATime = load => { const mine = turn.then(load); turn = mine.then(() => {}, () => {}); return mine }
+
 // opts: look 'classic' | 'new', lang, size, clockedIn, role, qrNumber, checkout(args) => error to refuse with, storage, clockedInAt, noShifts (employee_shifts does not answer)
 export async function openPos(browser, app, opts = {}) {
   const { look = 'classic', lang = 'th', size, clockedIn = true, role = 'owner', qrNumber = '', storage = {}, touch } = opts
@@ -100,7 +104,9 @@ export async function openPos(browser, app, opts = {}) {
   if (opts.init) await x.context.addInitScript(opts.init)
   x.page.setDefaultTimeout(8000)
   x.page.setDefaultNavigationTimeout(30000) // a busy computer loads slowly; that is not what these tests measure
-  await x.page.goto(`${app}/pos`)
-  if (clockedIn) await x.page.getByText(lang === 'th' ? 'ครัวซองต์' : lang === 'lo' ? 'ຄົວຊອງ' : 'Butter Croissant').first().waitFor({ timeout: 20000 })
+  await oneAtATime(async () => {
+    await x.page.goto(`${app}/pos`)
+    if (clockedIn) await x.page.getByText(lang === 'th' ? 'ครัวซองต์' : lang === 'lo' ? 'ຄົວຊອງ' : 'Butter Croissant').first().waitFor({ timeout: 20000 })
+  })
   return { ...x, state }
 }

@@ -41,7 +41,7 @@
 .root { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
 .sync { flex: none; padding: 4px 10px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .syncOff { background: var(--bad-bg); color: var(--bad); }
-.toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 400; width: calc(100vw - 32px); max-width: 560px; border-radius: 12px; box-shadow: 0 12px 40px rgba(0, 0, 0, .3); }
+.toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 510; width: calc(100vw - 32px); max-width: 560px; border-radius: 12px; box-shadow: 0 12px 40px rgba(0, 0, 0, .3); }
 .classicInk { display: contents; color: #fff; }
 
 /* ── shared pieces ── */

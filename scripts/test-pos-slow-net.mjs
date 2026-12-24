@@ -3,7 +3,7 @@
 // Needs a production build with NEXT_PUBLIC_SUPABASE_URL=http://stub.localhost:54999.   node scripts/test-pos-slow-net.mjs [http://localhost:3150] [shotsDir]
 import { mkdirSync } from 'node:fs'
 import { createServer, request } from 'node:http'
-import { launch, openPos as openNow } from './pos-look-stub.mjs'
+import { launch, openPos } from './pos-look-stub.mjs'
 
 const TARGET = new URL(process.argv[2] ?? 'http://localhost:3150'), SHOTS = process.argv[3]
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
@@ -25,9 +25,6 @@ const relay = port => new Promise(done => {
 })
 
 const browser = await launch()
-// one page at a time: seven loading together starve each other on a busy computer. After that they run side by side
-let turn = Promise.resolve()
-const openPos = (...a) => { const mine = turn.then(() => openNow(...a)); turn = mine.then(() => {}, () => {}); return mine }
 const strip = p => p.getByText("You're offline")
 // seconds until the strip is (or is no longer) there, or null
 const wait = async (p, state, seconds) => { const t = Date.now(); return strip(p).waitFor({ state, timeout: seconds * 1000 }).then(() => (Date.now() - t) / 1000, () => null) }

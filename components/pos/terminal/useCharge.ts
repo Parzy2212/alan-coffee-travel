@@ -24,6 +24,7 @@ export type ChargeProps = {
   isTestMode?: boolean
   onTestModeOff?: () => void
   onOvernight?: () => void
+  onPriceChanged?: () => void
   discountCapLak: number
   vipPct: number
   defaultLang?: Lang
@@ -33,7 +34,7 @@ export type ChargeProps = {
 
 // Everything the charge popup does: money, keyboard, manager PIN, checkout and offline save.
 // Both looks (ChargePopup and look/NewChargePopup) draw this same state, so they send the same bill.
-export function useCharge({ subtotal, cartPayload, discount, discountCapLak, discountReason, activeEmployeeId, shopId, selectedCustomer, isTestMode, onOvernight, onTestModeOff, defaultLang, onSuccess }: ChargeProps) {
+export function useCharge({ subtotal, cartPayload, discount, discountCapLak, discountReason, activeEmployeeId, shopId, selectedCustomer, isTestMode, onOvernight, onPriceChanged, onTestModeOff, defaultLang, onSuccess }: ChargeProps) {
   const { lang } = useLang()
   const [method,         setMethod]         = useState<PaymentMethod>('cash')
   const [receiptLang,    setReceiptLang]    = useState<Lang>(defaultLang ?? 'en')
@@ -232,6 +233,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
     if (error) {
       if (error.message.includes('TEST_MODE_OFF')) onTestModeOff?.()
       if (error.message.includes('SHIFT_OVERNIGHT')) onOvernight?.()
+      if (error.message.includes('PRICE_CHANGED')) onPriceChanged?.()
       if (error.message.includes('DISCOUNT_NEEDS_PIN')) { setServerWantsPin(true); approvedDiscount.current = 0 }
       setErrMsg(translateError(error.message)); setLoading(false); return
     }
