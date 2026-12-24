@@ -3,13 +3,18 @@
 set -uo pipefail
 site="${1:-https://alancoffeetravel.com}"
 pause="${2:-60}"
+wait="${3:-20}"
 
 round() {
   bad=()
   for path in / /destinations /pos /api/ping; do
-    # A redirect counts as an answer, as in the watcher on the shop's own PC
-    code=$(curl -s -o /dev/null -m 20 --retry 2 --retry-connrefused -w '%{http_code}' "$site$path")
-    [[ "$code" =~ ^[23] ]] || bad+=("$path ($code)")
+    # No curl retries: with every page hanging, both rounds must end before the job's timeout, because a job
+    # stopped by the timeout is cancelled and not failed
+    got=$(curl -sL -o /dev/null -m "$wait" -w '%{http_code} %{content_type}' "$site$path")
+    # A page must also be a web page: the home page once answered 200 with an icon file
+    want='200 text/html*'
+    [[ "$path" == /api/* ]] && want='200 *'
+    [[ "$got" == $want ]] || bad+=("$path ($got)")
   done
 }
 

@@ -1,5 +1,5 @@
-# Watches the website from outside, so it also works when the shop's PC is off.
-# A failed run is e-mailed by GitHub to the person who created this schedule. No secrets, reads public pages only.
+# Watches the website from outside. A failed run is e-mailed by GitHub to the person who created this schedule.
+# No secrets, reads public pages only.
 name: Watch site
 
 on:
