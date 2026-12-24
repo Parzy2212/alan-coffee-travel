@@ -62,6 +62,7 @@ const strings = {
   // ── Requests from visitors ──
   guides_sub: { en: 'Tours are not open yet. You can ask us about a guide now.', lo: 'ທົວຍັງບໍ່ທັນເປີດ ແຕ່ຖາມເລື່ອງໄກດ໌ໄດ້', th: 'ทัวร์ยังไม่เปิด แต่ถามเรื่องไกด์ได้' },
   guides_all: { en: 'All guides', lo: 'ໄກດ໌ທັງໝົດ', th: 'ไกด์ทั้งหมด' },
+  guides_loading: { en: 'Loading guides', lo: 'ກຳລັງໂຫຼດ', th: 'กำลังโหลด' },
   guides_empty: { en: 'No guides yet.', lo: 'ຍັງບໍ່ມີໄກດ໌', th: 'ยังไม่มีไกด์' },
   gp_specialties: { en: 'Specialties', lo: 'ຄວາມຊຳນານ', th: 'ความถนัด' },
   guides_speaks: { en: 'Speaks', lo: 'ເວົ້າໄດ້:', th: 'พูดได้:' },

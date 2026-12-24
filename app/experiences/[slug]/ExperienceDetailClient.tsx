@@ -37,8 +37,9 @@ export default function ExperienceDetailClient({ trip, guide, similar, tripJsonL
   const { lang } = useLang()
   const [asking, setAsking] = useState(false)
   const title = tripTitle(trip, lang)
-  const [first, ...more] = trip.image_urls?.length ? trip.image_urls : trip.cover_image_url ? [trip.cover_image_url] : []
-  const people = [trip.min_group, trip.max_group].filter(Boolean).join('–')
+  const [first, ...more] = [...new Set(trip.image_urls?.length ? trip.image_urls : [trip.cover_image_url])].filter((x): x is string => !!x)
+  const { min_group: min, max_group: max } = trip
+  const people = max ? (min && min < max ? `${min}–${max}` : `${max}`) : min && min > 1 ? `${min}+` : null // the database puts 1 in min when nobody filled it in
 
   return (
     <div className={`site ${s.page}`}>

@@ -8,7 +8,8 @@ import { tr } from '@/lib/translations'
 import { whatsappUrl } from '@/lib/contact'
 import { GUIDE_COLUMNS } from '@/lib/guide-columns'
 import { guideBio, guideFacts, guideLanguages, guideName, guidePhoto, type Guide } from '@/lib/guide-text'
-import { LANGUAGES, wordIn } from '@/lib/guide-words'
+import { placeRegion } from '@/lib/place-text'
+import { LANGUAGES, SPECIALTIES, wordIn } from '@/lib/guide-words'
 import site from '@/components/site/site.module.css'
 import s from '../destinations/places.module.css'
 import g from './guides.module.css'
@@ -40,8 +41,8 @@ export default function GuidesClient() {
     return (guides ?? []).filter(x =>
       (province === 'all' || x.province === province) &&
       (language === 'all' || guideLanguages(x).includes(language)) &&
-      [x.name, guideName(x, 'en'), x.province, x.bio, x.bio_en, x.bio_th, x.bio_lo, ...(x.specialties ?? [])].join(' ').toLowerCase().includes(words))
-  }, [guides, search, province, language])
+      [x.name, guideName(x, 'en'), x.province, x.bio, x.bio_en, x.bio_th, x.bio_lo, ...(x.specialties ?? []).flatMap(w => [w, wordIn(SPECIALTIES, w, lang)]), placeRegion({ region: x.province }, lang)].join(' ').toLowerCase().includes(words))
+  }, [guides, search, province, language, lang])
 
   return (
     <div className={`site ${s.page}`}>
@@ -58,7 +59,7 @@ export default function GuidesClient() {
             <input type="search" placeholder={tr('guides_search', lang)} aria-label={tr('guides_search', lang)} value={search} onChange={e => setSearch(e.target.value)} />
             <select value={province} onChange={e => setProvince(e.target.value)} aria-label={tr('dest_all_provinces', lang)}>
               <option value="all">{tr('dest_all_provinces', lang)}</option>
-              {provinces.map(p => <option key={p} value={p}>{p}</option>)}
+              {provinces.map(p => <option key={p} value={p}>{placeRegion({ region: p }, lang)}</option>)}
             </select>
             <select value={language} onChange={e => setLanguage(e.target.value)} aria-label={tr('guides_all_languages', lang)}>
               <option value="all">{tr('guides_all_languages', lang)}</option>
@@ -73,7 +74,7 @@ export default function GuidesClient() {
             <button type="button" className={site.btn} onClick={() => void load()}>{tr('try_again', lang)}</button>
           </div>
         ) : guides === null ? (
-          <div className={s.note} role="status"><p className={s.sec}>{tr('place_loading', lang)}</p></div>
+          <div className={s.note} role="status"><p className={s.sec}>{tr('guides_loading', lang)}</p></div>
         ) : shown.length === 0 ? (
           <div className={s.note}>
             <p>{tr(guides.length ? 'guides_no_results' : 'guides_empty', lang)}</p>

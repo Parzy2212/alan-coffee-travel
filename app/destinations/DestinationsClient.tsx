@@ -48,7 +48,7 @@ export default function DestinationsClient() {
             <input type="search" placeholder={tr('dest_search_ph', lang)} aria-label={tr('dest_search_ph', lang)} value={search} onChange={e => setSearch(e.target.value)} />
             <select value={province} onChange={e => setProvince(e.target.value)} aria-label={tr('dest_all_provinces', lang)}>
               <option value="all">{tr('dest_all_provinces', lang)}</option>
-              {provinces.map(p => <option key={p} value={p}>{p}</option>)}
+              {provinces.map(p => <option key={p} value={p}>{placeRegion({ region: p }, lang)}</option>)}
             </select>
           </div>
         )}
