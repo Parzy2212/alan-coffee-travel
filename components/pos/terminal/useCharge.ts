@@ -105,6 +105,14 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
     return () => document.removeEventListener('keydown', h)
   })
 
+  // Escape closes this window (POSClient). Not while the bill is being saved: the items would still be there to charge again
+  useEffect(() => {
+    if (!loading) return
+    const stop = (e: KeyboardEvent) => { if (e.key === 'Escape') e.stopImmediatePropagation() }
+    window.addEventListener('keydown', stop, true)
+    return () => window.removeEventListener('keydown', stop, true)
+  }, [loading])
+
   // Load settings when QR or transfer tab is first opened
   useEffect(() => {
     if ((method !== 'transfer' && method !== 'qr') || banksLoaded) return

@@ -111,6 +111,32 @@ await Promise.all(['new', 'classic'].map(async look => {
     await p.keyboard.type('1234', { delay: 60 }); await ended(p).waitFor()
     check(`${look}: the keyboard works on the PIN pad`, s.rpc.some(r => r.fn === 'pos_shift_start'))
   })
+  await run('a practice customer with an empty bill', look, practice, async (p, s) => {
+    await p.clock.install(); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 20000 })
+    await (look === 'new' ? p.locator('aside').getByRole('button', { name: 'ลูกค้า', exact: true }) : p.locator('button', { hasText: 'เลือกลูกค้า' })).click()
+    await p.getByLabel('เบอร์โทรลูกค้า').fill('02055550001'); await p.keyboard.press('Enter')
+    await p.locator('button', { hasText: 'Test Customer' }).first().click(); await p.getByLabel('เบอร์โทรลูกค้า').waitFor({ state: 'detached' })
+    await p.clock.fastForward(31 * 60e3)
+    await ended(p).getByRole('button', { name: 'เริ่มขายจริง', exact: true }).click(); await ended(p).waitFor({ state: 'detached' })
+    await bill(p, look); await chargeButton(p, look).click(); await pay(p); await p.clock.runFor(500); await p.waitForTimeout(300)
+    const sale = s.rpc.find(r => r.fn === 'checkout_order')?.args
+    check(`${look}: the first real bill has no customer from practice`, !!sale && !sale.p_is_test && !sale.p_customer_id, JSON.stringify(sale))
+  })
+  await run('an item still being chosen when time runs out', look, practice, async p => {
+    await p.clock.install(); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 20000 })
+    await p.locator(look === 'new' ? 'main button' : 'button', { hasText: 'ชาดำเย็น' }).first().click()
+    const add = p.locator('button', { hasText: /เพิ่มลง(บิล|ตะกร้า)/ }); await add.waitFor(); await p.clock.fastForward(31 * 60e3)
+    await ended(p).getByRole('button', { name: 'เริ่มขายจริง', exact: true }).click(); await ended(p).waitFor({ state: 'detached' })
+    check(`${look}: the practice item is not left open for the real bill`, await add.count() === 0)
+  })
+  await run('Escape while a real bill is being saved', look, {}, async (p, s) => {
+    let reply; s.hold.checkout_order = new Promise(ok => { reply = ok })
+    const asked = p.waitForRequest(r => r.url().endsWith('/rpc/checkout_order'))
+    await bill(p, look); await chargeButton(p, look).click(); await pay(p); await asked; await p.keyboard.press('Escape'); await p.waitForTimeout(300)
+    check(`${look}: the payment window stays, so the bill cannot be charged twice`, await payBox(p).count() > 0)
+    reply(); await payBox(p).first().waitFor({ state: 'detached' })
+    check(`${look}: and it closes with the reply`, sold(s).length === 1)
+  })
   await run('no practice mode', look, {}, async (p, s) => {
     await bill(p, look); await chargeButton(p, look).click(); await pay(p); await p.waitForTimeout(500)
     check(`${look}: a normal sale sees no notice`, await ended(p).count() === 0 && JSON.stringify(sold(s)) === '[false]', JSON.stringify(sold(s)))

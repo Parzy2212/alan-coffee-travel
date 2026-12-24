@@ -520,6 +520,14 @@ export default function POSClient() {
     try { localStorage.removeItem('pos_cart') } catch { /* ignore */ }
   }
 
+  // windows left open during practice must not put a practice item on a real bill
+  function leavePractice() {
+    setPendingRecipe(null)
+    setEditingCartKey(null)
+    setShowCharge(false)
+    startRealSales()
+  }
+
   // Charge success handler (called from ChargePopup)
   function handleChargeSuccess(
     queueNum: number, receipt: string, change: number, method: PaymentMethod,
@@ -895,8 +903,7 @@ export default function POSClient() {
       {practiceEnded && !pinPadOpen && (
         <div className={isNew ? undefined : lookCss.tokens}>
           <PracticeEnded hasBill={cart.length > 0}
-            onClearBill={() => { emptyBill(); setEditingCartKey(null); setShowCharge(false); startRealSales() }}
-            onKeepBill={() => { setShowCharge(false); startRealSales() }} />
+            onClearBill={() => { emptyBill(); leavePractice() }} onKeepBill={leavePractice} />
         </div>
       )}
       {showOvernight && shopId && (
