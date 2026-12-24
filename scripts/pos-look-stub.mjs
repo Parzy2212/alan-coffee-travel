@@ -47,6 +47,7 @@ export async function openPos(browser, app, opts = {}) {
     pos_discount_approve: a => ({ ok: a.p_manager_pin === '1234' }),
     pos_shift_start: a => a.p_pin === '1234' ? { success: true, employee: { id: id('f', 1), name: 'พนักงานขาย', role, photo_url: null }, shift_id: id('f', 9), clocked_in: now(), closed_open_shifts: 0 } : { success: false, error: 'PIN_WRONG', locked_seconds: 0 },
     pos_shift_end: () => ({ success: true }),
+    pos_report_submit: () => 41,
     get_all_staff: () => [],
     cash_session_state: () => ({ open: false }),
     upsert_customer: () => ({ id: CUSTOMER.id }),

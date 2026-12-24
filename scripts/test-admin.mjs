@@ -50,14 +50,16 @@ const server = createServer(async (req, res) => {
 })
 await new Promise(ok => server.listen(54999, '127.0.0.1', ok))
 
-const db = async (path, method = 'GET', body, role = 'service_role') => {
+// sample rows are prepared as the owner of the copy: the server itself may not add or delete reports.
+// Needs once on the copy: GRANT postgres TO authenticator;
+const db = async (path, method = 'GET', body, role = 'postgres') => {
   const r = await fetch(`${API}/${path}`, { method, headers: { authorization: `Bearer ${jwt({ role })}`, 'content-type': 'application/json', prefer: 'return=representation' }, body: body && JSON.stringify(body) })
   const t = await r.text(); if (!r.ok) throw new Error(`${method} ${path}: ${t}`); return t ? JSON.parse(t) : null
 }
 const pic = n => `http://stub.localhost:54999/storage/v1/object/public/destination-images/pic${n}.png`
 const id = n => `ad000000-0000-0000-0000-00000000000${n}`
 async function seed() {
-  for (const t of ['inquiries', 'experiences', 'guide_destinations', 'guides', 'destinations']) await db(`${t}?${t === 'guide_destinations' ? 'guide_id' : 'id'}=not.is.null`, 'DELETE')
+  for (const t of ['pos_reports', 'inquiries', 'experiences', 'guide_destinations', 'guides', 'destinations']) await db(`${t}?${t === 'guide_destinations' ? 'guide_id' : 'id'}=not.is.null`, 'DELETE')
   const R = { rating_experience: 4, rating_accessibility: 3, rating_authenticity: 4, rating_tranquility: 5, rating_traveler_value: 4 }
   const place = (n, o) => ({ id: id(n), excerpt_en: '', status: 'active', location_lat: null, location_lng: null, transport_price: '', has_guide: false, image_urls: [], assessment_status: 'not_assessed', ...Object.fromEntries(Object.keys(R).map(k => [k, null])), created_at: `2026-12-0${9 - n}T00:00:00Z`, ...o })
   await db('destinations', 'POST', [
@@ -82,6 +84,13 @@ async function seed() {
     msg(2, { name: 'Lee Sample', phone: '020 0000 0000', contact_via: 'guide_application', message: 'GUIDE APPLICATION\nPhone: 020 0000 0000\nProvince: Champasack' }),
     msg(3, { name: 'Direct Click', contact_via: 'whatsapp', guide_id: id(1), message: 'Contact click: whatsapp', status: 'contacted' }),
   ])
+  const [shop] = await db('shops?select=id&order=created_at&limit=1')
+  const report = (n, o) => ({ id: id(n), shop_id: shop.id, number: n, kind: 'slow', can_sell: true, info: {}, reported_at: `2026-12-2${n}T03:42:00Z`, created_at: `2026-12-2${n}T03:42:00Z`, ...o })
+  for (const row of [
+    report(1, { kind: 'menu', status: 'done', answer: 'Price corrected in the menu.', info: { device: {}, lastPrint: 'unreadable', lastQueue: {} } }),
+    report(2, { kind: 'pay', can_sell: false, info: { lastQueue: 12, waitingBills: 2, online: false } }),
+    report(3, { kind: 'print', note: 'Nothing after payment', info: { lastQueue: 14, lastPrint: { result: 'error', error: 'no paper' }, device: 'Sample tablet' } }),
+  ]) await db('pos_reports', 'POST', row)
   await db('site_settings?on_conflict=key', 'POST', { key: 'hero_image_url', value: pic(2) }).catch(() => db('site_settings?key=eq.hero_image_url', 'PATCH', { value: pic(2) }))
 }
 await seed()
@@ -89,7 +98,7 @@ const place = n => db(`destinations?id=eq.${id(n)}`).then(r => r[0]), guide = n 
 
 // ── 1. who may read and write ───────────────────────────────
 const call = (body, cookie, path = '/api/admin/db') => fetch(APP + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) }).then(async r => ({ status: r.status, cache: r.headers.get('cache-control'), body: await r.json() }))
-const TABLES = ['destinations', 'guides', 'experiences', 'inquiries']
+const TABLES = ['destinations', 'guides', 'experiences', 'inquiries', 'pos_reports']
 for (const [who, cookie] of [['no login', null], ['a made-up login cookie', 'admin_session=v1.1.9999999999.aaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa']]) {
   for (const table of TABLES) { const r = await call({ table, action: 'list' }, cookie); check(`${who}: cannot read ${table}`, r.status === 401 && !r.body.data, JSON.stringify(r)) }
   check(`${who}: cannot change a message`, (await call({ table: 'inquiries', action: 'update', id: id(1), data: { status: 'closed' } }, cookie)).status === 401)
@@ -107,6 +116,7 @@ for (const [name, body] of [
   ['read another table', { table: 'staff', action: 'list' }], ['read site_settings', { table: 'site_settings', action: 'list' }], ['read by a trick name', { table: 'constructor', action: 'list' }],
   ['delete a message', { table: 'inquiries', action: 'delete', id: id(1) }], ['insert a message', { table: 'inquiries', action: 'insert', data: { status: 'closed' } }],
   ['rewrite a message', { table: 'inquiries', action: 'update', id: id(1), data: { status: 'closed', message: 'x' } }], ['other message status', { table: 'inquiries', action: 'update', id: id(1), data: { status: 'x' } }],
+  ['rewrite a POS report', { table: 'pos_reports', action: 'update', id: id(3), data: { note: 'x' } }], ['delete a POS report', { table: 'pos_reports', action: 'delete', id: id(3) }], ['add a POS report', { table: 'pos_reports', action: 'insert', data: {} }], ['other report status', { table: 'pos_reports', action: 'update', id: id(3), data: { status: 'x' } }],
   ['change a trip price', { table: 'experiences', action: 'update', id: id(1), data: { price_per_person_lak: 1 } }], ['delete a trip', { table: 'experiences', action: 'delete', id: id(1) }],
   ['empty change', { table: 'experiences', action: 'update', id: id(1), data: {} }],
 ]) { const r = await call(body, session); check(`signed in: still refused: ${name}`, r.status === 400 || r.status === 403, JSON.stringify(r)) }
@@ -147,7 +157,7 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
 
   await page.goto(`${APP}/admin`); await see('Sample Mountain Lake')
   T('places: the draft is listed, with counts', (await text()).includes('ทั้งหมด 3') && (await text()).includes('ฉบับร่าง 1')); await shot('01-places')
-  T('badge counts new messages', (await page.locator('nav').innerText()).includes('2'))
+  T('badge counts new messages and POS reports', (await page.locator('nav').innerText()).includes('4'))
   await B('ฉบับร่าง 1').click(); T('filter: drafts only', await page.locator('article').count() === 1); await B('ทั้งหมด 3').click()
   await page.getByPlaceholder('ค้นหาชื่อสถานที่').fill('coffee'); T('search', await page.locator('article').count() === 1); await page.getByPlaceholder('ค้นหาชื่อสถานที่').fill('zzz'); T('search: nothing found says so', await see('ไม่พบสถานที่')); await page.getByPlaceholder('ค้นหาชื่อสถานที่').fill('')
 
@@ -270,6 +280,14 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   await card('Lee').getByRole('button', { name: 'ปิดเรื่อง' }).click(); await page.waitForTimeout(600); T('message: closed', (await db(`inquiries?id=eq.${id(2)}`))[0].status === 'closed')
   await B('ปิดแล้ว').click(); await card('Lee').getByRole('button', { name: 'เปิดเรื่องอีกครั้ง' }).click(); await page.waitForTimeout(600); T('message: opened again', (await db(`inquiries?id=eq.${id(2)}`))[0].status === 'contacted'); await B('ทั้งหมด').click()
   stub.fail = (m, path) => path === '/rest/v1/inquiries'; await B('โหลดใหม่').click(); T('loading failed: said', await see('โหลดข้อความไม่ได้')); stub.fail = null; await B('ลองอีกครั้ง').click(); T('loading again works', await see('Anna Sample'))
+
+  // POS reports
+  await B('ปัญหา POS 2').click(); await see('พิมพ์ไม่ออก'); await shot('42-reports')
+  T('reports: the one that stops selling is first, the fixed one last', (await page.locator('article b').allInnerTexts()).join() === '2 รับเงินไม่ได้,3 พิมพ์ไม่ออก,1 เมนูหรือราคาผิด', (await page.locator('article b').allInnerTexts()).join())
+  T('reports: facts are shown', (await text()).includes('คิวล่าสุด 12 · บิลรอส่ง 2 · ตอนแจ้งไม่มีเน็ต') && (await text()).includes('พิมพ์ครั้งล่าสุดไม่สำเร็จ: no paper') && (await text()).includes('ผลตรวจ: Price corrected'))
+  await card('พิมพ์ไม่ออก').getByRole('button', { name: 'แก้แล้ว' }).click(); await page.waitForTimeout(600); T('report: closed', (await db(`pos_reports?id=eq.${id(3)}`))[0].status === 'done')
+  await card('พิมพ์ไม่ออก').getByRole('button', { name: 'เปิดเรื่องอีกครั้ง' }).click(); await page.waitForTimeout(600); T('report: opened again', (await db(`pos_reports?id=eq.${id(3)}`))[0].status === 'new')
+  stub.fail = (m, path) => path === '/rest/v1/pos_reports'; await B('โหลดใหม่').click(); T('reports failed to load: said', await see('โหลดเรื่องที่พนักงานแจ้งไม่ได้')); stub.fail = null; await B('ลองอีกครั้ง').click(); T('reports load again', await see('Nothing after payment'))
 
   // site settings
   await nav('ตั้งค่าเว็บ'); await see('ใช้อยู่บนหน้าแรก'); await page.waitForTimeout(300); await shot('50-settings')

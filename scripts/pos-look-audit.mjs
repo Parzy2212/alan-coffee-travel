@@ -4,7 +4,8 @@ export function audit() {
   const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b) }
   const out = { contrast: [], small: [], thai: [], wide: document.documentElement.scrollWidth > innerWidth + 1 }
   const top = el => { const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; const hit = document.elementFromPoint(x, y); return hit && (el.contains(hit) || hit.contains(el)) }
-  const root = document.querySelector('[class*="look_root"]')
+  // in the classic look only the windows shared with the new look are measured
+  const root = document.querySelector('[class*="look_root"]') ?? document.querySelector('[class*="look_tokens"]')
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   const placeholders = [...root.querySelectorAll('input[placeholder]')].map(el => [el, el.placeholder, getComputedStyle(el, '::placeholder').color])
   const texts = []

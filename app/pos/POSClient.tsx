@@ -55,6 +55,9 @@ import { NewTestPin } from '@/components/pos/look/NewTestPin'
 import { NewShortcuts } from '@/components/pos/look/NewShortcuts'
 import { NewSettingsPopup } from '@/components/pos/look/NewSettingsPopup'
 import { printErrorText } from '@/lib/print/print-error'
+import { ReportProblem } from '@/components/pos/look/ReportProblem'
+import { sendWaitingReports } from '@/lib/pos-report'
+import { t } from '@/lib/pos-i18n'
 import { NewStuckBills } from '@/components/pos/look/NewStuckBills'
 import { NewCashDrawer } from '@/components/pos/look/NewCashDrawer'
 import { NewCustomerSelector } from '@/components/pos/look/NewCustomerSelector'
@@ -142,6 +145,7 @@ export default function POSClient() {
   const online = useNetworkStatus()
   const { enabled: testMode, until: testUntil, start: startTestMode, stop: stopTestMode, off: testModeOff } = useTestMode(shopId)
   const [showTestPin, setShowTestPin] = useState(false)
+  const [showReport, setShowReport] = useState(false)
   const { lang } = useLang()
   const [pwaPrompt,         setPwaPrompt]         = useState<BeforeInstallPromptEvent | null>(null)
   const [printFallbackLang, setPrintFallbackLang] = useState<'lo' | 'th' | null>(null)
@@ -264,6 +268,14 @@ export default function POSClient() {
     const timer = setInterval(replay, 15000)
     window.addEventListener('alan:replay-offline-queue', replay)
     return () => { clearInterval(timer); window.removeEventListener('alan:replay-offline-queue', replay) }
+  }, [online, shopId])
+
+  // Problem reports that could not be sent when they were written
+  useEffect(() => {
+    if (!online || !shopId) return
+    void sendWaitingReports()
+    const timer = setInterval(() => void sendWaitingReports(), 60000)
+    return () => clearInterval(timer)
   }, [online, shopId])
 
   // Fetch categories
@@ -733,7 +745,7 @@ export default function POSClient() {
       // every window POSClient can open belongs in this list, or digits add items behind it
       const noPopup = !pendingRecipe && !editingCartKey && !showCharge && !showOrderSuccess
         && !showHeldModal && !showHoldModal && !showSettings && !showCustomerSelector
-        && !showDrawer && !showShiftClose && !showShortcuts && !showTestPin
+        && !showDrawer && !showShiftClose && !showShortcuts && !showTestPin && !showReport
       if (!isInput && !e.ctrlKey && !e.metaKey && !e.altKey && noPopup) {
         // Space → open payment
         if (e.key === ' ' && cart.length > 0) {
@@ -759,7 +771,7 @@ export default function POSClient() {
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [cart.length, showCharge, showHeldModal, showHoldModal, showSettings, showDrawer, showShortcuts, showOrderSuccess, showCustomerSelector, showShiftClose, showTestPin, pendingRecipe, editingCartKey, pinPadOpen, displayRecipes, showAppMenu, handleMenuAdd])
+  }, [cart.length, showCharge, showHeldModal, showHoldModal, showSettings, showDrawer, showShortcuts, showOrderSuccess, showCustomerSelector, showShiftClose, showTestPin, showReport, pendingRecipe, editingCartKey, pinPadOpen, displayRecipes, showAppMenu, handleMenuAdd])
 
   const cartPayload = cart.map(item => ({
     recipe_id:      item.recipe.id,
@@ -853,6 +865,12 @@ export default function POSClient() {
       {showShortcuts && <Look.Shortcuts onClose={() => setShowShortcuts(false)} />}
       {showTestPin && <Look.TestPin onStart={startTestMode} onClose={() => setShowTestPin(false)} />}
       </div>
+      {showReport && (
+        <div className={isNew ? undefined : lookCss.tokens}>
+          <ReportProblem shopId={shopId} employeeId={activeEmployee?.id ?? null} look={isNew ? 'new' : 'classic'}
+            lastQueue={todayOrders[0]?.queue_number ?? null} onClose={() => setShowReport(false)} />
+        </div>
+      )}
       {showHoldModal && (
         <Look.Hold onConfirm={(t, c) => holdCart(t, c)} onClose={() => { setShowHoldModal(false); setHeldErr(null) }} saving={holdSaving} error={heldErr} />
       )}
@@ -921,7 +939,7 @@ export default function POSClient() {
           queueCount={queueEntries.length} todayCount={todayCount} heldCount={heldOrders.length}
           onQueue={() => setShowDrawer(true)} onHeld={() => setShowHeldModal(true)} onShift={() => setShowShiftClose(true)}
           employee={activeEmployee} onClockOut={clockOut} testMode={testMode} onTestMode={toggleTestMode}
-          onSettings={() => setShowSettings(true)} onShortcuts={() => setShowShortcuts(true)}
+          onSettings={() => setShowSettings(true)} onShortcuts={() => setShowShortcuts(true)} onReport={() => setShowReport(true)}
           onInstall={pwaPrompt ? () => void installApp() : null}
           onAppMenu={canOpenAppMenu ? () => setShowAppMenu(true) : null} moreBtnRef={appMenuBtnRef}
           explaining={explaining} onExplain={() => setExplainOn(v => !v)} />
@@ -994,6 +1012,10 @@ export default function POSClient() {
               color: testMode ? '#f59e0b' : 'rgba(255,255,255,0.35)',
             }}
           >🧪 TEST</button>
+          <button onClick={() => setShowReport(true)} style={{
+            padding: '0 12px', height: 36, borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap',
+            border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.7)',
+          }}>{t('rpTitle', lang)}</button>
           <LanguageSwitcher />
           {pwaPrompt && (
             <button

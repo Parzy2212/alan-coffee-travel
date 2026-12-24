@@ -65,6 +65,8 @@
 .warnBtn { min-height: 44px; padding: 0 14px; border: 1px solid var(--warn); border-radius: 10px; flex: none; }
 .field { width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--ctl); border-radius: 10px; background: var(--card); color: var(--text); font-size: 16px; }
 .field::placeholder { color: var(--mute); opacity: 1; }
+.unsent { display: flex; flex-direction: column; gap: 10px; }
+.noteField { height: auto; padding: 10px 14px; resize: vertical; }
 .label { display: block; font-size: 15px; color: var(--sec); }
 .label > .field { margin-top: 4px; color: var(--text); }
 .count { background: var(--gold); color: #000; border-radius: 6px; padding: 0 7px; font-weight: 500; }
@@ -209,6 +211,8 @@ textarea.field { height: auto; padding: 10px 14px; resize: none; }
 /* ── bill saved ── */
 .done { position: fixed; inset: 0; z-index: 500; background: var(--river); color: #fff; overflow-y: auto; display: flex; }
 .doneIn { margin: auto; padding: 24px; width: 100%; max-width: 520px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+.reportNumber { font-size: 48px; line-height: 1.2; font-weight: 500; }
+.tips { margin: 0; padding-left: 20px; list-style: decimal; }
 .doneQueue { font-size: 96px; line-height: 1.1; font-weight: 500; }
 .doneChange { font-size: 44px; line-height: 1.2; font-weight: 500; color: var(--river-money); }
 .doneBox { width: 100%; padding: 16px 20px; border-radius: 14px; background: var(--card); color: var(--text); }

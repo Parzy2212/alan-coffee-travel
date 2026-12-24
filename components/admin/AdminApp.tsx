@@ -1,13 +1,14 @@
 'use client'
 import { useState, type ReactNode } from 'react'
 import { useAdminList } from './api'
-import type { Guide, Message, Place, Trip } from './types'
+import type { Guide, Message, Place, StaffReport, Trip } from './types'
 import { PlacesTab } from './PlacesTab'
 import { GuidesTab } from './GuidesTab'
 import { TripsTab } from './TripsTab'
 import { MessagesTab, isNew } from './MessagesTab'
+import { ReportsList } from './ReportsList'
 import { SettingsTab } from './SettingsTab'
-import { ErrorBox, Sheet, useChange } from './ui'
+import { Chips, ErrorBox, Sheet, useChange } from './ui'
 import s from './admin.module.css'
 
 type Tab = 'places' | 'guides' | 'trips' | 'messages' | 'settings'
@@ -27,9 +28,14 @@ export function AdminApp() {
   const guides = useAdminList<Guide>('guides')
   const trips = useAdminList<Trip>('experiences')
   const messages = useAdminList<Message>('inquiries')
+  const reports = useAdminList<StaffReport>('pos_reports')
+  const [from, setFrom] = useState<'visitors' | 'staff'>('visitors')
   const logout = useChange()
 
-  const waiting = messages.rows.filter(isNew).length
+  const newMessages = messages.rows.filter(isNew).length
+  const newReports = reports.rows.filter(r => r.status === 'new').length
+  const waiting = newMessages + newReports
+  const inbox = from === 'staff' ? reports : messages
 
   function go(next: Tab) {
     // a form is open (PC only, the phone hides the tabs): back() asks first when something is not saved
@@ -51,7 +57,7 @@ export function AdminApp() {
     <header className={s.top}>
       <h1>{TABS.find(t => t.key === tab)!.label}</h1>
       <div className={s.topButtons}>
-        {tab === 'messages' && <button className={s.mini} disabled={messages.state === 'loading'} onClick={() => void messages.reload()}>{messages.state === 'loading' ? 'กำลังโหลด…' : 'โหลดใหม่'}</button>}
+        {tab === 'messages' && <button className={s.mini} disabled={inbox.state === 'loading'} onClick={() => void inbox.reload()}>{inbox.state === 'loading' ? 'กำลังโหลด…' : 'โหลดใหม่'}</button>}
         <button className={`${s.mini} ${s.onPhone}`} onClick={() => setMenu(true)}>เมนู</button>
       </div>
     </header>
@@ -77,7 +83,19 @@ export function AdminApp() {
         {tab === 'places' && <PlacesTab list={places} header={header} onForm={setFormOpen} />}
         {tab === 'guides' && <GuidesTab list={guides} places={places} header={header} onForm={setFormOpen} />}
         {tab === 'trips' && <TripsTab list={trips} guides={guides.rows} header={header} />}
-        {tab === 'messages' && <MessagesTab list={messages} places={places} guides={guides} trips={trips} header={header} />}
+        {tab === 'messages' && (() => {
+          const top = <>
+            {header}
+            <div className={s.inboxes}>
+              <Chips picked={[from]} onPick={setFrom} options={[
+                { key: 'visitors', label: `จากลูกค้า${newMessages ? ` ${newMessages}` : ''}` }, { key: 'staff', label: `ปัญหา POS${newReports ? ` ${newReports}` : ''}` },
+              ]} />
+            </div>
+          </>
+          return from === 'staff'
+            ? <ReportsList list={reports} header={top} />
+            : <MessagesTab list={messages} places={places} guides={guides} trips={trips} header={top} />
+        })()}
         {tab === 'settings' && <SettingsTab header={header} onForm={setFormOpen} />}
       </main>
       {menu && (
