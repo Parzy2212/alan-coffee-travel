@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from '@/lib/supabase-auth'
 
 // Holds the end time of the test window THIS device opened. The window itself lives in the
@@ -24,11 +24,13 @@ export type TestModeStartResult = { ok: true } | { ok: false; error: string }
 export function useTestMode(shopId: string | null) {
   const [until, setUntil] = useState(0)
   const [ended, setEnded] = useState(false)
+  // the question asked on load is void once practice mode was turned on, off or ran out meanwhile
+  const asking = useRef(false)
 
-  const off = useCallback(() => { writeUntil(null); setUntil(0); setEnded(false) }, [])
+  const off = useCallback(() => { asking.current = false; writeUntil(null); setUntil(0); setEnded(false) }, [])
   // Ended without anyone here turning it off. The next bill would be real, so the POS asks first (PracticeEnded);
   // the past time stays stored until then, so a reload asks again.
-  const expire = useCallback(() => { writeUntil(new Date().toISOString()); setUntil(0); setEnded(true) }, [])
+  const expire = useCallback(() => { asking.current = false; writeUntil(new Date().toISOString()); setUntil(0); setEnded(true) }, [])
 
   useEffect(() => {
     if (!shopId) return
@@ -37,9 +39,12 @@ export function useTestMode(shopId: string | null) {
     if (mine <= Date.now()) { expire(); return }
     setUntil(mine) // until the answer: a bill now is still practice, and the server refuses it if the window is closed
     let alive = true
-    authClient.rpc('pos_test_mode_state', { p_shop_id: shopId }).then(({ data, error }) => {
-      if (!alive) return
-      // can't confirm the window (offline or refused) -> it is over for this device
+    asking.current = true
+    authClient.rpc('pos_test_mode_state', { p_shop_id: shopId }).then(({ data, error, status }) => {
+      if (!alive || !asking.current) return
+      asking.current = false
+      // no reply says nothing about the window: practice goes on, and the server still judges every bill (060)
+      if (error && (status === 0 || status >= 500)) return
       const on = !error && (data as { on?: boolean } | null)?.on === true
       if (!on) expire()
     })
@@ -60,6 +65,7 @@ export function useTestMode(shopId: string | null) {
     if (!r.ok || !r.until) {
       return { ok: false, error: r.error === 'locked' ? `ใส่ PIN ผิดหลายครั้ง รอ ${r.wait ?? 60} วินาที` : 'PIN ผู้จัดการไม่ถูกต้อง' }
     }
+    asking.current = false
     writeUntil(r.until)
     setUntil(Date.parse(r.until)); setEnded(false)
     return { ok: true }

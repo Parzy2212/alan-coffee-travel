@@ -6,7 +6,8 @@ import { authClient } from '@/lib/supabase-auth'
 import type { StockWarning } from '@/components/pos/OrderSuccess'
 import type { PosCustomer } from '@/lib/customers'
 import { enqueueOrder } from '@/lib/offline-queue'
-import type { Lang } from '@/contexts/LanguageContext'
+import { useLang, type Lang } from '@/contexts/LanguageContext'
+import { t } from '@/lib/pos-i18n'
 import type { Sweetness, PaymentMethod, PaymentBank } from '@/components/pos/terminal/types'
 import { NETWORK_TIMEOUT_MS, translateError, UUID_RE, nextOfflineQueueNumber } from '@/components/pos/terminal/helpers'
 
@@ -33,6 +34,7 @@ export type ChargeProps = {
 // Everything the charge popup does: money, keyboard, manager PIN, checkout and offline save.
 // Both looks (ChargePopup and look/NewChargePopup) draw this same state, so they send the same bill.
 export function useCharge({ subtotal, cartPayload, discount, discountCapLak, discountReason, activeEmployeeId, shopId, selectedCustomer, isTestMode, onOvernight, onTestModeOff, defaultLang, onSuccess }: ChargeProps) {
+  const { lang } = useLang()
   const [method,         setMethod]         = useState<PaymentMethod>('cash')
   const [receiptLang,    setReceiptLang]    = useState<Lang>(defaultLang ?? 'en')
   const [received,       setReceived]       = useState('')
@@ -123,6 +125,9 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
     setReceived(p => p + key)
   }
 
+  // practice mode can end while a practice bill is being sent: its reply must not touch the bill on screen by then
+  const onScreen = useRef(true)
+  useEffect(() => { onScreen.current = true; return () => { onScreen.current = false } }, [])
   const busy = useRef(false)
   async function confirm() {
     if (busy.current) return
@@ -183,6 +188,8 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
 
     // ── Offline: save locally, send when back online ───────────────────────────
     async function saveOffline() {
+      // sent later it would fall outside the practice window, and the server then keeps it as a real sale (060)
+      if (args.p_is_test) { setErrMsg(t('peOnline', lang)); setLoading(false); return }
       const offlineQueue = nextOfflineQueueNumber()
       try {
         await enqueueOrder({
@@ -212,6 +219,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
     }
 
     const { data, error, status } = await authClient.rpc('checkout_order', args).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
+    if (args.p_is_test && !onScreen.current) return
     // status 0 = no reply (network down or timed out); 502-504 = gateway down. Not a rejected checkout.
     if (error && (status === 0 || status === 502 || status === 503 || status === 504)) { await saveOffline(); return }
     if (error) {

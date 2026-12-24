@@ -466,6 +466,7 @@ const LOOK = {
   peBill:         ['There are still items on the bill. If they were for practice, clear them', 'ในบิลยังมีรายการค้างอยู่ ถ้าเป็นของที่ฝึกไว้ ให้ล้างก่อน', 'ໃນບິນຍັງມີລາຍການຄ້າງຢູ່ ຖ້າເປັນຂອງທີ່ຝຶກໄວ້ ໃຫ້ລ້າງກ່ອນ'],
   peClear:        ['Clear the bill and start real sales', 'ล้างบิล แล้วเริ่มขายจริง', 'ລ້າງບິນ ແລ້ວເລີ່ມຂາຍຈິງ'],
   peKeep:         ['Keep this bill, it is a real one', 'เก็บบิลนี้ไว้ เป็นบิลจริง', 'ເກັບບິນນີ້ໄວ້ ເປັນບິນຈິງ'],
+  peOnline:       ['Test mode needs the internet. This test bill was not saved', 'โหมดทดสอบต้องต่ออินเทอร์เน็ต บิลทดสอบนี้ไม่ได้บันทึก', 'ໂໝດທົດສອບຕ້ອງຕໍ່ອິນເຕີເນັດ ບິນທົດສອບນີ້ບໍ່ໄດ້ບັນທຶກ'],
   peStart:        ['Start real sales', 'เริ่มขายจริง', 'ເລີ່ມຂາຍຈິງ'],
   testHint:       ['Test bills take no stock and are not sales, but show on their own line at closing. A manager PIN is needed', 'บิลทดสอบไม่ตัดสต็อก ไม่เข้ายอดขาย แต่ขึ้นเป็นบรรทัดแยกในใบสรุปปิดกะ · ต้องใช้ PIN ผู้จัดการ (แจ้งเจ้าของร้าน)', 'ບິນທົດສອບບໍ່ຕັດສາງ ບໍ່ນັບເປັນຍອດຂາຍ ຕ້ອງໃຊ້ PIN ຜູ້ຈັດການ'],
   testPinNeed:    ['Enter the 4-digit manager PIN', 'ใส่ PIN ผู้จัดการ 4 หลัก', 'ໃສ່ PIN ຜູ້ຈັດການ 4 ຕົວ'],

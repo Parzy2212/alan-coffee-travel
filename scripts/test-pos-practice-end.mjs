@@ -27,7 +27,7 @@ const browser = await launch()
 async function run(name, look, opts, steps) {
   const x = await openPos(browser, APP, { look, ...opts })
   try { await steps(x.page, x.state, x); check(`${look}: ${name}, no page errors`, !x.errors.length, x.errors.join()) }
-  catch (e) { check(`${look}: ${name}`, false, String(e).slice(0, 400)) }
+  catch (e) { check(`${look}: ${name}`, false, String(e).slice(0, 1500)) }
   await x.context.close()
 }
 
@@ -55,9 +55,14 @@ await Promise.all(['new', 'classic'].map(async look => {
     await p.waitForFunction(() => !document.body.innerText.includes('กำลังบันทึก'))
     check(`${look}: the kept bill is then sold as a real one`, JSON.stringify(sold(s)) === '[false]', JSON.stringify(sold(s)))
   })
-  await run('reload that cannot confirm practice mode', look, practice, async (p, s) => {
-    s.refuse = { pos_test_mode_state: 'no answer' }; await p.reload(); await ended(p).waitFor()
+  await run('the server refuses to confirm practice mode after a reload', look, practice, async (p, s) => {
+    s.refuse = { pos_test_mode_state: 'refused' }; await p.reload(); await ended(p).waitFor()
     await ended(p).getByRole('button', { name: 'เริ่มขายจริง', exact: true }).click(); await ended(p).waitFor({ state: 'detached' })
+  })
+  await run('no reply after a reload', look, practice, async (p, s, x) => {
+    await x.context.route(u => u.pathname.endsWith('/rpc/pos_test_mode_state'), r => r.abort())
+    const lost = p.waitForEvent('requestfailed', r => r.url().endsWith('/rpc/pos_test_mode_state')); await p.reload(); await lost; await p.waitForTimeout(500)
+    check(`${look}: no reply does not end practice mode early`, await ended(p).count() === 0 && await p.getByRole('button', { name: 'ปิดโหมดทดสอบ' }).count() > 0)
   })
   await run('practice ended while the device was off', look, { storage: { pos_test_mode: new Date(Date.now() - 6e4).toISOString() } }, async p => ended(p).waitFor())
   await run('the server ended practice mode', look, practice, async (p, s) => {
@@ -70,6 +75,41 @@ await Promise.all(['new', 'classic'].map(async look => {
     await p.reload(); await bill(p, look); await chargeButton(p, look).click(); await pay(p)
     await p.waitForTimeout(500)
     check(`${look}: a bill before the answer is still a practice bill`, JSON.stringify(sold(s)) === '[true]', JSON.stringify(sold(s)))
+  })
+  // a queued bill is sent later, outside the practice window, and the server then keeps it as a real sale
+  await run('no internet in practice mode', look, practice, async (p, s) => {
+    await bill(p, look); await chargeButton(p, look).click(); s.down = true; await pay(p)
+    await p.getByText('โหมดทดสอบต้องต่ออินเทอร์เน็ต').waitFor()
+    s.down = false; await p.evaluate(() => window.dispatchEvent(new Event('online'))); await p.waitForTimeout(1500)
+    check(`${look}: a practice bill is never queued to be sent later`, sold(s).length === 0, JSON.stringify(sold(s)))
+  })
+  await run('reply to a practice bill after the notice was answered', look, practice, async (p, s, x) => {
+    let reply; const held = new Promise(ok => { reply = ok })
+    await x.context.route(u => u.pathname.endsWith('/rpc/checkout_order'), async r => { await held; await r.fallback() })
+    await p.clock.install(); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 20000 })
+    // in two steps: a sale waits 10 seconds for its reply, so only the last few may pass while it is out
+    const left = await p.evaluate(() => Date.parse(localStorage.getItem('pos_test_mode')) - Date.now())
+    await p.clock.fastForward(left - 4000); await bill(p, look); await chargeButton(p, look).click()
+    const asked = p.waitForRequest(r => r.url().endsWith('/rpc/checkout_order')); await pay(p); await asked; await p.clock.fastForward(5000)
+    await ended(p).getByRole('button', { name: 'ล้างบิล แล้วเริ่มขายจริง' }).click()
+    await bill(p, look); await chargeButton(p, look).click(); await payBox(p).first().waitFor()
+    const answered = p.waitForResponse(r => r.url().endsWith('/rpc/checkout_order')); reply(); await answered; await p.clock.runFor(1000)
+    check(`${look}: the next bill and its payment window stay`, await payBox(p).count() > 0)
+  })
+  await run('late answer after practice mode was turned off', look, practice, async (p, s, x) => {
+    let reply; const held = new Promise(ok => { reply = ok })
+    await x.context.route(u => u.pathname.endsWith('/rpc/pos_test_mode_state'), async r => { await held; await r.fallback() })
+    await p.reload(); s.refuse = { pos_test_mode_state: 'refused' }
+    await p.getByRole('button', { name: 'ปิดโหมดทดสอบ' }).first().click()
+    await bill(p, look); await chargeButton(p, look).click(); await payBox(p).first().waitFor()
+    const answered = p.waitForResponse(r => r.url().endsWith('/rpc/pos_test_mode_state')); reply(); await answered; await p.waitForTimeout(500)
+    check(`${look}: a real payment is not interrupted`, await ended(p).count() === 0 && await payBox(p).count() > 0)
+  })
+  await run('practice ended and nobody is clocked in', look, { clockedIn: false, storage: { pos_test_mode: new Date(Date.now() - 6e4).toISOString() } }, async (p, s) => {
+    const pad = p.getByRole('button', { name: '5', exact: true }); await pad.waitFor({ timeout: 20000 })
+    check(`${look}: no notice under the PIN pad`, await ended(p).count() === 0)
+    await p.keyboard.type('1234', { delay: 60 }); await ended(p).waitFor()
+    check(`${look}: the keyboard works on the PIN pad`, s.rpc.some(r => r.fn === 'pos_shift_start'))
   })
   await run('no practice mode', look, {}, async (p, s) => {
     await bill(p, look); await chargeButton(p, look).click(); await pay(p); await p.waitForTimeout(500)

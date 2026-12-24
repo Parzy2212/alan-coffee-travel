@@ -887,10 +887,10 @@ export default function POSClient() {
       {showShortcuts && <Look.Shortcuts onClose={() => setShowShortcuts(false)} />}
       {showTestPin && <Look.TestPin onStart={startTestMode} onClose={() => setShowTestPin(false)} />}
       </div>
-      {practiceEnded && (
+      {practiceEnded && !pinPadOpen && (
         <div className={isNew ? undefined : lookCss.tokens}>
           <PracticeEnded hasBill={cart.length > 0}
-            onClearBill={() => { emptyBill(); setShowCharge(false); startRealSales() }}
+            onClearBill={() => { emptyBill(); setEditingCartKey(null); setShowCharge(false); startRealSales() }}
             onKeepBill={() => { setShowCharge(false); startRealSales() }} />
         </div>
       )}
