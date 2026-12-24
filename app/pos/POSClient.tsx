@@ -113,6 +113,8 @@ export default function POSClient() {
   const [cart,         setCart]         = useState<CartItem[]>([])
   const [pinnedIds,    setPinnedIds]    = useState<string[]>(() => getPinnedRecipes())
   const [confirmClear,  setConfirmClear]  = useState(false)
+  // a line taken off can be put back until the bill changes in any other way (`after` is then no longer the cart)
+  const [takenOff, setTakenOff] = useState<{ line: CartItem; before: CartItem[]; after: CartItem[] } | null>(null)
   const [activeL1,     setActiveL1]     = useState<string>('All')
   const [activeL2,     setActiveL2]     = useState<string | null>(null)
 
@@ -490,13 +492,17 @@ export default function POSClient() {
     setPinnedIds(togglePinnedRecipe(id))
   }, [])
 
+  function takeOff(cartKey: string) {
+    const line = cart.find(i => i.cartKey === cartKey)
+    if (!line) return
+    const after = cart.filter(i => i !== line)
+    setCart(after)
+    setTakenOff({ line, before: cart, after })
+  }
+
   function decrement(cartKey: string) {
-    setCart(prev => {
-      const item = prev.find(i => i.cartKey === cartKey)
-      if (!item) return prev
-      if (item.qty <= 1) return prev.filter(i => i.cartKey !== cartKey)
-      return prev.map(i => i.cartKey === cartKey ? { ...i, qty: i.qty - 1 } : i)
-    })
+    if (cart.find(i => i.cartKey === cartKey)?.qty === 1) return takeOff(cartKey)
+    setCart(prev => prev.map(i => i.cartKey === cartKey ? { ...i, qty: i.qty - 1 } : i))
   }
 
 
@@ -1071,7 +1077,9 @@ export default function POSClient() {
             canClear={cart.length > 0 && !showOrderSuccess} confirmClear={confirmClear} setConfirmClear={setConfirmClear}
             onClear={() => { setCart([]); setConfirmClear(false) }}
             onDecrement={decrement} onIncrement={incrementCartItem} onEdit={setEditingCartKey}
-            onDelete={key => setCart(prev => prev.filter(i => i.cartKey !== key))}
+            onDelete={takeOff}
+            takenOff={takenOff && takenOff.after === cart ? takenOff.line : null}
+            onPutBack={() => { if (takenOff) setCart(takenOff.before) }}
             selectedCustomer={selectedCustomer} onPickCustomer={() => setShowCustomerSelector(true)} onRemoveCustomer={() => setSelectedCustomer(null)}
             discountPreset={discountPreset} setDiscountPreset={setDiscountPreset}
             discountOtherAmt={discountOtherAmt} setDiscountOtherAmt={setDiscountOtherAmt}
@@ -1264,7 +1272,7 @@ export default function POSClient() {
                   onDecrement={() => decrement(item.cartKey)}
                   onIncrement={() => incrementCartItem(item.cartKey)}
                   onEdit={() => setEditingCartKey(item.cartKey)}
-                  onDelete={() => setCart(prev => prev.filter(i => i.cartKey !== item.cartKey))}
+                  onDelete={() => takeOff(item.cartKey)}
                 />
               ))
             )}

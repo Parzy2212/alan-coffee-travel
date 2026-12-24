@@ -73,9 +73,14 @@ export const HELP = {
     en: help('Edit item', 'Changes the options of this item, such as sweetness or the note', 'A wrong option was chosen or the customer changed their mind', 'Yes, until the bill is paid'),
   },
   lineRemove: {
-    th: help('ลบรายการ', 'เอารายการนี้ออกจากบิลทันที', 'ลูกค้าไม่เอารายการนี้แล้ว', 'ไม่ได้ ต้องเพิ่มจากเมนูใหม่'),
-    lo: help('ລຶບລາຍການ', 'ເອົາລາຍການນີ້ອອກຈາກບິນທັນທີ', 'ລູກຄ້າບໍ່ເອົາລາຍການນີ້ແລ້ວ', 'ບໍ່ໄດ້ ຕ້ອງເພີ່ມຈາກເມນູໃໝ່'),
-    en: help('Remove item', 'Takes this item off the bill at once', 'The customer no longer wants it', 'No, add it again from the menu'),
+    th: help('ลบรายการ', 'เอารายการนี้ออกจากบิลทันที', 'ลูกค้าไม่เอารายการนี้แล้ว', 'ได้ กด "เอากลับมา" ก่อนแก้บิลต่อ'),
+    lo: help('ລຶບລາຍການ', 'ເອົາລາຍການນີ້ອອກຈາກບິນທັນທີ', 'ລູກຄ້າບໍ່ເອົາລາຍການນີ້ແລ້ວ', 'ໄດ້ ກົດ "ເອົາກັບຄືນ" ກ່ອນແກ້ບິນຕໍ່'),
+    en: help('Remove item', 'Takes this item off the bill at once', 'The customer no longer wants it', 'Yes. Press "Put back" before you change the bill again'),
+  },
+  linePutBack: {
+    th: help('เอากลับมา', 'ใส่รายการที่เพิ่งลบกลับเข้าบิล ตัวเลือกและจำนวนเหมือนเดิม', 'กดลบผิดรายการ', 'ได้ กดถังขยะที่รายการนั้นอีกครั้ง'),
+    lo: help('ເອົາກັບຄືນ', 'ໃສ່ລາຍການທີ່ຫາກໍລຶບກັບເຂົ້າບິນ ຕົວເລືອກ ແລະ ຈຳນວນຄືເກົ່າ', 'ກົດລຶບຜິດລາຍການ', 'ໄດ້ ກົດຖັງຂີ້ເຫຍື້ອທີ່ລາຍການນັ້ນອີກຄັ້ງ'),
+    en: help('Put back', 'Returns the item you just removed, with the same options and amount', 'The wrong item was removed', 'Yes, press the bin on that item again'),
   },
   customer: {
     th: help('ลูกค้า', 'ผูกบิลนี้กับสมาชิก เพื่อสะสมแต้มและใช้สิทธิ์ของเขา', 'ลูกค้าบอกเบอร์โทร ก่อนรับเงิน', 'ได้ กดกากบาทข้างชื่อก่อนรับเงิน'),

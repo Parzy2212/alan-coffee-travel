@@ -34,6 +34,9 @@ export type BillPanelProps = {
   onIncrement: (cartKey: string) => void
   onEdit: (cartKey: string) => void
   onDelete: (cartKey: string) => void
+  // the line that was just taken off and can still be put back
+  takenOff: CartItem | null
+  onPutBack: () => void
   selectedCustomer: PosCustomer | null
   onPickCustomer: () => void
   onRemoveCustomer: () => void
@@ -98,6 +101,12 @@ export function BillPanel(p: BillPanelProps) {
             ))}
         </div>
 
+        {p.takenOff && (
+          <div role="status" className={css.takenOff} {...explained('linePutBack')}>
+            <span className={`${css.grow} ${css.wrap}`}>{t('tookOff', lang)} {getMenuName(p.takenOff.recipe, lang)} × {p.takenOff.qty}</span>
+            <button className={css.btn} onClick={p.onPutBack}>{t('putBack', lang)}</button>
+          </div>
+        )}
         <div className={css.billFoot}>
           {p.selectedCustomer && (
             <div className={css.customer} {...explained('customer')}>

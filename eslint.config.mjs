@@ -43,7 +43,8 @@ const eslintConfig = [
     },
   },
   {
-    ignores: [".next/**", ".vercel/**", "out/**", "build/**", "next-env.d.ts", "supabase/functions/**", "print-server/**", ".shots-tmp/**"],
+    // folders that start with a dot are build output or scratch, never our source
+    ignores: [".*/**", "out/**", "build/**", "next-env.d.ts", "supabase/functions/**", "print-server/**"],
   },
 ];
 
