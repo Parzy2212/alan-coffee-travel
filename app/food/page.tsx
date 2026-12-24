@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
 import StoryPage from '@/components/site/StoryPage'
 import { FOOD } from '@/content/stories'
 
@@ -11,6 +10,5 @@ export const metadata: Metadata = {
 }
 
 export default function FoodPage() {
-  if (!FOOD.sections.length) notFound()
   return <StoryPage story={FOOD} />
 }

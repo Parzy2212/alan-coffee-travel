@@ -1,6 +1,7 @@
 .section { margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--site-line); scroll-margin-top: 84px; }
 .text { max-width: 680px; overflow-wrap: anywhere; }
-.text p { margin-top: 12px; }
+.text p, .text li { margin-top: 12px; }
+.text ul { margin: 0; padding-left: 24px; list-style: disc; }
 .figure { margin: 0 0 24px; }
 .figure figcaption { margin-top: 4px; color: var(--site-sec); font-size: 15px; }
 .figure a, .sources a { display: inline-block; padding: 9px 0; color: inherit; text-decoration: underline; text-underline-offset: 4px; }

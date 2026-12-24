@@ -17,6 +17,7 @@ export default function StoryPage({ story }: { story: Story }) {
       <main className={`${site.wrap} ${info.main}`}>
         <h1>{story.title[lang]}</h1>
         <p className={info.sub}>{story.intro[lang]}</p>
+        {lang === 'lo' && story.laoNote && <p className={info.sub}>{story.laoNote}</p>}
         {story.sections.map(x => (
           <section key={x.id} id={x.id} className={`${s.section} ${x.photo ? s.withPhoto : ''}`}>
             {x.photo && (
@@ -28,6 +29,7 @@ export default function StoryPage({ story }: { story: Story }) {
             <div className={s.text}>
               <h2>{x.title[lang]}</h2>
               {x.paragraphs.map((p, i) => <p key={i}>{p[lang]}</p>)}
+              {x.list && <ul>{x.list.map((p, i) => <li key={i}>{p[lang]}</li>)}</ul>}
               <p className={s.refs}>
                 {tr('story_source', lang)}
                 {x.sources.map(id => <a key={id} href={`#source-${id}`} aria-label={`${tr('story_source', lang)} ${used.indexOf(id) + 1}`}>{used.indexOf(id) + 1}</a>)}

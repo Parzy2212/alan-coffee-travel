@@ -15,7 +15,6 @@ for (const path of ['/history', '/food']) {
     await context.route(u => u.origin !== APP, r => r.abort())
     const page = await context.newPage(); page.on('pageerror', e => errors.push(e.message))
     const status = (await page.goto(APP + path, { timeout: 60000 })).status()
-    if (status === 404) { check(`${path} ${lang}: no text yet, so the page is closed`, await page.locator('main section').count() === 0); await context.close(); continue }
     check(`${path} ${lang}: opens`, status === 200, String(status))
     await page.waitForFunction(l => document.documentElement.dataset.lang === l && document.querySelector('main h1'), lang)
     for (const width of [320, 390, 768, 1440]) {
@@ -37,6 +36,7 @@ for (const path of ['/history', '/food']) {
     })
     check(`${path} ${lang}: every section leads to its source, nothing unchecked`, !s.without.length && !s.wrong.length && !s.links && !s.plain && s.numbered && !s.unchecked, JSON.stringify(s))
     check(`${path} ${lang}: hidden from search engines, no page errors`, await page.locator('meta[name=robots]').getAttribute('content') === 'noindex' && !errors.length, errors.join())
+    check(`${path} ${lang}: only Lao readers see that the translation is unchecked`, (await page.getByText('ຍັງບໍ່ທັນມີຄົນລາວກວດ').count() === 1) === (lang === 'lo'))
     await context.close()
   }
 }
