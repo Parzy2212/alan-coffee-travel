@@ -4,6 +4,7 @@ import Footer from '@/components/Footer'
 import { useLang } from '@/contexts/LanguageContext'
 import { tr } from '@/lib/translations'
 import { PLACE_SLUG, type HomeData } from '@/lib/home-data'
+import { SOURCES } from '@/content/stories'
 import { FACEBOOK_NAME, FACEBOOK_URL, PHONE, PHONE_LABEL, whatsappUrl } from '@/lib/contact'
 import site from './site/site.module.css'
 import s from './site/home.module.css'
@@ -61,6 +62,7 @@ export default function HomeClient({ data }: { data: HomeData }) {
                   <h3>{tr(`home_${k}_title`, lang)}</h3>
                   <p>{tr(`home_${k}_text`, lang)}</p>
                   <a href={HISTORY_SOURCE} target="_blank" rel="noopener noreferrer">{tr('home_source', lang)}</a>
+                  {k === 'trail' && <> <a href={SOURCES.canada.url} target="_blank" rel="noopener noreferrer">{tr('home_trail_safety', lang)}</a></>}
                 </article>
               ))}
             </div>
