@@ -78,6 +78,12 @@ await Promise.all(['new', 'classic'].map(async look => {
     await p.locator('input[type=password]').fill('1234'); await p.keyboard.press('Enter'); await p.getByText('ในบิลยังมีรายการ').waitFor()
     check(`${look}: practice mode does not start over a real bill`, !s.rpc.some(r => r.fn === 'pos_test_mode_start') && await ui.inBill(p).count() > 0)
   })
+  if (look === 'new') await run('an item taken off before practice was turned on', look, {}, async (p, s) => {
+    await ui.add(p); await p.locator('aside').getByRole('button', { name: /^ลบ/ }).first().click(); await p.getByRole('button', { name: 'เอากลับมา' }).waitFor()
+    await p.getByRole('button', { name: 'เพิ่มเติม' }).click(); await p.getByRole('button', { name: 'เปิดโหมดทดสอบ' }).click()
+    await p.locator('input[type=password]').fill('1234'); await p.keyboard.press('Enter'); await p.getByRole('button', { name: 'ปิดโหมดทดสอบ' }).first().waitFor()
+    check(`${look}: a real item cannot be put back into a practice bill`, s.rpc.some(r => r.fn === 'pos_test_mode_start') && await p.getByRole('button', { name: 'เอากลับมา' }).count() === 0)
+  })
   await run('practice ends while a practice bill is being brought back', look, practice(), async (p, s, x) => {
     let reply; const held = new Promise(ok => { reply = ok })
     await holdOne(p, ui, 'Practice guest')

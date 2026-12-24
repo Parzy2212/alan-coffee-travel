@@ -845,8 +845,12 @@ export default function POSClient() {
     if (cart.length === 0) emptyBill() // a practice customer or discount
     void closePractice(cart.length > 0)
   }
-  const startTestMode = async (managerPin: string): Promise<TestModeStartResult> =>
-    cart.length > 0 || resumingRef.current ? { ok: false, error: t('testNeedsEmpty', lang) } : openPractice(managerPin)
+  const startTestMode = async (managerPin: string): Promise<TestModeStartResult> => {
+    if (cart.length > 0 || resumingRef.current) return { ok: false, error: t('testNeedsEmpty', lang) }
+    const started = await openPractice(managerPin)
+    if (started.ok) emptyBill() // a real customer or discount, and the offer to put back a real item
+    return started
+  }
   const toggleTestMode = () => { if (testMode) stopTestMode(); else setShowTestPin(true) }
   const installApp = async () => {
     if (!pwaPrompt) return
