@@ -5,6 +5,7 @@ import {
   BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer,
 } from 'recharts'
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
+import { cashBeforeOpen } from '@/lib/print/shift-summary'
 import { MoneyInput } from '@/components/MoneyInput'
 import {
   GOLD, CARD, BORDER, RED, GREEN, ORANGE,
@@ -370,6 +371,7 @@ function ShiftReport() {
                         <div>
                           เงินเปิด {fmtLAK(r.opening_cash)}
                           {r.carried_over !== null && r.carried_over !== r.opening_cash ? ` (ยกมา ${fmtLAK(r.carried_over)}: ${r.opening_reason ?? '-'})` : ''}
+                          {cashBeforeOpen(r.opening_cash, r) ? ` · หักเงินสดก่อนเปิดกะ ${signed(-cashBeforeOpen(r.opening_cash, r))} (รวมในเงินเปิดแล้ว)` : ''}
                           {' · '}ขายเงินสด {fmtLAK(r.cash_sales)}
                           {r.paid_out > 0 ? ` · จ่ายออก ${fmtLAK(r.paid_out)}` : ''}
                           {r.paid_in > 0 ? ` · ใส่เข้า ${fmtLAK(r.paid_in)}` : ''}

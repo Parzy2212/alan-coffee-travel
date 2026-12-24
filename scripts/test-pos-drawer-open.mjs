@@ -17,7 +17,7 @@ const W = {
 
 // answers the drawer functions the way migrations 059 and 120 do
 async function drawer(browser, look, lang, session) {
-  const x = await openPos(browser, APP, { look, lang }), calls = [], d = { cash: 500000, wait: 0, session, result: session ? { counted: 140000, expected: 150000, difference: -10000, cash_before_open: 0, cash_sales: 50000, paid_out: 0, paid_in: 0, recounts: 0 } : null }
+  const x = await openPos(browser, APP, { look, lang }), calls = [], d = { cash: 500000, wait: 0, session, result: session ? { counted: 140000, expected: 150000, difference: -10000, cash_before_open: 99999, cash_sales: 85000, paid_out: 0, paid_in: 0, recounts: 0 } : null }
   await x.context.route(u => u.pathname.startsWith('/rest/v1/rpc/cash_'), async route => {
     if (route.request().method() === 'OPTIONS') return route.fallback()
     const fn = new URL(route.request().url()).pathname.split('/').pop(), args = route.request().postDataJSON()
@@ -76,6 +76,9 @@ async function traps(browser, look) {
 async function closing(browser, look) {
   const { x, box, calls, pad } = await drawer(browser, look, 'th', { id: 's1', status: 'counted', opened_at: '2026-01-02T01:00:00Z', opened_by: 'Noi', opening_cash: 100000, carried_over: 100000, opening_reason: null, counted_at: '2026-01-02T09:00:00Z', counted_by: 'Noi' })
   const alone = box.getByRole('button', { name: /อยู่คนเดียว/ })
+  // 100,000 + 85,000 - 150,000 expected: 35,000 was sold before the opening, whatever the server works out later
+  await alone.waitFor(); const lines = await box.innerText()
+  check(`${look}: the lines add up to the expected cash`, /หักเงินสดก่อนเปิดกะ[^\n]*\n?\s*−35,000/.test(lines) && !lines.includes('99,999'), lines.slice(0, 400))
   await alone.click(); await box.getByText('เงินขาดหรือเกิน ต้องใส่เหตุผล').waitFor()
   check(`${look}: closing with a difference asks for a reason first`, calls.length === 0)
   const why = box.locator('input:not([type=password]), textarea').first()

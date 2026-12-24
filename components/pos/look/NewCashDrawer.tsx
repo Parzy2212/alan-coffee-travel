@@ -5,7 +5,7 @@ import { useLang } from '@/contexts/LanguageContext'
 import { say, t, type PosWord } from '@/lib/pos-i18n'
 import { isAutoPrintOn } from '@/lib/thermal-printer'
 import { DRAWER_KEYS, IN_CATEGORIES, OUT_CATEGORIES, useCashDrawer, type Field } from '@/components/pos/terminal/useCashDrawer'
-import { dateTime, fmt, sign, time } from '@/lib/print/shift-summary'
+import { cashBeforeOpen, dateTime, fmt, sign, time } from '@/lib/print/shift-summary'
 import { Dialog } from '@/components/pos/look/Dialog'
 import css from '@/app/pos/look.module.css'
 
@@ -140,11 +140,12 @@ export function NewCashDrawer({ shopId, onClose }: { shopId: string | null; onCl
     foot = <>{errBox}{primary(w('saveRecount'), () => void d.recount())}{plain(w('goBack'), () => d.resetInputs('main', 'mgr'))}</>
   } else if (session.status === 'counted' && result) {
     title = w('confirmTitle')
+    const before = cashBeforeOpen(session.opening_cash, result)
     const count = (kind: 'paid_out' | 'paid_in') => moves.filter(m => m.kind === kind).length
     body = (<>
       {card(<>
         {line(w('openingCash'), fmt(session.opening_cash))}
-        {!!result.cash_before_open && line(w('cashBeforeOpen'), sign(-result.cash_before_open))}
+        {!!before && line(w('cashBeforeOpen'), sign(-before))}
         {line(w('cashSales'), `${result.cash_sales < 0 ? '−' : '+'}${fmt(Math.abs(result.cash_sales))}`)}
         {(sales?.refund_bills ?? 0) > 0 && note(w('refundNote', { n: sales?.refund_bills ?? 0, a: fmt(sales?.refund_cash) }))}
         {(sales?.test_bills ?? 0) > 0 && <div className={css.warn}>{w('testNote', { n: sales?.test_bills ?? 0, a: fmt(sales?.test_total) })}</div>}
