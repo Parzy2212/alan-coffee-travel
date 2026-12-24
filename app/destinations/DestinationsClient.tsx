@@ -8,6 +8,7 @@ import { useLang } from '@/contexts/LanguageContext'
 import { tr } from '@/lib/translations'
 import { forMap, placeRegion, placeText, placeTitle } from '@/lib/place-text'
 import { usePlaces } from './usePlaces'
+import { smallPhoto } from '@/lib/small-photo'
 import site from '@/components/site/site.module.css'
 import s from './places.module.css'
 
@@ -72,7 +73,7 @@ export default function DestinationsClient() {
                 const text = placeText(p, lang, true)
                 return (
                   <li key={p.id}>
-                    {p.image_urls?.[0] && <a href={`/destinations/${p.slug}`} tabIndex={-1} aria-hidden><img className={s.photo} src={p.image_urls[0]} alt="" loading="lazy" /></a>}
+                    {p.image_urls?.[0] && <a href={`/destinations/${p.slug}`} tabIndex={-1} aria-hidden><img className={s.photo} src={smallPhoto(p.image_urls[0])} alt="" loading="lazy" /></a>}
                     <h2><a href={`/destinations/${p.slug}`}>{placeTitle(p, lang)}</a></h2>
                     {p.region && <p className={s.sec}>{placeRegion(p, lang)}</p>}
                     {text && <p lang={text.lang}>{text.text}</p>}

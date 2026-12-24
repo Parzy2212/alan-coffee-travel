@@ -8,6 +8,7 @@ import { whatsappUrl } from '@/lib/contact'
 import { PLACE_SLUG } from '@/lib/home-data'
 import { placeRegion, placeText, placeTitle, type PlaceText } from '@/lib/place-text'
 import type { District } from '@/lib/lao-districts'
+import { smallPhoto } from '@/lib/small-photo'
 import site from '@/components/site/site.module.css'
 import s from '../places.module.css'
 
@@ -33,8 +34,8 @@ export default function DestinationDetailClient({ destination, district, attract
         <h1>{title}</h1>
         {destination.region && <p className={s.sec}>{[lang === 'th' ? district?.th : district?.name, placeRegion(destination, lang)].filter(Boolean).join(', ')}</p>}
 
-        {first && <img className={s.photo} src={first} alt={title} fetchPriority="high" />}
-        {more.length > 0 && <div className={s.more}>{more.map((url, i) => <a key={url} href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt={`${title} ${i + 2}`} loading="lazy" /></a>)}</div>}
+        {first && <img className={s.photo} src={smallPhoto(first)} alt={title} fetchPriority="high" />}
+        {more.length > 0 && <div className={s.more}>{more.map((url, i) => <a key={url} href={url} target="_blank" rel="noopener noreferrer"><img src={smallPhoto(url)} alt={`${title} ${i + 2}`} loading="lazy" /></a>)}</div>}
 
         <div className={s.body}>
           {text ? <p lang={text.lang}>{text.text}</p> : <p className={s.sec}>{tr('place_ask_more', lang)}</p>}
