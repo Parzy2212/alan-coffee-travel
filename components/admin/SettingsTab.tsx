@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { supabase } from '@/lib/supabase'
 import { airbnbUrl } from '@/lib/airbnb'
-import { adminDb, pictureExt, uploadPicture } from './api'
+import { adminDb, uploadPicture } from './api'
 import { Box, ErrorBox, Field, FormFrame, Sheet, useBackCloses, useChange } from './ui'
 import s from './admin.module.css'
 
@@ -34,7 +34,7 @@ function PicturePreview({ picture, file, current, onPick, onClose, onSaved }: { 
     let url = ''
     const ok = await save.run(async () => {
       // a new name each time: the picture in use is not touched until the setting is saved, and browsers don't show an old copy
-      url = await uploadPicture('site-assets', `${picture.file}-${Date.now()}.${pictureExt(file)}`, file)
+      url = await uploadPicture('site-assets', `${picture.file}-${Date.now()}`, file)
       await savePicture(picture, url)
     })
     if (!ok) return

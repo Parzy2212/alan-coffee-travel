@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import type { MapLink } from '@/lib/map-link'
+import { BAD_PICTURE_TH, BadPicture, cleanPicture } from '@/lib/clean-picture'
 
 // Everything /admin reads or writes goes through /api/admin/db, which checks the admin login first.
 
@@ -60,19 +61,18 @@ export function changedColumns<T extends object>(before: T, after: T, groups: (k
 export const openMapLink = (url: string) => post<MapLink | { kind: 'dead' }>('/api/admin/db/map-link', { url })
 
 // The server signs an upload link for one file (the public key may not upload); returns the public address.
-export async function uploadPicture(bucket: string, path: string, file: File): Promise<string> {
+// `name` has plain characters only and no ending: the server refuses others, so the file's own name is not used.
+export async function uploadPicture(bucket: string, name: string, file: File): Promise<string> {
+  const { blob, ext } = await cleanPicture(file)
+  const path = `${name}.${ext}`
   const { token } = await post<{ token: string }>('/api/admin/db', { action: 'sign_upload', data: { bucket, path } })
-  const { error } = await supabase.storage.from(bucket).uploadToSignedUrl(path, token, file)
+  const { error } = await supabase.storage.from(bucket).uploadToSignedUrl(path, token, blob, { contentType: blob.type })
   if (error) throw new AdminError(navigator.onLine ? 'server' : 'offline', error.message)
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
 }
 
-// The server accepts plain characters only in a file address, so the picture's own name is not used
-export function pictureExt(file: File): string {
-  return (file.name.match(/\.([a-z0-9]{1,5})$/i)?.[1] ?? 'jpg').toLowerCase()
-}
-
 export function errorText(e: unknown): string {
+  if (e instanceof BadPicture) return BAD_PICTURE_TH
   if (!(e instanceof AdminError)) return `ระบบแจ้งว่า: ${e instanceof Error ? e.message : String(e)}`
   if (e.kind === 'offline') return 'ต่ออินเทอร์เน็ตไม่ได้ เช็กสัญญาณแล้วลองอีกครั้ง'
   if (e.kind === 'login') return 'หมดเวลาเข้าสู่ระบบแล้ว กดเข้าสู่ระบบใหม่ (เปิดเป็นอีกหน้า) แล้วกลับมาลองอีกครั้ง'

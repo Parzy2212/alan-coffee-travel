@@ -53,6 +53,11 @@ async function pc() {
   await p.keyboard.press('Escape'); check('Esc closes payment', !await p.getByRole('dialog').count())
   // clear bill asks first
   await b(p, 'ล้างบิล').click(); await b(p, 'ยกเลิก').click(); check('clear bill can be cancelled', (await p.locator('aside').innerText()).includes('3 รายการ'))
+  // a line taken off by mistake comes back as it was, until the bill is changed in another way
+  const lines = () => p.locator('aside').innerText(), whole = await lines(), bin = p.locator('aside').getByRole('button', { name: 'ลบ', exact: true })
+  await bin.first().click(); check('bin takes the line off', await b(p, 'เอากลับมา').isVisible() && await lines() !== whole); await look(x, 'pc-17-put-back')
+  await b(p, 'เอากลับมา').click(); check('put back: the bill is as before', await lines() === whole, await lines())
+  await bin.first().click(); await p.locator('aside').getByRole('button', { name: 'เพิ่มจำนวน', exact: true }).first().click(); check('after another change nothing can be put back', !await b(p, 'เอากลับมา').isVisible())
   // clearing keeps the chosen discount, in both looks (as before this work), so it is switched off first
   await b(p, 'ส่วนลด').click(); await p.locator('aside button', { hasText: 'อื่นๆ' }).click()
   await b(p, 'ล้างบิล').click(); await b(p, 'ยืนยัน').click(); check('clear bill', await p.getByText('ยังไม่มีรายการ').first().isVisible())

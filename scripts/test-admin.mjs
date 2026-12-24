@@ -1,6 +1,7 @@
 // The whole /admin page on a phone and a PC, against a LOCAL database copy with invented data. Never the real project.
 //   COPY_API=http://localhost:3212 COPY_JWT_SECRET=… node scripts/test-admin.mjs [http://localhost:3150] [shotsDir]
 // The app must be built and started with NEXT_PUBLIC_SUPABASE_URL=http://stub.localhost:54999, NEXT_PUBLIC_SUPABASE_ANON_KEY=stub,
+// (another test running on this computer? build with a different port and set STUB_PORT to it)
 // SUPABASE_SERVICE_ROLE_KEY=local, ADMIN_PASSWORD=local-test. This script answers that address itself: /rest/v1 from the copy
 // with the role the key stands for, /storage/v1 with a small fake. The tables it uses are emptied first.
 import { createServer } from 'node:http'
@@ -8,7 +9,7 @@ import { mkdirSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
 import { jwt, launch } from './local-copy-browser.mjs'
 
-const APP = process.argv[2] ?? 'http://localhost:3150', SHOTS = process.argv[3], API = process.env.COPY_API ?? 'http://localhost:3212'
+const APP = process.argv[2] ?? 'http://localhost:3150', SHOTS = process.argv[3], API = process.env.COPY_API ?? 'http://localhost:3212', STUB_PORT = Number(process.env.STUB_PORT ?? 54999)
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 let bad = 0
 const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); if (!ok) bad++ }
@@ -25,8 +26,21 @@ function png(w, h, colour) {
 const hills = (sky, land) => png(320, 200, (x, y) => y > .5 + .12 * Math.sin(x * 9) ? land : sky)
 const PICTURES = [hills([95, 127, 140], [46, 74, 54]), hills([201, 168, 120], [75, 90, 44]), hills([138, 167, 181], [47, 77, 60])]
 
+// a 3000x2000 jpg marked "turn right" (orientation 6) with a GPS part
+const PLACE = Buffer.from([0, 0, 0, 14, 0, 0, 0, 1, 0, 0, 0, 48, 0, 0, 0, 1, 0, 0, 3, 231, 0, 0, 0, 100])
+async function phonePhoto(page) {
+  const jpg = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 3000; c.height = 2000; const x = c.getContext('2d'); x.fillStyle = '#4a6'; x.fillRect(0, 0, 3000, 2000); return c.toDataURL('image/jpeg').split(',')[1] }), 'base64')
+  const n = (v, bytes) => { const b = Buffer.alloc(bytes); b.writeUIntBE(v, 0, bytes); return b }, tag = (id, type, count, value) => Buffer.concat([n(id, 2), n(type, 2), n(count, 4), value])
+  const tiff = Buffer.concat([Buffer.from('MM'), n(42, 2), n(8, 4), n(2, 2), tag(0x112, 3, 1, Buffer.concat([n(6, 2), n(0, 2)])), tag(0x8825, 4, 1, n(38, 4)), n(0, 4),
+    n(2, 2), tag(1, 2, 2, Buffer.from('N\0\0\0')), tag(2, 5, 3, n(68, 4)), n(0, 4), PLACE])
+  const body = Buffer.concat([Buffer.from('Exif\0\0'), tiff])
+  return Buffer.concat([jpg.subarray(0, 2), Buffer.from([0xff, 0xe1]), n(body.length + 2, 2), body, jpg.subarray(2)])
+}
+// the uploaded body is a form with the picture in it
+const sizeOf = (page, form) => page.evaluate(async b64 => { const all = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), at = all.findIndex((v, i) => v === 255 && all[i + 1] === 216 && all[i + 2] === 255); const m = await createImageBitmap(new Blob([all.slice(at)], { type: 'image/jpeg' })); return `${m.width}x${m.height}` }, form.toString('base64'))
+
 // ── the stand-in for Supabase ───────────────────────────────
-const uploads = [], stub = { fail: null, slow: null, lose: null } // slow(path) -> ms to wait; lose(method, path): saved, but the answer never arrives; fail(method, path) -> true: this request answers 500
+const uploads = [], sent = [], stub = { fail: null, slow: null, lose: null } // slow(path) -> ms to wait; lose(method, path): saved, but the answer never arrives; fail(method, path) -> true: this request answers 500
 const server = createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), chunks = []; for await (const c of req) chunks.push(c)
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
@@ -38,7 +52,7 @@ const server = createServer(async (req, res) => {
     const path = u.pathname.slice('/storage/v1/object/upload/sign/'.length)
     if (req.method === 'POST') return req.headers.apikey === 'local' ? json({ url: `/object/upload/sign/${path}?token=signed` }) : json({ message: 'denied' }, 403)
     if (u.searchParams.get('token') !== 'signed') return json({ message: 'denied' }, 403)
-    uploads.push(path); return json({ Key: path })
+    uploads.push(path); sent.push(Buffer.concat(chunks)); return json({ Key: path })
   }
   if (u.pathname.startsWith('/storage/v1/object/public/')) { res.writeHead(200, { ...cors, 'content-type': 'image/png' }); return res.end(PICTURES[Number(u.pathname.match(/pic(\d)/)?.[1] ?? 0)]) }
   if (!u.pathname.startsWith('/rest/v1/')) return json([])
@@ -48,7 +62,7 @@ const server = createServer(async (req, res) => {
   if (stub.lose?.(req.method, u.pathname)) return json({ message: 'answer lost' }, 502)
   res.writeHead(r.status, { ...cors, 'content-type': r.headers.get('content-type') ?? 'application/json' }); res.end(Buffer.from(await r.arrayBuffer()))
 })
-await new Promise(ok => server.listen(54999, '127.0.0.1', ok))
+await new Promise(ok => server.listen({ port: STUB_PORT, host: '127.0.0.1', exclusive: true }, ok))
 
 // sample rows are prepared as the owner of the copy: the server itself may not add or delete reports.
 // Needs once on the copy: GRANT postgres TO authenticator;
@@ -56,7 +70,7 @@ const db = async (path, method = 'GET', body, role = 'postgres') => {
   const r = await fetch(`${API}/${path}`, { method, headers: { authorization: `Bearer ${jwt({ role })}`, 'content-type': 'application/json', prefer: 'return=representation' }, body: body && JSON.stringify(body) })
   const t = await r.text(); if (!r.ok) throw new Error(`${method} ${path}: ${t}`); return t ? JSON.parse(t) : null
 }
-const pic = n => `http://stub.localhost:54999/storage/v1/object/public/destination-images/pic${n}.png`
+const pic = n => `http://stub.localhost:${STUB_PORT}/storage/v1/object/public/destination-images/pic${n}.png`
 const id = n => `ad000000-0000-0000-0000-00000000000${n}`
 async function seed() {
   for (const t of ['pos_reports', 'inquiries', 'experiences', 'guide_destinations', 'guides', 'destinations']) await db(`${t}?${t === 'guide_destinations' ? 'guide_id' : 'id'}=not.is.null`, 'DELETE')
@@ -157,7 +171,8 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
 
   await page.goto(`${APP}/admin`); await see('Sample Mountain Lake')
   T('places: the draft is listed, with counts', (await text()).includes('ทั้งหมด 3') && (await text()).includes('ฉบับร่าง 1')); await shot('01-places')
-  T('badge counts new messages and POS reports', (await page.locator('nav').innerText()).includes('4'))
+  // messages and reports load on their own, after or before the places
+  T('badge counts new messages and POS reports', await page.locator('nav').getByText(/^ใหม่ 4$/).waitFor({ timeout: 6000 }).then(() => true, () => false))
   await B('ฉบับร่าง 1').click(); T('filter: drafts only', await page.locator('article').count() === 1); await B('ทั้งหมด 3').click()
   await page.getByPlaceholder('ค้นหาชื่อสถานที่').fill('coffee'); T('search', await page.locator('article').count() === 1); await page.getByPlaceholder('ค้นหาชื่อสถานที่').fill('zzz'); T('search: nothing found says so', await see('ไม่พบสถานที่')); await page.getByPlaceholder('ค้นหาชื่อสถานที่').fill('')
 
@@ -294,6 +309,14 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   await page.locator('input[type=file]').first().setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: PICTURES[1] }); await see('รูปใหม่ ยังไม่ได้บันทึก'); await shot('51-hero-preview')
   const hero = () => db('site_settings?key=eq.hero_image_url').then(r => r[0].value); T('nothing changes before save', (await hero()) === pic(2))
   await saveBtn.click(); T('hero saved', await see('หน้าแรกใช้รูปใหม่แล้ว') && /site-assets\/hero-\d+\.png$/.test(await hero()), await hero())
+  // a phone photo: lying on its side, with the place it was taken, larger than the website needs
+  const photo = await phonePhoto(page); T('the sample photo says where it was taken', photo.includes('Exif') && photo.includes(PLACE))
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'IMG_1.jpg', mimeType: 'image/jpeg', buffer: photo }); await see('รูปใหม่ ยังไม่ได้บันทึก'); sent.length = 0
+  await saveBtn.click(); T('phone photo saved', await see('หน้าแรกใช้รูปใหม่แล้ว') && /site-assets\/hero-\d+\.jpg$/.test(await hero()), await hero())
+  T('the place is not in the uploaded picture', sent.length === 1 && sent[0].includes(Buffer.from([0xff, 0xd8, 0xff])) && !sent[0].includes('Exif') && !sent[0].includes(PLACE), `${sent.length}`)
+  const kept = await sizeOf(page, sent[0]); T('upright and not larger than 2400', kept === '1600x2400', kept)
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'x.heic', mimeType: 'image/heic', buffer: Buffer.from('not a picture') }); await see('รูปใหม่ ยังไม่ได้บันทึก'); sent.length = 0
+  await saveBtn.click(); T('a file that is no picture is explained and not sent', await see('เปิดไฟล์รูปนี้ไม่ได้') && sent.length === 0); await shot('52-bad-picture'); await B('ยกเลิก').click(); await B('ทิ้งที่แก้ไว้').click()
   await B('เอารูปออก').click(); await page.locator('dialog').getByRole('button', { name: 'เอารูปออก' }).click(); T('hero removed', await see('เอารูปออกแล้ว') && (await hero()) === '')
   const airbnb = () => db('site_settings?key=eq.airbnb_url').then(r => r[0]?.value), linkBox = page.getByLabel('ลิงก์ Airbnb'), saveLink = B('บันทึกลิงก์')
   await db('site_settings?key=eq.airbnb_url', 'DELETE'); await page.reload(); await nav('ตั้งค่าเว็บ'); await see('หน้าแรกไม่แสดงแถบห้องพัก')

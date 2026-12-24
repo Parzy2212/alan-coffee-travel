@@ -157,6 +157,8 @@ const LOOK = {
   add:            ['One more', 'เพิ่มจำนวน', 'ເພີ່ມຈຳນວນ'],
   edit:           ['Edit', 'แก้ไข', 'ແກ້ໄຂ'],
   remove:         ['Remove', 'ลบ', 'ລຶບ'],
+  tookOff:        ['Removed', 'ลบแล้ว:', 'ລຶບແລ້ວ:'],
+  putBack:        ['Put back', 'เอากลับมา', 'ເອົາກັບຄືນ'],
   removeCustomer: ['Remove customer', 'เอาลูกค้าออก', 'ເອົາລູກຄ້າອອກ'],
   sum:            ['Total', 'รวม', 'ລວມ'],
   beforeDiscount: ['Before discount', 'ก่อนลด', 'ກ່ອນຫຼຸດ'],
