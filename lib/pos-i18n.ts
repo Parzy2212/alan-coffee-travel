@@ -318,6 +318,7 @@ const LOOK = {
   errCarried:     ['The money differs from the carried amount, give a reason', 'เงินไม่ตรงยอดยกมา ต้องใส่เหตุผล', 'ເງິນບໍ່ກົງກັບຍອດຍົກມາ ຕ້ອງໃສ່ເຫດຜົນ'],
   errPin4:        ['Enter the 4-digit PIN', 'ใส่ PIN 4 หลัก', 'ໃສ່ PIN 4 ຕົວ'],
   errAmount:      ['Enter the amount', 'ใส่จำนวนเงิน', 'ໃສ່ຈຳນວນເງິນ'],
+  errSavedBefore: ['The first try was already saved ({c} {a}), so nothing was added now. If this was another payment, enter it again', 'ครั้งก่อนบันทึกไปแล้ว ({c} {a}) ครั้งนี้จึงไม่ได้ลงเพิ่ม ถ้าเป็นอีกรายการ ให้บันทึกใหม่', 'ຄັ້ງກ່ອນບັນທຶກໄປແລ້ວ ({c} {a}) ຄັ້ງນີ້ຈຶ່ງບໍ່ໄດ້ລົງເພີ່ມ ຖ້າເປັນອີກລາຍການ ໃຫ້ບັນທຶກໃໝ່'],
   errCategory:    ['Choose what it is for', 'เลือกว่าเป็นค่าอะไร', 'ເລືອກວ່າເປັນຄ່າຫຍັງ'],
   errOtherDetail: ['"Other" needs a description', 'เลือก "อื่นๆ" ต้องพิมพ์รายละเอียด', 'ເລືອກ "ອື່ນໆ" ຕ້ອງພິມລາຍລະອຽດ'],
   errVoidReason:  ['Give the reason for cancelling', 'ใส่เหตุผลที่ยกเลิก', 'ໃສ່ເຫດຜົນທີ່ຍົກເລີກ'],

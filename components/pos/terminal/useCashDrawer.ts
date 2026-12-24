@@ -10,7 +10,7 @@ import { getPendingOrders, isStuck } from '@/lib/offline-queue'
 import { isAutoPrintOn, printSlip } from '@/lib/thermal-printer'
 import { PrintError, printErrorText } from '@/lib/print/print-error'
 import { msg, type Msg } from '@/lib/pos-i18n'
-import { buildSummaryBlocks, type DrawerState, type Summary } from '@/lib/print/shift-summary'
+import { buildSummaryBlocks, fmt, type DrawerState, type Summary } from '@/lib/print/shift-summary'
 
 export type Field = 'amount' | 'pin' | 'mgr'
 export type View = 'main' | 'move' | 'count' | 'recount' | 'cancel'
@@ -62,6 +62,9 @@ export function useCashDrawer(shopId: string | null) {
   // blocks taps that land before `busy` re-renders the buttons as disabled
   const inFlight = useRef(false)
   const toldUnreadable = useRef(false)
+  // one id per paid-out or paid-in entry, kept until the server says it is saved: when the answer got lost, the next try
+  // carries the same id and is not saved again (123). Also after going back and typing it anew
+  const entryId = useRef('')
 
   const load = useCallback(async () => {
     if (!shopId) { setLoadErr(msg('noShopYet')); return }
@@ -140,8 +143,15 @@ export function useCashDrawer(shopId: string | null) {
     if (!category) { setErr(msg('errCategory')); return }
     if (category === 'อื่นๆ' && !note.trim()) { setErr(msg('errOtherDetail')); return }
     if (pin.length !== 4) { setErr(msg('errPin4')); setField('pin'); return }
-    const r = await call('cash_movement_add', { p_shop_id: shopId, p_pin: pin, p_kind: kind, p_amount: Number(amount), p_category: category, p_note: note.trim() || null })
-    if (r) { resetInputs('main'); await load() }
+    entryId.current ||= crypto.randomUUID()
+    const r = await call('cash_movement_add', { p_shop_id: shopId, p_pin: pin, p_kind: kind, p_amount: Number(amount), p_category: category, p_note: note.trim() || null, p_request_id: entryId.current })
+    if (!r) return
+    entryId.current = ''
+    resetInputs('main')
+    // a repeat: always said, because this one may have been another payment
+    const saved = r.saved as { amount: number; category: string } | undefined
+    if (saved) setErr(msg('errSavedBefore', { a: fmt(saved.amount), c: saved.category }))
+    await load()
   }
 
   async function cancelMovement() {
