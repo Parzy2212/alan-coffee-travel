@@ -8,6 +8,7 @@ import { authClient } from '@/lib/supabase-auth'
 export type Overnight = { session_id: string; opened_at: string; opened_by: string | null; skipped_by: string | null }
 
 const cacheKey = (shopId: string) => `pos_overnight_${shopId}`
+const mustCloseShift = (found: Overnight | null) => !!found && !found.skipped_by
 
 export function useOvernight(shopId: string | null, online: boolean) {
   const [overnight, setOvernight] = useState<Overnight | null>(null)
@@ -15,22 +16,30 @@ export function useOvernight(shopId: string | null, online: boolean) {
   const keep = useCallback((found: Overnight | null) => {
     if (!shopId) return
     setOvernight(found)
-    if (found) localStorage.setItem(cacheKey(shopId), JSON.stringify(found))
-    else localStorage.removeItem(cacheKey(shopId))
+    try {
+      if (found) localStorage.setItem(cacheKey(shopId), JSON.stringify(found))
+      else localStorage.removeItem(cacheKey(shopId))
+    } catch (e) { console.warn('overnight shift: not remembered on this device', e) }
   }, [shopId])
 
+  // answers whether a shift must still be closed; undefined when the server did not say
   const refresh = useCallback(async () => {
     if (!shopId) return
     const { data, error } = await authClient.rpc('cash_session_state', { p_shop_id: shopId })
     // no answer: what was known stays, and the database still checks every bill
-    if (error) return
-    keep((data as { overnight?: Overnight | null }).overnight ?? null)
+    if (error) { console.warn('overnight shift: could not ask the server', error.message); return }
+    const found = (data as { overnight?: Overnight | null }).overnight ?? null
+    keep(found)
+    return mustCloseShift(found)
   }, [shopId, keep])
 
   // a POS opened without internet still knows about a shift it saw left open
   useEffect(() => {
-    const known = shopId && localStorage.getItem(cacheKey(shopId))
-    if (known) setOvernight(JSON.parse(known) as Overnight)
+    if (!shopId) return
+    try {
+      const known = localStorage.getItem(cacheKey(shopId))
+      if (known) setOvernight(JSON.parse(known) as Overnight)
+    } catch (e) { console.warn('overnight shift: saved copy not readable', e) }
   }, [shopId])
 
   useEffect(() => {
@@ -46,5 +55,5 @@ export function useOvernight(shopId: string | null, online: boolean) {
   // the database has just accepted the manager's PIN: the payment opens without waiting for another answer
   const letPass = (by: string | null) => keep(overnight && { ...overnight, skipped_by: by ?? '-' })
 
-  return { letPass, mustClose: !!overnight && !overnight.skipped_by, overnight, refresh }
+  return { letPass, mustClose: mustCloseShift(overnight), overnight, refresh }
 }

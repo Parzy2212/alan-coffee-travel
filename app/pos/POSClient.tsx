@@ -697,11 +697,14 @@ export default function POSClient() {
   }
 
   const { mustClose, overnight, letPass, refresh: refreshOvernight } = useOvernight(shopId, online)
+  // the warning can outlive the bill it stopped, so every way into the payment window checks the cart
+  const openPayment = useCallback(() => { if (cart.length > 0) setShowCharge(true) }, [cart.length])
+  const leaveOvernight = useCallback(() => { setShowOvernight(false); openPayment() }, [openPayment])
   // practice bills are never held back by the drawer
   const openCharge = useCallback(() => {
     if (mustClose && !testMode) setShowOvernight(true)
-    else setShowCharge(true)
-  }, [mustClose, testMode])
+    else openPayment()
+  }, [mustClose, testMode, openPayment])
 
   // shown when no employee is clocked in
   const pinPadOpen = mounted && employeeReady && !activeEmployee && !!shopId
@@ -860,7 +863,7 @@ export default function POSClient() {
           selectedCustomer={selectedCustomer}
           isTestMode={testMode}
           onTestModeOff={testModeOff}
-          onOvernight={() => { void refreshOvernight(); setShowOvernight(true) }}
+          onOvernight={() => setShowOvernight(true)}
           defaultLang={lang}
           onSuccess={handleChargeSuccess} onClose={() => setShowCharge(false)} />
       )}
@@ -884,9 +887,9 @@ export default function POSClient() {
       </div>
       {showOvernight && shopId && (
         <div className={isNew ? undefined : lookCss.tokens}>
-          <OvernightDialog shopId={shopId} overnight={overnight}
+          <OvernightDialog shopId={shopId} overnight={overnight} recheck={refreshOvernight} onCleared={leaveOvernight}
             onCloseShift={() => { setShowOvernight(false); setShowCharge(false); setShowShiftClose(true) }}
-            onSkipped={by => { letPass(by); setShowOvernight(false); setShowCharge(true) }}
+            onSkipped={by => { letPass(by); leaveOvernight() }}
             onClose={() => setShowOvernight(false)} />
         </div>
       )}
