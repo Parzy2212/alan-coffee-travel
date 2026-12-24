@@ -1173,7 +1173,7 @@ export default function POSClient() {
             discountRounded={discountAmt !== Math.min(baseDiscountAmt + vipDiscountAmt, subtotal)}
             discountRoundStep={discountRoundStep} discountCapLak={discountCapLak}
             canClear={cart.length > 0 && !showOrderSuccess} confirmClear={confirmClear} setConfirmClear={setConfirmClear}
-            onClear={() => { setCart([]); setConfirmClear(false) }}
+            onClear={() => { emptyBill(); setConfirmClear(false) }}
             onDecrement={decrement} onIncrement={incrementCartItem} onEdit={setEditingCartKey}
             onDelete={takeOff}
             takenOff={takenOff && takenOff.after === cart ? takenOff.line : null}
@@ -1321,7 +1321,7 @@ export default function POSClient() {
               confirmClear ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>ล้างทั้งหมด?</span>
-                  <button onClick={() => { setCart([]); setConfirmClear(false) }}
+                  <button onClick={() => { emptyBill(); setConfirmClear(false) }}
                     style={{ padding: '2px 8px', borderRadius: 4, border: 'none', backgroundColor: RED, color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>ยืนยัน</button>
                   <button onClick={() => setConfirmClear(false)}
                     style={{ padding: '2px 6px', borderRadius: 4, border: '1px solid rgba(255,255,255,0.12)', backgroundColor: 'transparent', color: 'rgba(255,255,255,0.4)', fontSize: 11, cursor: 'pointer' }}>ยกเลิก</button>

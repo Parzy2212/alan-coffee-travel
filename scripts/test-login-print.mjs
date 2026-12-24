@@ -94,6 +94,7 @@ async function posRun(look, label, storage, on) {
   await page.getByText(on ? 'ส่งพิมพ์แล้ว' : 'พิมพ์อัตโนมัติปิดอยู่').waitFor({ timeout: 15000 })
   check(`7 ${label}: prints after paying = ${on ? 1 : 0}`, await prints(page) === (on ? 1 : 0), String(await prints(page)))
   await shot(page, `item7-pay-${label}`)
+  if (look === 'new' && !on) { await page.getByRole('button', { name: 'พิมพ์ใบเสร็จ' }).click(); await page.getByText('ส่งพิมพ์แล้ว').waitFor(); check(`7 ${label}: prints when asked right after the sale`, await prints(page) === 1) }
   const again = page.getByRole('button', { name: L.again })
   if (await again.count()) await again.click()
   await again.waitFor({ state: 'detached' })

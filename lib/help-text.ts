@@ -58,9 +58,9 @@ export const HELP = {
     en: help('Pin', 'Moves this item to the top on this device', 'For items you sell often', 'Yes, press the star again'),
   },
   clearBill: {
-    th: help('ล้างบิล', 'ลบทุกรายการในบิลนี้ ระบบถามยืนยันก่อน', 'ลูกค้ายกเลิกทั้งหมดก่อนจ่ายเงิน', 'ไม่ได้ ต้องใส่รายการใหม่'),
-    lo: help('ລ້າງບິນ', 'ລຶບທຸກລາຍການໃນບິນນີ້ ລະບົບຖາມຢືນຢັນກ່ອນ', 'ລູກຄ້າຍົກເລີກທັງໝົດກ່ອນຈ່າຍເງິນ', 'ບໍ່ໄດ້ ຕ້ອງໃສ່ລາຍການໃໝ່'),
-    en: help('Clear bill', 'Removes everything on this bill. It asks you to confirm first', 'The customer cancels everything before paying', 'No, you have to add the items again'),
+    th: help('ล้างบิล', 'ลบทุกรายการ ส่วนลด และลูกค้าของบิลนี้ ระบบถามยืนยันก่อน', 'ลูกค้ายกเลิกทั้งหมดก่อนจ่ายเงิน', 'ไม่ได้ ต้องใส่รายการใหม่'),
+    lo: help('ລ້າງບິນ', 'ລຶບທຸກລາຍການ ສ່ວນຫຼຸດ ແລະ ລູກຄ້າຂອງບິນນີ້ ລະບົບຖາມຢືນຢັນກ່ອນ', 'ລູກຄ້າຍົກເລີກທັງໝົດກ່ອນຈ່າຍເງິນ', 'ບໍ່ໄດ້ ຕ້ອງໃສ່ລາຍການໃໝ່'),
+    en: help('Clear bill', 'Removes every item, the discount and the customer of this bill. It asks you to confirm first', 'The customer cancels everything before paying', 'No, you have to add the items again'),
   },
   lineQty: {
     th: help('เพิ่มหรือลดจำนวน', 'เปลี่ยนจำนวนของรายการนี้ ลดจนหมดเท่ากับลบออก', 'ลูกค้าสั่งเพิ่มหรือลด', 'ได้ กดอีกปุ่มเพื่อเปลี่ยนกลับ'),
