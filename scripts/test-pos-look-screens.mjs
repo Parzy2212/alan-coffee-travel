@@ -58,9 +58,8 @@ async function pc() {
   await bin.first().click(); check('bin takes the line off', await b(p, 'เอากลับมา').isVisible() && await lines() !== whole); await look(x, 'pc-17-put-back')
   await b(p, 'เอากลับมา').click(); check('put back: the bill is as before', await lines() === whole, await lines())
   await bin.first().click(); await p.locator('aside').getByRole('button', { name: 'เพิ่มจำนวน', exact: true }).first().click(); check('after another change nothing can be put back', !await b(p, 'เอากลับมา').isVisible())
-  // clearing keeps the chosen discount, in both looks (as before this work), so it is switched off first
-  await b(p, 'ส่วนลด').click(); await p.locator('aside button', { hasText: 'อื่นๆ' }).click()
   await b(p, 'ล้างบิล').click(); await b(p, 'ยืนยัน').click(); check('clear bill', await p.getByText('ยังไม่มีรายการ').first().isVisible())
+  await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click(); check('the next bill starts without the old discount', !/−|ลด /.test(await p.locator('aside').innerText()), await p.locator('aside').innerText()); await b(p, 'ล้างบิล').click(); await b(p, 'ยืนยัน').click()
   // keyboard: digit adds, Space pays, 4 = 100,000, Enter confirms
   await p.locator('body').click({ position: { x: 5, y: 5 } })
   await p.keyboard.press('3'); await p.keyboard.press('Space'); await p.keyboard.press('4'); check('keys 3, Space, 4', await p.locator('button', { hasText: 'รับเงินแล้ว ทอน 72,000' }).isVisible())
@@ -69,7 +68,7 @@ async function pc() {
   await p.keyboard.press('F1'); check('F1 shortcuts', await p.locator('body').innerText().then(t => /คีย์ลัด|Shortcut|ปุ่มลัด/i.test(t))); await p.keyboard.press('Escape')
   await p.keyboard.press('@'); check('@ customer', await p.getByLabel('เบอร์โทรลูกค้า').isVisible()); await p.keyboard.press('Escape')
   await p.keyboard.press('3'); await p.keyboard.press('Control+h'); await p.getByLabel('โต๊ะ / ห้อง').fill('T1'); await look(x, 'pc-9-hold', { shot: false }); await p.getByRole('dialog').getByRole('button', { name: 'พักบิล' }).click(); await p.getByRole('dialog').waitFor({ state: 'detached' })
-  await p.keyboard.press('Control+l'); await b(p, 'เรียกคืน').waitFor(); await look(x, 'pc-10-held'); await p.getByRole('button', { name: /^ลบ:/ }).click(); await p.getByText('ยังไม่มีบิลที่พักไว้').waitFor(); check('delete held bill', !state.held.length); await p.keyboard.press('Escape')
+  await p.keyboard.press('Control+l'); await b(p, 'เรียกคืน').waitFor(); await look(x, 'pc-10-held'); await p.getByRole('button', { name: /^ลบ:/ }).click(); await b(p, 'เก็บไว้').click(); check('deleting a held bill asks first', await b(p, 'เรียกคืน').isVisible()); await p.getByRole('button', { name: /^ลบ:/ }).click(); await look(x, 'pc-10-held-ask'); await b(p, 'ลบเลย').click(); await p.getByText('ยังไม่มีบิลที่พักไว้').waitFor(); check('delete held bill', !state.held.length); await p.keyboard.press('Escape')
   // queue and today's bills
   await p.locator('header button', { hasText: 'คิว' }).click(); await look(x, 'pc-11-drawer')
   await b(p, 'เริ่มทำ').click(); await b(p, 'พร้อม').click(); await b(p, 'ลูกค้ารับแล้ว').click(); await p.getByText('ยังไม่มีคิว').waitFor(); check('queue: start, ready, collected', state.rpc.filter(r => r.fn === 'update_queue_status').map(r => r.args.p_status).join() === 'making,ready,collected')

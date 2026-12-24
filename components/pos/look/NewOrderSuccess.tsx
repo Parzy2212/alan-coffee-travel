@@ -38,6 +38,7 @@ export function NewOrderSuccess({ queue, total, change = 0, splitParts, onDismis
             {onRetryPrint && <button className={`${css.btnMain} ${css.wide}`} style={{ marginTop: 12 }} onClick={onRetryPrint}>{t('printAgain', lang)}</button>}
           </div>
         )}
+        {printStatus === 'off' && onRetryPrint && <button className={css.btn} onClick={onRetryPrint}>{t('printBill', lang)}</button>}
         <button className={css.doneBtn} onClick={onDismiss} disabled={printStatus === 'printing'}>{t('newBill', lang)}</button>
         {!paused && <div className={css.payNote}>{t('backIn', lang, { n: count })}</div>}
       </div>

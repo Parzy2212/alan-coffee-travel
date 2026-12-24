@@ -71,7 +71,7 @@ export function NewChargePopup(props: ChargeProps) {
               <div>{t('transferShort', lang)} {num(c.splitXferNum)}</div>
             </div>
           )}
-          {byBank && <div className={`${css.payGap} ${css.payNote}`}>{t('scanHint', lang)}</div>}
+          {byBank && <div className={`${css.payGap} ${css.payNote}`}>{t(method === 'qr' ? 'scanHint' : 'transferHint', lang)}</div>}
           {entered && (
             <div className={css.payEnd} aria-live="polite">
               <div>{t(changeAmt < 0 ? 'shortBy' : 'change', lang)}</div>
