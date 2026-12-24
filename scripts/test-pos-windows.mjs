@@ -120,7 +120,9 @@ async function windows(lang, size) {
 const [classic, fresh] = [await drawerRun('classic').catch(e => (check('classic drawer finished', false, String(e.stack).slice(0, 900)), null)), await drawerRun('new').catch(e => (check('new drawer finished', false, String(e.stack).slice(0, 900)), null))]
 if (classic && fresh) {
   let why = ''
-  try { deepStrictEqual(fresh.calls, classic.calls) } catch (e) { why = e.message.slice(0, 700) }
+  // the request id is new for every entry: only that there is one is the same
+  const plain = calls => calls.map(([fn, args]) => [fn, 'p_request_id' in args ? { ...args, p_request_id: /^[0-9a-f-]{36}$/.test(args.p_request_id) } : args])
+  try { deepStrictEqual(plain(fresh.calls), plain(classic.calls)) } catch (e) { why = e.message.slice(0, 700) }
   check(`drawer: the same ${classic.calls.length} database calls in both looks`, !why && classic.calls.length === 6, why || JSON.stringify(classic.calls))
   check('drawer: the summary prints in both looks', classic.printed === fresh.printed, `${classic.printed} ${fresh.printed}`)
 }

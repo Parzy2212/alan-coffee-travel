@@ -17,18 +17,24 @@ const W = {
 
 // answers the drawer functions the way migrations 059 and 120 do
 async function drawer(browser, look, lang, session) {
-  const x = await openPos(browser, APP, { look, lang }), calls = [], d = { cash: 500000, wait: 0, session, result: session ? { counted: 140000, expected: 150000, difference: -10000, cash_before_open: 99999, cash_sales: 85000, paid_out: 0, paid_in: 0, recounts: 0 } : null }
+  const x = await openPos(browser, APP, { look, lang }), calls = [], d = { cash: 500000, wait: 0, moves: [], session, result: session ? { counted: 140000, expected: 150000, difference: -10000, cash_before_open: 99999, cash_sales: 85000, paid_out: 0, paid_in: 0, recounts: 0 } : null }
   await x.context.route(u => u.pathname.startsWith('/rest/v1/rpc/cash_'), async route => {
     if (route.request().method() === 'OPTIONS') return route.fallback()
     const fn = new URL(route.request().url()).pathname.split('/').pop(), args = route.request().postDataJSON()
     const answer = (body, status = 200) => route.fulfill({ status, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(body) })
     const refuse = message => answer({ code: '22023', message }, 400)
-    if (fn === 'cash_session_state') { await new Promise(ok => setTimeout(ok, d.wait)); return answer({ session: d.session, carried_over: d.cash, cash_since_count: d.cash - 500000, carried_from: COUNTED, movements: [], sales: { bills: 1, void_bills: 0, by_method: { cash: { bills: 1 } }, total: 50000 }, result: d.result }) }
+    if (fn === 'cash_session_state') { await new Promise(ok => setTimeout(ok, d.wait)); return answer({ session: d.session, carried_over: d.cash, cash_since_count: d.cash - 500000, carried_from: COUNTED, movements: d.moves, sales: { bills: 1, void_bills: 0, by_method: { cash: { bills: 1 } }, total: 50000 }, result: d.result }) }
     calls.push({ fn, args })
     if (fn === 'cash_session_open') {
       if (args.p_opening_cash !== d.cash && !args.p_reason) return refuse('REASON_REQUIRED')
       d.session = { id: 's1', status: 'open', opened_at: '2026-01-02T01:00:00Z', opened_by: 'Noi', opening_cash: args.p_opening_cash, carried_over: d.cash, opening_reason: args.p_reason, counted_at: null, counted_by: null }
       return answer({ ok: true })
+    }
+    if (fn === 'cash_movement_add') { // 123: an id seen before is not saved again
+      const old = d.moves.find(m => m.request_id === args.p_request_id)
+      if (!old) d.moves.push({ id: `m${d.moves.length}`, request_id: args.p_request_id, kind: args.p_kind, amount: args.p_amount, category: args.p_category, note: args.p_note, at: '2026-01-02T02:00:00Z', by: 'Noi' })
+      if (d.loseAnswer) { d.loseAnswer = false; return route.abort() }
+      return answer(old ? { ok: true, duplicate: true, saved: old } : { ok: true })
     }
     return refuse('REASON_REQUIRED')
   })
@@ -89,9 +95,34 @@ async function closing(browser, look) {
   await x.context.close()
 }
 
+// the money is saved but the answer gets lost: the next try must not save it again
+async function lostAnswer(browser, look) {
+  const { x, box, d, calls, pad } = await drawer(browser, look, 'th', { id: 's1', status: 'open', opened_at: '2026-01-02T01:00:00Z', opened_by: 'Noi', opening_cash: 450000, carried_over: 450000, opening_reason: null, counted_at: null, counted_by: null })
+  const fill = async amount => {
+    await box.getByRole('button', { name: /จ่ายออก|จ่ายเงินออก/ }).first().click()
+    await pad(amount); await box.getByRole('button', { name: 'ซื้อน้ำแข็ง' }).click()
+    await box.getByRole('button', { name: /PIN/ }).first().click(); await pad('1111')
+  }
+  const save = () => box.getByRole('button', { name: /^บันทึก/ }).last().click()
+  await fill('50000'); d.loseAnswer = true; await save()
+  await box.getByText(/ต่ออินเทอร์เน็ตไม่ได้/).waitFor()
+  await save(); await box.getByText('50,000').first().waitFor()
+  check(`${look}: tapping again after a lost answer saves one entry`, d.moves.length === 1 && calls.length === 2 && calls[0].args.p_request_id === calls[1].args.p_request_id, JSON.stringify(calls))
+  await fill('50000'); await save(); await box.getByText(/2 รายการ|50,000/).first().waitFor()
+  check(`${look}: a second real entry of the same amount is saved`, d.moves.length === 2, JSON.stringify(d.moves))
+  await fill('20000'); d.loseAnswer = true; await save(); await box.getByText(/ต่ออินเทอร์เน็ตไม่ได้/).waitFor()
+  await box.getByRole('button', { name: /ย้อนกลับ/ }).click(); await fill('30000'); await save()
+  await box.getByText(/บันทึกไปแล้ว ที่พิมพ์ตอนนี้ยังไม่ได้บันทึก/).waitFor()
+  check(`${look}: something else typed after a lost answer: says the first is saved and this one is not`, d.moves.length === 3 && d.moves[2].amount === 20000 && (await box.innerText()).includes('20,000'), JSON.stringify(d.moves))
+  await save(); await box.getByText('30,000').first().waitFor()
+  check(`${look}: tapping save again then saves it`, d.moves.length === 4 && d.moves[3].amount === 30000, JSON.stringify(d.moves))
+  await x.context.close()
+}
+
 const browser = await launch()
 const run = (name, job) => job().catch(e => check(name, false, String(e).slice(0, 500)))
 for (const [look, lang] of [['new', 'th'], ['classic', 'th'], ['new', 'lo'], ['new', 'en']]) await run(`${look} ${lang}: opening`, () => opening(browser, look, lang))
 for (const look of ['new', 'classic']) await run(`${look}: slow answer and old reason`, () => traps(browser, look))
 for (const look of ['new', 'classic']) await run(`${look}: closing`, () => closing(browser, look))
+for (const look of ['new', 'classic']) await run(`${look}: lost answer`, () => lostAnswer(browser, look))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)

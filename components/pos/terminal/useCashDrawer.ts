@@ -9,7 +9,7 @@ import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from '@/lib/supabase-
 import { isAutoPrintOn, printSlip } from '@/lib/thermal-printer'
 import { PrintError, printErrorText } from '@/lib/print/print-error'
 import { msg, type Msg } from '@/lib/pos-i18n'
-import { buildSummaryBlocks, type DrawerState, type Summary } from '@/lib/print/shift-summary'
+import { buildSummaryBlocks, fmt, type DrawerState, type Summary } from '@/lib/print/shift-summary'
 
 export type Field = 'amount' | 'pin' | 'mgr'
 export type View = 'main' | 'move' | 'count' | 'recount' | 'cancel'
@@ -60,6 +60,9 @@ export function useCashDrawer(shopId: string | null) {
   const counterPin = useRef('')
   // blocks taps that land before `busy` re-renders the buttons as disabled
   const inFlight = useRef(false)
+  // one id per paid-out or paid-in entry, kept until the server says it is saved: when the answer got lost, the next try
+  // carries the same id and is not saved again (123). Also after going back and typing it anew
+  const entryId = useRef('')
 
   const load = useCallback(async () => {
     if (!shopId) { setLoadErr(msg('noShopYet')); return }
@@ -138,8 +141,16 @@ export function useCashDrawer(shopId: string | null) {
     if (!category) { setErr(msg('errCategory')); return }
     if (category === 'อื่นๆ' && !note.trim()) { setErr(msg('errOtherDetail')); return }
     if (pin.length !== 4) { setErr(msg('errPin4')); setField('pin'); return }
-    const r = await call('cash_movement_add', { p_shop_id: shopId, p_pin: pin, p_kind: kind, p_amount: Number(amount), p_category: category, p_note: note.trim() || null })
-    if (r) { resetInputs('main'); await load() }
+    entryId.current ||= crypto.randomUUID()
+    const typed = { kind, amount: Number(amount), category, note: note.trim() || null }
+    const r = await call('cash_movement_add', { p_shop_id: shopId, p_pin: pin, p_kind: typed.kind, p_amount: typed.amount, p_category: typed.category, p_note: typed.note, p_request_id: entryId.current })
+    if (!r) return
+    entryId.current = ''
+    const saved = r.saved as typeof typed | undefined // only on a repeat: what the first try saved
+    if (saved && (saved.kind !== typed.kind || Number(saved.amount) !== typed.amount || saved.category !== typed.category || saved.note !== typed.note)) {
+      setErr(msg('errSavedBefore', { a: fmt(saved.amount), c: saved.category }))
+    } else resetInputs('main')
+    await load()
   }
 
   async function cancelMovement() {
