@@ -12,7 +12,7 @@ const FEATURES = [
   {
     icon: '☕',
     title: 'จัดการเมนูง่าย',
-    body: 'เพิ่ม แก้ไข ซ่อนเมนูได้ทันที พร้อมระบบหมวดหมู่และราคาหลายสกุล',
+    body: 'เพิ่ม แก้ไข ซ่อนเมนูได้ทันที จัดเป็นหมวดหมู่ และตั้งราคาเป็นกีบ',
   },
   {
     icon: '📦',
@@ -22,7 +22,7 @@ const FEATURES = [
   {
     icon: '👥',
     title: 'จัดการพนักงาน',
-    body: 'บันทึกเวลาเข้า-ออก ตารางกะ และติดตามประสิทธิภาพรายคน',
+    body: 'จัดตารางกะ และดูจำนวนออเดอร์รายคน',
   },
   {
     icon: '📊',
@@ -141,18 +141,6 @@ export default function POSProductPage() {
             }}>
               ทดลองใช้ฟรี →
             </a>
-            <a href="/cafe" style={{
-              backgroundColor: 'rgba(255,255,255,0.05)',
-              color: 'rgba(255,255,255,0.7)',
-              padding: '16px 32px',
-              borderRadius: 12,
-              textDecoration: 'none',
-              fontWeight: 600,
-              fontSize: 15,
-              border: '1px solid rgba(255,255,255,0.1)',
-            }}>
-              ดูตัวอย่าง Demo
-            </a>
           </div>
 
           <p style={{ color: 'rgba(255,255,255,0.2)', fontSize: 12, marginTop: 16 }}>
@@ -261,7 +249,7 @@ export default function POSProductPage() {
             เวลาลาว และปริ้นใบเสร็จด้วยอักขระพิเศษได้ถูกต้อง
           </p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-            {['🇱🇦 ลาว', '🇹🇭 ไทย', '🇬🇧 English', 'LAK ·฿ · $', 'GMT+7'].map(tag => (
+            {['🇱🇦 ลาว', '🇹🇭 ไทย', '🇬🇧 English', 'LAK', 'GMT+7'].map(tag => (
               <span key={tag} style={{
                 backgroundColor: 'rgba(255,255,255,0.05)',
                 border: '1px solid rgba(255,255,255,0.1)',
