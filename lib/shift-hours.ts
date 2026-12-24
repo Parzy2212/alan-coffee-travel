@@ -15,6 +15,9 @@ export function shiftTotals(shifts: WorkShift[]) {
 
 const LONGEST_SHIFT_MS = 24 * 60 * 60 * 1000
 
+// still open after longer than any real shift: somebody went home without clocking out
+export const stillOpenTooLong = (clockedIn: string, now = Date.now()) => now - new Date(clockedIn).getTime() > LONGEST_SHIFT_MS
+
 // the value a datetime-local field takes, in the time of this device (as the list shows it)
 export function fieldTime(at: Date) {
   return new Date(at.getTime() - at.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
@@ -26,7 +29,7 @@ export function leavingTimeError(clockedIn: string, typed: string, now = new Dat
   if (Number.isNaN(out)) return 'ใส่วันและเวลาที่ออก'
   if (out <= start) return 'เวลาออกต้องหลังเวลาเข้า'
   if (out > now.getTime()) return 'เวลาออกยังมาไม่ถึง'
-  if (nextIn && out > new Date(nextIn).getTime()) return 'เวลาออกเลยเวลาเข้ากะถัดไป'
-  if (out - start > LONGEST_SHIFT_MS) return 'กะยาวเกิน 24 ชั่วโมง ตรวจวันที่อีกครั้ง'
+  if (nextIn && out > new Date(nextIn).getTime()) return 'เวลาออกเลยเวลาเข้างานครั้งถัดไป'
+  if (out - start > LONGEST_SHIFT_MS) return 'นานเกิน 24 ชั่วโมง ตรวจวันที่อีกครั้ง'
   return null
 }

@@ -199,7 +199,7 @@ export function GettingStartedChecklist() {
 function buildTasks(c: Counts) {
   return [
     { label: 'กรอกชื่อร้าน ที่อยู่ และเบอร์โทร', done: c.shopInfoSet,       href: '/cafe?tab=settings',      star: false },
-    { label: 'เพิ่มเมนูเริ่มต้น (หรือใช้ Template)', done: c.recipeCount >= 1, href: '/cafe/templates',        star: false },
+    { label: 'เพิ่มเมนูเริ่มต้น (หรือใช้ชุดสำเร็จ)', done: c.recipeCount >= 1, href: '/cafe/templates',        star: false },
     { label: 'พิมพ์ใบเสร็จได้ (เครื่องนี้)',     done: c.printerSet,           href: '/pos',                    star: false },
     { label: 'เพิ่มเมนูครบ 10 รายการ',         done: c.recipeCount >= 10,   href: '/cafe/import',            star: false },
     { label: 'เพิ่มสต็อกวัตถุดิบ',             done: c.inventoryCount >= 1, href: '/cafe?tab=stock',         star: false },

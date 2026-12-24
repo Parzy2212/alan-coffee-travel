@@ -13,10 +13,12 @@ import { CurrencySection } from '@/components/shop/CurrencySection'
 import { DEFAULT_RATES, parseRates, parseDisplayCurrencies } from '@/lib/currency'
 import { RECEIPT_LAYOUT_DEFAULTS, SHOP_DEVICE_KEYS, applyShopSettingsToDevice, readDeviceShopSetting } from '@/lib/shop-device-settings'
 import { COST_KEYS } from '@/components/cafe/ShopCostSection'
+import { LoadError } from '@/components/cafe/shared'
 import type { StaffToday, StaffAnalytics } from '@/components/cafe/shared'
 import { AvatarDropdown } from '@/components/AvatarDropdown'
 import { useAuth } from '@/contexts/AuthContext'
 import { fetchSalesSummary, laoDate, marginPct, type SalesSummary } from '@/lib/sales-summary'
+import { greeting } from '@/lib/greeting'
 
 const LazyMenuTab        = lazy(() => import('@/components/cafe/MenuTab'))
 const LazyStockTab       = lazy(() => import('@/components/cafe/StockTab'))
@@ -404,17 +406,8 @@ function DonutChart({ title, data, colors }: { title: string; data: DonutEntry[]
 
 // ─── Dashboard Tab ────────────────────────────────────────────────────────────
 
-function useGreeting(): string {
-  const { user } = useAuth()
-  const name  = (user?.user_metadata?.full_name as string | undefined)?.split(' ')[0] ?? 'Alan'
-  const h     = new Date().getHours()
-  if (h < 12) return `ສະບາຍດີ ${name}! Ready to brew? ☕`
-  if (h < 17) return `Good afternoon, ${name}!`
-  return `Wrapping up, ${name}?`
-}
-
 function DashboardTab() {
-  const greeting = useGreeting()
+  const { user } = useAuth()
   // null = could not be read; the screen says so instead of showing 0
   const [sales,        setSales]        = useState<SalesSummary | null>(null)
   const [yesterday,    setYesterday]    = useState<SalesSummary | null>(null)
@@ -523,13 +516,13 @@ function DashboardTab() {
 
       {(salesErr ?? rpcErr) && (
         <div role="alert" style={{ padding: '12px 16px', backgroundColor: '#2a1a0a', border: `1px solid ${GOLD}44`, borderRadius: 8, fontSize: 13, color: GOLD }}>
-          โหลดตัวเลขแดชบอร์ดไม่ครบ ช่องที่เขียนว่า &quot;{UNREAD}&quot; ไม่ใช่ยอด 0: {salesErr ?? rpcErr}
+          โหลดตัวเลขหน้านี้ไม่ครบ ช่องที่เขียนว่า &quot;{UNREAD}&quot; ไม่ใช่ยอด 0: {salesErr ?? rpcErr}
         </div>
       )}
 
       {/* Personalized greeting */}
       <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.45)', fontStyle: 'italic', marginBottom: 16 }}>
-        {greeting}
+        {greeting(user?.user_metadata?.full_name)}
       </div>
 
       <WelcomeBanner />
@@ -538,8 +531,8 @@ function DashboardTab() {
       {/* ── Pre-Launch Toolkit ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
         {[
-          { href: '/cafe/templates',    icon: '⚡', title: 'Template เริ่มต้น',  sub: 'สร้างเมนูและสต็อกใน 1 คลิก' },
-          { href: '/cafe/import',       icon: '📋', title: 'Bulk Import',         sub: 'เพิ่มข้อมูลหลายรายการพร้อมกัน' },
+          { href: '/cafe/templates',    icon: '⚡', title: 'ตั้งร้านด่วน',  sub: 'สร้างเมนูและสต็อกจากชุดสำเร็จ' },
+          { href: '/cafe/import',       icon: '📋', title: 'นำเข้าหลายรายการ', sub: 'เพิ่มเมนูหรือวัตถุดิบพร้อมกัน' },
           { href: '/cafe/health-check', icon: '🏥', title: 'ตรวจสอบความพร้อม',   sub: 'เช็คก่อนเปิดร้านจริง' },
         ].map(({ href, icon, title, sub }) => (
           <a key={href} href={href} style={{
@@ -573,7 +566,7 @@ function DashboardTab() {
       </div>
 
       {/* ── Section 1: KPI Cards ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
         <KPICard
           label={`ยอดขาย (${periodLabel})`}
           value={!sales ? UNREAD : sales.bills === 0 ? '—' : fmtLAK(sales.net)}
@@ -586,21 +579,21 @@ function DashboardTab() {
           label={`กำไรขั้นต้น (${periodLabel})`}
           value={!sales ? UNREAD : sales.bills === 0 ? '—' : sales.profit === null ? 'ไม่มีข้อมูลต้นทุน' : fmtLAK(sales.profit)}
           sub={[
-            margin != null && `${Math.round(margin)}% margin`,
+            margin != null && `กำไร ${Math.round(margin)}%`,
             sales && sales.items_without_cost > 0 && `ไม่รวม ${sales.items_without_cost} รายการที่ไม่มีต้นทุน`,
           ].filter(Boolean).join(' · ') || '—'}
           tooltip="ยอดขายหลังหักส่วนลด − ต้นทุนวัตถุดิบ ณ ตอนขาย (คิดเฉพาะรายการที่มีข้อมูลต้นทุน)"
         />
         <KPICard
-          label={`Orders (${periodLabel})`}
+          label={`จำนวนบิล (${periodLabel})`}
           value={sales ? String(sales.bills) : UNREAD}
-          sub={sales && sales.bills > 0 ? `เฉลี่ย ${fmtLAK(Math.round(sales.net / sales.bills))} / order` : '—'}
+          sub={sales && sales.bills > 0 ? `เฉลี่ย ${fmtLAK(Math.round(sales.net / sales.bills))} ต่อบิล` : '—'}
           tooltip={`จำนวนบิลที่ชำระแล้ว${periodText}`}
         />
         <KPICard
-          label={`เฉลี่ยต่อออเดอร์ (${periodLabel})`}
+          label={`รายการต่อบิล (${periodLabel})`}
           value={!sales ? UNREAD : sales.bills === 0 ? '—' : `${Math.round(sales.items / sales.bills * 10) / 10} รายการ`}
-          sub="avg items per order"
+          sub="เฉลี่ย"
           tooltip={`จำนวนรายการเฉลี่ยต่อ 1 บิล ${periodText}`}
         />
         <KPICard
@@ -608,7 +601,7 @@ function DashboardTab() {
           value={sval ? `${sval.low_count} รายการ` : UNREAD}
           warn={(sval?.low_count ?? 0) > 0}
           sub={!sval ? '—' : sval.low_count === 0 ? 'สต็อกปกติ' : 'ต้องเติม'}
-          tooltip="วัตถุดิบที่ปริมาณต่ำกว่า reorder point"
+          tooltip="วัตถุดิบที่เหลือถึงจุดที่ตั้งไว้ว่าต้องสั่งเพิ่ม"
         />
       </div>
 
@@ -664,16 +657,16 @@ function DashboardTab() {
         <div style={{ display: 'flex', gap: 16, marginTop: 10, fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
             <span style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: GOLD, display: 'inline-block' }} />
-            ยอดขาย (LAK)
+            ยอดขาย (กีบ)
           </span>
           {peakHourData && peakHourData.order_count > 0 && (
-            <span>ชั่วโมงยอด: <strong style={{ color: GOLD }}>{fmtHour(peakHourData.hour)}</strong> ({peakHourData.order_count} orders)</span>
+            <span>ขายดีสุด: <strong style={{ color: GOLD }}>{fmtHour(peakHourData.hour)}</strong> ({peakHourData.order_count} บิล)</span>
           )}
         </div>
       </SectionCard>}
 
       {/* ── Section 3: Menu Performance Table ── */}
-      <SectionCard title={`menu performance — ${periodLabel}${sales ? ` (${menu.length} รายการ)` : ''}`}>
+      <SectionCard title={`ยอดขายแยกตามเมนู — ${periodLabel}${sales ? ` (${menu.length} รายการ)` : ''}`}>
         {!sales ? <Unread /> : menu.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '36px 0' }}>
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.25)', marginBottom: 10 }}>ยังไม่มีออเดอร์ในช่วงเวลานี้</div>
@@ -684,7 +677,7 @@ function DashboardTab() {
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
                 <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
-                  {['#', 'เมนู', 'จำนวน', 'ยอดขาย', 'กำไรขั้นต้น', 'Margin'].map((h, i) => (
+                  {['#', 'เมนู', 'จำนวน', 'ยอดขาย', 'กำไรขั้นต้น', 'กำไร %'].map((h, i) => (
                     <th key={h} style={{
                       padding: '8px 12px', textAlign: i <= 1 ? 'left' : 'right',
                       fontSize: 11, color: 'rgba(255,255,255,0.35)', fontWeight: 600,
@@ -731,8 +724,8 @@ function DashboardTab() {
       </SectionCard>
 
       {/* ── Section 4: Customization Stats ── */}
-      <SectionCard title={`customization stats — ${periodLabel}`}>
-        {!custom ? <Unread /> : <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 40 }}>
+      <SectionCard title={`ลูกค้าสั่งแบบไหน — ${periodLabel}`}>
+        {!custom ? <Unread /> : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 40 }}>
           <DonutChart
             title="ความหวาน"
             data={sweetData}
@@ -747,7 +740,7 @@ function DashboardTab() {
       </SectionCard>
 
       {/* ── Section 5: Stock & Queue ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
 
         {/* Stock card */}
         <SectionCard title="สต็อก & วัตถุดิบ">
@@ -790,7 +783,7 @@ function DashboardTab() {
         </SectionCard>
 
         {/* Queue performance card */}
-        <SectionCard title={`queue performance — ${periodLabel}`}>
+        <SectionCard title={`ช่วงเวลาที่ขาย — ${periodLabel}`}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
             {/* Peak hour highlight */}
@@ -800,7 +793,7 @@ function DashboardTab() {
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             }}>
               <div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.38)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>ชั่วโมงยอด (Peak Hour)</div>
+                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.38)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>ชั่วโมงที่ขายดีสุด</div>
                 <div style={{ fontSize: 36, fontWeight: 900, color: GOLD, letterSpacing: '-1px', lineHeight: 1 }}>
                   {qperf ? fmtHour(qperf.peak_hour) : <Unread />}
                 </div>
@@ -818,11 +811,11 @@ function DashboardTab() {
             {/* Stats grid */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <div style={{ backgroundColor: CARD2, borderRadius: 8, padding: '12px 14px' }}>
-                <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>Orders วันนี้</div>
+                <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>บิลวันนี้</div>
                 <div style={{ fontSize: 22, fontWeight: 800, color: '#fff' }}>{hourly ? hourly.reduce((n, h) => n + h.order_count, 0) : <Unread />}</div>
               </div>
               <div style={{ backgroundColor: CARD2, borderRadius: 8, padding: '12px 14px' }}>
-                <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>เฉลี่ย / ชั่วโมง</div>
+                <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>เฉลี่ยบิลต่อชั่วโมง</div>
                 <div style={{ fontSize: 22, fontWeight: 800, color: '#fff' }}>{qperf?.orders_per_hour ?? <Unread />}</div>
               </div>
             </div>
@@ -840,7 +833,7 @@ function DashboardTab() {
                     return (
                       <div
                         key={d.hour}
-                        title={`${d.label}: ${d.order_count} orders`}
+                        title={`${d.label}: ${d.order_count} บิล`}
                         style={{
                           flex: 1, height: Math.max(h, 3), borderRadius: '2px 2px 0 0',
                           backgroundColor: d.isCurrent ? '#fff'
@@ -914,7 +907,7 @@ function CatForm({ data, onChange, allCats, onSave, onCancel, saving, title, exc
       </div>
 
       {/* Color + Sort + Parent */}
-      <div style={{ display: 'grid', gridTemplateColumns: '120px 90px 1fr', gap: 10, marginBottom: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10, marginBottom: 14 }}>
         <Field label="สี Badge">
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <input type="color" value={data.color || '#c9a84c'} onChange={set('color')} style={{ width: 36, height: 32, padding: 2, border: `1px solid ${BORDER}`, borderRadius: 4, backgroundColor: '#1a1a1a', cursor: 'pointer' }} />
@@ -1022,7 +1015,7 @@ function CatRow({ node, siblings, allFlat, depth, onReload, showMsg }: {
     <div>
       {/* Row */}
       <div style={{
-        display: 'flex', alignItems: 'center', gap: 10,
+        display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
         paddingLeft: 12 + indent, paddingRight: 12, paddingTop: 10, paddingBottom: 10,
         backgroundColor: editing ? '#131313' : depth === 0 ? CARD : CARD2,
         border: `1px solid ${editing ? GOLD + '44' : BORDER}`,
@@ -1039,11 +1032,11 @@ function CatRow({ node, siblings, allFlat, depth, onReload, showMsg }: {
         {node.icon && <span style={{ fontSize: 18, flexShrink: 0 }}>{node.icon}</span>}
 
         {/* Names */}
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ flex: '1 1 150px', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ fontSize: 14, fontWeight: 600, color: '#fff' }}>{node.name}</span>
             <span style={{
-              fontSize: 11, padding: '1px 8px', borderRadius: 10,
+              whiteSpace: 'nowrap', fontSize: 11, padding: '1px 8px', borderRadius: 10,
               backgroundColor: badgeColor + '22', color: badgeColor, border: `1px solid ${badgeColor}44`,
             }}>
               {node.menu_count} เมนู
@@ -1067,11 +1060,13 @@ function CatRow({ node, siblings, allFlat, depth, onReload, showMsg }: {
         </div>
 
         {/* Action buttons */}
+        <div style={{ display: 'flex', gap: 10, marginLeft: 'auto' }}>
         <button onClick={() => { setAddingChild(!addingChild); setEditing(false) }} style={btnStyleSm(GOLD + '18', GOLD)}>+ ย่อย</button>
         <button onClick={() => { setEditing(!editing); setAddingChild(false) }} style={btnStyleSm('rgba(255,255,255,0.08)', 'rgba(255,255,255,0.55)')}>แก้ไข</button>
         {canDelete && (
           <button onClick={deleteCat} style={btnStyleSm(RED + '18', RED)}>ลบ</button>
         )}
+        </div>
       </div>
 
       {/* Edit form */}
@@ -1123,12 +1118,15 @@ function CategoriesTab() {
   const [saving,   setSaving]   = useState(false)
   const [msg,      setMsg]      = useState<string | null>(null)
 
+  const [loadErr,  setLoadErr]  = useState('')
+
   const showMsg = (m: string) => { setMsg(m); setTimeout(() => setMsg(null), 3500) }
 
   const load = useCallback(async () => {
     setLoading(true)
     const { data, error } = await authClient.rpc('get_categories_tree')
-    if (error) { showMsg('โหลดหมวดหมู่ไม่ได้: ' + dbErrorText(error)); setLoading(false); return }
+    setLoadErr(error ? dbErrorText(error) : '')
+    if (error) { setLoading(false); return }
     const flat = (data as CatNode[]) ?? []
     setAllFlat(flat)
 
@@ -1215,7 +1213,8 @@ function CategoriesTab() {
             allFlat={allFlat} depth={0} onReload={load} showMsg={showMsg}
           />
         ))}
-        {cats.length === 0 && (
+        {loadErr && <LoadError what="หมวดหมู่" error={loadErr} onRetry={() => void load()} />}
+        {!loadErr && cats.length === 0 && (
           <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.2)', padding: 48, fontSize: 14 }}>
             ยังไม่มีหมวดหมู่ — กด “+ เพิ่มหมวดหมู่” เพื่อเริ่ม
           </div>
@@ -1531,10 +1530,10 @@ function SettingsTab() {
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 20, padding: '12px 16px', backgroundColor: CARD, borderRadius: 10, border: `1px solid ${BORDER}` }}>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 13, fontWeight: 600, color: '#fff' }}>สำรองข้อมูลตั้งค่า</div>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>Export/Import การตั้งค่าทั้งหมดเป็น JSON</div>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>เก็บการตั้งค่าทั้งหมดเป็นไฟล์ แล้วนำกลับมาใช้ได้</div>
         </div>
-        <button onClick={exportSettings} style={btnStyleSm(GOLD + '22', GOLD)}>⬇ Export JSON</button>
-        <button onClick={() => fileRef.current?.click()} disabled={importing || saving} style={btnStyleSm('rgba(255,255,255,0.08)', 'rgba(255,255,255,0.65)')}>⬆ Import JSON</button>
+        <button onClick={exportSettings} style={btnStyleSm(GOLD + '22', GOLD)}>⬇ ดาวน์โหลดไฟล์สำรอง</button>
+        <button onClick={() => fileRef.current?.click()} disabled={importing || saving} style={btnStyleSm('rgba(255,255,255,0.08)', 'rgba(255,255,255,0.65)')}>⬆ ใช้ไฟล์สำรอง</button>
         <input ref={fileRef} type="file" accept=".json" style={{ display: 'none' }} onChange={handleImportFile} />
       </div>
 
@@ -1622,7 +1621,7 @@ function SettingsTab() {
           <div>
             <SettingsToggle value={isOn('receipt_show_logo')}        onChange={toggle('receipt_show_logo')}        label="ชื่อร้าน" sub="พิมพ์ชื่อร้านตัวใหญ่ที่หัวใบเสร็จ" />
             <SettingsToggle value={isOn('receipt_show_receipt_num')} onChange={toggle('receipt_show_receipt_num')} label="เลขใบเสร็จ" />
-            <SettingsToggle value={isOn('receipt_show_staff')}       onChange={toggle('receipt_show_staff')}       label="ชื่อพนักงาน" sub="ชื่อคนที่เข้ากะอยู่ตอนขาย (จากรายชื่อพนักงาน)" />
+            <SettingsToggle value={isOn('receipt_show_staff')}       onChange={toggle('receipt_show_staff')}       label="ชื่อพนักงาน" sub="ชื่อคนที่ลงเวลาเข้างานอยู่ตอนขาย (จากรายชื่อพนักงาน)" />
             <SettingsToggle value={isOn('receipt_show_queue_large')} onChange={toggle('receipt_show_queue_large')} label="เลขคิวตัวใหญ่" />
             <SettingsToggle value={isOn('receipt_show_item_price')}  onChange={toggle('receipt_show_item_price')}  label="ราคาต่อรายการ" />
           </div>
@@ -1672,7 +1671,7 @@ function SettingsTab() {
             <Field label="อีเมล"><input value={settings.shop_email} onChange={set('shop_email')} type="email" style={inputStyle} placeholder="cafe@example.com" /></Field>
             <Field label="Instagram"><input value={settings.shop_instagram} onChange={set('shop_instagram')} style={inputStyle} placeholder="@alancoffee" /></Field>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '120px 120px 1fr', gap: 10, alignItems: 'end' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10, alignItems: 'end' }}>
             <Field label="เวลาเปิด"><input type="time" value={settings.open_time}  onChange={set('open_time')}  style={inputStyle} /></Field>
             <Field label="เวลาปิด"> <input type="time" value={settings.close_time} onChange={set('close_time')} style={inputStyle} /></Field>
             <div>
@@ -3315,7 +3314,12 @@ export default function CafeClient() {
           .cafe-sidebar.open { transform: none; visibility: visible; transition: transform 0.2s; box-shadow: 0 0 40px rgba(0,0,0,0.6); }
           .cafe-nav-backdrop.open { display: block; position: fixed; inset: 0; z-index: 205; background: rgba(0,0,0,0.6); }
           .cafe-menu-btn { display: inline-flex; position: fixed; left: 16px; bottom: 16px; z-index: 190; box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
-          .cafe-content-pad { padding: 20px 16px !important; }
+          .cafe-content-pad { padding: 20px 16px 84px !important; }
+          .cafe-stock-row { flex-wrap: wrap; }
+          .cafe-stock-name { flex-basis: 45% !important; }
+          .cafe-stock-actions { flex-direction: row !important; flex-wrap: wrap; width: 100%; }
+          .cafe-stock-cost { width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; padding-left: 36px; }
+          .cafe-stock-actions button { min-height: 40px; }
         }
       `}</style>
       <div className={`cafe-nav-backdrop${navOpen ? ' open' : ''}`} onClick={() => setNavOpen(false)} />
@@ -3337,7 +3341,7 @@ export default function CafeClient() {
                 backgroundColor: `${GOLD}0a`,
                 border: `1px solid ${GOLD}22`,
               }}>
-                <div style={{ fontSize: 10, color: `${GOLD}88`, marginBottom: 4 }}>Solo mode</div>
+                <div style={{ fontSize: 10, color: `${GOLD}88`, marginBottom: 4 }}>โหมดร้านคนเดียว</div>
                 <button
                   onClick={override}
                   style={{
@@ -3345,7 +3349,7 @@ export default function CafeClient() {
                     cursor: 'pointer', padding: 0, fontFamily: 'inherit', textAlign: 'left',
                   }}
                 >
-                  Enable team features →
+                  เปิดเมนูทีมงาน →
                 </button>
               </div>
             </div>
@@ -3360,11 +3364,11 @@ export default function CafeClient() {
       <div style={{ flex: 1, minWidth: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
         <TodayStatsBar />
         <div className="cafe-content-pad" style={{ padding: '40px 40px', flex: 1 }}>
-        <button className="cafe-menu-btn" onClick={() => setNavOpen(true)} aria-label="เปิดเมนู" style={{
+        <button className="cafe-menu-btn" onClick={() => setNavOpen(true)} style={{
           alignItems: 'center', gap: 8, padding: '10px 14px', minHeight: 44,
           backgroundColor: DARK, border: `1px solid ${BORDER}`, borderRadius: 10,
           color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
-        }}>☰ เมนู</button>
+        }}>☰ ไปหน้าอื่น</button>
         <div style={{ marginBottom: 32 }}>
           <div style={{ fontSize: 22, fontWeight: 800, color: '#fff', lineHeight: 1 }}>{cafeTabLabel(tab)}</div>
           <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.22)', marginTop: 6 }}>Alan Cafe OS — Admin</div>

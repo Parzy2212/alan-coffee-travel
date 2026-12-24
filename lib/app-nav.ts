@@ -38,7 +38,7 @@ export const APP_NAV: AppNavGroup[] = [
     { href: '/queue',                label: 'จอคิว TV',          icon: '📺' },
     { href: '/cafe?tab=staff',       label: 'พนักงาน & ลงเวลา', icon: '⏱️', soloHidden: true },
     { href: '/cafe?tab=schedule',    label: 'ตารางงาน',         icon: '📅', soloHidden: true },
-    { href: '/staff',                label: 'จอลงเวลา (Kiosk)', icon: '🪪', soloHidden: true },
+    { href: '/staff',                label: 'จอลงเวลา', icon: '🪪', soloHidden: true },
     { href: '/cafe?tab=recipe-cost', label: 'ต้นทุนเมนู',       icon: '🧮' },
     { href: '/cafe/templates',       label: 'ตั้งร้านด่วน',      icon: '⚡' },
     { href: '/cafe/health-check',    label: 'ตรวจความพร้อม',    icon: '✅' },

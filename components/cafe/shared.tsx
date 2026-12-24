@@ -549,3 +549,13 @@ export function DonutChart({ title, data, colors }: { title: string; data: Donut
     </div>
   )
 }
+
+// a list that could not be read stays on the screen as that, never as an empty list
+export function LoadError({ what, error, onRetry }: { what: string; error: string; onRetry: () => void }) {
+  return (
+    <div role="alert" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: '12px 16px', marginBottom: 16, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontSize: 13 }}>
+      <span style={{ flex: '1 1 200px' }}>โหลด{what}ไม่ได้: {error}</span>
+      <button onClick={onRetry} style={btnStyleSm(RED + '22', RED)}>ลองใหม่</button>
+    </div>
+  )
+}

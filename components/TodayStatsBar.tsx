@@ -9,28 +9,21 @@ const GREEN  = '#4cba7f'
 const RED    = '#ff6b6b'
 const BORDER = 'rgba(201,168,76,0.14)'
 
-function fmtHour(h: number): string {
-  if (h === 0)  return '12 AM'
-  if (h < 12)   return `${h} AM`
-  if (h === 12) return '12 PM'
-  return `${h - 12} PM`
-}
-
 // Expanded popover panel
 function StatsPopover({ stats, onClose }: { stats: TodayStats; onClose: () => void }) {
   const rows: { label: string; value: string | number; sub?: string }[] = [
-    { label: 'Revenue today',     value: fmtLakShort(stats.revenueLak),
-      sub: stats.yesterdayRevenue > 0 ? `vs ${fmtLakShort(stats.yesterdayRevenue)} yesterday` : undefined },
-    { label: 'Orders',            value: stats.orderCount },
-    { label: 'Cups served',       value: stats.cupsServed },
-    { label: 'Avg order value',   value: fmtLakShort(stats.avgOrderValue) },
-    { label: 'Top item',          value: stats.topItem ?? '—',
-      sub: stats.topItemQty > 0 ? `${stats.topItemQty} sold` : undefined },
-    { label: 'Peak hour so far',  value: stats.peakHour != null ? fmtHour(stats.peakHour) : '—' },
-    { label: 'Last sale',         value: fmtTimeAgo(stats.lastOrderAt) },
+    { label: 'ยอดขายวันนี้',     value: fmtLakShort(stats.revenueLak),
+      sub: stats.yesterdayRevenue > 0 ? `เมื่อวาน ${fmtLakShort(stats.yesterdayRevenue)}` : undefined },
+    { label: 'จำนวนบิล',            value: stats.orderCount },
+    { label: 'รายการที่ขาย',       value: stats.cupsServed },
+    { label: 'เฉลี่ยต่อบิล',   value: fmtLakShort(stats.avgOrderValue) },
+    { label: 'ขายดีสุด',          value: stats.topItem ?? '—',
+      sub: stats.topItemQty > 0 ? `ขายได้ ${stats.topItemQty}` : undefined },
+    { label: 'ชั่วโมงที่ขายดีสุด',  value: stats.peakHour != null ? `${stats.peakHour}:00` : '—' },
+    { label: 'บิลล่าสุด',         value: fmtTimeAgo(stats.lastOrderAt) },
   ]
   if (stats.weekAgoRevenue > 0) {
-    rows.push({ label: 'Same day last week', value: fmtLakShort(stats.weekAgoRevenue) })
+    rows.push({ label: 'วันเดียวกันสัปดาห์ก่อน', value: fmtLakShort(stats.weekAgoRevenue) })
   }
 
   return (
@@ -53,7 +46,7 @@ function StatsPopover({ stats, onClose }: { stats: TodayStats; onClose: () => vo
         }
       `}</style>
       <div style={{ fontSize: 11, color: `${GOLD}88`, textTransform: 'uppercase', letterSpacing: '1.5px', marginBottom: 10, fontWeight: 600 }}>
-        Today&apos;s Snapshot
+        สรุปวันนี้
       </div>
       {rows.map(r => (
         <div key={r.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '5px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
@@ -71,7 +64,7 @@ function StatsPopover({ stats, onClose }: { stats: TodayStats; onClose: () => vo
           background: 'none', border: 'none', cursor: 'pointer', padding: 0,
         }}
       >
-        Close ×
+        ปิด ×
       </button>
     </div>
   )
@@ -155,7 +148,6 @@ export function TodayStatsBar() {
     )
   }
 
-  // Show "เริ่มขายวันนี้" when no orders yet
   if (!stats || stats.orderCount === 0) {
     return (
       <div style={{
@@ -167,7 +159,7 @@ export function TodayStatsBar() {
       }}>
         <span style={{ fontSize: 13 }}>🏪</span>
         <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.22)', fontStyle: 'italic' }}>
-          เริ่มขายวันนี้ — no orders yet
+          วันนี้ยังไม่มีบิล
         </span>
       </div>
     )
@@ -184,8 +176,8 @@ export function TodayStatsBar() {
           backgroundColor: '#0e0e0e',
           borderBottom: `1px solid ${open ? 'rgba(201,168,76,0.3)' : BORDER}`,
           borderTop: 'none', borderLeft: 'none', borderRight: 'none',
-          padding: '7px 24px',
-          display: 'flex', alignItems: 'center', gap: 16,
+          padding: '7px 16px',
+          display: 'flex', alignItems: 'center', gap: 10,
           cursor: 'pointer', fontFamily: 'inherit',
           transition: 'background-color 0.15s',
         }}
@@ -194,7 +186,7 @@ export function TodayStatsBar() {
       >
         {/* Left: branding */}
         <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}>
-          🏪 Alan Cafe
+          วันนี้
         </span>
         {loadErr && (
           <span role="alert" title={loadErr} style={{ fontSize: 11, color: RED, whiteSpace: 'nowrap', flexShrink: 0 }}>
@@ -204,9 +196,9 @@ export function TodayStatsBar() {
         <div style={{ width: 1, height: 16, backgroundColor: BORDER, flexShrink: 0 }} />
 
         {/* Center: key stats */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 1, flexWrap: 'wrap', minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, flexWrap: 'wrap', minWidth: 0 }}>
           <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', whiteSpace: 'nowrap' }}>
-            📊 <strong style={{ color: '#fff' }}>{stats.orderCount}</strong> orders
+            <strong style={{ color: '#fff' }}>{stats.orderCount}</strong> บิล
           </span>
           <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', whiteSpace: 'nowrap' }}>
             <strong style={{ color: GOLD }}>{fmtLakShort(stats.revenueLak)}</strong>
@@ -218,14 +210,14 @@ export function TodayStatsBar() {
           </span>
           {stats.cupsServed > 0 && (
             <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', whiteSpace: 'nowrap' }}>
-              ☕ <strong style={{ color: '#fff' }}>{stats.cupsServed}</strong> cups
+              <strong style={{ color: '#fff' }}>{stats.cupsServed}</strong> รายการ
             </span>
           )}
         </div>
 
         {/* Right: last sale */}
         <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.28)', whiteSpace: 'nowrap', flexShrink: 0 }}>
-          ⏰ {fmtTimeAgo(stats.lastOrderAt)}
+          {fmtTimeAgo(stats.lastOrderAt)}
         </span>
         <span style={{ fontSize: 10, color: `${GOLD}55`, flexShrink: 0 }}>
           {open ? '▲' : '▼'}

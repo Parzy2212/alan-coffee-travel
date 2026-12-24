@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
-import { authClient } from './supabase-auth'
+import type { PostgrestError } from '@supabase/supabase-js'
+import { authClient, dbErrorText } from './supabase-auth'
 import { testModeLocallyOn } from './test-mode'
 
 export type CheckStatus = 'ok' | 'warn' | 'error' | 'loading'
@@ -42,7 +43,6 @@ export async function runHealthCheck(): Promise<HealthReport> {
   const settings        = (settingsRes.data ?? {}) as Record<string, string>
   const missingPriceCount = (recipesMissingPriceRes.data ?? []).length
 
-  const employeesFailed  = !!employeesRes.error
   const managerCount     = employeesRes.data?.filter(e => e.role === 'manager').length ?? 0
 
   // POS localStorage checks (only works client-side — called from client component)
@@ -57,7 +57,14 @@ export async function runHealthCheck(): Promise<HealthReport> {
   const shopAddr = settings.shop_address ?? ''
   const hasTax   = parseFloat(settings.vat_percent ?? '0') > 0 || parseFloat(settings.service_charge_percent ?? '0') > 0
 
-  const checks: HealthCheck[] = [
+  // what could not be read is not "missing": sending the owner to set it again would be wrong
+  const failed: Record<string, PostgrestError | null> = {
+    shop_name: settingsRes.error, shop_address: settingsRes.error, tax: settingsRes.error,
+    menu_count: recipesRes.error, menu_price: recipesMissingPriceRes.error, inventory: inventoryRes.error,
+    staff_count: employeesRes.error, staff_manager: employeesRes.error,
+  }
+
+  const found: HealthCheck[] = [
     // ── DATA ──────────────────────────────────────────────────────────────────
     {
       id: 'shop_name', section: 'ข้อมูลร้าน',
@@ -76,10 +83,10 @@ export async function runHealthCheck(): Promise<HealthReport> {
     {
       id: 'menu_count', section: 'เมนู',
       label: 'จำนวนเมนู',
-      detail: recipeCount >= 5 ? `มี ${recipeCount} รายการ` : recipeCount === 0 ? 'ยังไม่มีเมนู — ใช้ Template เพิ่มได้เร็ว!' : `มี ${recipeCount} รายการ (แนะนำ 5+)`,
+      detail: recipeCount >= 5 ? `มี ${recipeCount} รายการ` : recipeCount === 0 ? 'ยังไม่มีเมนู — ใช้ชุดสำเร็จ เพิ่มได้เร็ว!' : `มี ${recipeCount} รายการ (แนะนำ 5+)`,
       status: recipeCount >= 5 ? 'ok' : recipeCount === 0 ? 'error' : 'warn',
       href: recipeCount === 0 ? '/cafe/templates' : '/cafe?tab=menu',
-      actionLabel: recipeCount === 0 ? 'ใช้ Template' : 'จัดการเมนู',
+      actionLabel: recipeCount === 0 ? 'ใช้ชุดสำเร็จ' : 'จัดการเมนู',
     },
     {
       id: 'menu_price', section: 'เมนู',
@@ -100,16 +107,16 @@ export async function runHealthCheck(): Promise<HealthReport> {
     {
       id: 'staff_count', section: 'พนักงาน',
       label: 'มีพนักงานในรายชื่อ',
-      detail: employeesFailed ? 'ตรวจไม่ได้ (โหลดข้อมูลพนักงานไม่สำเร็จ)' : employeeCount >= 1 ? `มี ${employeeCount} คน` : 'ยังไม่มีพนักงาน',
-      status: employeesFailed ? 'warn' : employeeCount >= 1 ? 'ok' : 'error',
+      detail: employeeCount >= 1 ? `มี ${employeeCount} คน` : 'ยังไม่มีพนักงาน',
+      status: employeeCount >= 1 ? 'ok' : 'error',
       href: '/shop/team/employees', actionLabel: 'เพิ่มพนักงาน',
     },
     {
       // discounts above the limit, voids and cash corrections take only a manager's PIN
       id: 'staff_manager', section: 'พนักงาน',
       label: 'มีพนักงานตำแหน่งผู้จัดการ',
-      detail: employeesFailed ? 'ตรวจไม่ได้ (โหลดข้อมูลพนักงานไม่สำเร็จ)' : managerCount >= 1 ? `มี ${managerCount} คน` : 'ยังไม่มี จะยกเลิกบิลหรือให้ส่วนลดเกินเพดานไม่ได้',
-      status: employeesFailed || managerCount === 0 ? 'warn' : 'ok',
+      detail: managerCount >= 1 ? `มี ${managerCount} คน` : 'ยังไม่มี จะยกเลิกบิลหรือให้ส่วนลดเกินเพดานไม่ได้',
+      status: managerCount === 0 ? 'warn' : 'ok',
       href: '/shop/team/employees', actionLabel: 'ตั้งผู้จัดการ',
     },
 
@@ -141,13 +148,18 @@ export async function runHealthCheck(): Promise<HealthReport> {
     },
   ]
 
+  const checks = found.map((c): HealthCheck => {
+    const error = failed[c.id]
+    return error ? { ...c, status: 'warn', detail: `ตรวจไม่ได้: ${dbErrorText(error)}`, href: undefined, actionLabel: undefined } : c
+  })
+
   // Score: each ok = full weight, warn = half, error = 0
   const weights: Record<CheckStatus, number> = { ok: 1, warn: 0.5, error: 0, loading: 0 }
   const mandatory = ['shop_name', 'menu_count', 'menu_price', 'staff_count', 'test_mode']
   const totalWeight = checks.reduce((s, c) => s + (mandatory.includes(c.id) ? 2 : 1), 0)
   const earnedWeight = checks.reduce((s, c) => s + weights[c.status] * (mandatory.includes(c.id) ? 2 : 1), 0)
   const score = Math.round((earnedWeight / totalWeight) * 100)
-  const ready = score >= 90
+  const ready = score >= 90 && !Object.values(failed).some(Boolean)
 
   return { checks, score, ready }
 }

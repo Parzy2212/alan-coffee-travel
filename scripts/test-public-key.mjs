@@ -32,7 +32,7 @@ for (const f of [
   () => visit(CASHIER, 'cashier', '/pos', 'Americano'), () => visit(OWNER, 'owner', '/pos', 'Americano'),
   () => visit(OWNER, 'owner', '/cafe', 'ยอดขาย (วันนี้)'), () => visit(OWNER, 'owner', '/cafe?tab=menu', 'บันทึก extra shot'),
   () => visit(OWNER, 'owner', '/cafe?tab=stock', 'กาแฟ'), () => visit(OWNER, 'owner', '/cafe/health-check', 'เมนู'),
-  () => visit(OWNER, 'owner', '/owner', 'This Week', { width: 390, height: 844 }), () => visit(CASHIER, 'cashier', '/queue', 'คิว'),
+  () => visit(OWNER, 'owner', '/owner', '7 วันล่าสุด', { width: 390, height: 844 }), () => visit(CASHIER, 'cashier', '/queue', 'คิว'),
 ]) await f().catch(e => check('case crashed', false, String(e).slice(0, 200)))
 
 // 3) /admin pictures

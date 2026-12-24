@@ -56,9 +56,9 @@ export function parseVTETime(vt: string): Date {
 export function fmtTimeAgo(vt: string | null): string {
   if (!vt) return '—'
   const diff = (Date.now() - parseVTETime(vt).getTime()) / 60_000
-  if (diff < 1)  return 'Just now'
-  if (diff < 60) return `${Math.round(diff)} min ago`
-  return `${Math.round(diff / 60)}h ago`
+  if (diff < 1)  return 'เมื่อกี้'
+  if (diff < 60) return `${Math.round(diff)} นาทีก่อน`
+  return `${Math.round(diff / 60)} ชม. ก่อน`
 }
 
 export function pctVsYesterday(today: number, yesterday: number): { pct: number; up: boolean } | null {

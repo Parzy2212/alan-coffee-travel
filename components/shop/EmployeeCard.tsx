@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { EmployeeRow } from './EditEmployeeModal'
+import { stillOpenTooLong } from '@/lib/shift-hours'
 
 const GOLD = '#c9a84c'
 
@@ -25,6 +26,10 @@ function timeAgoShort(iso: string) {
   return `${m} น.`
 }
 
+function fmtDay(iso: string) {
+  return new Date(iso).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })
+}
+
 function fmtTime(iso: string) {
   return new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
 }
@@ -35,6 +40,8 @@ export function EmployeeCard({ employee, activeShift, canManage, onEdit, onChang
 
   const initial    = employee.name.trim()[0]?.toUpperCase() ?? '?'
   const isWorking  = !!activeShift && employee.is_active
+  const forgot     = isWorking && stillOpenTooLong(activeShift.clocked_in)
+  const statusColor = forgot ? '#f5b04a' : isWorking ? '#4cba7f' : null
   const roleLabel  = employee.role === 'manager' ? 'ผู้จัดการ' : 'พนักงาน'
   const roleIcon   = employee.role === 'manager' ? '👨‍💼' : '👨‍🍳'
 
@@ -143,11 +150,13 @@ export function EmployeeCard({ employee, activeShift, canManage, onEdit, onChang
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <div style={{
           width: 8, height: 8, borderRadius: '50%',
-          backgroundColor: isWorking ? '#4cba7f' : 'rgba(255,255,255,0.2)',
-          boxShadow: isWorking ? '0 0 6px #4cba7f88' : 'none',
+          backgroundColor: statusColor ?? 'rgba(255,255,255,0.2)', flexShrink: 0,
+          boxShadow: statusColor ? `0 0 6px ${statusColor}88` : 'none',
         }} />
-        <span style={{ color: isWorking ? '#4cba7f' : 'rgba(255,255,255,0.3)', fontSize: 13, fontWeight: isWorking ? 600 : 400 }}>
-          {isWorking
+        <span style={{ color: statusColor ?? 'rgba(255,255,255,0.3)', fontSize: 13, fontWeight: isWorking ? 600 : 400 }}>
+          {forgot
+            ? `อาจลืมลงเวลาออก เข้างานไว้ตั้งแต่ ${fmtDay(activeShift.clocked_in)}`
+            : isWorking
             ? `กำลังทำงาน — เข้า ${fmtTime(activeShift!.clocked_in)} (${timeAgoShort(activeShift!.clocked_in)})`
             : employee.is_active ? 'ไม่ได้ทำงาน' : 'ปิดการใช้งาน'}
         </span>

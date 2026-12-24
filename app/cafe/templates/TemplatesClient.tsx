@@ -38,10 +38,10 @@ export function TemplatesClient() {
       {/* Top bar */}
       <header style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 24px', borderBottom: '1px solid rgba(255,255,255,0.07)', gap: 16, flexShrink: 0 }}>
         <a href="/cafe" style={{ color: 'rgba(255,255,255,0.4)', textDecoration: 'none', fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
-          ← Dashboard
+          ← ภาพรวมวันนี้
         </a>
         <div style={{ width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.1)' }} />
-        <span style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>Template เริ่มต้น</span>
+        <span style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>ตั้งร้านด่วน</span>
       </header>
 
       <div style={{ maxWidth: 900, margin: '0 auto', padding: '32px 20px' }}>
@@ -50,7 +50,7 @@ export function TemplatesClient() {
         <div style={{ marginBottom: 32, textAlign: 'center' }}>
           <div style={{ fontSize: 28, fontWeight: 800, color: '#fff', marginBottom: 8 }}>เริ่มต้นร้านได้เร็ว</div>
           <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)', maxWidth: 520, margin: '0 auto' }}>
-            เลือก template ที่เหมาะกับร้านของคุณ — ระบบจะสร้างเมนู วัตถุดิบ และสูตรให้อัตโนมัติ
+            เลือกชุดที่เหมาะกับร้านของคุณ — ระบบจะสร้างเมนู วัตถุดิบ และสูตรให้อัตโนมัติ
             <br />รายการที่มีอยู่แล้วจะไม่ถูกเขียนทับ
           </div>
         </div>
@@ -166,7 +166,7 @@ export function TemplatesClient() {
                     transition: 'all 0.2s',
                   }}
                 >
-                  {applying === template.id ? 'กำลังสร้าง...' : 'ใช้ Template นี้ →'}
+                  {applying === template.id ? 'กำลังสร้าง...' : 'ใช้ชุดนี้ →'}
                 </button>
               </div>
             </div>
@@ -177,14 +177,14 @@ export function TemplatesClient() {
         <div style={{ marginTop: 40, padding: '20px 24px', borderRadius: 14, backgroundColor: '#161616', border: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
           <div>
             <div style={{ fontSize: 13, fontWeight: 600, color: '#fff', marginBottom: 2 }}>ต้องการเพิ่มเมนูเอง?</div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>ใช้ Bulk Import สำหรับเพิ่มหลายรายการพร้อมกัน</div>
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>เพิ่มหลายรายการพร้อมกันได้ที่หน้านำเข้า</div>
           </div>
           <a href="/cafe/import" style={{
             padding: '8px 18px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.15)',
             color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: 600, textDecoration: 'none',
             whiteSpace: 'nowrap', backgroundColor: 'rgba(255,255,255,0.04)',
           }}>
-            Bulk Import →
+            ไปหน้านำเข้า →
           </a>
         </div>
       </div>

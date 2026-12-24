@@ -66,7 +66,7 @@ export function usePinPad({ shopId, onClockIn }: PinPadProps) {
       if (!res?.success) {
         const text = error
           ? error.code === '42501'
-            ? 'บัญชีบนเครื่องนี้ไม่มีสิทธิ์เข้ากะของร้านนี้ (หลุดจากระบบ หรือบัญชีถูกปิด) ให้ผู้จัดการเข้าสู่ระบบใหม่ด้วยบัญชีแคชเชียร์ของร้าน'
+            ? 'บัญชีบนเครื่องนี้ไม่มีสิทธิ์เข้างานของร้านนี้ (หลุดจากระบบ หรือบัญชีถูกปิด) ให้ผู้จัดการเข้าสู่ระบบใหม่ด้วยบัญชีแคชเชียร์ของร้าน'
             : pinErrorText(error)
           : res && res.locked_seconds > 0 ? `PIN ไม่ถูกต้อง ใส่ผิดหลายครั้ง รอ ${pinWaitText(res.locked_seconds)} แล้วลองใหม่` : null
         setProblem(text)

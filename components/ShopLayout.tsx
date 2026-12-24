@@ -36,6 +36,7 @@ const STYLES = `
   @media (max-width: 767px) {
     .shop-root { height: auto; overflow: visible; }
     .shop-topbar { padding: 0 16px; }
+    .shop-email { display: none; }
     .shop-body { flex-direction: column; min-height: auto; }
     .shop-sidebar { display: none; width: 100%; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.06); padding: 8px 0 12px; }
     .shop-sidebar.open { display: block; }
@@ -82,13 +83,13 @@ export function ShopLayout({ children }: { children: ReactNode }) {
           onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.7)')}
           onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.35)')}
         >
-          &larr; แดชบอร์ด
+          &larr; ภาพรวมวันนี้
         </a>
         <button type="button" className="shop-menu-btn" aria-expanded={menuOpen} aria-controls="shop-sidebar" onClick={() => setMenuOpen(o => !o)}>
-          ☰ เมนู
+          ☰ ไปหน้าอื่น
         </button>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13, maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span className="shop-email" style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13, maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {email}
           </span>
           <div style={{

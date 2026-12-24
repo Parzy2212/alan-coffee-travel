@@ -80,8 +80,11 @@ function staffStatusLabel(s: string): string {
   if (s === 'late')    return 'สาย'
   if (s === 'absent')  return 'ขาด'
   if (s === 'leave')   return 'ลา'
-  return 'ยังไม่มา'
+  return 'ยังไม่ลงเวลา'
 }
+
+// get_staff_today_status says 'absent' for everybody without a line for today, also before the shop opens
+const todayState = (t: StaffToday) => t.today_status === 'absent' && !t.clock_in ? 'none' : t.today_status
 
 function roleLabel(role: string | null): string {
   if (role === 'owner')   return 'เจ้าของ'
@@ -107,7 +110,7 @@ function StaffTodayView() {
   }, [])
 
   const present = rows.filter(r => r.today_status === 'present' || r.today_status === 'late').length
-  const absent  = rows.filter(r => r.today_status === 'absent').length
+  const notYet  = rows.filter(r => todayState(r) === 'none').length
   const onTime  = rows.filter(r => r.today_status === 'present').length
 
   return (
@@ -116,7 +119,7 @@ function StaffTodayView() {
         {[
           { label: 'มาทำงาน',  value: present,  color: GREEN },
           { label: 'ตรงเวลา',  value: onTime,   color: GOLD },
-          { label: 'ขาดงาน',   value: absent,   color: RED },
+          { label: 'ยังไม่ลงเวลา', value: notYet, color: 'rgba(255,255,255,0.6)' },
         ].map(k => (
           <div key={k.label} style={{ backgroundColor: CARD, borderRadius: 12, padding: '16px 18px', border: `1px solid ${BORDER}` }}>
             <div style={{ fontSize: 28, fontWeight: 800, color: k.color }}>{k.value}</div>
@@ -144,8 +147,8 @@ function StaffTodayView() {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                 <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99,
-                  color: staffStatusColor(r.today_status), backgroundColor: `${staffStatusColor(r.today_status)}18` }}>
-                  {staffStatusLabel(r.today_status)}
+                  color: staffStatusColor(todayState(r)), backgroundColor: `${staffStatusColor(todayState(r))}18` }}>
+                  {staffStatusLabel(todayState(r))}
                 </span>
                 {r.late_minutes && r.late_minutes > 0
                   ? <span style={{ fontSize: 10, color: ORANGE }}>สาย {r.late_minutes} นาที</span>
@@ -188,12 +191,12 @@ function StaffPerfView() {
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 14, fontWeight: 600 }}>{r.name}</div>
             <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 2 }}>
-              {r.days_present} วัน · {r.total_hours.toFixed(0)} ชม. · {r.total_orders} ออเดอร์
+              {r.days_present} วัน · {r.total_hours.toFixed(0)} ชม. · {r.total_orders} บิล
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: 16, fontWeight: 700, color: r.punctuality_pct >= 90 ? GREEN : r.punctuality_pct >= 70 ? GOLD : RED }}>
-              {r.punctuality_pct.toFixed(0)}%
+            <div style={{ fontSize: 16, fontWeight: 700, color: r.days_present === 0 ? 'rgba(255,255,255,0.3)' : r.punctuality_pct >= 90 ? GREEN : r.punctuality_pct >= 70 ? GOLD : RED }}>
+              {r.days_present === 0 ? '—' : `${r.punctuality_pct.toFixed(0)}%`}
             </div>
             <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)' }}>ตรงเวลา</div>
           </div>
@@ -706,7 +709,6 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
     if (!t) return '#f0a500'
     if (t.today_status === 'present') return GREEN
     if (t.today_status === 'late')    return ORANGE
-    if (t.today_status === 'absent')  return RED
     return '#f0a500'
   }
 
@@ -716,14 +718,14 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
     const inactive = !s.is_active
     const pEntry = perfMap[s.id]
 
-    let statusBadgeLabel = 'ยังไม่มา'
+    let statusBadgeLabel = staffStatusLabel('none')
     let statusBadgeColor = 'rgba(255,255,255,0.3)'
     if (!s.is_active) {
       statusBadgeLabel = 'ปิดใช้งาน'
       statusBadgeColor = RED
     } else if (t) {
-      statusBadgeLabel = staffStatusLabel(t.today_status)
-      statusBadgeColor = staffStatusColor(t.today_status)
+      statusBadgeLabel = staffStatusLabel(todayState(t))
+      statusBadgeColor = staffStatusColor(todayState(t))
     }
 
     return (
@@ -785,9 +787,9 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
           display: 'flex', alignItems: 'center', gap: 8,
           fontSize: 11, color: 'rgba(255,255,255,0.28)',
         }}>
-          <span>{pEntry ? pEntry.days_present : 0} วัน</span>
-          <span>·</span>
-          <span>{pEntry ? pEntry.punctuality_pct.toFixed(0) : 0}% ตรงเวลา</span>
+          {pEntry && pEntry.days_present > 0
+            ? <span>30 วันล่าสุด มา {pEntry.days_present} วัน · ตรงเวลา {pEntry.punctuality_pct.toFixed(0)}%</span>
+            : <span>30 วันล่าสุดยังไม่มีวันที่ลงเวลา</span>}
         </div>
       </div>
     )
@@ -1022,7 +1024,7 @@ function StaffProfileView({
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
           {[
             { label: 'วันที่มา',   value: perf?.days_present ?? '—',                color: GREEN },
-            { label: 'ตรงเวลา%',   value: perf ? `${perf.punctuality_pct.toFixed(0)}%` : '—', color: GOLD },
+            { label: 'ตรงเวลา%',   value: perf && perf.days_present > 0 ? `${perf.punctuality_pct.toFixed(0)}%` : '—', color: GOLD },
             { label: 'สายกี่ครั้ง', value: perf?.days_late ?? '—',                   color: ORANGE },
             { label: 'ชั่วโมง',    value: perf ? perf.total_hours.toFixed(0) : '—', color: 'rgba(255,255,255,0.7)' },
           ].map(k => (
@@ -1232,11 +1234,11 @@ export default function StaffTab() {
 
       {/* Sub-nav */}
       {showSubNav && (
-        <div style={{ display: 'flex', gap: 0, marginBottom: 28, borderBottom: `1px solid ${BORDER}` }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', rowGap: 8, marginBottom: 28, borderBottom: `1px solid ${BORDER}` }}>
           {subNavTabs.map(s => (
             <button key={s.id} onClick={() => setView(s.id)}
               style={{
-                padding: '8px 18px', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13,
+                padding: '8px 14px', whiteSpace: 'nowrap', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13,
                 color: view === s.id ? GOLD : 'rgba(255,255,255,0.4)',
                 fontWeight: view === s.id ? 600 : 400,
                 borderBottom: view === s.id ? `2px solid ${GOLD}` : '2px solid transparent',
@@ -1276,7 +1278,7 @@ export default function StaffTab() {
             {csvErr && <span role="alert" style={{ fontSize: 11, color: RED }}>{csvErr}</span>}
             <a href="/staff"
               style={{ fontSize: 11, color: GOLD, textDecoration: 'none', padding: '4px 10px', border: `1px solid ${GOLD}44`, borderRadius: 6 }}>
-              Kiosk →
+              จอลงเวลา →
             </a>
           </div>
         </div>

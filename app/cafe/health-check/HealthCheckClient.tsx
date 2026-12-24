@@ -22,13 +22,18 @@ function groupBy<T>(arr: T[], key: (item: T) => string): Record<string, T[]> {
 export function HealthCheckClient() {
   const [report,    setReport]    = useState<HealthReport | null>(null)
   const [loading,   setLoading]   = useState(true)
+  const [loadErr,   setLoadErr]   = useState('')
   const [refreshing, setRefreshing] = useState(false)
 
   async function load() {
     try {
       const r = await runHealthCheck()
       setReport(r)
-    } catch { /* ignore */ }
+      setLoadErr('')
+    } catch (e) {
+      console.error('[HealthCheck]', e)
+      setLoadErr(e instanceof Error ? e.message : String(e))
+    }
     setLoading(false)
     setRefreshing(false)
   }
@@ -50,8 +55,8 @@ export function HealthCheckClient() {
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#0a0a0a', color: '#fff', fontFamily: 'var(--font-body, Inter, sans-serif)' }}>
       {/* Top bar */}
-      <header style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 24px', borderBottom: '1px solid rgba(255,255,255,0.07)', gap: 16 }}>
-        <a href="/cafe" style={{ color: 'rgba(255,255,255,0.4)', textDecoration: 'none', fontSize: 13 }}>← Dashboard</a>
+      <header style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 16px', borderBottom: '1px solid rgba(255,255,255,0.07)', gap: 12, whiteSpace: 'nowrap' }}>
+        <a href="/cafe" style={{ color: 'rgba(255,255,255,0.4)', textDecoration: 'none', fontSize: 13 }}>← ภาพรวมวันนี้</a>
         <div style={{ width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.1)' }} />
         <span style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>ตรวจสอบความพร้อม</span>
         <div style={{ marginLeft: 'auto' }}>
@@ -64,19 +69,25 @@ export function HealthCheckClient() {
               fontSize: 12, cursor: 'pointer',
             }}
           >
-            {refreshing ? 'กำลังตรวจสอบ...' : '🔄 ตรวจใหม่'}
+            {refreshing ? 'กำลังตรวจ' : 'ตรวจใหม่'}
           </button>
         </div>
       </header>
 
       <div style={{ maxWidth: 760, margin: '0 auto', padding: '32px 20px' }}>
 
+        {loadErr && (
+          <div role="alert" style={{ marginBottom: 16, padding: '12px 16px', borderRadius: 10, border: `1px solid ${RED}44`, color: RED, fontSize: 13 }}>
+            ตรวจความพร้อมไม่ได้: {loadErr} เช็คอินเทอร์เน็ตแล้วกด “ตรวจใหม่”
+          </div>
+        )}
+
         {/* Hero score */}
         <div style={{
-          padding: '28px 32px', borderRadius: 18, marginBottom: 28,
+          padding: '24px', borderRadius: 18, marginBottom: 28,
           background: `linear-gradient(135deg, ${scoreColor}10 0%, rgba(255,255,255,0.02) 100%)`,
           border: `1px solid ${scoreColor}33`,
-          display: 'flex', alignItems: 'center', gap: 28,
+          display: 'flex', alignItems: 'center', gap: 20,
         }}>
           <div style={{ position: 'relative', width: 80, height: 80, flexShrink: 0 }}>
             <svg width="80" height="80" style={{ transform: 'rotate(-90deg)' }}>
@@ -110,9 +121,6 @@ export function HealthCheckClient() {
               </div>
             )}
           </div>
-          {!loading && ready && (
-            <div style={{ fontSize: 48, flexShrink: 0 }}>🚀</div>
-          )}
         </div>
 
         {/* Incomplete items shortlist */}
@@ -123,10 +131,10 @@ export function HealthCheckClient() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {incomplete.map(c => (
-                <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
+                <div key={c.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, fontSize: 13 }}>
                   <span style={{ color: STATUS_COLOR[c.status] }}>{STATUS_ICON[c.status]}</span>
                   <span style={{ color: 'rgba(255,255,255,0.75)' }}>{c.label}</span>
-                  <span style={{ color: 'rgba(255,255,255,0.3)', flex: 1 }}>— {c.detail}</span>
+                  <span style={{ color: 'rgba(255,255,255,0.3)', flex: '1 1 160px' }}>{c.detail}</span>
                   {c.href && (
                     <a href={c.href} style={{
                       padding: '2px 10px', borderRadius: 5,

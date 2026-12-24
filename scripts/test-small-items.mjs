@@ -18,7 +18,7 @@ for (const [path, title] of [['/cafe', 'ภาพรวมวันนี้'], 
 await page.getByRole('button', { name: /หมวดหมู่/ }).or(page.getByRole('link', { name: /หมวดหมู่/ })).first().click(); await page.waitForTimeout(800); check('30 name follows a click in the menu', (await page.title()).startsWith('หมวดหมู่'), await page.title())
 await page.goto(APP + '/cafe?tab=menu'); await page.getByText('บันทึก extra shot').waitFor(); await page.waitForTimeout(1000); await banner(); await page.waitForTimeout(500)
 check('29 install banner stays away on /cafe', !await page.getByRole('button', { name: /install/i }).count())
-let t = await text(); check('26 menu card: no 100% margin, says there is no cost', t.includes('ยังไม่มีต้นทุน') && !/MARGIN 100%/i.test(t), t.match(/MARGIN.{0,30}/i)?.[0]); await shot('menu-1912')
+let t = await text(); check('26 menu card: no 100% margin, says there is no cost', t.includes('ยังไม่มีต้นทุน') && !/กำไร 100%/.test(t), t.match(/กำไร.{0,30}/)?.[0]); await shot('menu-1912')
 { const y = await openContext(browser), p = y.page // its own window: that page asks for a map from outside, which is blocked here
   await p.goto(APP + '/destinations'); await p.waitForTimeout(1500); await banner(p); await p.waitForTimeout(500); check('29 the banner still shows on the travel pages', await p.getByRole('button', { name: /install/i }).count() > 0); await y.context.close() }
 if (process.env.HIDDEN) { await page.goto(APP + '/cafe?tab=recipe-cost'); await page.getByRole('button', { name: 'ราคา & Margin' }).click(); await page.getByText('ตั้งค่า Margin').waitFor(); await page.waitForTimeout(1000); t = await text()

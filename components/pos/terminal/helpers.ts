@@ -152,7 +152,7 @@ export function translateError(msg: string): string {
   if (msg.includes('discount must be')) return 'ส่วนลดมากกว่ายอดบิล'
   if (msg.includes('split payment is less')) return 'เงินสด + โอน ยังไม่ครบยอดบิล'
   if (msg.includes('transfer part is more')) return 'ยอดโอนมากกว่ายอดบิล ส่วนที่เกินต้องเป็นเงินสด'
-  if (msg.includes('employee is not an active')) return 'พนักงานที่เข้ากะอยู่ไม่ได้อยู่ในร้านนี้ ออกจากกะแล้วใส่ PIN ใหม่'
+  if (msg.includes('employee is not an active')) return 'พนักงานที่เข้างานอยู่ไม่ได้อยู่ในร้านนี้ กดเลิกงานแล้วใส่ PIN ใหม่'
   if (msg.includes('EXTRA_SHOT_NOT_SET')) return 'ร้านยังไม่ได้ตั้งราคา extra shot ลบ extra shot ออกจากบิล หรือให้เจ้าของตั้งราคาในหลังร้านก่อน'
   if (msg.includes('variant does not belong')) return 'แบบร้อน/เย็นในบิลไม่ตรงกับเมนู ลบรายการนั้นออกจากตะกร้า แล้วเพิ่มใหม่'
   if (msg.toLowerCase().includes('network') || msg.toLowerCase().includes('fetch'))

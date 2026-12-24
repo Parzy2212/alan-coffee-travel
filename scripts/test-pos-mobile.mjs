@@ -63,8 +63,8 @@ for (const [name, size, kind] of SIZES) {
     if (kind === 'phone') {
       await b(p, 'เพิ่มเติม').click(); await shot('6-more')
       await p.getByRole('dialog').getByRole('button', { name: /พนักงานขาย/ }).click()
-      check(`${name}: leaving the shift is in the menu`, await p.getByRole('dialog', { name: 'ออกจากกะ' }).isVisible())
-      await p.getByRole('dialog', { name: 'ออกจากกะ' }).getByRole('button', { name: 'ยกเลิก' }).click()
+      check(`${name}: leaving the shift is in the menu`, await p.getByRole('dialog', { name: 'เลิกงาน' }).isVisible())
+      await p.getByRole('dialog', { name: 'เลิกงาน' }).getByRole('button', { name: 'ยกเลิก' }).click()
       await p.keyboard.press('Escape')
     }
     check(`${name}: no page errors`, !x.errors.length && !state.unknown.length, [...x.errors, ...state.unknown].join())

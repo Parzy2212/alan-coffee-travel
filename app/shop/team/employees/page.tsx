@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { EmployeeCard } from '@/components/shop/EmployeeCard'
 import { AddEmployeeModal } from '@/components/shop/AddEmployeeModal'
 import { EditEmployeeModal, type EmployeeRow } from '@/components/shop/EditEmployeeModal'
+import { stillOpenTooLong } from '@/lib/shift-hours'
 import { EmployeeHistoryModal } from '@/components/shop/EmployeeHistoryModal'
 
 const GOLD = '#c9a84c'
@@ -102,7 +103,10 @@ export default function EmployeesPage() {
   }
 
   const totalActive = employees.filter(e => e.is_active).length
-  const totalWorking = employees.filter(e => e.is_active && activeShiftMap.has(e.id)).length
+  const totalWorking = employees.filter(e => {
+    const shift = activeShiftMap.get(e.id)
+    return e.is_active && shift && !stillOpenTooLong(shift.clocked_in)
+  }).length
 
   if (shopLoading || loading) {
     return (

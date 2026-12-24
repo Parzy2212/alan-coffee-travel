@@ -23,9 +23,9 @@ export const HELP = {
     en: help('Held bills', 'Lists the bills you put aside, to bring one back', 'A customer whose bill you held is ready to pay', 'Yes, a bill you bring back can be held again. A deleted one cannot be restored'),
   },
   staff: {
-    th: help('พนักงานที่อยู่ในกะ', 'บอกว่าใครกำลังขาย และใช้ออกจากกะ', 'เลิกงาน หรือเปลี่ยนคนขาย', 'ได้ ใส่ PIN เพื่อเข้ากะใหม่ แต่เวลาออกถูกบันทึกแล้ว'),
-    lo: help('ພະນັກງານທີ່ຢູ່ໃນກະ', 'ບອກວ່າໃຜກຳລັງຂາຍ ແລະ ໃຊ້ອອກຈາກກະ', 'ເລີກວຽກ ຫຼື ປ່ຽນຄົນຂາຍ', 'ໄດ້ ໃສ່ PIN ເພື່ອເຂົ້າກະໃໝ່ ແຕ່ເວລາອອກຖືກບັນທຶກແລ້ວ'),
-    en: help('Who is on shift', 'Shows who is selling, and is used to leave the shift', 'You finish work or someone else takes over', 'Yes, enter the PIN to start again, but the leaving time is already saved'),
+    th: help('พนักงานที่เข้างานอยู่', 'บอกว่าใครกำลังขาย และใช้ลงเวลาเลิกงาน', 'เลิกงาน หรือเปลี่ยนคนขาย', 'ได้ ใส่ PIN เพื่อเข้างานใหม่ แต่เวลาออกถูกบันทึกแล้ว'),
+    lo: help('ພະນັກງານທີ່ເຂົ້າວຽກຢູ່', 'ບອກວ່າໃຜກຳລັງຂາຍ ແລະ ໃຊ້ລົງເວລາເລີກວຽກ', 'ເລີກວຽກ ຫຼື ປ່ຽນຄົນຂາຍ', 'ໄດ້ ໃສ່ PIN ເພື່ອເຂົ້າວຽກໃໝ່ ແຕ່ເວລາອອກຖືກບັນທຶກແລ້ວ'),
+    en: help('Who is at work', 'Shows who is selling, and is used to finish work', 'You finish work or someone else takes over', 'Yes, enter the PIN to start again, but the leaving time is already saved'),
   },
   shift: {
     th: help('เปิด/ปิดกะ', 'นับเงินในลิ้นชักตอนเริ่มและตอนจบกะ', 'ก่อนขายบิลแรก และหลังขายบิลสุดท้าย', 'ไม่ได้ เมื่อยืนยันปิดกะแล้ว ให้นับเงินให้ครบก่อนยืนยัน'),
@@ -33,9 +33,9 @@ export const HELP = {
     en: help('Open/close shift', 'Counts the cash in the drawer at the start and the end of a shift', 'Before the first bill and after the last one', 'No, not after you confirm closing. Count all the cash first'),
   },
   more: {
-    th: help('เพิ่มเติม', 'เปลี่ยนภาษา โหมดทดสอบ ตั้งค่าเครื่องนี้ และดูปุ่มลัด บนโทรศัพท์มีออกจากกะ บิลที่พัก และเปิด/ปิดกะด้วย', 'ต้องการสิ่งที่ไม่ได้ใช้ทุกบิล', 'เปิดดูไม่เปลี่ยนอะไร'),
-    lo: help('ເພີ່ມເຕີມ', 'ປ່ຽນພາສາ ໂໝດທົດສອບ ຕັ້ງຄ່າເຄື່ອງນີ້ ແລະ ເບິ່ງປຸ່ມລັດ ໃນໂທລະສັບມີອອກຈາກກະ ບິນທີ່ພັກ ແລະ ເປີດ/ປິດກະນຳ', 'ຕ້ອງການສິ່ງທີ່ບໍ່ໄດ້ໃຊ້ທຸກບິນ', 'ເປີດເບິ່ງບໍ່ປ່ຽນຫຍັງ'),
-    en: help('More', 'Language, test mode, settings for this device and shortcuts. On a phone also who is on shift, held bills and the shift', 'You need something that is not part of every bill', 'Opening it changes nothing'),
+    th: help('เพิ่มเติม', 'เปลี่ยนภาษา โหมดทดสอบ ตั้งค่าเครื่องนี้ และดูปุ่มลัด บนโทรศัพท์มีเลิกงาน บิลที่พัก และเปิด/ปิดกะด้วย', 'ต้องการสิ่งที่ไม่ได้ใช้ทุกบิล', 'เปิดดูไม่เปลี่ยนอะไร'),
+    lo: help('ເພີ່ມເຕີມ', 'ປ່ຽນພາສາ ໂໝດທົດສອບ ຕັ້ງຄ່າເຄື່ອງນີ້ ແລະ ເບິ່ງປຸ່ມລັດ ໃນໂທລະສັບມີເລີກວຽກ ບິນທີ່ພັກ ແລະ ເປີດ/ປິດກະນຳ', 'ຕ້ອງການສິ່ງທີ່ບໍ່ໄດ້ໃຊ້ທຸກບິນ', 'ເປີດເບິ່ງບໍ່ປ່ຽນຫຍັງ'),
+    en: help('More', 'Language, test mode, settings for this device and shortcuts. On a phone also finishing work, held bills and the shift', 'You need something that is not part of every bill', 'Opening it changes nothing'),
   },
   notice: {
     th: help('แถบแจ้งเตือน', 'บอกว่ามีเรื่องต้องรู้ก่อนขายต่อ เช่น โหลดเมนูไม่ได้ มีบิลค้างส่ง หรืออยู่ในโหมดทดสอบ', 'อ่านก่อน แล้วกดปุ่มในแถบเพื่อจัดการ', 'แถบจะหายเองเมื่อเรื่องนั้นจบ'),

@@ -149,9 +149,9 @@ export function ImportClient() {
     <div style={{ minHeight: '100vh', backgroundColor: '#0a0a0a', color: '#fff', fontFamily: 'var(--font-body, Inter, sans-serif)' }}>
       {/* Top bar */}
       <header style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 24px', borderBottom: '1px solid rgba(255,255,255,0.07)', gap: 16 }}>
-        <a href="/cafe" style={{ color: 'rgba(255,255,255,0.4)', textDecoration: 'none', fontSize: 13 }}>← Dashboard</a>
+        <a href="/cafe" style={{ color: 'rgba(255,255,255,0.4)', textDecoration: 'none', fontSize: 13 }}>← ภาพรวมวันนี้</a>
         <div style={{ width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.1)' }} />
-        <span style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>Bulk Import</span>
+        <span style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>นำเข้าหลายรายการ</span>
       </header>
 
       <div style={{ maxWidth: 900, margin: '0 auto', padding: '32px 20px' }}>

@@ -7,6 +7,7 @@ import {
   GOLD, BLACK, CARD, CARD2, BORDER, RED, GREEN, ORANGE,
   inputStyle, btnStyle, btnStyleSm,
   Toast, SectionCard, Field, knownCost,
+  LoadError,
 } from '@/components/cafe/shared'
 import { ShopCostPanel } from '@/components/cafe/ShopCostSection'
 
@@ -151,7 +152,7 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, setMsg }: {
         <div style={{ fontSize: 11, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 10 }}>เลือกเมนู</div>
         {menuItems.length === 0 ? (
           <div style={{ color: 'rgba(255,255,255,0.25)', fontSize: 14 }}>
-            ยังไม่มีเมนู — ไปแท็บ &ldquo;เมนู&rdquo; แล้วเพิ่มเมนูก่อน
+            ยังไม่มีเมนู — ไปหน้า &ldquo;เมนู&rdquo; แล้วเพิ่มเมนูก่อน
           </div>
         ) : (
           <select
@@ -347,26 +348,38 @@ export default function RecipeCostTab() {
   const [baseRecipes,  setBaseRecipes] = useState<BaseRecipe[]>([])
   const [baseIngs,     setBaseIngs]    = useState<BaseIng[]>([])
   const [msg,          setMsg]         = useState<string | null>(null)
+  const [loadErrs,     setLoadErrs]    = useState({ inventory: '', bases: '', baseIngs: '' })
 
   const loadInventory = useCallback(() => {
     authClient.from('inventory')
       .select('id, name, name_th, unit, cost_per_unit, current_qty')
       .eq('is_active', true)
       .order('name')
-      .then(({ data }) => { if (data) setInventory(data as InvItem[]) })
+      .then(({ data, error }) => {
+        setLoadErrs(e => ({ ...e, inventory: error ? dbErrorText(error) : '' }))
+        if (data) setInventory(data as InvItem[])
+      })
   }, [])
 
   const loadBases = useCallback(() => {
     authClient.from('recipe_bases').select('id, name, unit, yield_qty').order('name')
-      .then(({ data }) => { if (data) setBaseRecipes(data as BaseRecipe[]) })
+      .then(({ data, error }) => {
+        setLoadErrs(e => ({ ...e, bases: error ? dbErrorText(error) : '' }))
+        if (data) setBaseRecipes(data as BaseRecipe[])
+      })
     authClient.from('recipe_base_ingredients').select('base_id, inventory_id, qty')
-      .then(({ data }) => { if (data) setBaseIngs(data as BaseIng[]) })
+      .then(({ data, error }) => {
+        setLoadErrs(e => ({ ...e, baseIngs: error ? dbErrorText(error) : '' }))
+        if (data) setBaseIngs(data as BaseIng[])
+      })
   }, [])
 
   useEffect(() => {
     loadInventory()
     loadBases()
   }, [loadInventory, loadBases])
+
+  const loadErr = loadErrs.inventory || loadErrs.bases || loadErrs.baseIngs
 
   // ── Cost helpers ─────────────────────────────────────────────────────────
 
@@ -391,16 +404,16 @@ export default function RecipeCostTab() {
           <div>
             <div style={{ fontSize: 18, fontWeight: 700, color: '#fff' }}>วัตถุดิบในสต็อก</div>
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.35)', marginTop: 3 }}>
-              ราคาต่อหน่วยอัปเดตอัตโนมัติเมื่อมีการซื้อสต็อก — แก้ไขที่แท็บ &ldquo;สต็อก&rdquo;
+              ราคาต่อหน่วยอัปเดตอัตโนมัติเมื่อมีการซื้อสต็อก — แก้ไขที่หน้า &ldquo;วัตถุดิบ&rdquo;
             </div>
           </div>
           <button style={{ ...btnStyle('#333'), fontSize: 12 }} onClick={loadInventory}>↺ รีเฟรช</button>
         </div>
 
         <SectionCard title={`วัตถุดิบ (${inventory.length} รายการ)`}>
-          {inventory.length === 0 ? (
+          {loadErrs.inventory ? null : inventory.length === 0 ? (
             <div style={{ color: 'rgba(255,255,255,0.25)', fontSize: 13, textAlign: 'center', padding: '20px 0' }}>
-              ยังไม่มีวัตถุดิบ — เพิ่มในแท็บ &ldquo;สต็อก&rdquo;
+              ยังไม่มีวัตถุดิบ — เพิ่มที่หน้า &ldquo;วัตถุดิบ&rdquo;
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -687,7 +700,7 @@ export default function RecipeCostTab() {
       const date = new Date().toISOString().slice(0, 10)
       const cc = (v: unknown) => { const s = String(v ?? ''); return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s }
       const data = [
-        ['ชื่อเมนู', 'แบบ', 'ต้นทุน/แก้ว (₭)', 'ราคาขาย (₭)', 'Margin %', 'สถานะ'],
+        ['ชื่อเมนู', 'แบบ', 'ต้นทุน/แก้ว (₭)', 'ราคาขาย (₭)', 'กำไร %', 'สถานะ'],
         ...withCost.map(r => {
           const cost   = Math.round(r.cost!)
           const margin = r.price_lak > 0 ? Math.round(((r.price_lak - cost) / r.price_lak) * 100) : 0
@@ -715,9 +728,9 @@ export default function RecipeCostTab() {
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <SectionCard title="ตั้งค่า Margin">
-          <div style={{ display: 'grid', gridTemplateColumns: '160px 1fr 120px', gap: 16, alignItems: 'end' }}>
-            <Field label="Gross Margin เป้า (%)">
+        <SectionCard title="ตั้งกำไรที่ต้องการ">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 16, alignItems: 'end' }}>
+            <Field label="กำไรขั้นต้นที่ต้องการ (%)">
               <input style={inputStyle} type="number" min={0} max={99} value={globalMargin}
                 onChange={e => setGlobalMargin(parseFloat(e.target.value) || 0)} />
             </Field>
@@ -765,7 +778,7 @@ export default function RecipeCostTab() {
             title={`ราคา vs ต้นทุน (${withCost.length} รายการ)`}
             action={
               <button onClick={exportCsv} style={{ fontSize: 11, color: GREEN, background: 'none', border: `1px solid ${GREEN}44`, borderRadius: 6, padding: '4px 10px', cursor: 'pointer' }}>
-                ⬇ Export CSV
+                ⬇ ดาวน์โหลด CSV
               </button>
             }
           >
@@ -775,7 +788,7 @@ export default function RecipeCostTab() {
                 <span>ต้นทุน/แก้ว</span>
                 <span>ราคาขาย</span>
                 {vatEnabled && <span>แนะนำ (รวม VAT)</span>}
-                <span>Margin</span>
+                <span>กำไร %</span>
                 <span>สถานะ</span>
               </div>
               {withCost.map(r => {
@@ -810,14 +823,15 @@ export default function RecipeCostTab() {
     { id: 'ingredients', label: 'วัตถุดิบ'     },
     { id: 'bases',       label: 'สูตรพื้นฐาน' },
     { id: 'recipes',     label: 'สร้างสูตร'    },
-    { id: 'pricing',     label: 'ราคา & Margin' },
+    { id: 'pricing',     label: 'ราคาและกำไร' },
     { id: 'shopcost',    label: 'ต้นทุนร้าน'   },
   ]
 
   return (
     <div>
       <Toast msg={msg} />
-      <div style={{ display: 'flex', marginBottom: 28, borderBottom: `1px solid ${BORDER}`, overflowX: 'auto' }}>
+      {loadErr && <LoadError what="วัตถุดิบหรือสูตรพื้นฐาน" error={loadErr} onRetry={() => { loadInventory(); loadBases() }} />}
+      <div data-swipe style={{ display: 'flex', marginBottom: 28, borderBottom: `1px solid ${BORDER}`, overflowX: 'auto' }}>
         {subs.map(s => (
           <button key={s.id} onClick={() => setSub(s.id)} style={{
             padding: '8px 22px', whiteSpace: 'nowrap', flexShrink: 0, border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 500,

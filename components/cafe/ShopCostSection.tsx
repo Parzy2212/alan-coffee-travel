@@ -175,8 +175,8 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
     r('ถุงกลับบ้าน ₭/ถุง', n('cost_bag'))
     r('% ลูกค้าที่ขอถุง', n('cost_bag_pct') + '%')
     r('บรรจุภัณฑ์อื่นๆ (₭)', n('cost_other_pkg'))
-    r('Waste & Loss Factor', n('cost_waste_pct') + '%')
-    r('ต้นทุน packaging จริงต่อแก้ว (₭)', packagingPerCup)
+    r('ของหกและของเสีย', n('cost_waste_pct') + '%')
+    r('ต้นทุนบรรจุภัณฑ์ จริงต่อแก้ว (₭)', packagingPerCup)
     sep()
 
     h('=== 2. ต้นทุนน้ำแข็งต่อแก้วเย็น ===')
@@ -201,7 +201,7 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
 
     h('=== 4. ต้นทุนต่อแก้ว (ทุกหมวด) ===')
     r('เป้าหมายแก้ว/เดือน', targetCups)
-    r('ต้นทุน packaging ต่อแก้ว (₭)', packagingPerCup)
+    r('ต้นทุนบรรจุภัณฑ์ ต่อแก้ว (₭)', packagingPerCup)
     r('ต้นทุนน้ำแข็งต่อแก้วเย็น (₭)', icePerCup)
     r('ต้นทุน overhead ต่อแก้ว (₭)', overheadPerCup)
     r('ต้นทุนรวมต่อแก้ว excl. น้ำแข็ง (₭)', fixedPerCup)
@@ -263,7 +263,7 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
         <button onClick={exportCostCSV}
           style={{ ...btnStyleSm(GOLD + '22', GOLD), display: 'flex', alignItems: 'center', gap: 6 }}>
-          ⬇ Export CSV
+          ⬇ ดาวน์โหลด CSV
         </button>
       </div>
 
@@ -291,10 +291,10 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
             style={{ width: '100%', accentColor: GOLD, cursor: 'pointer' }} />
         </div>
         <MoneyRow label="บรรจุภัณฑ์อื่นๆ" fieldKey="cost_other_pkg" placeholder="0" />
-        <SliderField label="Waste & Loss Factor" fieldKey="cost_waste_pct" min={0} max={30} unit="%"
+        <SliderField label="ของหกและของเสีย" fieldKey="cost_waste_pct" min={0} max={30} unit="%"
           hint="ครอบคลุมของหล่น ลูกค้าหยิบหลอดเพิ่ม ผิดพลาด" />
         <div style={calcRow}>
-          <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>ต้นทุน packaging จริงต่อแก้ว</span>
+          <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>ต้นทุนบรรจุภัณฑ์ จริงต่อแก้ว</span>
           <span style={{ fontSize: 20, fontWeight: 800, color: GOLD }}>{packagingPerCup.toLocaleString()} ₭</span>
         </div>
         <div style={dimS}>= (แก้ว+ฝา+หลอด+ถุง×{n('cost_bag_pct')}%) × (1 + {n('cost_waste_pct')}%)</div>
@@ -445,7 +445,7 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
           {[
             { label: 'Overhead ต่อแก้ว', value: overheadPerCup, color: '#ff9f43' },
-            { label: 'Packaging ต่อแก้ว', value: packagingPerCup, color: GOLD },
+            { label: 'บรรจุภัณฑ์ต่อแก้ว', value: packagingPerCup, color: GOLD },
           ].map(item => (
             <div key={item.label} style={{ backgroundColor: CARD, borderRadius: 10, padding: '12px 14px', border: `1px solid ${BORDER}` }}>
               <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 4 }}>{item.label}</div>
@@ -458,7 +458,7 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
             <span style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>ต้นทุน fixed ต่อแก้ว</span>
             <span style={{ fontSize: 26, fontWeight: 900, color: GOLD }}>{fixedPerCup.toLocaleString()} ₭</span>
           </div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>packaging {packagingPerCup.toLocaleString()} + overhead {overheadPerCup.toLocaleString()} ₭</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>บรรจุภัณฑ์ {packagingPerCup.toLocaleString()} + overhead {overheadPerCup.toLocaleString()} ₭</div>
           <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2 }}>+ ต้นทุนวัตถุดิบ (คำนวณในแท็บ สร้างสูตร)</div>
           {totalOverhead > 0 && (
             <div style={{ marginTop: 10, padding: '8px 12px', backgroundColor: `${GOLD}18`, borderRadius: 8, fontSize: 13, color: GOLD, fontWeight: 600 }}>

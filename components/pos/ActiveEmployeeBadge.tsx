@@ -27,7 +27,7 @@ export function useClockOut({ employee, onClockOut }: ActiveEmployeeBadgeProps) 
       .abortSignal(AbortSignal.timeout(10000))
     setLoading(false)
     if (error) {
-      setErr(error.code === '42501' ? 'บันทึกเวลาออกไม่ได้: ไม่พบกะนี้ หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์ (หลุดจากระบบ/บัญชีถูกปิด) แจ้งผู้จัดการ'
+      setErr(error.code === '42501' ? 'บันทึกเวลาออกไม่ได้: ไม่พบเวลาเข้างานครั้งนี้ หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์ (หลุดจากระบบ/บัญชีถูกปิด) แจ้งผู้จัดการ'
         : error.code ? `บันทึกเวลาออกไม่ได้ (${error.message})` : 'บันทึกเวลาออกไม่ได้เพราะเน็ตหลุด')
       return
     }
@@ -53,8 +53,8 @@ export function ActiveEmployeeBadge({ employee, onClockOut }: ActiveEmployeeBadg
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         {err
-          ? <span role="alert" style={{ color: '#ff8080', fontSize: 13 }}>{err} ถ้าออกโดยไม่บันทึก ชั่วโมงทำงานกะนี้จะหาย</span>
-          : <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13 }}>ออกจากกะ?</span>}
+          ? <span role="alert" style={{ color: '#ff8080', fontSize: 13 }}>{err} ถ้าออกโดยไม่บันทึก ชั่วโมงทำงานครั้งนี้จะหาย</span>
+          : <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13 }}>เลิกงาน?</span>}
         <button
           onClick={handleClockOut}
           disabled={loading}
@@ -95,7 +95,7 @@ export function ActiveEmployeeBadge({ employee, onClockOut }: ActiveEmployeeBadg
   return (
     <button
       onClick={() => setConfirming(true)}
-      title={`${employee.name} (${roleLabel}) — เข้างาน ${timeStr} — คลิกเพื่อออกจากกะ`}
+      title={`${employee.name} (${roleLabel}) — เข้างาน ${timeStr} — กดเพื่อเลิกงาน`}
       style={{
         display: 'flex', alignItems: 'center', gap: 8,
         padding: '0 12px', height: 36, borderRadius: 8,

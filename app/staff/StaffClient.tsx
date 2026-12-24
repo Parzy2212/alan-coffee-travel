@@ -409,11 +409,11 @@ export default function StaffClient() {
       <div style={{ width: '100%', maxWidth: 900, padding: '24px 24px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
           <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 900, fontSize: 22, color: '#fff', letterSpacing: '-0.5px' }}>ALAN</div>
-          <div style={{ fontSize: 10, color: GOLD, letterSpacing: '4px', textTransform: 'uppercase' }}>STAFF KIOSK</div>
+          <div style={{ fontSize: 10, color: GOLD, letterSpacing: '4px', textTransform: 'uppercase' }}>จอลงเวลา</div>
         </div>
         {/* the back office is for owner / manager; the shop devices run on the cashier account */}
         {(shopRole === 'owner' || shopRole === 'manager') && (
-          <a href="/cafe" style={{ fontSize: 12, color: 'rgba(255,255,255,0.25)', textDecoration: 'none' }}>← Admin</a>
+          <a href="/cafe" style={{ fontSize: 12, color: 'rgba(255,255,255,0.25)', textDecoration: 'none' }}>← ภาพรวมวันนี้</a>
         )}
       </div>
 

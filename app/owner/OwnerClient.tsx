@@ -8,6 +8,7 @@ import {
   type TodayStats,
 } from '@/lib/today-stats'
 import { fetchSalesSummary, laoDate } from '@/lib/sales-summary'
+import { greeting } from '@/lib/greeting'
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 const GOLD   = '#c9a84c'
@@ -35,24 +36,6 @@ const USAGE_DAYS = 14
 
 type StockAlert = { name: string; qty: number; unit: string; daysLeft: number | null }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function timeOfDay(): 'morning' | 'afternoon' | 'evening' {
-  const h = new Date().getHours()
-  if (h < 12) return 'morning'
-  if (h < 17) return 'afternoon'
-  return 'evening'
-}
-
-function greeting(name: string | undefined): string {
-  const first = name?.split(' ')[0] ?? 'Alan'
-  switch (timeOfDay()) {
-    case 'morning':   return `ສະບາຍດີ ${first}! Ready to brew? ☕`
-    case 'afternoon': return `Good afternoon, ${first}!`
-    default:          return `Wrapping up, ${first}?`
-  }
-}
-
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 function HeroCard({ stats }: { stats: TodayStats | null }) {
@@ -66,30 +49,30 @@ function HeroCard({ stats }: { stats: TodayStats | null }) {
       border: `1px solid ${GOLD}33`,
       borderRadius: 18, padding: '28px 24px', marginBottom: 16,
     }}>
-      <div style={{ fontSize: 13, color: `${GOLD}99`, marginBottom: 6 }}>Alan Cafe — Today</div>
+      <div style={{ fontSize: 13, color: `${GOLD}99`, marginBottom: 6 }}>ยอดขายวันนี้</div>
       <div style={{ fontSize: 42, fontWeight: 900, color: GOLD, lineHeight: 1, marginBottom: 6, fontFamily: 'var(--font-heading, serif)', fontVariantNumeric: 'tabular-nums' }}>
         {stats ? fmtLakShort(stats.revenueLak) : '—'}
       </div>
       {ch && (
         <div style={{ fontSize: 14, fontWeight: 700, color: ch.up ? GREEN : RED, marginBottom: 10 }}>
-          {ch.up ? '▲' : '▼'} {ch.pct}% vs yesterday
+          {ch.up ? '▲' : '▼'} {ch.pct}% จากเมื่อวาน
         </div>
       )}
       <div style={{ display: 'flex', gap: 24, marginTop: 8 }}>
         <div>
           <div style={{ fontSize: 24, fontWeight: 800, color: '#fff' }}>{stats?.orderCount ?? '—'}</div>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>orders</div>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>บิล</div>
         </div>
         {(stats?.cupsServed ?? 0) > 0 && (
           <div>
             <div style={{ fontSize: 24, fontWeight: 800, color: '#fff' }}>{stats?.cupsServed}</div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>cups served</div>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>รายการที่ขาย</div>
           </div>
         )}
         {(stats?.avgOrderValue ?? 0) > 0 && (
           <div>
             <div style={{ fontSize: 24, fontWeight: 800, color: '#fff' }}>{fmtLakShort(stats!.avgOrderValue)}</div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>avg order</div>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>เฉลี่ยต่อบิล</div>
           </div>
         )}
       </div>
@@ -99,10 +82,10 @@ function HeroCard({ stats }: { stats: TodayStats | null }) {
 
 function QuickActions() {
   const actions = [
-    { label: 'Open POS',      href: '/pos',       icon: '🛒', primary: true },
-    { label: "Today's Report", href: '/cafe',      icon: '📊', primary: false },
-    { label: 'Stock Check',   href: '/cafe?tab=stock', icon: '📦', primary: false },
-    { label: 'Menu',          href: '/cafe?tab=menu',  icon: '🍽️', primary: false },
+    { label: 'เปิดหน้าขาย',      href: '/pos',       icon: '🛒', primary: true },
+    { label: 'รายงานวันนี้', href: '/cafe',      icon: '📊', primary: false },
+    { label: 'วัตถุดิบ',   href: '/cafe?tab=stock', icon: '📦', primary: false },
+    { label: 'เมนู',          href: '/cafe?tab=menu',  icon: '🍽️', primary: false },
   ]
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 16 }}>
@@ -131,7 +114,7 @@ function QuickActions() {
 function LiveFeed({ items }: { items: FeedItem[] }) {
   if (items.length === 0) return null
   return (
-    <Section title="Live Feed" icon="⚡">
+    <Section title="บิลล่าสุด" icon="⚡">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         {items.slice(0, 5).map((order, i) => {
           const preview = (order.items ?? [])
@@ -147,7 +130,7 @@ function LiveFeed({ items }: { items: FeedItem[] }) {
             }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 13, color: '#fff', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  ☕ {preview || 'Order'}
+                  ☕ {preview || 'บิล'}
                 </div>
                 <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>
                   {fmtTimeAgo(order.created_at_vt)}
@@ -166,15 +149,15 @@ function LiveFeed({ items }: { items: FeedItem[] }) {
 
 function Highlights({ stats }: { stats: TodayStats }) {
   const items = [
-    stats.topItem        && { label: 'Top seller',    value: stats.topItem, sub: `${stats.topItemQty} sold` },
-    stats.peakHour != null && { label: 'Peak hour',    value: `${stats.peakHour}:00`, sub: 'so far today' },
-    stats.newCustomers > 0 && { label: 'New customers', value: String(stats.newCustomers), sub: 'today' },
+    stats.topItem        && { label: 'ขายดีสุด',    value: stats.topItem, sub: `ขายได้ ${stats.topItemQty}` },
+    stats.peakHour != null && { label: 'ชั่วโมงที่ขายดีสุด',    value: `${stats.peakHour}:00`, sub: 'นับถึงตอนนี้' },
+    stats.newCustomers > 0 && { label: 'ลูกค้าใหม่', value: String(stats.newCustomers), sub: 'วันนี้' },
   ].filter(Boolean) as { label: string; value: string; sub: string }[]
 
   if (items.length === 0) return null
 
   return (
-    <Section title="Today's Highlights" icon="✨">
+    <Section title="เด่นวันนี้" icon="✨">
       {items.map(it => (
         <div key={it.label} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
           <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)' }}>{it.label}</span>
@@ -191,7 +174,7 @@ function Highlights({ stats }: { stats: TodayStats }) {
 function WeekChart({ days }: { days: WeekDay[] }) {
   const max = Math.max(...days.map(d => d.revenue), 1)
   return (
-    <Section title="This Week" icon="📈">
+    <Section title="7 วันล่าสุด" icon="📈">
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 64 }}>
         {days.map(d => {
           const pct = d.revenue / max
@@ -220,7 +203,7 @@ function WeekChart({ days }: { days: WeekDay[] }) {
 function StockWarnings({ alerts }: { alerts: StockAlert[] }) {
   if (alerts.length === 0) return null
   return (
-    <Section title="Stock Warnings" icon="⚠️">
+    <Section title="วัตถุดิบใกล้หมด" icon="⚠️">
       {alerts.map(a => (
         <div key={a.name} style={{
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -231,12 +214,12 @@ function StockWarnings({ alerts }: { alerts: StockAlert[] }) {
           <div>
             <div style={{ fontSize: 13, color: '#fff', fontWeight: 500 }}>{a.name}</div>
             <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>
-              {a.qty} {a.unit} remaining
+              เหลือ {a.qty} {a.unit}
             </div>
           </div>
           {a.daysLeft != null && (
             <div style={{ fontSize: 11, color: a.daysLeft <= 1 ? RED : ORANGE, fontWeight: 700 }}>
-              {a.daysLeft === 0 ? 'Today' : `${a.daysLeft}d`}
+              {a.daysLeft === 0 ? 'หมดวันนี้' : `พออีก ${a.daysLeft} วัน`}
             </div>
           )}
         </div>
@@ -304,7 +287,7 @@ export function OwnerClient() {
     try {
       const { days } = await fetchSalesSummary(laoDate(6), laoDate())
       setWeekDays(days.map((d, i) => ({
-        label:   new Date(`${d.day}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }),
+        label:   new Date(`${d.day}T00:00:00Z`).toLocaleDateString('th-TH', { weekday: 'short', timeZone: 'UTC' }),
         revenue: d.net,
         isToday: i === days.length - 1,
       })))
@@ -370,11 +353,11 @@ export function OwnerClient() {
       }}>
         <div>
           <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 900, fontSize: 20, color: '#fff', letterSpacing: '-0.5px' }}>ALAN</div>
-          <div style={{ fontSize: 10, color: GOLD, letterSpacing: '3px', textTransform: 'uppercase' }}>OWNER</div>
+          <div style={{ fontSize: 10, color: GOLD, letterSpacing: '3px', textTransform: 'uppercase' }}>เจ้าของร้าน</div>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <a href="/cafe" style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', textDecoration: 'none' }}>Dashboard</a>
-          <a href="/pos"  style={{ fontSize: 12, color: GOLD, fontWeight: 700, textDecoration: 'none' }}>POS →</a>
+          <a href="/cafe" style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', textDecoration: 'none' }}>ภาพรวมวันนี้</a>
+          <a href="/pos"  style={{ fontSize: 12, color: GOLD, fontWeight: 700, textDecoration: 'none' }}>หน้าขาย →</a>
         </div>
       </div>
 
@@ -413,9 +396,9 @@ export function OwnerClient() {
 
         {/* Footer links */}
         <div style={{ textAlign: 'center', padding: '20px 0', display: 'flex', justifyContent: 'center', gap: 20 }}>
-          <a href="/cafe"  style={{ fontSize: 12, color: 'rgba(255,255,255,0.2)', textDecoration: 'none' }}>Full Dashboard</a>
-          <a href="/pos"   style={{ fontSize: 12, color: 'rgba(255,255,255,0.2)', textDecoration: 'none' }}>POS</a>
-          <a href="/queue" style={{ fontSize: 12, color: 'rgba(255,255,255,0.2)', textDecoration: 'none' }}>Queue TV</a>
+          <a href="/cafe"  style={{ fontSize: 12, color: 'rgba(255,255,255,0.2)', textDecoration: 'none' }}>ภาพรวมวันนี้</a>
+          <a href="/pos"   style={{ fontSize: 12, color: 'rgba(255,255,255,0.2)', textDecoration: 'none' }}>หน้าขาย</a>
+          <a href="/queue" style={{ fontSize: 12, color: 'rgba(255,255,255,0.2)', textDecoration: 'none' }}>จอคิว TV</a>
         </div>
       </div>
     </div>

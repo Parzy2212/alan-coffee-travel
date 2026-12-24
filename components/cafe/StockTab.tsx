@@ -26,14 +26,14 @@ function InventoryFormFields({ data, onChange }: {
         <Field label="ชื่อ TH"><input value={data.name_th} onChange={set('name_th')} style={inputStyle} placeholder="นมสด" /></Field>
         <Field label="ชื่อ LO"><input value={data.name_lo} onChange={set('name_lo')} style={inputStyle} placeholder="ນົມສົດ" /></Field>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '80px 120px 120px 1fr', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10 }}>
         <Field label="หน่วย"><input value={data.unit} onChange={set('unit')} style={inputStyle} placeholder="ml" /></Field>
-        <Field label="Reorder Point"><input value={data.reorder_point} onChange={set('reorder_point')} type="number" min="0" style={inputStyle} placeholder="ขั้นต่ำ" /></Field>
-        <Field label="ความจุสูงสุด"><input value={data.max_quantity} onChange={set('max_quantity')} type="number" min="0" style={inputStyle} placeholder="Max" /></Field>
+        <Field label="สั่งเพิ่มเมื่อเหลือ"><input value={data.reorder_point} onChange={set('reorder_point')} type="number" min="0" style={inputStyle} placeholder="ขั้นต่ำ" /></Field>
+        <Field label="ความจุสูงสุด"><input value={data.max_quantity} onChange={set('max_quantity')} type="number" min="0" style={inputStyle} placeholder="เต็มที่" /></Field>
         {/* not MoneyInput: average costs have decimals (25.8333 ₭/g) and MoneyInput keeps digits only */}
         <Field label="ต้นทุน/หน่วย ₭"><input value={data.cost_per_unit} onChange={set('cost_per_unit')} type="number" min="0" step="any" inputMode="decimal" style={inputStyle} placeholder="ยังไม่ทราบ" /></Field>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '160px 100px', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
         <Field label="ที่เก็บ">
           <select value={data.storage_location} onChange={set('storage_location')} style={{ ...inputStyle, cursor: 'pointer' }}>
             <option value="">— ไม่ระบุ —</option>
@@ -42,11 +42,11 @@ function InventoryFormFields({ data, onChange }: {
         </Field>
         <Field label="อายุหลังเปิด (วัน)"><input value={data.expiry_days} onChange={set('expiry_days')} type="number" min="0" style={inputStyle} placeholder="3" /></Field>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
         <Field label="ซัพพลายเออร์หลัก"><input value={data.supplier} onChange={set('supplier')} style={inputStyle} /></Field>
         <Field label="เบอร์โทร"><input value={data.supplier_phone} onChange={set('supplier_phone')} style={inputStyle} placeholder="020-xxx-xxx" /></Field>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
         <Field label="ซัพพลายเออร์สำรอง"><input value={data.secondary_supplier} onChange={set('secondary_supplier')} style={inputStyle} /></Field>
         <Field label="เบอร์โทรสำรอง"><input value={data.secondary_supplier_phone} onChange={set('secondary_supplier_phone')} style={inputStyle} placeholder="020-xxx-xxx" /></Field>
       </div>
@@ -268,7 +268,7 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
     const reorder = parseFloat(editData.reorder_point)
     const maxQty  = parseFloat(editData.max_quantity)
     if (!isNaN(reorder) && !isNaN(maxQty) && maxQty > 0 && reorder > maxQty) {
-      showMsg('Reorder Point ต้องไม่เกินค่า Max Quantity'); return
+      showMsg('จุดที่ต้องสั่งเพิ่ม ต้องไม่เกินความจุสูงสุด'); return
     }
     const cost = editData.cost_per_unit.trim()
     if (cost !== '' && !(Number(cost) >= 0)) { showMsg('ต้นทุนต่อหน่วยต้องเป็น 0 ขึ้นไป'); return }
@@ -307,13 +307,13 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
         border: `1px solid ${borderColor}`,
         borderRadius: panel ? '10px 10px 0 0' : 10, padding: '14px 16px',
       }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+        <div className="cafe-stock-row" style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
           <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
             <span style={{ fontSize: 20 }}>{storageIcon(item.storage_location)}</span>
             <div style={{ width: 7, height: 7, borderRadius: '50%', backgroundColor: isEmpty || isNeg ? RED : isLow ? ORANGE : GREEN, boxShadow: `0 0 5px ${isEmpty || isNeg ? RED : isLow ? ORANGE : GREEN}88` }} />
           </div>
 
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="cafe-stock-name" style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 14, fontWeight: 700, color: '#fff' }}>{item.name}</span>
               {isNeg      && <Badge label="ติดลบ (ขายเกินที่นับไว้)" bg={RED + '18'} color={RED} />}
@@ -344,14 +344,14 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
               <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginLeft: 3 }}>{item.unit}</span>
             </div>
             {item.max_quantity && (
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.2)' }}>max {item.max_quantity}</div>
+              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.2)' }}>เต็มที่ {item.max_quantity}</div>
             )}
             {item.reorder_point != null && (
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.2)' }}>min {item.reorder_point}</div>
+              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.2)' }}>สั่งเพิ่มเมื่อเหลือ {item.reorder_point}</div>
             )}
           </div>
 
-          <div style={{ textAlign: 'right', flexShrink: 0, minWidth: 80 }}>
+          <div className="cafe-stock-cost" style={{ textAlign: 'right', flexShrink: 0, minWidth: 80 }}>
             {item.days_until_empty != null && (
               <div style={{ fontSize: 12, fontWeight: 700, color: daysColor }}>
                 {item.days_until_empty === 0 ? 'หมดแล้ว' : `หมดใน ${item.days_until_empty} วัน`}
@@ -365,7 +365,7 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
             )}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 5, flexShrink: 0 }}>
+          <div className="cafe-stock-actions" style={{ display: 'flex', flexDirection: 'column', gap: 5, flexShrink: 0 }}>
             <button onClick={() => { openPanel('add'); setAddForm(emptyReceive(item.supplier)); setPriceOk(false); setRequestId(crypto.randomUUID()) }} disabled={saving} style={btnStyleSm(panel === 'add' ? GOLD + '33' : GOLD + '22', GOLD)}>+ รับของ</button>
             <button onClick={() => { openPanel('waste'); setWasteQty(''); setWasteReason(''); setRequestId(crypto.randomUUID()) }} disabled={saving} style={btnStyleSm(panel === 'waste' ? ORANGE + '33' : ORANGE + '14', ORANGE)}>ตัดของเสีย</button>
             <button onClick={() => openPanel('detail')} style={btnStyleSm('rgba(255,255,255,0.07)', 'rgba(255,255,255,0.55)')}>ประวัติ</button>
@@ -732,7 +732,7 @@ export default function StockTab() {
     const reorder = parseFloat(newData.reorder_point)
     const maxQty  = parseFloat(newData.max_quantity)
     if (!isNaN(reorder) && !isNaN(maxQty) && maxQty > 0 && reorder > maxQty) {
-      showMsg('Reorder Point ต้องไม่เกินค่า Max Quantity'); return
+      showMsg('จุดที่ต้องสั่งเพิ่ม ต้องไม่เกินความจุสูงสุด'); return
     }
     setSaving(true)
     const { error } = await authClient.rpc('create_inventory_item', {

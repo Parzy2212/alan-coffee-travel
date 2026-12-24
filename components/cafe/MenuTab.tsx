@@ -15,6 +15,7 @@ import {
   Badge, Toast, LoadingSpinner,
   fmtLAK, fmtK, knownCost,
   ALLERGENS, toEdit, emptyEdit,
+  LoadError,
 } from '@/components/cafe/shared'
 import { useShop } from '@/lib/use-shop'
 import { BAD_PICTURE_TH, BadPicture, cleanPicture } from '@/lib/clean-picture'
@@ -362,7 +363,7 @@ function MenuWizard({
               {price > 0 && (
                 <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)' }}>Gross Margin</span>
+                    <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)' }}>กำไรขั้นต้น</span>
                     <span style={{ fontSize: 18, fontWeight: 800, color: marginColor }}>
                       {margin !== null ? `${margin}%` : '—'}
                     </span>
@@ -374,7 +375,7 @@ function MenuWizard({
                   )}
                   {suggested && (
                     <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>
-                      ราคาแนะนำ (margin 50-70%):&nbsp;
+                      ราคาแนะนำ (กำไร 50-70%):&nbsp;
                       <span style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>
                         {suggested.lo.toLocaleString()} – {suggested.hi.toLocaleString()} ₭
                       </span>
@@ -382,7 +383,7 @@ function MenuWizard({
                   )}
                   {margin !== null && margin < 40 && price > 0 && (
                     <div style={{ padding: '8px 12px', backgroundColor: RED + '18', borderRadius: 8, border: `1px solid ${RED}33`, fontSize: 12, color: RED, fontWeight: 600 }}>
-                      ⚠️ Margin ต่ำกว่า 40% — อาจไม่คุ้มต้นทุน
+                      ⚠️ กำไรต่ำกว่า 40% — อาจไม่คุ้มต้นทุน
                     </div>
                   )}
                 </div>
@@ -622,7 +623,7 @@ function RecipeCard({
         {/* Stats row */}
         <div style={{ display: 'flex', gap: 14, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.28)', textTransform: 'uppercase', letterSpacing: '1px' }}>Margin</span>
+            <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.28)', textTransform: 'uppercase', letterSpacing: '1px' }}>กำไร</span>
             {costs === null ? (
               <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)' }}>—</span>
             ) : summary.every(c => c.margin === null) ? (
@@ -863,6 +864,8 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
   const [filterCatId,      setFilterCatId]      = useState<string | null>(null)
   const [archivedExpanded, setArchivedExpanded] = useState(false)
 
+  const [loadErr,      setLoadErr]      = useState('')
+
   const showMsg = (m: string) => { setMsg(m); setTimeout(() => setMsg(null), 3500) }
 
   // the spinner only on the first load: a reload after a save must keep the open cards open
@@ -876,8 +879,9 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
     // owner / manager only (42501 for anyone else: they see "—"); any other failure is shown
     setCosts(mcRes.error ? null : (mcRes.data as MenuCostRow[]) ?? [])
     setCostsErr(mcRes.error && mcRes.error.code !== '42501' ? dbErrorText(mcRes.error) : null)
-    if (rRes.error) showMsg('โหลดเมนูไม่ได้: ' + dbErrorText(rRes.error))
-    else setRecipes((rRes.data as RecipeFull[]) ?? [])
+    const listErr = rRes.error ?? cRes.error
+    setLoadErr(listErr ? dbErrorText(listErr) : '')
+    if (!rRes.error) setRecipes((rRes.data as RecipeFull[]) ?? [])
     setVariants((vRes.data as MenuVariantRow[]) ?? [])
     setVariantsErr(vRes.error ? dbErrorText(vRes.error) : null)
     setCategories((cRes.data as Category[]) ?? [])
@@ -1013,6 +1017,7 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
       </div>
 
       <Toast msg={msg} />
+      {loadErr && <LoadError what="เมนูหรือหมวดหมู่" error={loadErr} onRetry={() => void load()} />}
 
       {/* ── Add wizard ── */}
       {showForm && (
@@ -1053,7 +1058,7 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
             onSwitchToRecipeCost={onSwitchToRecipeCost}
           />
         ))}
-        {filtered.length === 0 && (
+        {!loadErr && filtered.length === 0 && (
           <div style={{ gridColumn: '1 / -1', textAlign: 'center', color: 'rgba(255,255,255,0.2)', padding: 40, fontSize: 14 }}>
             ไม่พบเมนู
           </div>

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getPendingCount } from '@/lib/offline-queue'
 import { useNetworkStatus } from '@/lib/network-status'
+import { useLang } from '@/contexts/LanguageContext'
+import { t } from '@/lib/pos-i18n'
 
 export function useSyncStatus() {
   const online = useNetworkStatus()
@@ -23,12 +25,13 @@ export function useSyncStatus() {
 }
 
 export function SyncStatus() {
+  const { lang } = useLang()
   const { online, pending } = useSyncStatus()
   if (pending === 0 && online) return null
 
-  const color  = !online ? '#ff6b6b' : pending > 0 ? '#f59e0b' : '#4cba7f'
-  const dot    = !online ? '🔴' : pending > 0 ? '🟡' : '🟢'
-  const label  = !online ? 'Offline' : pending > 0 ? `${pending} pending` : 'Synced'
+  const color  = online ? '#f59e0b' : '#ff6b6b'
+  const dot    = online ? '🟡' : '🔴'
+  const label  = online ? t('toSend', lang, { n: pending }) : t('noNet', lang)
 
   return (
     <div title={label} style={{
