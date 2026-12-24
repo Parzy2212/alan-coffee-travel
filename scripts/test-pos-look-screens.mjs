@@ -109,6 +109,19 @@ async function pc() {
   state.down = true; await p.reload(); await p.getByText(/โหลดเมนูจากระบบไม่ได้/).waitFor({ timeout: 16000 /* the database client asks again for 7 s first */ }); check('menu problem shown, saved menu used', await p.getByText('ครัวซองต์').first().isVisible()); state.down = false; await b(p, 'ลองใหม่').first().click(); await p.getByText(/โหลดเมนูจากระบบไม่ได้/).waitFor({ state: 'detached' }); check('retry loads the menu', true)
   check('pc: no page errors', !x.errors.length && !state.unknown.length, [...x.errors, ...state.unknown].join())
 }
+// what the staff type on a bill, and the account a transfer went to, can be read again with the queue and the bill
+async function notes() {
+  const x = await open({ size: PC }), { page: p, state } = x
+  await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click(); await p.locator('aside').getByRole('button', { name: 'รับเงิน', exact: true }).click()
+  await p.getByRole('dialog').getByRole('button', { name: 'โอน', exact: true }).click(); await p.getByText('Second Bank').click()
+  await b(p, 'ชื่อ เบอร์โทร โต๊ะ หมายเหตุ').click(); await p.getByLabel('หมายเหตุ', { exact: true }).fill('แพ้นม')
+  await p.locator('button', { hasText: 'เงินเข้าแล้ว' }).click(); await b(p, 'บิลใหม่').click()
+  check('note and bank account are sent with the bill', state.orders[0]?.staff_note === 'แพ้นม · โอนเข้า Second Bank 000-333-444', state.orders[0]?.staff_note)
+  await p.locator('header button', { hasText: 'คิว' }).click(); await look(x, 'pc-18-notes')
+  check('the note shows with the queue and with the bill', await p.getByText('โน้ต: แพ้นม · โอนเข้า Second Bank 000-333-444').count() === 2)
+  await x.context.close()
+}
+
 async function phone() {
   const x = await open({ size: PHONE }), { page: p, state } = x
   await p.locator('main button', { hasText: 'ชาดำเย็น' }).first().click(); await look(x, 'phone-2-options'); await p.locator('button', { hasText: 'เพิ่มลงบิล' }).click()
@@ -141,5 +154,5 @@ async function classicShots() {
   await x.page.evaluate(() => localStorage.removeItem('pos_look')); await x.page.getByRole('button', { name: 'เพิ่มเติม', exact: true }).click(); await x.page.getByRole('dialog').getByRole('button', { name: 'ตั้งค่าเครื่องนี้' }).click(); await x.page.getByRole('button', { name: '58 mm' }).click(); await x.page.getByRole('button', { name: 'บันทึก' }).click()
   check('saving other settings does not choose a look', await x.page.evaluate(() => localStorage.getItem('pos_look') === null && localStorage.getItem('pos_paper_width') === '58')); await x.context.close()
 }
-await Promise.all([['pc', pc], ['phone', phone], ['en', () => langs('en')], ['lo', () => langs('lo')], ['classic', classicShots]].map(([n, f]) => f().catch(e => check(`${n} finished`, false, String(e.stack).slice(0, 700)))))
+await Promise.all([['pc', pc], ['notes', notes], ['phone', phone], ['en', () => langs('en')], ['lo', () => langs('lo')], ['classic', classicShots]].map(([n, f]) => f().catch(e => check(`${n} finished`, false, String(e.stack).slice(0, 700)))))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)

@@ -67,8 +67,8 @@ export async function openPos(browser, app, opts = {}) {
     checkout_order: a => {
       const n = a.p_queue_number ?? ++state.n, oid = id('9', state.orders.length + 1)
       const lines = a.p_cart.map(l => ({ name: RECIPES.find(r => r.id === l.recipe_id).product_name, qty: l.qty, note: l.customization }))
-      state.orders = [{ id: oid, queue_number: n, status: a.p_is_test ? 'test' : 'paid', total_lak: a.p_expected_total, payment_method: a.p_payment_method, customer_name: a.p_customer_name, table_number: a.p_table_number, receipt_number: String(n), discount_amount: a.p_discount_lak, void_reason: null, created_at_vt: now(), items: lines }, ...state.orders]
-      state.queue = [...state.queue, { order_id: oid, queue_number: n, queue_status: 'waiting', summary: lines.map(l => `${l.qty}× ${l.name}`).join(', ') }]
+      state.orders = [{ id: oid, queue_number: n, status: a.p_is_test ? 'test' : 'paid', total_lak: a.p_expected_total, payment_method: a.p_payment_method, customer_name: a.p_customer_name, table_number: a.p_table_number, receipt_number: String(n), discount_amount: a.p_discount_lak, void_reason: null, staff_note: a.p_staff_note, created_at_vt: now(), items: lines }, ...state.orders]
+      state.queue = [...state.queue, { order_id: oid, queue_number: n, queue_status: 'waiting', staff_note: a.p_staff_note, summary: lines.map(l => `${l.qty}× ${l.name}`).join(', ') }]
       const paid = a.p_payment_method === 'cash' ? a.p_amount_received : a.p_payment_method === 'split' ? a.p_split_cash + a.p_split_transfer : a.p_expected_total
       return { queue_number: n, change_lak: paid - a.p_expected_total, discount_lak: a.p_discount_lak, stock_warnings: [] }
     },

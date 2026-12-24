@@ -89,6 +89,7 @@ export type QueueEntry = {
   queue_number: number
   queue_status: 'waiting' | 'making' | 'ready' | null
   summary: string
+  staff_note?: string | null // since migration 130
 }
 
 export type QueueAction = 'making' | 'ready' | 'collected'
@@ -104,6 +105,7 @@ export type TodayOrder = {
   receipt_number: string | null
   discount_amount: number
   void_reason: string | null
+  staff_note?: string | null // since migration 130
   created_at_vt: string
   items: { name: string; qty: number; note: string | null }[]
 }

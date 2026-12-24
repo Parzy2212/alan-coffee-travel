@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { authClient } from '@/lib/supabase-auth'
+import { runHealthCheck } from '@/lib/health-check'
 
 const GOLD  = '#c9a84c'
 const GREEN = '#4cba7f'
@@ -16,6 +17,7 @@ type Counts = {
   orderCount:     number
   printerSet:     boolean
   shopInfoSet:    boolean
+  ready:          boolean
 }
 
 const ANIM = `
@@ -44,7 +46,9 @@ export function GettingStartedChecklist() {
       authClient.from('employees').select('id', { count: 'exact', head: true }),
       authClient.from('orders').select('id', { count: 'exact', head: true }),
       supabase.rpc('get_site_settings'),
-    ]).then(([r, inv, emp, ord, site]) => {
+      // the same rule as the readiness page itself: a single bill does not make a shop ready
+      runHealthCheck().catch(e => { console.error('[GettingStartedChecklist]', e); return null }),
+    ]).then(([r, inv, emp, ord, site, health]) => {
       for (const res of [r, inv, emp, ord, site]) if (res.error) console.error('[GettingStartedChecklist]', res.error.message)
       const ss = (site.data && typeof site.data === 'object' ? site.data : {}) as Record<string, unknown>
       const filled = (k: string) => typeof ss[k] === 'string' && (ss[k] as string).trim() !== ''
@@ -54,6 +58,7 @@ export function GettingStartedChecklist() {
         employeeCount:  emp.count ?? 0,
         orderCount:     ord.count ?? 0,
         printerSet:     printer,
+        ready:          health?.ready ?? false,
         shopInfoSet:    filled('shop_name') && filled('shop_address') && filled('shop_phone'),
       })
     })
@@ -199,7 +204,7 @@ function buildTasks(c: Counts) {
     { label: 'เพิ่มเมนูครบ 10 รายการ',         done: c.recipeCount >= 10,   href: '/cafe/import',            star: false },
     { label: 'เพิ่มสต็อกวัตถุดิบ',             done: c.inventoryCount >= 1, href: '/cafe?tab=stock',         star: false },
     { label: 'เพิ่มพนักงาน (PIN)',             done: c.employeeCount >= 1,  href: '/shop/team/employees',    star: false },
-    { label: 'ตรวจสอบความพร้อมก่อนเปิดร้าน',   done: c.orderCount >= 1,     href: '/cafe/health-check',      star: true  },
+    { label: 'ตรวจสอบความพร้อมก่อนเปิดร้าน',   done: c.ready,     href: '/cafe/health-check',      star: true  },
     { label: 'ทดสอบออเดอร์แรก (Test Mode)',    done: c.orderCount >= 1,     href: '/pos',                    star: false },
   ]
 }

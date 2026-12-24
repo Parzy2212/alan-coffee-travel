@@ -429,23 +429,8 @@ function MenuWizard({
                 style={{ ...inputStyle, height: 80, resize: 'vertical' as const }}
                 placeholder="อธิบายเมนูสั้นๆ เช่น กาแฟลาเต้เข้มข้น หอมกลิ่นนม..."
               />
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.25)', marginTop: 6 }}>
-                * ภาษาอื่นจะถูกแปลอัตโนมัติในอนาคต
-              </div>
             </div>
 
-            {/* Requires customization toggle */}
-            <div style={cardStyle}>
-              <Toggle
-                on={data.is_seasonal}  // placeholder — requires_customization not yet in DB
-                onChange={() => {}}    // no-op until DB column added
-                label="ต้องเลือกความหวาน / อุณหภูมิ"
-                icon="🎛️"
-              />
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.2)', marginTop: 8 }}>
-                (ฟีเจอร์นี้จะพร้อมใช้ในเวอร์ชันถัดไป)
-              </div>
-            </div>
           </>
         )}
       </div>

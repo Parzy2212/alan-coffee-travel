@@ -58,6 +58,7 @@ function QueueRow({ entry, onUpdate }: { entry: QueueEntry; onUpdate: (orderId: 
           </>)}
       </div>
       <div className={`${css.sec} ${css.wrap}`}>{entry.summary || '—'}</div>
+      {entry.staff_note && <div className={`${css.strong} ${css.wrap}`}>{t('noteN', lang, { n: entry.staff_note })}</div>}
     </div>
   )
 }
@@ -83,6 +84,7 @@ function OrderRow({ order, shopId, onVoided, onReprint }: {
         <span className={css.sec}>{payWord ? t(payWord, lang) : '—'}</span>
       </div>
       <div className={`${css.sec} ${css.wrap}`}>{order.items.map(i => `${i.qty}× ${i.name}${i.note ? ` (${noteText(i.note, lang)})` : ''}`).join(', ')}</div>
+      {order.staff_note && <div className={css.wrap}>{t('noteN', lang, { n: order.staff_note })}</div>}
       {isVoid
         ? <div className={css.bad}>{t('voided', lang)}{order.void_reason && ` · ${order.void_reason}`}</div>
         : (

@@ -72,6 +72,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   // cash handed over (cash bill, or the cash part of a split bill) and the transfer part of a split bill
   const cashIn        = method === 'cash' ? receivedNum : method === 'split' ? splitCashNum : 0
   const xferIn        = method === 'split' ? splitXferNum : 0
+  const paidInto = banks.find(b => b.id === selectedBank)
   const cashOk =
     (method === 'cash' && received !== '' && receivedNum >= finalTotal) ||
     (method === 'qr') ||
@@ -188,7 +189,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
       p_discount_reason: sentDiscount > 0 ? (discountReason || null) : null,
       p_table_number:    table || null,
       p_customer_name:   customerName || null,
-      p_staff_note:      [staffNote, slipRef ? `อ้างอิง: ${slipRef}` : null].filter(Boolean).join(' · ') || null,
+      p_staff_note:      [staffNote, method === 'transfer' && paidInto ? `โอนเข้า ${paidInto.name} ${paidInto.account_number}` : null, slipRef ? `อ้างอิง: ${slipRef}` : null].filter(Boolean).join(' · ') || null,
       p_is_test:         !!isTestMode,
       p_expected_total:  subtotal - sentDiscount,
       // each part of a split bill, as handed over; the change comes out of the cash part (059)
