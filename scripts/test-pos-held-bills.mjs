@@ -25,6 +25,7 @@ const UI = {
     inBill: p => p.getByText('ชำระเงิน 28,000 LAK'),
   },
 }
+const ended = p => p.getByRole('dialog', { name: 'โหมดทดสอบจบแล้ว' })
 const back = p => p.locator('button', { hasText: 'เรียกคืน' })
 
 const browser = await launch()
@@ -64,6 +65,43 @@ await Promise.all(['new', 'classic'].map(async look => {
     await p.reload(); await p.getByRole('button', { name: 'ปิดโหมดทดสอบ' }).first().waitFor({ timeout: 20000 })
     await ui.list(p); await back(p).click(); await p.getByText('บิลนี้เป็นบิลจริง').waitFor()
     check(`${look}: it is not turned into a practice bill`, s.held.length === 1 && await ui.inBill(p).count() === 0)
+  })
+  await run('practice turned off by hand with a bill on screen', look, practice(), async (p, s) => {
+    await holdOne(p, ui, 'Practice guest'); await ui.list(p); await back(p).click(); await ui.inBill(p).waitFor()
+    await p.getByRole('button', { name: 'ปิดโหมดทดสอบ' }).first().click(); await ended(p).waitFor()
+    await ended(p).getByRole('button', { name: 'ล้างบิล แล้วเริ่มขายจริง' }).click(); await ended(p).waitFor({ state: 'detached' })
+    check(`${look}: the practice items are asked about and cleared`, await ui.inBill(p).count() === 0 && s.rpc.some(r => r.fn === 'pos_test_mode_stop'))
+  })
+  await run('practice turned on with a real bill on screen', look, {}, async (p, s) => {
+    await ui.add(p); await ui.inBill(p).waitFor()
+    if (look === 'new') { await p.getByRole('button', { name: 'เพิ่มเติม' }).click(); await p.getByRole('button', { name: 'เปิดโหมดทดสอบ' }).click() } else await p.locator('button', { hasText: 'TEST' }).click()
+    await p.locator('input[type=password]').fill('1234'); await p.keyboard.press('Enter'); await p.getByText('ในบิลยังมีรายการ').waitFor()
+    check(`${look}: practice mode does not start over a real bill`, !s.rpc.some(r => r.fn === 'pos_test_mode_start') && await ui.inBill(p).count() > 0)
+  })
+  await run('practice ends while a practice bill is being brought back', look, practice(), async (p, s, x) => {
+    let reply; const held = new Promise(ok => { reply = ok })
+    await holdOne(p, ui, 'Practice guest')
+    await x.context.route(u => u.pathname.endsWith('/held_orders'), async r => { if (r.request().method() === 'DELETE') await held; await r.fallback() })
+    await p.clock.install(); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 20000 }); await ui.list(p); await back(p).waitFor()
+    await p.clock.fastForward(await p.evaluate(() => Date.parse(localStorage.getItem('pos_test_mode')) - Date.now()) - 5000)
+    const asked = p.waitForRequest(r => r.method() === 'DELETE'); await back(p).click(); await asked
+    await ended(p).getByRole('button', { name: 'เริ่มขายจริง', exact: true }).click(); await ended(p).waitFor({ state: 'detached' })
+    reply(); await ended(p).getByRole('button', { name: 'ล้างบิล แล้วเริ่มขายจริง' }).waitFor()
+    check(`${look}: the late practice items are asked about again`, true)
+  })
+  await run('a reload in practice mode on a slow line', look, practice(), async (p, s, x) => {
+    let reply; const held = new Promise(ok => { reply = ok })
+    await x.context.route(u => u.pathname.endsWith('/shop_users'), async r => { await held; await r.fallback() })
+    await p.reload(); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 20000 })
+    check(`${look}: practice mode shows before the shop is known`, await p.getByRole('button', { name: 'ปิดโหมดทดสอบ' }).count() > 0); reply()
+  })
+  await run('bills held on another tablet', look, {}, async (p, s) => {
+    const row = n => ({ id: `88888888-0000-4000-8000-${String(n).padStart(12, '0')}`, table_number: `${n}`, customer_name: null, note: 'practice', total_lak: 28000, created_at: new Date(Date.now() - n * 6e4).toISOString(), expires_at: new Date(Date.now() + 36e5).toISOString(), cart_items: [{ cartKey: 'k', recipe: { id: 'r', product_name: 'Butter Croissant' }, qty: 1 }] })
+    s.held = Array.from({ length: 12 }, (_, i) => row(i + 1)); await ui.list(p); await p.getByText('โต๊ะ 12').waitFor()
+    check(`${look}: they show when the list is opened`, true)
+    await back(p).last().scrollIntoViewIfNeeded(); await back(p).last().click()
+    const alert = p.getByText('บิลนี้พักไว้ตอนฝึก'); await alert.waitFor()
+    check(`${look}: the reason is in sight at the bottom of a long list`, await alert.evaluate(el => { const b = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)) }))
   })
 }))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)

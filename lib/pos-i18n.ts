@@ -470,6 +470,7 @@ const LOOK = {
   peOnline:       ['Test mode needs the internet. This test bill was not saved', 'โหมดทดสอบต้องต่ออินเทอร์เน็ต บิลทดสอบนี้ไม่ได้บันทึก', 'ໂໝດທົດສອບຕ້ອງຕໍ່ອິນເຕີເນັດ ບິນທົດສອບນີ້ບໍ່ໄດ້ບັນທຶກ'],
   peStart:        ['Start real sales', 'เริ่มขายจริง', 'ເລີ່ມຂາຍຈິງ'],
   testHint:       ['Test bills take no stock and are not sales, but show on their own line at closing. A manager PIN is needed', 'บิลทดสอบไม่ตัดสต็อก ไม่เข้ายอดขาย แต่ขึ้นเป็นบรรทัดแยกในใบสรุปปิดกะ · ต้องใช้ PIN ผู้จัดการ (แจ้งเจ้าของร้าน)', 'ບິນທົດສອບບໍ່ຕັດສາງ ບໍ່ນັບເປັນຍອດຂາຍ ຕ້ອງໃຊ້ PIN ຜູ້ຈັດການ'],
+  testNeedsEmpty: ['There are items on the bill. Hold it or take payment before turning on test mode', 'ในบิลยังมีรายการ พักหรือคิดเงินก่อนเปิดโหมดทดสอบ', 'ໃນບິນຍັງມີລາຍການ ພັກບິນ ຫຼື ຄິດເງິນກ່ອນເປີດໂໝດທົດສອບ'],
   testPinNeed:    ['Enter the 4-digit manager PIN', 'ใส่ PIN ผู้จัดการ 4 หลัก', 'ໃສ່ PIN ຜູ້ຈັດການ 4 ຕົວ'],
   kAdd:           ['Add menu item 1 to 9 to the bill', 'เพิ่มเมนูที่ 1–9 ลงตะกร้า', 'ເພີ່ມເມນູທີ 1–9 ໃສ່ບິນ'],
   kPay:           ['Open payment (when the bill has items)', 'เปิดชำระเงิน (ถ้ามีสินค้าในตะกร้า)', 'ເປີດຮັບເງິນ (ຖ້າບິນມີລາຍການ)'],

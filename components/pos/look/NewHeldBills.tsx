@@ -17,7 +17,8 @@ export function NewHeldOrdersModal({ heldOrders, onResume, onDelete, onClose, er
   const { lang } = useLang()
   const { search, setSearch, sort, setSort, filtered } = useHeldList(heldOrders)
   return (
-    <Dialog title={`${t('heldBills', lang)}${heldOrders.length > 0 ? ` ${heldOrders.length}` : ''}`} sub={t('heldHint', lang)} onClose={onClose}>
+    <Dialog title={`${t('heldBills', lang)}${heldOrders.length > 0 ? ` ${heldOrders.length}` : ''}`} sub={t('heldHint', lang)} onClose={onClose}
+      foot={(error || loadError) && <div role="alert" className={css.alert}>{error ?? loadError}</div>}>
       {heldOrders.length > 0 && (
         <div className={css.row}>
           <input type="search" className={`${css.field} ${css.grow}`} value={search} onChange={e => setSearch(e.target.value)} placeholder={t('heldSearch', lang)} aria-label={t('heldSearch', lang)} />
@@ -28,7 +29,6 @@ export function NewHeldOrdersModal({ heldOrders, onResume, onDelete, onClose, er
           </select>
         </div>
       )}
-      {(error || loadError) && <div role="alert" className={css.alert}>{error ?? loadError}</div>}
       {filtered.length === 0 && !loadError && <div className={css.empty}>{search ? t('notFound', lang, { q: search }) : t('noHeld', lang)}</div>}
       {filtered.map(held => {
         const names = [held.table_number && t('tableN', lang, { n: held.table_number }), held.customer_name].filter(Boolean).join(' · ')

@@ -111,8 +111,10 @@ async function windows(lang, size) {
   if (phone && await p.locator('aside').isVisible()) await p.locator('aside button').first().click()
   await more(w.keys); await look(x, `${tag}-shortcuts`, lang); await p.keyboard.press('Escape')
   await more(w.test); await look(x, `${tag}-testpin`, lang)
-  await p.locator('input[type=password]').fill('1234'); await p.keyboard.press('Enter'); await p.locator('input[type=password]').waitFor({ state: 'detached' })
-  check(`${tag}: Enter starts test mode`, state.rpc.some(r => r.fn === 'pos_test_mode_start'))
+  await p.locator('input[type=password]').fill('1234'); await p.keyboard.press('Enter')
+  // the item from above is still on the bill: Enter is answered, and practice mode does not start over a real bill
+  await p.getByRole('dialog').getByRole('alert').waitFor(); await look(x, `${tag}-testpin-refused`, lang)
+  check(`${tag}: test mode does not start with items on the bill`, !state.rpc.some(r => r.fn === 'pos_test_mode_start'))
   check(`${tag}: no page errors`, !x.errors.length && !state.unknown.length, [...x.errors, ...state.unknown].join())
   await x.context.close()
 }

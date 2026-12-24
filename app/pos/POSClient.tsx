@@ -19,7 +19,7 @@ import { DEFAULT_DISCOUNT_ROUND_STEP, parseDiscountRoundStep, roundedDiscount, d
 import { replayQueue } from '@/lib/offline-queue'
 import { StuckBillsBanner } from '@/components/pos/StuckBillsBanner'
 import { useNetworkStatus } from '@/lib/network-status'
-import { useTestMode } from '@/lib/test-mode'
+import { useTestMode, type TestModeStartResult } from '@/lib/test-mode'
 import { getPinnedRecipes, togglePinnedRecipe } from '@/lib/user-preferences'
 import { useActiveEmployee } from '@/lib/use-active-employee'
 import { useLang, type Lang } from '@/contexts/LanguageContext'
@@ -150,8 +150,11 @@ export default function POSClient() {
   const [showCustomerSelector, setShowCustomerSelector] = useState(false)
   const printFnRef = useRef<(() => Promise<void>) | null>(null)
   const online = useNetworkStatus()
-  const { enabled: testMode, until: testUntil, start: startTestMode, stop: stopTestMode, off: startRealSales, ended: practiceEnded, expire: practiceOver } = useTestMode(shopId)
+  const { enabled: testMode, until: testUntil, start: openPractice, stop: closePractice, off: startRealSales, ended: practiceEnded, expire: practiceOver } = useTestMode(shopId)
   const [showTestPin, setShowTestPin] = useState(false)
+  // for replies that come in after practice mode may have ended
+  const practiceNow = useRef(false)
+  useEffect(() => { practiceNow.current = testMode }, [testMode])
   const [showReport, setShowReport] = useState(false)
   const { lang } = useLang()
   const [pwaPrompt,         setPwaPrompt]         = useState<BeforeInstallPromptEvent | null>(null)
@@ -656,6 +659,8 @@ export default function POSClient() {
     })
     setHoldSaving(false)
     if (error) { setHeldErr(`พักบิลไม่สำเร็จ ตะกร้ายังอยู่: ${heldErrText(error)}`); return }
+    // practice ended meanwhile: the bill on screen is the cashier's answer now, only the held copy is practice
+    if (testMode && !practiceNow.current) { setShowHoldModal(false); loadHeldOrders(); return }
     setCart([])
     setDiscountPreset('')
     setDiscountOtherAmt('')
@@ -681,6 +686,7 @@ export default function POSClient() {
       // RLS refuses a delete by removing 0 rows (a viewer account), not with an error
       if (!data?.length) { setHeldErr('เรียกคืนไม่ได้: บิลนี้ถูกเรียกคืน/ลบไปแล้ว หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์'); return false }
       setCart(held.cart_items)
+      if (practice && !practiceNow.current) practiceOver() // ended while waiting: ask about these items too
       return true
     } finally {
       resumingRef.current = false
@@ -696,6 +702,8 @@ export default function POSClient() {
   }
 
   useEffect(() => { fetchTodayQueue(); loadTodayOrders(); loadHeldOrders() }, [fetchTodayQueue, loadTodayOrders, loadHeldOrders])
+  // another tablet may have held or brought back a bill since
+  useEffect(() => { if (showHeldModal) loadHeldOrders() }, [showHeldModal, loadHeldOrders])
 
   useEffect(() => {
     const ch = authClient
@@ -832,7 +840,14 @@ export default function POSClient() {
   // next person must not start in explain mode
   if (explainOn && !activeEmployee) setExplainOn(false)
   const explaining = isNew && explainOn && !!activeEmployee
-  const toggleTestMode = () => { if (testMode) void stopTestMode(); else setShowTestPin(true) }
+  // a bill keeps its kind: neither switch may turn the items on screen into the other one
+  const stopTestMode = () => {
+    if (cart.length === 0) emptyBill() // a practice customer or discount
+    void closePractice(cart.length > 0)
+  }
+  const startTestMode = async (managerPin: string): Promise<TestModeStartResult> =>
+    cart.length > 0 || resumingRef.current ? { ok: false, error: t('testNeedsEmpty', lang) } : openPractice(managerPin)
+  const toggleTestMode = () => { if (testMode) stopTestMode(); else setShowTestPin(true) }
   const installApp = async () => {
     if (!pwaPrompt) return
     await pwaPrompt.prompt()
@@ -1093,7 +1108,7 @@ export default function POSClient() {
       {/* ── TEST MODE BANNER */}
       {explaining && <ExplainMode onClose={stopExplaining} />}
       <div {...explained('notice')} className={isNew ? lookCss.night : undefined} style={{ flexShrink: 0 }}>
-        {testMode && <TestModeBanner until={testUntil} onDisable={() => void stopTestMode()} />}
+        {testMode && <TestModeBanner until={testUntil} onDisable={stopTestMode} />}
         {unsure && !testMode && <div role="status" className={`${lookCss.tokens} ${lookCss.warn}`}>{t('onOffline', lang)}</div>}
         <Look.Stuck shopId={shopId} />
       </div>

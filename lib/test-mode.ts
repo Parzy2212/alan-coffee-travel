@@ -33,12 +33,16 @@ export function useTestMode(shopId: string | null) {
   // the past time stays stored until then, so a reload asks again.
   const expire = useCallback(() => { asking.current = false; writeUntil(new Date().toISOString()); setUntil(0); setEnded(true) }, [])
 
+  // At once, not when the shop is known: on a slow line a practice bill could be held or changed as a real one before.
+  // Until the server answers, a bill is still practice; it refuses the bill if the window is closed.
   useEffect(() => {
-    if (!shopId) return
     const mine = readUntil()
     if (!mine) return
-    if (mine <= Date.now()) { expire(); return }
-    setUntil(mine) // until the answer: a bill now is still practice, and the server refuses it if the window is closed
+    if (mine <= Date.now()) expire(); else setUntil(mine)
+  }, [expire])
+
+  useEffect(() => {
+    if (!shopId || readUntil() <= Date.now()) return
     let alive = true
     asking.current = true
     authClient.rpc('pos_test_mode_state', { p_shop_id: shopId }).then(({ data, error, status }) => {
@@ -72,13 +76,14 @@ export function useTestMode(shopId: string | null) {
     return { ok: true }
   }, [shopId])
 
-  const stop = useCallback(async () => {
-    off()
+  // ask: items made during practice are still on the bill, so the cashier says what they are (PracticeEnded)
+  const stop = useCallback(async (ask: boolean) => {
+    if (ask) expire(); else off()
     if (!shopId) return
     // Safe to ignore a failure here: this device already stopped sending test bills, and the
     // window only lets a device that asks for a test bill have one; it ends by itself (30 min).
     await authClient.rpc('pos_test_mode_stop', { p_shop_id: shopId })
-  }, [shopId, off])
+  }, [shopId, off, expire])
 
   return { enabled: until > 0, until, ended, start, stop, off, expire }
 }
