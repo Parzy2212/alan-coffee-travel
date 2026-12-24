@@ -9,7 +9,7 @@ import { enqueueOrder } from '@/lib/offline-queue'
 import { useLang, type Lang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
 import type { Sweetness, PaymentMethod, PaymentBank } from '@/components/pos/terminal/types'
-import { NETWORK_TIMEOUT_MS, translateError, UUID_RE, nextOfflineQueueNumber } from '@/components/pos/terminal/helpers'
+import { NETWORK_TIMEOUT_MS, serverNotReached, translateError, UUID_RE, nextOfflineQueueNumber } from '@/components/pos/terminal/helpers'
 
 export const QUICK_AMTS = [20000, 50000, 100000, 200000]
 
@@ -220,8 +220,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
 
     const { data, error, status } = await authClient.rpc('checkout_order', args).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
     if (args.p_is_test && !onScreen.current) return
-    // status 0 = no reply (network down or timed out); 502-504 = gateway down. Not a rejected checkout.
-    if (error && (status === 0 || status === 502 || status === 503 || status === 504)) { await saveOffline(); return }
+    if (error && serverNotReached(status)) { await saveOffline(); return }
     if (error) {
       if (error.message.includes('TEST_MODE_OFF')) onTestModeOff?.()
       if (error.message.includes('SHIFT_OVERNIGHT')) onOvernight?.()

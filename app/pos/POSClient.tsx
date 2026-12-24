@@ -136,7 +136,8 @@ export default function POSClient() {
   const [showCharge,     setShowCharge]    = useState(false)
   const [showSettings,   setShowSettings]  = useState(false)
   const [showShiftClose, setShowShiftClose] = useState(false)
-  const [showOvernight, setShowOvernight] = useState(false)
+  // 'known': raised from what this device knew. 'refused': the server has just refused a bill
+  const [showOvernight, setShowOvernight] = useState<false | 'known' | 'refused'>(false)
   const [heldOrders,          setHeldOrders]          = useState<HeldOrder[]>([])
   const [showHoldModal,       setShowHoldModal]        = useState(false)
   const [showDrawer,          setShowDrawer]           = useState(false)
@@ -701,12 +702,16 @@ export default function POSClient() {
     fetchTodayQueue()
   }
 
-  const { mustClose, overnight, letPass, refresh: refreshOvernight } = useOvernight(shopId, online)
+  const { mustClose, unsure, overnight, letPass, refresh: refreshOvernight } = useOvernight(shopId, online)
+  // the warning can outlive the bill it stopped, so every way into the payment window checks the cart
+  const openPayment = useCallback(() => { if (cart.length > 0) setShowCharge(true) }, [cart.length])
+  // what the POS knew may be out of date: ask as the warning opens
+  useEffect(() => { if (showOvernight === 'known') void refreshOvernight() }, [showOvernight, refreshOvernight])
   // practice bills are never held back by the drawer
   const openCharge = useCallback(() => {
-    if (mustClose && !testMode) setShowOvernight(true)
-    else setShowCharge(true)
-  }, [mustClose, testMode])
+    if (mustClose && !testMode) setShowOvernight('known')
+    else openPayment()
+  }, [mustClose, testMode, openPayment])
 
   // shown when no employee is clocked in
   const pinPadOpen = mounted && employeeReady && !activeEmployee && !!shopId
@@ -865,7 +870,7 @@ export default function POSClient() {
           selectedCustomer={selectedCustomer}
           isTestMode={testMode}
           onTestModeOff={practiceOver}
-          onOvernight={() => { void refreshOvernight(); setShowOvernight(true) }}
+          onOvernight={() => { void refreshOvernight(); setShowOvernight('refused') }}
           defaultLang={lang}
           onSuccess={handleChargeSuccess} onClose={() => setShowCharge(false)} />
       )}
@@ -896,9 +901,11 @@ export default function POSClient() {
       )}
       {showOvernight && shopId && (
         <div className={isNew ? undefined : lookCss.tokens}>
-          <OvernightDialog shopId={shopId} overnight={overnight}
+          {/* only the warning goes by itself. Not after a refusal: the payment window behind that one would take
+              keys meant for the PIN box as money received */}
+          <OvernightDialog shopId={shopId} overnight={overnight} moot={showOvernight === 'known' && !mustClose}
             onCloseShift={() => { setShowOvernight(false); setShowCharge(false); setShowShiftClose(true) }}
-            onSkipped={by => { letPass(by); setShowOvernight(false); setShowCharge(true) }}
+            onSkipped={by => { letPass(by); setShowOvernight(false); openPayment() }}
             onClose={() => setShowOvernight(false)} />
         </div>
       )}
@@ -1078,6 +1085,7 @@ export default function POSClient() {
       {explaining && <ExplainMode onClose={stopExplaining} />}
       <div {...explained('notice')} className={isNew ? lookCss.night : undefined} style={{ flexShrink: 0 }}>
         {testMode && <TestModeBanner until={testUntil} onDisable={() => void stopTestMode()} />}
+        {unsure && !testMode && <div role="status" className={`${lookCss.tokens} ${lookCss.warn}`}>{t('onOffline', lang)}</div>}
         <Look.Stuck shopId={shopId} />
       </div>
 

@@ -592,6 +592,7 @@ const LOOK = {
   onCloseShift:   ['Count money and close the shift', 'นับเงินและปิดกะ', 'ນັບເງິນ ແລະ ປິດກະ'],
   onSkipHint:     ['Cannot count now? A manager can let sales go on for today', 'ถ้ายังนับไม่ได้ ผู้จัดการใส่ PIN ให้ขายต่อได้เฉพาะวันนี้', 'ຖ້າຍັງນັບບໍ່ໄດ້ ຜູ້ຈັດການໃສ່ PIN ໃຫ້ຂາຍຕໍ່ໄດ້ສະເພາະມື້ນີ້'],
   onSkip:         ['Sell today without closing', 'ขายต่อวันนี้', 'ຂາຍຕໍ່ມື້ນີ້'],
+  onOffline:      ['Offline: an earlier shift may still be open. You can keep selling; check the shift when the internet is back', 'ออฟไลน์: อาจมีกะเก่ายังไม่ปิด ขายต่อได้ เน็ตกลับแล้วให้ตรวจกะ', 'ອອບລາຍ: ອາດມີກະເກົ່າຍັງບໍ່ປິດ ຂາຍຕໍ່ໄດ້ ເນັດກັບມາແລ້ວໃຫ້ກວດກະ'],
   rpBack:         ['Back to selling', 'กลับไปขาย', 'ກັບໄປຂາຍ'],
   rpPrint1:       ['Check that the printer is on and has paper', 'ดูว่าเครื่องพิมพ์เปิดอยู่และมีกระดาษ', 'ກວດວ່າເຄື່ອງພິມເປີດຢູ່ ແລະ ມີເຈ້ຍ'],
   rpPrint2:       ['Open Queue, find the bill and print it again', 'กด คิว หาบิล แล้วกดพิมพ์ซ้ำ', 'ກົດ ຄິວ ຫາບິນ ແລ້ວກົດພິມຊ້ຳ'],

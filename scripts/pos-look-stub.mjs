@@ -34,7 +34,9 @@ const CUSTOMER = { id: id('e', 1), name: 'Test Customer', phone: '02055550001', 
 // opts: look 'classic' | 'new', lang, size, clockedIn, role, qrNumber, checkout(args) => error to refuse with, storage, clockedInAt, noShifts (employee_shifts does not answer)
 export async function openPos(browser, app, opts = {}) {
   const { look = 'classic', lang = 'th', size, clockedIn = true, role = 'owner', qrNumber = '', storage = {}, touch } = opts
-  const state = { held: [], orders: [], queue: [], rpc: [], writes: [], unknown: [], n: 0, refuse: null, down: false, noShifts: !!opts.noShifts, overnight: opts.overnight ?? null }
+  const state = { held: [], orders: [], queue: [], rpc: [], writes: [], unknown: [], n: 0, refuse: null, down: false, noShifts: !!opts.noShifts, overnight: opts.overnight ?? null,
+    // per rpc name: a promise the answer waits for, or true to never answer
+    hold: {}, hang: {} }
   const settings = { shop_name: 'Test Shop', vat_percent: '0', discount_round_step: '1000', qr_payment_number: qrNumber, qr_payment_name: qrNumber && 'Test Shop', payment_banks: JSON.stringify([{ id: 'b1', name: 'Test Bank', account_number: '000-111-222', account_name: 'Test Shop', color: '#cc0000' }, { id: 'b2', name: 'Second Bank', account_number: '000-333-444', account_name: '', color: '#0044cc' }]) }
   const now = () => new Date().toISOString()
   const RPC = {
@@ -72,6 +74,8 @@ export async function openPos(browser, app, opts = {}) {
     if (name.startsWith('rpc/')) {
       const fn = name.slice(4), args = q.postDataJSON() ?? {}
       state.rpc.push({ fn, args })
+      if (state.hang[fn]) return 'hang'
+      await state.hold[fn]
       if (!RPC[fn]) { state.unknown.push(fn); return { status: 404, body: { code: 'PGRST202', message: `no stub for ${fn}` } } }
       if (state.refuse?.[fn]) return { status: 400, body: { code: 'P0001', message: state.refuse[fn] } }
       return { status: 200, body: RPC[fn](args) }

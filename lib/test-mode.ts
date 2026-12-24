@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from '@/lib/supabase-auth'
+import { serverNotReached } from '@/components/pos/terminal/helpers'
 
 // Holds the end time of the test window THIS device opened. The window itself lives in the
 // database (060, per shop), so another tablet never turns test mode on just because one is open.
@@ -44,7 +45,7 @@ export function useTestMode(shopId: string | null) {
       if (!alive || !asking.current) return
       asking.current = false
       // no reply says nothing about the window: practice goes on, and the server still judges every bill (060)
-      if (error && (status === 0 || status >= 500)) return
+      if (error && serverNotReached(status)) return
       const on = !error && (data as { on?: boolean } | null)?.on === true
       if (!on) expire()
     })
