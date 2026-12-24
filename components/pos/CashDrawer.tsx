@@ -6,7 +6,7 @@ import { useRef } from 'react'
 import { isAutoPrintOn } from '@/lib/thermal-printer'
 import { say } from '@/lib/pos-i18n'
 import { DRAWER_KEYS, IN_CATEGORIES, OUT_CATEGORIES, useCashDrawer, type Field } from '@/components/pos/terminal/useCashDrawer'
-import { METHOD_LABEL, dateTime, fmt, sign, time } from '@/lib/print/shift-summary'
+import { METHOD_LABEL, cashBeforeOpen, dateTime, fmt, sign, time } from '@/lib/print/shift-summary'
 
 const GOLD  = '#c9a84c'
 const BLACK = '#0f0f0f'
@@ -200,13 +200,13 @@ export function CashDrawer({ shopId, onClose }: { shopId: string | null; onClose
       </>
     )
   } else if (session.status === 'counted' && result) {
-    const d = result.difference
+    const d = result.difference, before = cashBeforeOpen(session.opening_cash, result)
     title = 'ผลการนับ และยืนยัน 2 คน'
     body = (
       <>
         {card(<>
           {line('เงินเปิดกะ', fmt(session.opening_cash))}
-          {!!result.cash_before_open && line('หักเงินสดก่อนเปิดกะ (รวมในเงินเปิดกะแล้ว)', sign(-result.cash_before_open))}
+          {!!before && line('หักเงินสดก่อนเปิดกะ (รวมในเงินเปิดกะแล้ว)', sign(-before))}
           {line('ขายเงินสด (หักเงินทอนแล้ว)', `${result.cash_sales < 0 ? '−' : '+'}${fmt(Math.abs(result.cash_sales))}`)}
           {(sales?.refund_bills ?? 0) > 0 && <div style={{ fontSize: 11, color: MUTED }}>หักคืนเงินบิลกะก่อน {sales?.refund_bills} บิลแล้ว ({fmt(sales?.refund_cash)})</div>}
           {(sales?.test_bills ?? 0) > 0 && <div style={{ fontSize: 12, color: ORANGE, margin: '2px 0' }}>บิลทดสอบ {sales?.test_bills} บิล {fmt(sales?.test_total)} ₭ ไม่นับในเงินสดที่ควรมี ถ้ารับเงินจริงไว้ เงินจะเกิน</div>}

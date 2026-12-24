@@ -53,6 +53,7 @@ for (const lang of ['en', 'th', 'lo']) for (const mm of [58, 80]) {
     { ...design, showStaff: true, showQueueLarge: false, showItemPrice: false, showLogo: false, showReceiptNum: false, extraLine1: 'one', extraLine2: 'two', blankLines: 1 }, mm)
 }
 results['summary 58'] = buildSummaryHtml(summary, 'Test Shop', 58)
+results['summary before open 58'] = buildSummaryHtml({ ...summary, opening_cash: 135000 }, 'Test Shop', 58)
 results['summary alone 80'] = buildSummaryHtml({ ...summary, no_checker: true, difference: 0, diff_reason: null, recounts: 0, carried_over: null, movements: [], sales: { bills: 0, void_bills: 0, by_method: {} } }, 'Test Shop', 80)
 rmSync(out, { recursive: true, force: true })
 

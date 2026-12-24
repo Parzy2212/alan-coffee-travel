@@ -15,7 +15,7 @@ export type Session = {
   opening_cash: number; carried_over: number | null; opening_reason: string | null
   counted_at: string | null; counted_by: string | null
 }
-export type Result = { counted: number; expected: number; difference: number; cash_sales: number; cash_before_open?: number; paid_out: number; paid_in: number; recounts: number }
+export type Result = { counted: number; expected: number; difference: number; cash_sales: number; paid_out: number; paid_in: number; recounts: number }
 export type DrawerState = {
   session: Session | null
   carried_over?: number | null
@@ -28,7 +28,7 @@ export type DrawerState = {
 export type Summary = {
   opened_at: string; opened_by: string | null; counted_at: string; closed_at: string
   carried_over: number | null; opening_cash: number; opening_reason: string | null
-  sales: Sales; cash_sales: number; cash_before_open?: number; paid_out: number; paid_in: number; movements: Movement[]
+  sales: Sales; cash_sales: number; paid_out: number; paid_in: number; movements: Movement[]
   expected: number; counted: number; difference: number; diff_reason: string | null; recounts: number
   counted_by: string | null; closed_by: string | null; checked_by: string | null; no_checker: boolean
 }
@@ -37,6 +37,11 @@ export type View = 'main' | 'move' | 'count' | 'recount' | 'cancel'
 
 export const fmt  = (n: number | null | undefined) => Math.round(Number(n) || 0).toLocaleString('en-US')
 export const sign = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n))
+// Cash sold after the last count and before this opening: in the opening amount and in the cash sales, so taken off once (120).
+// Worked out from the figures saved at the count, so the lines always add up to `expected`; the database's own
+// cash_before_open is worked out again on every call and moves when a late offline bill arrives.
+export const cashBeforeOpen = (opening: number, r: { cash_sales: number; paid_out: number; paid_in: number; expected: number }) =>
+  Math.round(opening + r.cash_sales - r.paid_out + r.paid_in - r.expected)
 export const time = (iso: string | null | undefined) => iso
   ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Vientiane' })
   : ''
@@ -66,7 +71,8 @@ export function buildSummaryBlocks(s: Summary, shopName: string): Block[] {
   if (s.carried_over !== null && s.carried_over !== s.opening_cash) {
     out.push(sub(`(ยกมา ${fmt(s.carried_over)}${s.opening_reason ? `: ${s.opening_reason}` : ''})`))
   }
-  if (s.cash_before_open) out.push(row('หักเงินสดก่อนเปิดกะ', sign(-s.cash_before_open)), sub('(รวมอยู่ในเงินเปิดกะแล้ว)'))
+  const before = cashBeforeOpen(s.opening_cash, s)
+  if (before) out.push(row('หักเงินสดก่อนเปิดกะ', sign(-before)), sub('(รวมอยู่ในเงินเปิดกะแล้ว)'))
   out.push(row('ขายเงินสด', fmt(s.cash_sales)))
   const outs = s.movements.filter(m => m.kind === 'paid_out')
   const ins  = s.movements.filter(m => m.kind === 'paid_in')
