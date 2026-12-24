@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import Navbar from '@/components/Navbar'
 
 export const metadata: Metadata = {
-  title: '404 — Page Not Found | Alan Coffee & Travel',
+  title: '404 — Page Not Found',
+  alternates: { canonical: null },
 }
 
 export default function NotFound() {
