@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { fieldTime, forgotToClockOut, leavingTimeError, shiftTotals, type WorkShift } from '@/lib/shift-hours'
 
 const OVERLAY: React.CSSProperties = {
   position: 'fixed', inset: 0, zIndex: 1000, backgroundColor: 'rgba(0,0,0,0.7)',
@@ -13,18 +14,15 @@ const CARD: React.CSSProperties = {
   fontFamily: 'var(--font-body, Inter, sans-serif)',
 }
 
-type Shift = {
-  id: string
-  clocked_in: string
-  clocked_out: string | null
-  total_minutes: number | null
-}
+type Shift = WorkShift & { id: string }
 
 interface EmployeeHistoryModalProps {
   employeeId: string
   employeeName: string
   // earnings (minutes x rate) are pay: only the owner gets a rate; null = no earnings shown
   hourlyRate: number | null
+  // the database lets only the owner change a shift
+  canCorrect: boolean
   onClose: () => void
 }
 
@@ -40,7 +38,41 @@ function fmtHours(mins: number) {
   return h > 0 ? `${h} ชม. ${m} น.` : `${m} น.`
 }
 
-export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, onClose }: EmployeeHistoryModalProps) {
+function LeavingTime({ shift, onSaved }: { shift: Shift; onSaved: (s: Shift) => void }) {
+  const [typed, setTyped]   = useState('')
+  const [error, setError]   = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const save = async () => {
+    const wrong = leavingTimeError(shift.clocked_in, typed)
+    setError(wrong ?? '')
+    if (wrong) return
+    setSaving(true)
+    const { authClient, dbErrorText } = await import('@/lib/supabase-auth')
+    // only while it still carries the mark: another device may have corrected it
+    const { data, error: failed } = await authClient.from('employee_shifts')
+      .update({ clocked_out: new Date(typed).toISOString() })
+      .eq('id', shift.id).eq('clocked_out', shift.clocked_in)
+      .select('id, clocked_in, clocked_out, total_minutes').maybeSingle()
+    setSaving(false)
+    if (failed) setError(`บันทึกไม่ได้: ${dbErrorText(failed)}`)
+    else if (!data) setError('ยังไม่ได้บันทึก กะนี้ถูกแก้จากเครื่องอื่นแล้ว ปิดแล้วเปิดหน้านี้ใหม่')
+    else onSaved(data as Shift)
+  }
+
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'flex-end', maxWidth: 270 }}>
+      <input type="datetime-local" aria-label={`เวลาออกของกะ ${fmtDate(shift.clocked_in)}`} value={typed} min={fieldTime(new Date(shift.clocked_in))} max={fieldTime(new Date())}
+        onChange={e => setTyped(e.target.value)}
+        style={{ minHeight: 44, padding: '0 8px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.4)', backgroundColor: '#1a1a1a', color: 'white', colorScheme: 'dark', fontSize: 13 }} />
+      <button type="button" onClick={() => void save()} disabled={saving}
+        style={{ minHeight: 44, padding: '0 14px', borderRadius: 8, border: 'none', backgroundColor: '#c9a84c', color: '#111', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>{saving ? 'กำลังบันทึก' : 'บันทึก'}</button>
+      {error && <div role="alert" style={{ flexBasis: '100%', color: '#ff8080', fontSize: 12 }}>{error}</div>}
+    </div>
+  )
+}
+
+export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, canCorrect, onClose }: EmployeeHistoryModalProps) {
   const [shifts, setShifts]   = useState<Shift[]>([])
   const [loading, setLoading] = useState(true)
   const [loadErr, setLoadErr] = useState('')
@@ -70,8 +102,7 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, onC
     load()
   }, [employeeId])
 
-  const completedShifts = shifts.filter(s => s.clocked_out)
-  const totalMinutes    = completedShifts.reduce((s, sh) => s + (sh.total_minutes ?? 0), 0)
+  const { done, minutes: totalMinutes, forgotten } = shiftTotals(shifts)
   const totalHours      = totalMinutes / 60
   const totalEarnings   = hourlyRate ? Math.round(totalHours * hourlyRate) : null
 
@@ -91,8 +122,8 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, onC
         {!loading && !loadErr && (
           <div style={{ padding: '14px 24px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', gap: 24, flexShrink: 0 }}>
             <div>
-              <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>กะทั้งหมด</div>
-              <div style={{ color: 'white', fontSize: 20, fontWeight: 700 }}>{completedShifts.length}</div>
+              <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>กะที่รู้เวลา</div>
+              <div style={{ color: 'white', fontSize: 20, fontWeight: 700 }}>{done}</div>
             </div>
             <div>
               <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>ชั่วโมงรวม</div>
@@ -104,6 +135,12 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, onC
                 <div style={{ color: '#c9a84c', fontSize: 20, fontWeight: 700 }}>{totalEarnings.toLocaleString()} ₭</div>
               </div>
             )}
+          </div>
+        )}
+
+        {forgotten > 0 && (
+          <div role="status" style={{ margin: '12px 24px 0', padding: '10px 14px', borderRadius: 9, border: '1px solid rgba(245,158,11,0.4)', backgroundColor: 'rgba(245,158,11,0.08)', color: '#f5b04a', fontSize: 13, flexShrink: 0 }}>
+            ลืมออกกะ {forgotten} ครั้ง ยังไม่นับในชั่วโมงรวม{canCorrect ? ' ใส่เวลาที่ออกจริงด้านล่าง' : ' ให้เจ้าของร้านใส่เวลาที่ออกจริง'}
           </div>
         )}
 
@@ -126,16 +163,18 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, onC
                   <div>
                     <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: 600 }}>{fmtDate(s.clocked_in)}</div>
                     <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 12, marginTop: 2 }}>
-                      {fmtTime(s.clocked_in)} — {s.clocked_out ? fmtTime(s.clocked_out) : <span style={{ color: '#4cba7f' }}>ยังทำงานอยู่</span>}
+                      {fmtTime(s.clocked_in)} — {forgotToClockOut(s) ? <span style={{ color: '#f5b04a' }}>ลืมออกกะ</span> : s.clocked_out ? fmtTime(s.clocked_out) : <span style={{ color: '#4cba7f' }}>ยังทำงานอยู่</span>}
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    {s.total_minutes != null ? (
+                    {forgotToClockOut(s) ? (
+                      canCorrect && <LeavingTime shift={s} onSaved={saved => setShifts(list => list.map(x => x.id === saved.id ? saved : x))} />
+                    ) : s.total_minutes != null ? (
                       <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: 600 }}>{fmtHours(s.total_minutes)}</div>
                     ) : (
                       <div style={{ color: '#4cba7f', fontSize: 12 }}>ทำงานอยู่</div>
                     )}
-                    {s.total_minutes != null && hourlyRate && (
+                    {s.total_minutes != null && !forgotToClockOut(s) && hourlyRate && (
                       <div style={{ color: '#c9a84c', fontSize: 11, marginTop: 1 }}>
                         {Math.round(s.total_minutes / 60 * hourlyRate).toLocaleString()} ₭
                       </div>
