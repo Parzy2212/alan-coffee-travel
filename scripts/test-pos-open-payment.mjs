@@ -1,5 +1,6 @@
 // While the payment window is open nothing may change what the customer pays or take the bill away: member rates and the
 // rounding step that arrive late wait until it closes, and Ctrl+H (hold) and Ctrl+L (held bills) do nothing.
+// A bill being held cannot be sold meanwhile, a lost answer does not hold it twice, and its member stays off the next bill.
 // Needs a production build with the stub address (see test-pos-look.mjs), no database.
 //   node scripts/test-pos-open-payment.mjs [http://localhost:3150]
 import { launch, openPos, SHOP } from './pos-look-stub.mjs'
@@ -38,5 +39,31 @@ await Promise.all(['new', 'classic'].map(async look => {
   } catch (e) { check(`${look}: finished`, false, String(e).slice(0, 400)); await p.screenshot({ path: `.shots-tmp/open-payment-${look}.png` }) }
   check(`${look}: no page errors`, !x.errors.length, x.errors.join())
   await x.context.close()
+}))
+await Promise.all(['new', 'classic'].map(async look => {
+  const x = await openPos(browser, APP, { look }), { page: p, state } = x, is = look === 'new'
+  const holdWindow = is ? p.getByRole('dialog', { name: 'พักบิล' }) : p.getByPlaceholder('(ไม่บังคับ)'), payment = p.getByRole('button', { name: is ? 'QR โค้ด' : /QR/ })
+  const save = async () => { await (is ? holdWindow.getByLabel('ชื่อลูกค้า') : holdWindow).fill('Table 4'); await (is ? holdWindow.getByRole('button', { name: 'พักบิล', exact: true }) : p.locator('button', { hasText: /^พักออเดอร์$/ }).last()).click() }
+  const cart = () => p.evaluate(() => JSON.parse(localStorage.getItem('pos_cart') ?? '[]').length)
+  try {
+    await p.keyboard.press('3'); await p.keyboard.press('@'); await (is ? p.getByLabel('เบอร์โทรลูกค้า') : p.getByPlaceholder(/เบอร์/)).first().fill('02055550001'); await p.getByRole('button', { name: 'ค้นหา' }).click()
+    await p.getByText('Test Customer').first().click(); await p.waitForTimeout(400)
+    // the bill reaches the server, the answer does not come back in time
+    let lost = true, go; const slow = new Promise(ok => { go = ok })
+    await x.context.route(u => u.pathname.endsWith('/held_orders'), async r => {
+      if (r.request().method() !== 'POST') return r.fallback()
+      if (!lost) { await slow; return r.fallback() }
+      lost = false; state.held.unshift({ created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 1e7).toISOString(), note: null, ...r.request().postDataJSON() }); await r.abort()
+    })
+    await p.keyboard.press('Control+h'); await save()
+    check(`${look}: no answer: says it is not known`, await p.getByText(/ยังไม่รู้ว่าพักบิลแล้วหรือยัง/).first().waitFor({ timeout: 15000 }).then(() => true, () => false)); check(`${look}: the bill stays on screen`, await cart() === 1)
+    await save(); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(200); await p.keyboard.press('Control+p'); await p.waitForTimeout(500)
+    check(`${look}: while it is being held, payment does not open`, await holdWindow.isVisible() && await payment.count() === 0)
+    go(); await holdWindow.waitFor({ state: 'detached' }); await p.waitForTimeout(400)
+    check(`${look}: held once, bill empty`, state.held.length === 1 && await cart() === 0, `${state.held.length} held`)
+    check(`${look}: the member is not on the next bill`, await p.getByText('Test Customer').count() === 0)
+    if (is) { await p.keyboard.press('Control+l'); await p.getByRole('button', { name: /^ลบ/ }).first().click(); await p.getByRole('button', { name: 'ลบเลย' }).dblclick(); await p.waitForTimeout(800); check('new: a double tap on delete deletes, nothing comes back', state.held.length === 0 && await cart() === 0 && !await p.getByText(/เรียกคืนไม่ได้/).count()) }
+  } catch (e) { check(`${look}: holding finished`, false, String(e).slice(0, 400)); await p.screenshot({ path: `.shots-tmp/holding-${look}.png` }) }
+  check(`${look}: holding, no page errors`, !x.errors.length, x.errors.join()); await x.context.close()
 }))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)

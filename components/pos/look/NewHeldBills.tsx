@@ -17,6 +17,7 @@ export function NewHeldOrdersModal({ heldOrders, onResume, onDelete, onClose, er
   const { lang } = useLang()
   const { search, setSearch, sort, setSort, filtered } = useHeldList(heldOrders)
   const [asked, setAsked] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
   return (
     <Dialog title={`${t('heldBills', lang)}${heldOrders.length > 0 ? ` ${heldOrders.length}` : ''}`} sub={t('heldHint', lang)} onClose={onClose}
       foot={(error || loadError) && <div role="alert" className={css.alert}>{error ?? loadError}</div>}>
@@ -48,8 +49,9 @@ export function NewHeldOrdersModal({ heldOrders, onResume, onDelete, onClose, er
             </div>
             {asked === held.id ? <div className={css.row} style={{ marginTop: 8 }}>
               <span className={css.grow}>{t('deleteHeldAsk', lang)}</span>
-              <button className={css.btnBad} style={{ minHeight: 44 }} onClick={() => { setAsked(null); onDelete(held.id) }}>{t('deleteIt', lang)}</button>
-              <button className={css.btn} onClick={() => setAsked(null)}>{t('keepIt', lang)}</button>
+              <button className={css.btnBad} style={{ minHeight: 44 }} disabled={deleting}
+                onClick={async () => { setDeleting(true); await onDelete(held.id); setDeleting(false); setAsked(null) }}>{t('deleteIt', lang)}</button>
+              <button className={css.btn} disabled={deleting} onClick={() => setAsked(null)}>{t('keepIt', lang)}</button>
             </div> : <div className={css.row} style={{ marginTop: 8 }}>
               <button className={`${css.btnMain} ${css.grow}`} onClick={async () => { if (await onResume(held)) onClose() }}>{t('resume', lang)}</button>
               <button className={css.btn} onClick={() => setAsked(held.id)} aria-label={`${t('remove', lang)}: ${names || t('noName', lang)}`}><Icon name="trash" /></button>

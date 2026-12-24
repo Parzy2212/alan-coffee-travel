@@ -251,6 +251,7 @@ const LOOK = {
   forgotHelp:     ['The owner can set a new PIN for anyone, a manager only for cashiers. Back office: Team, Staff list.', 'เจ้าของร้านตั้ง PIN ใหม่ให้ได้ทุกคน ผู้จัดการตั้งให้ได้เฉพาะพนักงานขาย ที่หลังบ้าน: ทีมงาน > รายชื่อพนักงาน', 'ເຈົ້າຂອງຮ້ານຕັ້ງ PIN ໃໝ່ໃຫ້ໄດ້ທຸກຄົນ ຜູ້ຈັດການຕັ້ງໃຫ້ໄດ້ສະເພາະພະນັກງານຂາຍ ທີ່ຫຼັງບ້ານ: ທີມງານ > ລາຍຊື່ພະນັກງານ'],
   understood:     ['Got it', 'เข้าใจแล้ว', 'ເຂົ້າໃຈແລ້ວ'],
   heldHint:       ['Bring a bill back to the till', 'กดเรียกคืนเพื่อดึงบิลกลับมา', 'ກົດເອີ້ນຄືນເພື່ອດຶງບິນກັບມາ'],
+  holdUnsure:     ['No answer, so this bill may or may not be held. Press Hold again: it will not be held twice. To take payment instead, check Held bills first.', 'ไม่มีคำตอบ ยังไม่รู้ว่าพักบิลแล้วหรือยัง กดพักอีกครั้งได้ ไม่ซ้ำ ถ้าจะรับเงินแทน ให้ดูที่ บิลที่พัก ก่อน', 'ບໍ່ມີຄຳຕອບ ຍັງບໍ່ຮູ້ວ່າພັກບິນແລ້ວຫຼືຍັງ ກົດພັກອີກຄັ້ງໄດ້ ບໍ່ຊ້ຳ ຖ້າຈະຮັບເງິນແທນ ໃຫ້ເບິ່ງທີ່ ບິນທີ່ພັກ ກ່ອນ'],
   deleteHeldAsk:  ['Delete this held bill?', 'ลบบิลที่พักนี้?', 'ລຶບບິນທີ່ພັກນີ້ບໍ?'],
   deleteIt:       ['Delete it', 'ลบเลย', 'ລຶບເລີຍ'],
   keepIt:         ['Keep', 'เก็บไว้', 'ເກັບໄວ້'],

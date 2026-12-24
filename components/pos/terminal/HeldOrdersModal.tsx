@@ -8,7 +8,7 @@ import { useHeldList, heldLong, heldWhen, type HeldSort } from '@/components/pos
 export function HeldOrdersModal({ heldOrders, onResume, onDelete, onClose, error, loadError }: {
   heldOrders: HeldOrder[]
   onResume: (held: HeldOrder) => Promise<boolean>
-  onDelete: (id: string) => void
+  onDelete: (id: string) => Promise<void>
   onClose: () => void
   error: string | null
   loadError: string | null
