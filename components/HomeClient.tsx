@@ -17,8 +17,6 @@ const WALK = 'M13 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM10 21l2-6-3-3 1-5 4 1 2 3 3 1M1
 const NO_SIGNAL = 'M2 20h.01M7 20v-4M12 20v-8M17 20v-8M22 4v16M2 2l20 20'
 const MESSAGE = 'M7.9 20A9 9 0 1 0 4 16.1L2 22Z'
 
-const HISTORY_SOURCE = 'https://www.tourismlaos.org/southern-provinces/attapeu-province/'
-
 export default function HomeClient({ data }: { data: HomeData }) {
   const { lang } = useLang()
   return (
@@ -61,8 +59,10 @@ export default function HomeClient({ data }: { data: HomeData }) {
                 <article key={k}>
                   <h3>{tr(`home_${k}_title`, lang)}</h3>
                   <p>{tr(`home_${k}_text`, lang)}</p>
-                  <a href={HISTORY_SOURCE} target="_blank" rel="noopener noreferrer">{tr('home_source', lang)}</a>
-                  {k === 'trail' && <> <a href={SOURCES.canada.url} target="_blank" rel="noopener noreferrer">{tr('home_trail_safety', lang)}</a></>}
+                  <a href={SOURCES.tourismLaos.url} target="_blank" rel="noopener noreferrer">{tr('home_source', lang)}</a>
+                  {k === 'trail' && ([['canada', 'home_trail_safety'], ['uk', 'home_trail_safety_uk']] as const).map(([id, label]) => (
+                    <div key={id}><a href={SOURCES[id].url} target="_blank" rel="noopener noreferrer">{tr(label, lang)}</a></div>
+                  ))}
                 </article>
               ))}
             </div>

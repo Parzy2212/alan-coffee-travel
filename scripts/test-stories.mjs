@@ -1,5 +1,5 @@
 // /history and /food in three languages: fits every width, tappable links, every section leads to a listed source,
-// nothing marked as unchecked. Needs a production build; no database.
+// nothing marked as unchecked. The homepage keeps its bomb warning. Needs a production build; no database.
 //   node scripts/test-stories.mjs [http://localhost:3150] [shotsDir]
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright-core'
@@ -19,13 +19,17 @@ for (const path of ['/history', '/food']) {
     await page.waitForFunction(l => document.documentElement.dataset.lang === l && document.querySelector('main h1'), lang)
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 }); await page.waitForTimeout(300)
+      const pictures = await page.evaluate(async () => {
+        const broken = []
+        for (const i of document.querySelectorAll('main img')) { i.loading = 'eager'; await i.decode().catch(() => broken.push(i.src)) }
+        return broken
+      })
       const r = await page.evaluate(() => ({
         wide: document.documentElement.scrollWidth > innerWidth, h1: document.querySelectorAll('h1').length,
         small: [...document.querySelectorAll('main a')].filter(a => { const b = a.getBoundingClientRect(); return b.height < 43.5 || b.width < 43.5 }).map(a => a.outerHTML.slice(0, 120)),
         clipped: [...document.querySelectorAll('main :is(h1,h2,p,li)')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.slice(0, 60)),
-        pictures: [...document.querySelectorAll('main img')].filter(i => i.complete && !i.naturalWidth).map(i => i.src),
       }))
-      check(`${path} ${lang} ${width}: fits, one h1, 44px links, pictures open`, !r.wide && r.h1 === 1 && !r.small.length && !r.clipped.length && !r.pictures.length, JSON.stringify(r))
+      check(`${path} ${lang} ${width}: fits, one h1, 44px links, pictures open`, !r.wide && r.h1 === 1 && !r.small.length && !r.clipped.length && !pictures.length, JSON.stringify({ ...r, pictures }))
       if (SHOTS && (width === 390 || width === 1440)) await page.screenshot({ path: `${SHOTS}/${path.slice(1)}-${lang}-${width}.png`, fullPage: true })
     }
     const s = await page.evaluate(() => {
@@ -39,5 +43,17 @@ for (const path of ['/history', '/food']) {
     check(`${path} ${lang}: only Lao readers see that the translation is unchecked`, (await page.getByText('ຍັງບໍ່ທັນມີຄົນລາວກວດ').count() === 1) === (lang === 'lo'))
     await context.close()
   }
+}
+const WARNING = { th: /ต้องไปกับคนนำทาง.*ระเบิด.*อย่าจับวัตถุโลหะ/s, lo: /ຕ້ອງໄປກັບຄົນນຳທາງ.*ລະເບີດ.*ຢ່າຈັບວັດຖຸໂລຫະ/s, en: /only with a local guide.*Unexploded bombs.*do not touch metal/s }
+for (const lang of ['th', 'lo', 'en']) {
+  const context = await browser.newContext({ serviceWorkers: 'block' })
+  await context.addInitScript(l => localStorage.setItem('alan_lang', l), lang)
+  await context.route(u => u.origin !== APP, r => r.abort())
+  const page = await context.newPage(); await page.goto(APP, { timeout: 60000 })
+  await page.waitForFunction(l => document.documentElement.dataset.lang === l, lang)
+  const trail = page.locator('#history article').nth(1)
+  check(`home ${lang}: the trail text says guide, bombs and metal, and links to both governments`, WARNING[lang].test(await trail.innerText())
+    && await trail.locator('a[href*="travel.gc.ca"], a[href*="gov.uk"]').count() === 2, await trail.innerText())
+  await context.close()
 }
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)

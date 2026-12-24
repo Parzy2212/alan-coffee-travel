@@ -102,9 +102,9 @@ export const HISTORY: Story = {
         th: 'ถ้าอยากดูเส้นทางโฮจิมินห์ ให้ไปกับคนนำทางในพื้นที่',
         lo: 'ຖ້າຢາກເບິ່ງເສັ້ນທາງໂຮຈິມິນ ໃຫ້ໄປກັບຄົນນຳທາງໃນພື້ນທີ່',
       }, {
-        en: 'The rainy season normally runs from May to October. Rivers can rise within hours, so ask about the road before you leave.',
-        th: 'หน้าฝนปกติอยู่ราวเดือนพฤษภาคมถึงตุลาคม น้ำในแม่น้ำขึ้นได้ภายในไม่กี่ชั่วโมง ถามสภาพถนนก่อนออกเดินทาง',
-        lo: 'ລະດູຝົນປົກກະຕິຢູ່ປະມານເດືອນພຶດສະພາຫາຕຸລາ ນ້ຳໃນແມ່ນ້ຳຂຶ້ນໄດ້ພາຍໃນບໍ່ເທົ່າໃດຊົ່ວໂມງ ໃຫ້ຖາມສະພາບຖະໜົນກ່ອນອອກເດີນທາງ',
+        en: 'The rainy season normally runs from May to October and can last into November. Rivers can rise within hours, so ask about the road before you leave.',
+        th: 'หน้าฝนปกติอยู่ราวเดือนพฤษภาคมถึงตุลาคม และอาจยาวถึงพฤศจิกายน น้ำในแม่น้ำขึ้นได้ภายในไม่กี่ชั่วโมง ถามสภาพถนนก่อนออกเดินทาง',
+        lo: 'ລະດູຝົນປົກກະຕິຢູ່ປະມານເດືອນພຶດສະພາຫາຕຸລາ ແລະ ອາດຍາວເຖິງພະຈິກ ນ້ຳໃນແມ່ນ້ຳຂຶ້ນໄດ້ພາຍໃນບໍ່ເທົ່າໃດຊົ່ວໂມງ ໃຫ້ຖາມສະພາບຖະໜົນກ່ອນອອກເດີນທາງ',
       }], sources: ['uk', 'canada', 'reuters', 'tourismLaos'],
     },
   ],
