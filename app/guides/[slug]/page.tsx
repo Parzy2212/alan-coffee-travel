@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { supabase } from '@/lib/supabase'
 import { GUIDE_COLUMNS } from '@/lib/guide-columns'
 import { notFound } from 'next/navigation'
@@ -9,13 +10,16 @@ export const runtime = 'edge'
 
 const BASE_URL = 'https://alancoffeetravel.com'
 
+// An outage must not tell Google and visitors that the guide does not exist: only "no such row" is a 404.
+const loadGuide = cache(async (slug: string) => {
+  const { data, error } = await supabase.from('guides').select(GUIDE_COLUMNS).eq('slug', slug).maybeSingle()
+  if (error) throw error
+  return data
+})
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
-  const { data } = await supabase
-    .from('guides')
-    .select('name, bio, bio_en, province, profile_photo_url, photo_url, specialties, languages, languages_spoken')
-    .eq('slug', slug)
-    .single()
+  const data = await loadGuide(slug)
 
   if (!data) return { title: 'Guide' }
 
@@ -51,15 +55,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function GuideProfilePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
 
-  const { data: guide } = await supabase
-    .from('guides')
-    .select(GUIDE_COLUMNS)
-    .eq('slug', slug)
-    .single()
-
+  const guide = await loadGuide(slug)
   if (!guide) notFound()
 
-  const { data: trips } = await supabase.from('experiences').select(TRIP_CARD_COLUMNS).eq('guide_id', guide.id).eq('status', 'active').order('featured', { ascending: false })
+  const { data: trips, error } = await supabase.from('experiences').select(TRIP_CARD_COLUMNS).eq('guide_id', guide.id).eq('status', 'active').order('featured', { ascending: false })
+  if (error) console.error('GuideProfilePage: failed to load trips', error)
 
   const guideJsonLd = {
     '@context': 'https://schema.org',

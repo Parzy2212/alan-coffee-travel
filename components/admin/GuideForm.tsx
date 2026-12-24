@@ -1,21 +1,15 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { PROVINCES, PROVINCE_DISTRICTS, PROVINCE_TH, districtTh } from '@/lib/lao-districts'
+import { LANGUAGES, SPECIALTIES, thaiOf } from '@/lib/guide-words'
 import { adminDb, changedColumns, insertOnce, pictureExt, uploadPicture, type AdminList } from './api'
 import { guideVerified, guideVisible, type Guide, type Place } from './types'
 import { Avatar } from './GuidesTab'
 import { Box, Chips, ErrorBox, Field, Fold, FormFrame, ListState, Sheet, Toggle, useBackCloses, useChange } from './ui'
 import s from './admin.module.css'
 
-// The English words are what the database stores and the website filters on.
-export const LANGUAGE_TH: Record<string, string> = {
-  English: 'อังกฤษ', Lao: 'ลาว', Thai: 'ไทย', French: 'ฝรั่งเศส', Chinese: 'จีน',
-  Vietnamese: 'เวียดนาม', German: 'เยอรมัน', Russian: 'รัสเซีย', Japanese: 'ญี่ปุ่น', Korean: 'เกาหลี',
-}
-const SPECIALTY_TH: Record<string, string> = {
-  Trekking: 'เดินป่า', Wildlife: 'สัตว์ป่า', 'Culture & History': 'วัฒนธรรมและประวัติศาสตร์', Photography: 'ถ่ายรูป', Fishing: 'ตกปลา',
-  Kayaking: 'พายคายัค', 'Village Homestay': 'โฮมสเตย์ในหมู่บ้าน', 'Bird Watching': 'ดูนก', 'Motorbike Tours': 'ขี่มอเตอร์ไซค์เที่ยว', 'Coffee & Food': 'กาแฟและอาหาร',
-}
+export const LANGUAGE_TH = thaiOf(LANGUAGES)
+const SPECIALTY_TH = thaiOf(SPECIALTIES)
 
 const toggled = (all: string[], one: string) => all.includes(one) ? all.filter(x => x !== one) : [...all, one]
 // known choices first, then anything older rows hold that is not on the list, so saving never drops it

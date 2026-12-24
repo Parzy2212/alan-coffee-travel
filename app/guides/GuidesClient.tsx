@@ -7,7 +7,8 @@ import { useLang } from '@/contexts/LanguageContext'
 import { tr } from '@/lib/translations'
 import { whatsappUrl } from '@/lib/contact'
 import { GUIDE_COLUMNS } from '@/lib/guide-columns'
-import { guideBio, guideFacts, guideLanguages, guideName, guidePhoto, languageName, type Guide } from '@/lib/guide-text'
+import { guideBio, guideFacts, guideLanguages, guideName, guidePhoto, type Guide } from '@/lib/guide-text'
+import { LANGUAGES, wordIn } from '@/lib/guide-words'
 import site from '@/components/site/site.module.css'
 import s from '../destinations/places.module.css'
 import g from './guides.module.css'
@@ -61,7 +62,7 @@ export default function GuidesClient() {
             </select>
             <select value={language} onChange={e => setLanguage(e.target.value)} aria-label={tr('guides_all_languages', lang)}>
               <option value="all">{tr('guides_all_languages', lang)}</option>
-              {languages.map(l => <option key={l} value={l}>{languageName(l, lang)}</option>)}
+              {languages.map(l => <option key={l} value={l}>{wordIn(LANGUAGES, l, lang)}</option>)}
             </select>
           </div>
         )}

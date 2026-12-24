@@ -236,7 +236,7 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   await nav('ไกด์'); await see('Kham Sample'); T('guides: the hidden one is listed', await page.locator('article').count() === 3); await shot('20-guides')
   const sw = (who, name) => card(who).getByRole('switch', { name })
   T('verified switch shows what visitors see', await sw('Noy', 'ตรวจตัวตนแล้ว').getAttribute('aria-checked') === 'false')
-  await sw('Noy', 'ตรวจตัวตนแล้ว').click(); await see('ขึ้นป้ายผ่านการรับรองแล้ว'); let g = await guide(2); T('verified: the column the website reads', g.verified === true && g.is_verified === true)
+  await sw('Noy', 'ตรวจตัวตนแล้ว').click(); await see('บันทึกว่าตรวจตัวตนแล้ว'); let g = await guide(2); T('verified: the column the website reads', g.verified === true && g.is_verified === true)
   await sw('Kham', 'แสดงบนเว็บ').click(); await see('Kham Sample: แสดงบนเว็บแล้ว'); g = await guide(3); T('shown: both columns', g.active === true && g.status === 'active')
   await sw('Noy', 'ไกด์แนะนำ').click(); await see('เป็นไกด์แนะนำแล้ว'); T('featured', (await guide(2)).featured)
   stub.fail = m => m === 'PATCH'; await sw('Noy', 'ไกด์แนะนำ').click(); T('switch failed: said, switch stays', await see('ยังไม่ได้บันทึก') && await sw('Noy', 'ไกด์แนะนำ').getAttribute('aria-checked') === 'true'); stub.fail = null

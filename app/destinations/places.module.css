@@ -24,7 +24,7 @@
 
 .back { padding-top: 16px; }
 .detail { padding-top: 8px; padding-bottom: 72px; }
-.detail .photo { margin-top: 28px; aspect-ratio: 16 / 10; }
+.detail > .photo { margin-top: 28px; aspect-ratio: 16 / 10; }
 .more { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .more img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--site-raised); }
 .body { display: grid; gap: 32px; margin-top: 40px; }
@@ -40,7 +40,7 @@
 
 @media (min-width: 768px) {
   .page h1 { font-size: 48px; }
-  .detail .photo { aspect-ratio: 16 / 8; }
+  .detail > .photo { aspect-ratio: 16 / 8; }
   .more { grid-template-columns: repeat(4, 1fr); }
 }
 @media (min-width: 1024px) {

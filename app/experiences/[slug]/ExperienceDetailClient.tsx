@@ -6,7 +6,8 @@ import JsonLd from '@/components/JsonLd'
 import InquiryModal from '@/components/InquiryModal'
 import { useLang } from '@/contexts/LanguageContext'
 import { tr } from '@/lib/translations'
-import { guideName, languageName, type Guide } from '@/lib/guide-text'
+import { guideName, type Guide } from '@/lib/guide-text'
+import { LANGUAGES, wordIn } from '@/lib/guide-words'
 import TripList, { tripFacts, tripTitle, type TripCard } from '../TripList'
 import site from '@/components/site/site.module.css'
 import s from '../../destinations/places.module.css'
@@ -32,7 +33,7 @@ function Points({ title, items }: { title: string; items: string[] | null }) {
   return <section className={g.block}><h2>{title}</h2><ul className={g.points} lang="en">{items.map((x, i) => <li key={i}>{x}</li>)}</ul></section>
 }
 
-export default function ExperienceDetailClient({ trip, guide, similar, tripJsonLd }: { trip: Trip; guide: Guide | null; similar: TripCard[]; tripJsonLd: object }) {
+export default function ExperienceDetailClient({ trip, guide, similar, tripJsonLd }: { trip: Trip; guide: Pick<Guide, 'id' | 'name' | 'slug'> | null; similar: TripCard[]; tripJsonLd: object }) {
   const { lang } = useLang()
   const [asking, setAsking] = useState(false)
   const title = tripTitle(trip, lang)
@@ -68,7 +69,7 @@ export default function ExperienceDetailClient({ trip, guide, similar, tripJsonL
               <li>{tr('exp_h1', lang)}</li>
               {people && <li>{tr('exp_group', lang)}: {people} {tr('exp_min_max', lang)}</li>}
               {trip.difficulty && <li>{tr('exp_difficulty', lang)}: {trip.difficulty}</li>}
-              {!!trip.languages?.length && <li>{tr('exp_lang', lang)}: {trip.languages.map(l => languageName(l, lang)).join(', ')}</li>}
+              {!!trip.languages?.length && <li>{tr('exp_lang', lang)}: {trip.languages.map(l => wordIn(LANGUAGES, l, lang)).join(', ')}</li>}
               {trip.meeting_point && <li>{tr('exp_meeting', lang)}: {trip.meeting_point}</li>}
               {guide && <li>{tr('about_guide', lang)}: {guide.slug ? <a className={s.link} href={`/guides/${guide.slug}`}>{guideName(guide, lang)}</a> : guideName(guide, lang)}</li>}
             </ul>

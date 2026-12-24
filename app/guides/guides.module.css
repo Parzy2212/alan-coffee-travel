@@ -12,6 +12,7 @@
 .text { white-space: pre-line; }
 .text + .text { margin-top: 16px; }
 .block { margin-top: 48px; }
+.skills { margin: 28px 0; }
 .block > :is(ul, div) { margin-top: 12px; }
 .points { list-style: disc; margin: 12px 0 0; padding-left: 22px; }
 .points li { padding: 4px 0; }
