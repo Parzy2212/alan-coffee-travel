@@ -1,0 +1,35 @@
+/* Guide and trip pages; the rest of their look is app/destinations/places.module.css. */
+.words { overflow-wrap: anywhere; }
+.rows { list-style: none; margin: 0; padding: 0 0 72px; display: grid; gap: 40px; align-items: start; }
+.row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 20px; }
+.row .face { width: 96px; }
+.row > :only-child { grid-column: 1 / -1; }
+.face { display: block; width: 100%; max-width: 420px; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: var(--site-raised); }
+.name a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
+.name a:hover { text-decoration: underline; text-underline-offset: 6px; }
+.short { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.person { display: grid; gap: 28px; margin-top: 8px; }
+.text { white-space: pre-line; }
+.text + .text { margin-top: 16px; }
+.block { margin-top: 48px; }
+.block > :is(ul, div) { margin-top: 12px; }
+.points { list-style: disc; margin: 12px 0 0; padding-left: 22px; }
+.points li { padding: 4px 0; }
+.ask { border: 0; cursor: pointer; font-family: inherit; }
+.closed { margin-top: 12px; color: var(--site-sec); }
+.pair { display: grid; gap: 0 40px; }
+.trips { gap: 40px; }
+.trips h3 { margin: 8px 0 0; font-size: 20px; line-height: 1.35; font-weight: 500; }
+.trips h3 a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
+.trips h3 a:hover { text-decoration: underline; text-underline-offset: 6px; }
+
+@media (min-width: 768px) {
+  .person { grid-template-columns: 260px minmax(0, 1fr); gap: 48px; }
+  .pair, .trips { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 1024px) {
+  .rows { grid-template-columns: 1fr 1fr; gap: 56px 64px; }
+  .row { grid-template-columns: 140px minmax(0, 1fr); gap: 28px; }
+  .row .face { width: 140px; }
+  .person { grid-template-columns: 380px minmax(0, 1fr); gap: 72px; }
+}

@@ -60,6 +60,19 @@ const strings = {
   contact_where_text: { en: 'Attapeu, Laos. Ask us for the way on WhatsApp.', lo: 'ອັດຕະປື ລາວ ຖາມທາງໄດ້ທາງ WhatsApp', th: 'อัตตะปือ ลาว ถามทางได้ทาง WhatsApp' },
 
   // ── Requests from visitors ──
+  guides_sub: { en: 'Tours are not open yet. You can ask us about a guide now.', lo: 'ທົວຍັງບໍ່ທັນເປີດ ແຕ່ຖາມເລື່ອງໄກດ໌ໄດ້', th: 'ทัวร์ยังไม่เปิด แต่ถามเรื่องไกด์ได้' },
+  guides_all: { en: 'All guides', lo: 'ໄກດ໌ທັງໝົດ', th: 'ไกด์ทั้งหมด' },
+  guides_empty: { en: 'No guides yet.', lo: 'ຍັງບໍ່ມີໄກດ໌', th: 'ยังไม่มีไกด์' },
+  guides_speaks: { en: 'Speaks', lo: 'ເວົ້າໄດ້:', th: 'พูดได้:' },
+  guides_years: { en: 'Years of experience: {n}', lo: 'ປະສົບການ {n} ປີ', th: 'ประสบการณ์ {n} ปี' },
+  lang_lao: { en: 'Lao', lo: 'ລາວ', th: 'ลาว' },
+  lang_thai: { en: 'Thai', lo: 'ໄທ', th: 'ไทย' },
+  lang_english: { en: 'English', lo: 'ອັງກິດ', th: 'อังกฤษ' },
+  exp_all: { en: 'All trips', lo: 'ທຣິບທັງໝົດ', th: 'ทริปทั้งหมด' },
+  exp_days: { en: 'Days: {n}', lo: '{n} ວັນ', th: '{n} วัน' },
+  exp_hours: { en: 'Hours: {n}', lo: '{n} ຊົ່ວໂມງ', th: '{n} ชั่วโมง' },
+  exp_similar: { en: 'Similar trips', lo: 'ທຣິບທີ່ຄ້າຍກັນ', th: 'ทริปที่คล้ายกัน' },
+  exp_bring: { en: 'What to bring', lo: 'ສິ່ງທີ່ຕ້ອງນຳມາ', th: 'สิ่งที่ต้องนำมา' },
   gp_contact: { en: 'Ask about this guide', lo: 'ຖາມເລື່ອງໄກດ໌ຄົນນີ້', th: 'ถามเรื่องไกด์คนนี้' },
   inq_name: { en: 'Your name', lo: 'ຊື່', th: 'ชื่อ' },
   inq_phone: { en: 'WhatsApp or phone', lo: 'WhatsApp ຫຼື ເບີໂທ', th: 'WhatsApp หรือเบอร์โทร' },
@@ -154,90 +167,33 @@ const strings = {
   try_again:                { en: 'Try Again',               lo: 'ລອງໃໝ່',              th: 'ลองอีกครั้ง'           },
 
   // ── Guides page ───────────────────────────────────────────────────────
-  guides_eyebrow: { en: 'Local Expertise', lo: 'ຄວາມຊ່ຽວຊານທ້ອງຖິ່ນ', th: 'ความเชี่ยวชาญท้องถิ่น' },
-  guides_h1:      { en: 'Find Your Guide', lo: 'ຫາໄກດ໌ຂອງທ່ານ',    th: 'หาไกด์ของคุณ'         },
-  guides_sub: {
-    en: 'Trusted local guides who know Laos deeply — its paths, its people, and the places that never appear on maps.',
-    lo: 'ໄກດ໌ທ້ອງຖິ່ນທີ່ໄວ້ໃຈໄດ້ — ຮູ້ຈັກລາວລຶ້ກ, ຮູ້ທາງ, ຮູ້ຄົນ, ແລະ ຮູ້ບ່ອນທ່ຽວທີ່ຍັງບໍ່ທັນຂຶ້ນແຜນທີ່.',
-    th: 'ไกด์ท้องถิ่นที่ไว้วางใจได้ — รู้จักลาวลึกซึ้ง รู้เส้นทาง รู้จักผู้คน และรู้สถานที่ที่ไม่เคยปรากฏบนแผนที่',
-  },
-  guides_all_provinces:  { en: 'All Provinces',  lo: 'ທຸກແຂວງ',   th: 'ทุกจังหวัด' },
   guides_all_languages:  { en: 'All Languages',  lo: 'ທຸກພາສາ',   th: 'ทุกภาษา'    },
-  guides_singular:       { en: 'guide',          lo: 'ຄົນ',        th: 'คน'          },
-  guides_plural:         { en: 'guides',         lo: 'ຄົນ',        th: 'คน'          },
   guides_no_results:     { en: 'No guides found',   lo: 'ບໍ່ພົບໄກດ໌', th: 'ไม่พบไกด์'    },
-  guides_no_results_sub: { en: 'Try adjusting your filters.', lo: 'ລອງປ່ຽນການກັ່ນຕອງ.', th: 'ลองปรับตัวกรอง' },
-  guides_yrs_exp:     { en: 'yrs exp',              lo: 'ປີ',                  th: 'ปี'                  },
-  guides_verified:    { en: 'VERIFIED',              lo: 'ຜ່ານການຢັ້ງຢືນ',    th: 'ผ่านการรับรอง'       },
-  guides_contact_via: { en: 'Contact via Alan Café', lo: 'ຕິດຕໍ່ຜ່ານ Alan Café', th: 'ติดต่อผ่าน Alan Café' },
-  guides_cta_h2: {
-    en: 'Not sure which guide is right for you?',
-    lo: 'ບໍ່ຮູ້ວ່າຈະເລືອກໄກດ໌ຄົນໃດ?',
-    th: 'ไม่แน่ใจว่าไกด์คนไหนเหมาะกับคุณ?',
-  },
-  guides_cta_p: {
-    en: 'Come to Alan Café in Attapeu. We know every guide personally and can match you to the right person for your journey.',
-    lo: 'ມາທີ່ Alan Café ໃນອັດຕະປື. ເຮົາຮູ້ຈັກທຸກຄົນໂດຍສ່ວນຕົວ ແລະ ຈະຊ່ວຍຈັບຄູ່ທ່ານກັບຄົນທີ່ເໝາະສົມທີ່ສຸດ.',
-    th: 'มาที่ Alan Café ในอัตตะปือ เรารู้จักไกด์ทุกคนเป็นการส่วนตัว และจะช่วยจับคู่คุณกับคนที่เหมาะสมที่สุดสำหรับการเดินทางของคุณ',
-  },
-  guides_cta_btn: { en: 'Get in Touch', lo: 'ຕິດຕໍ່ຫາ', th: 'ติดต่อเรา' },
 
   // ── AlanGuide Marketplace ─────────────────────────────────────────────
   nav_become_guide: { en: 'List Your Tours', lo: 'ລົງທະບຽນໄກດ໌', th: 'ลงทะเบียนไกด์' },
 
   // Guides browse
   guides_search:      { en: 'Search guides…',   lo: 'ຄົ້ນຫາ…',     th: 'ค้นหาไกด์…'    },
-  guides_all_ratings: { en: 'All Ratings',       lo: 'ທຸກຄະແນນ',   th: 'ทุกเรตติ้ง'   },
-  guides_sort_rating: { en: 'Top Rated',         lo: 'ຄະແນນສູງສຸດ', th: 'เรตติ้งสูงสุด' },
-  guides_sort_exp:    { en: 'Most Experienced',  lo: 'ປະສົບການສູງ',  th: 'ประสบการณ์สูง' },
-  guides_sort_feat:   { en: 'Featured',          lo: 'ແນະນຳ',       th: 'แนะนำ'         },
-  guides_view_profile: { en: 'View Profile',     lo: 'ເບິ່ງໂປຣໄຟລ໌', th: 'ดูโปรไฟล์'   },
-  guides_review:      { en: 'review',            lo: 'รีวิว',        th: 'รีวิว'          },
-  guides_reviews:     { en: 'reviews',           lo: 'รีวิว',        th: 'รีวิว'          },
-  guides_rating:      { en: 'Rating',            lo: 'ຄະແນນ',       th: 'เรตติ้ง'       },
 
   // Guide profile
-  gp_about:         { en: 'About',              lo: 'ກ່ຽວກັບ',     th: 'เกี่ยวกับ'    },
-  gp_experiences:   { en: 'Experiences',        lo: 'ທ່ຽວ',        th: 'ทัวร์'        },
-  gp_reviews:       { en: 'Reviews',            lo: 'ລີວີວ',       th: 'รีวิว'        },
   gp_photos:        { en: 'Photos',             lo: 'ຮູບ',         th: 'รูปภาพ'       },
-  gp_specialties:   { en: 'Specialties',        lo: 'ຄວາມຊ່ຽວຊານ', th: 'ความเชี่ยวชาญ' },
-  gp_languages:     { en: 'Languages',          lo: 'ພາສາ',        th: 'ภาษา'         },
-  gp_license:       { en: 'License Verified',   lo: 'ໃບອະນຸຍາດ',  th: 'ใบอนุญาต'    },
-  gp_years_exp:     { en: 'Years Experience',   lo: 'ປີປະສົບການ',  th: 'ปีประสบการณ์' },
-  gp_write_review:  { en: 'Write a Review',     lo: 'ຂຽນລີວີວ',   th: 'เขียนรีวิว'   },
-  gp_no_exp:        { en: 'No experiences listed yet.', lo: 'ຍັງບໍ່ມີທ່ຽວ', th: 'ยังไม่มีทัวร์' },
-  gp_no_reviews:    { en: 'No reviews yet — be the first!', lo: 'ຍັງບໍ່ມີລີວີວ', th: 'ยังไม่มีรีวิว' },
 
   // Experiences browse
   exp_eyebrow: { en: 'Tours', lo: 'ທົວ', th: 'ทัวร์' },
   exp_h1: { en: 'Tours are not open yet', lo: 'ທົວຍັງບໍ່ທັນເປີດ', th: 'ทัวร์ยังไม่เปิดรับ' },
   exp_sub: { en: 'We will announce it here when they open. Until then, ask us about places to visit.', lo: 'ເມື່ອເປີດຈະແຈ້ງຢູ່ໜ້ານີ້ ລະຫວ່າງນີ້ຖາມເລື່ອງບ່ອນທ່ຽວໄດ້', th: 'เมื่อเปิดจะประกาศที่หน้านี้ ระหว่างนี้ถามเรื่องที่เที่ยวได้' },
-  exp_all_cats:    { en: 'All Categories', lo: 'ທຸກປະເພດ',   th: 'ทุกหมวด'        },
-  exp_all_regions: { en: 'All Regions',    lo: 'ທຸກພາກ',     th: 'ทุกภาค'         },
-  exp_all_diff:    { en: 'All Levels',     lo: 'ທຸກລະດັບ',   th: 'ทุกระดับ'       },
-  exp_sort_feat:   { en: 'Featured',       lo: 'ແນະນຳ',      th: 'แนะนำ'          },
-  exp_sort_pop:    { en: 'Most Popular',   lo: 'ນິຍົມ',      th: 'ยอดนิยม'        },
-  exp_sort_rating: { en: 'Top Rated',      lo: 'ຄະແນນສູງ',  th: 'เรตติ้งสูง'     },
-  exp_hrs:         { en: 'hrs',            lo: 'ຊົ່ວໂມງ',    th: 'ชม.'            },
-  exp_days:        { en: 'days',           lo: 'ວັນ',        th: 'วัน'             },
-  exp_singular:    { en: 'experience',     lo: 'ທ່ຽວ',       th: 'ทัวร์'          },
-  exp_plural:      { en: 'experiences',    lo: 'ທ່ຽວ',       th: 'ทัวร์'          },
-  exp_no_results:  { en: 'No experiences found', lo: 'ບໍ່ພົບ', th: 'ไม่พบทัวร์'    },
 
   // Experience detail
   exp_highlights:    { en: 'Highlights',       lo: 'ຈຸດເດັ່ນ',    th: 'จุดเด่น'      },
   exp_includes:      { en: "What's Included",  lo: 'ລວມ',         th: 'รวมอยู่ด้วย'  },
   exp_excludes:      { en: 'Not Included',     lo: 'ບໍ່ລວມ',      th: 'ไม่รวม'       },
-  exp_bring:         { en: 'What to Bring',    lo: 'ສິ່ງທີ່ຕ້ອງຢ່',th: 'สิ่งที่ต้องนำ' },
   exp_meeting:       { en: 'Meeting Point',    lo: 'ຈຸດພົບ',      th: 'จุดนัดพบ'     },
-  exp_about_guide:   { en: 'About Your Guide', lo: 'ກ່ຽວກັບໄກດ໌', th: 'เกี่ยวกับไกด์' },
-  exp_similar:       { en: 'Similar Experiences', lo: 'ທ່ຽວທີ່ຄ້າຍ', th: 'ทัวร์ที่คล้ายกัน' },
   exp_book: { en: 'Ask about this trip', lo: 'ຖາມເລື່ອງທຣິບນີ້', th: 'ถามเรื่องทริปนี้' },
   exp_group:         { en: 'Group',            lo: 'ກຸ່ມ',        th: 'กลุ่ม'        },
   exp_min_max:       { en: 'people',           lo: 'ຄົນ',         th: 'คน'           },
   exp_difficulty:    { en: 'Difficulty',       lo: 'ລະດັບ',       th: 'ระดับ'        },
-  exp_lang:          { en: 'Available In',     lo: 'ພາສາ',        th: 'ภาษา'         },
+  exp_lang:          { en: 'Languages',        lo: 'ພາສາ',        th: 'ภาษา'         },
 
 
   // Guide Dashboard

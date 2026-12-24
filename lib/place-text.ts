@@ -27,7 +27,7 @@ export function placeText(p: PlaceText, lang: Lang, short: boolean): { text: str
   return text ? { text, lang: 'en' } : null
 }
 
-export const placeRegion = (p: PlaceText, lang: Lang): string | null =>
+export const placeRegion = (p: Pick<PlaceText, 'region'>, lang: Lang): string | null =>
   p.region === 'Attapeu' ? tr('home_place_where', lang) : p.region
 
 // The map's pop-up shows title_en and excerpt_en: hand it the texts of the chosen language there.

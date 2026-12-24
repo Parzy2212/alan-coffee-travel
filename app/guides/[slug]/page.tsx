@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase'
 import { GUIDE_COLUMNS } from '@/lib/guide-columns'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
+import { TRIP_CARD_COLUMNS } from '../../experiences/TripList'
 import GuideProfileClient from './GuideProfileClient'
 
 export const runtime = 'edge'
@@ -24,25 +25,25 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const photo = data.profile_photo_url ?? data.photo_url
   const description = bio
     ? `${bio.slice(0, 150)}${bio.length > 150 ? '…' : ''} — ${province}, Laos`
-    : `Meet ${name} — local guide from ${province}, Laos. Specializing in authentic Laos experiences with Alan Coffee & Travel.`
+    : `${name}, guide in ${province}, Laos. Tours are not open yet.`
 
   return {
-    title: `${name} — Local Guide, ${province}`,
+    title: `${name} — Guide, ${province}`,
     description,
     keywords: [
       name, province, 'Laos guide', 'local guide Laos',
-      'ທ່ອງທ່ຽວລາວ', 'ท่องเที่ยวลาว', 'AlanGuide',
+      'ທ່ອງທ່ຽວລາວ', 'ท่องเที่ยวลาว',
       ...(data.specialties ?? []),
       ...(data.languages_spoken ?? data.languages ?? []),
     ],
     alternates: { canonical: `${BASE_URL}/guides/${slug}` },
     openGraph: {
-      title: `${name} — Local Guide | AlanGuide`,
+      title: `${name} — Guide, ${province}`,
       description,
       url: `${BASE_URL}/guides/${slug}`,
       images: photo
         ? [{ url: photo, width: 800, height: 800, alt: name }]
-        : [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'AlanGuide — Laos' }],
+        : [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Alan Coffee & Travel' }],
     },
   }
 }
@@ -58,10 +59,7 @@ export default async function GuideProfilePage({ params }: { params: Promise<{ s
 
   if (!guide) notFound()
 
-  const [{ data: experiences }, { data: reviews }] = await Promise.all([
-    supabase.from('experiences').select('*').eq('guide_id', guide.id).eq('status', 'active').order('featured', { ascending: false }),
-    supabase.from('guide_reviews').select('*').eq('guide_id', guide.id).order('created_at', { ascending: false }),
-  ])
+  const { data: trips } = await supabase.from('experiences').select(TRIP_CARD_COLUMNS).eq('guide_id', guide.id).eq('status', 'active').order('featured', { ascending: false })
 
   const guideJsonLd = {
     '@context': 'https://schema.org',
@@ -72,16 +70,14 @@ export default async function GuideProfilePage({ params }: { params: Promise<{ s
     ...(guide.profile_photo_url ?? guide.photo_url
       ? { image: guide.profile_photo_url ?? guide.photo_url }
       : {}),
-    jobTitle: 'Local Tour Guide',
-    worksFor: { '@type': 'LocalBusiness', name: 'Alan Coffee & Travel', url: BASE_URL },
+    jobTitle: 'Guide',
     ...(guide.province ? { address: { '@type': 'PostalAddress', addressRegion: guide.province, addressCountry: 'LA' } } : {}),
   }
 
   return (
     <GuideProfileClient
       guide={guide}
-      experiences={experiences ?? []}
-      reviews={reviews ?? []}
+      trips={trips ?? []}
       guideJsonLd={guideJsonLd}
     />
   )
