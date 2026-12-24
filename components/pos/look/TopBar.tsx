@@ -1,10 +1,11 @@
 'use client'
 
 import { useCallback, useRef, useState, type RefObject } from 'react'
-import { useLang, type Lang } from '@/contexts/LanguageContext'
+import { useLang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
 import type { ActiveEmployee } from '@/lib/active-employee'
 import { useClockOut } from '@/components/pos/ActiveEmployeeBadge'
+import { LanguageButtons } from '@/components/pos/look/LanguageButtons'
 import { NewClock, NewSyncStatus } from '@/components/pos/look/Strips'
 import { explained, EXPLAIN_UI } from '@/components/pos/look/ExplainMode'
 import { HELP_UI } from '@/lib/help-text'
@@ -14,8 +15,6 @@ import { useTouchDevice } from '@/components/pos/look/use-pos-look'
 import { Icon } from '@/components/pos/look/icons'
 import cat from '@/components/pos/cat.png'
 import css from '@/app/pos/look.module.css'
-
-const LANGS: { code: Lang; label: string }[] = [{ code: 'th', label: 'ไทย' }, { code: 'lo', label: 'ລາວ' }, { code: 'en', label: 'EN' }]
 
 export type TopBarProps = {
   searchInputRef: RefObject<HTMLInputElement | null>
@@ -44,7 +43,7 @@ export type TopBarProps = {
 }
 
 export function TopBar(p: TopBarProps) {
-  const { lang, setLang } = useLang()
+  const { lang } = useLang()
   const [open, setOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const closeMenu = useCallback(() => setOpen(false), [])
@@ -79,11 +78,7 @@ export function TopBar(p: TopBarProps) {
           <div ref={menuRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('more', lang)} className={css.menu}>
             <div className={css.menuPart}>
               <div className={css.row} style={{ marginBottom: 8 }}><NewClock /></div>
-              <div className={css.segment} role="group" aria-label={t('language', lang)}>
-                {LANGS.map(l => (
-                  <button key={l.code} aria-pressed={lang === l.code} className={lang === l.code ? css.on : ''} onClick={() => setLang(l.code)}>{l.label}</button>
-                ))}
-              </div>
+              <LanguageButtons />
             </div>
             {/* the dialog it opens lives here, so the menu stays open behind it */}
             {p.employee && <StaffButton employee={p.employee} onClockOut={p.onClockOut} className={css.phoneOnly} />}

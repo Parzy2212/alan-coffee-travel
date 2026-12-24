@@ -226,6 +226,7 @@ textarea.field { height: auto; padding: 10px 14px; resize: none; }
 
 /* ── PIN ── */
 .pin { position: fixed; inset: 0; z-index: 9999; background: var(--bg); overflow-y: auto; display: flex; }
+.pinLang { width: 100%; max-width: 260px; }
 .pinIn { margin: auto; padding: 16px; width: 100%; max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
 .pinCat { width: 72px; height: 72px; padding: 8px; border-radius: 16px; background: var(--night); object-fit: contain; }
 .pinTitle { font-size: 22px; font-weight: 500; }

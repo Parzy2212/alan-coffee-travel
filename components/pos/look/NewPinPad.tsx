@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useLang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
 import { usePinPad, PIN_LENGTH, type PinPadProps } from '@/components/pos/terminal/usePinPad'
+import { LanguageButtons } from '@/components/pos/look/LanguageButtons'
 import { Dialog } from '@/components/pos/look/Dialog'
 import cat from '@/components/pos/cat.png'
 import css from '@/app/pos/look.module.css'
@@ -19,6 +20,7 @@ export function NewPinPad(props: PinPadProps) {
   return (
     <div className={css.pin}>
       <div className={css.pinIn}>
+        <LanguageButtons className={css.pinLang} />
         <img src={cat.src} alt="Alan" className={css.pinCat} />
         <div>
           <div className={css.pinTitle}>{status === 'success' ? t('hello', lang, { name: employeeName }) : t('welcome', lang)}</div>
