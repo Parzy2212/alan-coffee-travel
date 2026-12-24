@@ -1,6 +1,7 @@
 // The whole /admin page on a phone and a PC, against a LOCAL database copy with invented data. Never the real project.
 //   COPY_API=http://localhost:3212 COPY_JWT_SECRET=… node scripts/test-admin.mjs [http://localhost:3150] [shotsDir]
 // The app must be built and started with NEXT_PUBLIC_SUPABASE_URL=http://stub.localhost:54999, NEXT_PUBLIC_SUPABASE_ANON_KEY=stub,
+// (another test running on this computer? build with a different port and set STUB_PORT to it)
 // SUPABASE_SERVICE_ROLE_KEY=local, ADMIN_PASSWORD=local-test. This script answers that address itself: /rest/v1 from the copy
 // with the role the key stands for, /storage/v1 with a small fake. The tables it uses are emptied first.
 import { createServer } from 'node:http'
@@ -8,7 +9,7 @@ import { mkdirSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
 import { jwt, launch } from './local-copy-browser.mjs'
 
-const APP = process.argv[2] ?? 'http://localhost:3150', SHOTS = process.argv[3], API = process.env.COPY_API ?? 'http://localhost:3212'
+const APP = process.argv[2] ?? 'http://localhost:3150', SHOTS = process.argv[3], API = process.env.COPY_API ?? 'http://localhost:3212', STUB_PORT = Number(process.env.STUB_PORT ?? 54999)
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 let bad = 0
 const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); if (!ok) bad++ }
@@ -61,7 +62,7 @@ const server = createServer(async (req, res) => {
   if (stub.lose?.(req.method, u.pathname)) return json({ message: 'answer lost' }, 502)
   res.writeHead(r.status, { ...cors, 'content-type': r.headers.get('content-type') ?? 'application/json' }); res.end(Buffer.from(await r.arrayBuffer()))
 })
-await new Promise(ok => server.listen(54999, '127.0.0.1', ok))
+await new Promise(ok => server.listen({ port: STUB_PORT, host: '127.0.0.1', exclusive: true }, ok))
 
 // sample rows are prepared as the owner of the copy: the server itself may not add or delete reports.
 // Needs once on the copy: GRANT postgres TO authenticator;
@@ -69,7 +70,7 @@ const db = async (path, method = 'GET', body, role = 'postgres') => {
   const r = await fetch(`${API}/${path}`, { method, headers: { authorization: `Bearer ${jwt({ role })}`, 'content-type': 'application/json', prefer: 'return=representation' }, body: body && JSON.stringify(body) })
   const t = await r.text(); if (!r.ok) throw new Error(`${method} ${path}: ${t}`); return t ? JSON.parse(t) : null
 }
-const pic = n => `http://stub.localhost:54999/storage/v1/object/public/destination-images/pic${n}.png`
+const pic = n => `http://stub.localhost:${STUB_PORT}/storage/v1/object/public/destination-images/pic${n}.png`
 const id = n => `ad000000-0000-0000-0000-00000000000${n}`
 async function seed() {
   for (const t of ['pos_reports', 'inquiries', 'experiences', 'guide_destinations', 'guides', 'destinations']) await db(`${t}?${t === 'guide_destinations' ? 'guide_id' : 'id'}=not.is.null`, 'DELETE')
@@ -171,7 +172,7 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   await page.goto(`${APP}/admin`); await see('Sample Mountain Lake')
   T('places: the draft is listed, with counts', (await text()).includes('ทั้งหมด 3') && (await text()).includes('ฉบับร่าง 1')); await shot('01-places')
   // messages and reports load on their own, after or before the places
-  T('badge counts new messages and POS reports', await page.locator('nav').getByText('4', { exact: true }).waitFor({ timeout: 6000 }).then(() => true, () => false))
+  T('badge counts new messages and POS reports', await page.locator('nav').getByText(/^ใหม่ 4$/).waitFor({ timeout: 6000 }).then(() => true, () => false))
   await B('ฉบับร่าง 1').click(); T('filter: drafts only', await page.locator('article').count() === 1); await B('ทั้งหมด 3').click()
   await page.getByPlaceholder('ค้นหาชื่อสถานที่').fill('coffee'); T('search', await page.locator('article').count() === 1); await page.getByPlaceholder('ค้นหาชื่อสถานที่').fill('zzz'); T('search: nothing found says so', await see('ไม่พบสถานที่')); await page.getByPlaceholder('ค้นหาชื่อสถานที่').fill('')
 
