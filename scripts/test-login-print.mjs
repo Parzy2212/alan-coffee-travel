@@ -71,7 +71,15 @@ const loginCases = [
 
 const prints = p => p.evaluate(() => window.__prints)
 const digits = async (p, s) => { for (const d of s) await p.getByRole('button', { name: d, exact: true }).last().click() }
-async function posRun(label, storage, on) {
+// the same steps in both looks of the POS: only the words and the way to a PIN box differ
+const LOOKS = {
+  classic: { add: /เพิ่มลงตะกร้า/, again: 'ทำออเดอร์ใหม่',
+    pay: /^ยืนยันชำระ/, pin: (p, which) => p.getByRole('button', { name: 'PIN' })[which](), print: on => on ? 'พิมพ์ใบสรุปอีกครั้ง' : '🖨 พิมพ์ใบสรุป' },
+  new: { add: /เพิ่มลงบิล/, again: 'บิลใหม่',
+    pay: /^รับเงินแล้ว/, pin: (p, which) => p.getByRole('button', { name: /PIN/ })[which](), print: on => on ? 'พิมพ์ใบสรุปอีกครั้ง' : 'พิมพ์ใบสรุป' },
+}
+async function posRun(look, label, storage, on) {
+  const L = LOOKS[look]; label = `${look} ${label}`; storage = { alan_lang: 'th', pos_look: look, ...storage }
   const { context, page } = await open({ signedIn: CASHIER, storage }); page.setDefaultTimeout(12000)
   await page.goto(APP + '/pos'); await page.getByText('ลืม PIN').first().waitFor({ timeout: 20000 })
   // on-screen keys: typing the PIN on a keyboard also triggers the menu's number shortcuts behind the pad
@@ -79,42 +87,42 @@ async function posRun(label, storage, on) {
   await page.getByRole('button', { name: 'เปิด/ปิดกะ' }).waitFor()
   await page.getByRole('button', { name: /Americano/ }).click()
   await page.getByRole('button', { name: /เย็น/ }).click()
-  await page.getByRole('button', { name: /เพิ่มลงตะกร้า/ }).click()
+  await page.getByRole('button', { name: L.add }).click()
   await page.getByRole('button', { name: /ชำระเงิน|รับเงิน/ }).first().click()
   await page.getByRole('button', { name: 'พอดี', exact: true }).click()
-  await page.getByRole('button', { name: /^ยืนยันชำระ/ }).click()
+  await page.getByRole('button', { name: L.pay }).click()
   await page.getByText(on ? 'ส่งพิมพ์แล้ว' : 'พิมพ์อัตโนมัติปิดอยู่').waitFor({ timeout: 15000 })
   check(`7 ${label}: prints after paying = ${on ? 1 : 0}`, await prints(page) === (on ? 1 : 0), String(await prints(page)))
   await shot(page, `item7-pay-${label}`)
-  const again = page.getByRole('button', { name: 'ทำออเดอร์ใหม่' })
+  const again = page.getByRole('button', { name: L.again })
   if (await again.count()) await again.click()
   await again.waitFor({ state: 'detached' })
   await page.getByRole('button', { name: 'เปิด/ปิดกะ' }).click()
   await page.getByRole('button', { name: 'นับเงินปิดกะ' }).click()
   const st = await rpcAs(CASHIER, 'cash_session_state', { p_shop_id: SHOP })
-  await digits(page, ['1', '00', '00', '0']); await page.getByRole('button', { name: 'PIN' }).first().click(); await digits(page, '1357')
+  await digits(page, ['1', '00', '00', '0']); await L.pin(page, 'first').click(); await digits(page, '1357')
   await page.getByRole('button', { name: 'ยืนยันยอดที่นับ' }).click()
   const want = on ? 'ยืนยันปิดกะ และพิมพ์ใบสรุป' : 'ยืนยันปิดกะ'
   await page.getByText('ผลการนับ และยืนยัน 2 คน').waitFor()
   check(`7 ${label}: confirm button "${want}"`, await page.getByRole('button', { name: want, exact: true }).count() === 1, `session ${st.body?.session?.status}`)
   await shot(page, `item7-confirm-${label}`)
   const reason = page.getByPlaceholder(/ลูกค้าไม่รับเงินทอน/); if (await reason.count()) await reason.fill('ทดสอบ')
-  await page.getByRole('button', { name: 'PIN' }).last().click(); await digits(page, '2468')
+  await L.pin(page, 'last').click(); await digits(page, '2468')
   const before = await prints(page)
   await page.getByRole('button', { name: want, exact: true }).click()
   await page.getByText(on ? 'ส่งไปพิมพ์แล้ว' : 'ไม่ได้พิมพ์อัตโนมัติ').waitFor({ timeout: 15000 })
   check(`7 ${label}: prints on close = ${on ? 1 : 0}`, await prints(page) - before === (on ? 1 : 0))
   await shot(page, `item7-summary-${label}`)
-  await page.getByRole('button', { name: on ? 'พิมพ์ใบสรุปอีกครั้ง' : '🖨 พิมพ์ใบสรุป', exact: true }).click()
+  await page.getByRole('button', { name: L.print(on), exact: true }).click()
   await page.getByText('ส่งไปพิมพ์แล้ว').waitFor()
   check(`7 ${label}: the print button prints once more`, await prints(page) - before === (on ? 2 : 1))
   await context.close()
 }
 async function drawer() {
-  for (const [label, storage, on] of [['off', { pos_auto_print: 'false' }, false], ['default-on', {}, true]]) {
+  for (const look of ['classic', 'new']) for (const [label, storage, on] of [['off', { pos_auto_print: 'false' }, false], ['default-on', {}, true]]) {
     const s = await rpcAs(CASHIER, 'cash_session_state', { p_shop_id: SHOP })
     if (!s.body.session) { const o = await rpcAs(CASHIER, 'cash_session_open', { p_shop_id: SHOP, p_pin: '1357', p_opening_cash: s.body.carried_over ?? 0, p_reason: null }); if (o.status !== 200 || o.body.ok === false) throw new Error('open session: ' + JSON.stringify(o)) }
-    await posRun(label, storage, on).catch(async e => { check(`7 ${label} finished`, false, String(e).slice(0, 400)); await shot(all.at(-1).page, `fail-${label}`).catch(() => {}) })
+    await posRun(look, label, storage, on).catch(async e => { check(`7 ${look} ${label} finished`, false, String(e).slice(0, 400)); await shot(all.at(-1).page, `fail-${look}-${label}`).catch(() => {}) })
   }
 }
 const only = process.env.ONLY // '7' or '9' runs one half
