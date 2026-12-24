@@ -40,6 +40,7 @@ import { PosClockDisplay } from '@/components/pos/terminal/PosClockDisplay'
 import { PrintFallbackToast } from '@/components/pos/terminal/PrintFallbackToast'
 import { MenuCard } from '@/components/pos/terminal/MenuCard'
 import { EmptyCartState, CartItemCard } from '@/components/pos/terminal/CartItemCard'
+import { useRetryWhile } from '@/components/pos/terminal/useRetryWhile'
 import { usePosLook, useTouchDevice } from '@/components/pos/look/use-pos-look'
 import { ExplainMode, ExplainSwitch, explained } from '@/components/pos/look/ExplainMode'
 import { TopBar } from '@/components/pos/look/TopBar'
@@ -127,6 +128,7 @@ export default function POSClient() {
   const [pendingRecipe, setPendingRecipe] = useState<Recipe | null>(null)
   const [extraShotPrice, setExtraShotPrice] = useState<number | null>(null)
   const [shotNote, setShotNote] = useState<string | null>(null)
+  const [categoriesFailed, setCategoriesFailed] = useState(false)
   const [editingCartKey, setEditingCartKey] = useState<string | null>(null)
   const [discountPreset,      setDiscountPreset]      = useState<DiscountKey | ''>('')
   const [discountOtherAmt,    setDiscountOtherAmt]    = useState('')
@@ -290,11 +292,15 @@ export default function POSClient() {
   }, [online, shopId])
 
   // Fetch categories
-  useEffect(() => {
-    supabase.from('categories').select('id, name, name_lo, parent_id, sort_order')
+  const loadCategories = useCallback(async () => {
+    const { data, error } = await supabase.from('categories').select('id, name, name_lo, parent_id, sort_order')
       .eq('is_active', true).order('sort_order')
-      .then(({ data }) => setCategories((data as Category[]) ?? []))
+    setCategoriesFailed(!!error)
+    if (error) { console.warn('[POS] categories not loaded, trying again:', error.message); return }
+    setCategories(data as Category[])
   }, [])
+  useEffect(() => { void loadCategories() }, [loadCategories])
+  useRetryWhile(categoriesFailed, loadCategories)
 
   // Menu: server first (so a price change shows on the next load); the copy saved on this
   // device is used only when the server can't be reached, and the screen says so.
@@ -354,32 +360,32 @@ export default function POSClient() {
 
     return () => { authClient.removeChannel(channel) }
   }, [loadMenu])
+  useRetryWhile(menuNote !== null, loadMenu)
 
   // Extra shot price (072): no price set = no extra shot option. The last value is kept on this
   // device so an offline POS still charges for it.
-  const loadExtraShotPrice = useCallback(() => {
+  const loadExtraShotPrice = useCallback(async () => {
     let hadSaved = false
     try {
       const saved = localStorage.getItem('pos_extra_shot_price')
       if (saved !== null) { hadSaved = true; setExtraShotPrice(saved === '' ? null : Number(saved)) }
     } catch { /* storage blocked */ }
     if (!shopId) return
-    authClient.from('shops').select('extra_shot_price_lak').eq('id', shopId).maybeSingle()
-      .then(({ data, error }) => {
-        if (error) {
-          setShotNote(hadSaved
-            ? `โหลดราคา extra shot ไม่ได้ ใช้ราคาที่บันทึกไว้ในเครื่อง: ${error.message}`
-            : `โหลดราคา extra shot ไม่ได้ ปุ่ม extra shot จะไม่แสดงจนกว่าจะโหลดได้: ${error.message}`)
-          return
-        }
-        setShotNote(null)
-        const price = data?.extra_shot_price_lak == null ? null : Number(data.extra_shot_price_lak)
-        setExtraShotPrice(price)
-        try { localStorage.setItem('pos_extra_shot_price', price == null ? '' : String(price)) } catch { /* storage blocked */ }
-      })
+    const { data, error } = await authClient.from('shops').select('extra_shot_price_lak').eq('id', shopId).maybeSingle()
+    if (error) {
+      setShotNote(hadSaved
+        ? `โหลดราคา extra shot ไม่ได้ ใช้ราคาที่บันทึกไว้ในเครื่อง: ${error.message}`
+        : `โหลดราคา extra shot ไม่ได้ ปุ่ม extra shot จะไม่แสดงจนกว่าจะโหลดได้: ${error.message}`)
+      return
+    }
+    setShotNote(null)
+    const price = data?.extra_shot_price_lak == null ? null : Number(data.extra_shot_price_lak)
+    setExtraShotPrice(price)
+    try { localStorage.setItem('pos_extra_shot_price', price == null ? '' : String(price)) } catch { /* storage blocked */ }
   }, [shopId])
 
-  useEffect(() => { loadExtraShotPrice() }, [loadExtraShotPrice])
+  useEffect(() => { void loadExtraShotPrice() }, [loadExtraShotPrice])
+  useRetryWhile(shotNote !== null, loadExtraShotPrice)
 
   // Every cart line follows the menu as loaded now (also carts and held bills saved before 072)
   useEffect(() => {
@@ -804,7 +810,8 @@ export default function POSClient() {
 
       // Solo-operator shortcuts (no modifier, no input focus, no popup open)
       // every window POSClient can open belongs in this list, or digits add items behind it
-      const noPopup = !pendingRecipe && !editingCartKey && !showCharge && !showOrderSuccess
+      // and with nobody clocked in the digits are a PIN, also before the pad is there (slow internet)
+      const noPopup = !!activeEmployee && !pendingRecipe && !editingCartKey && !showCharge && !showOrderSuccess
         && !showHeldModal && !showHoldModal && !showSettings && !showCustomerSelector
         && !showDrawer && !showShiftClose && !showShortcuts && !showTestPin && !showReport && !showOvernight && !practiceEnded
       if (!isInput && !e.ctrlKey && !e.metaKey && !e.altKey && noPopup) {
@@ -832,7 +839,7 @@ export default function POSClient() {
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [cart.length, showCharge, showHeldModal, showHoldModal, showSettings, showDrawer, showShortcuts, showOrderSuccess, showCustomerSelector, showShiftClose, showTestPin, showReport, showOvernight, practiceEnded, openCharge, pendingRecipe, editingCartKey, pinPadOpen, displayRecipes, showAppMenu, handleMenuAdd])
+  }, [cart.length, showCharge, showHeldModal, showHoldModal, showSettings, showDrawer, showShortcuts, showOrderSuccess, showCustomerSelector, showShiftClose, showTestPin, showReport, showOvernight, practiceEnded, openCharge, pendingRecipe, editingCartKey, pinPadOpen, activeEmployee, displayRecipes, showAppMenu, handleMenuAdd])
 
   const cartPayload = cart.map(item => ({
     recipe_id:      item.recipe.id,
@@ -1148,7 +1155,7 @@ export default function POSClient() {
           <MenuPanel
             notes={[
               ...(menuNote ? [{ text: menuNote, onRetry: () => void loadMenu() }] : []),
-              ...(shotNote ? [{ text: shotNote, onRetry: loadExtraShotPrice }] : []),
+              ...(shotNote ? [{ text: shotNote, onRetry: () => void loadExtraShotPrice() }] : []),
             ]}
             categories={categories} l1Categories={l1Categories} l2Categories={l2Categories}
             activeL1={activeL1} activeL2={activeL2} selectL1={selectL1} setActiveL2={setActiveL2}

@@ -138,7 +138,7 @@ async function classicShots() {
     await p.locator('button', { hasText: 'ครัวซองต์' }).first().click(); if (SHOTS) await p.screenshot({ path: `${SHOTS}/classic-${name}-1-sell.png` })
     await p.keyboard.press('Space'); if (SHOTS) await p.screenshot({ path: `${SHOTS}/classic-${name}-2-cash.png` }); await x.context.close()
   }
-  const x = await openPos(browser, APP, { look: 'classic', storage: { pos_look: '' } }); check('a device that never chose gets the classic look', await x.page.getByText('Cafe OS').isVisible()); await x.context.close()
+  const x = await openPos(browser, APP, { look: 'classic', storage: { pos_look: '' } }); check('a device that never chose gets the new look', await x.page.locator('aside').isVisible() && !await x.page.getByText('Cafe OS').count()); await x.context.close()
 }
 await Promise.all([['pc', pc], ['phone', phone], ['en', () => langs('en')], ['lo', () => langs('lo')], ['classic', classicShots]].map(([n, f]) => f().catch(e => check(`${n} finished`, false, String(e.stack).slice(0, 700)))))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)

@@ -35,8 +35,8 @@ const CUSTOMER = { id: id('e', 1), name: 'Test Customer', phone: '02055550001', 
 export async function openPos(browser, app, opts = {}) {
   const { look = 'classic', lang = 'th', size, clockedIn = true, role = 'owner', qrNumber = '', storage = {}, touch } = opts
   const state = { held: [], orders: [], queue: [], rpc: [], writes: [], unknown: [], n: 0, refuse: null, down: false, noShifts: !!opts.noShifts, overnight: opts.overnight ?? null,
-    // per rpc name: a promise the answer waits for, or true to never answer
-    hold: {}, hang: {} }
+    // per rpc or table name: a promise the answer waits for (hold), or for an rpc true to never answer (hang)
+    hold: opts.hold ?? {}, hang: {} }
   const settings = { shop_name: 'Test Shop', vat_percent: '0', discount_round_step: '1000', qr_payment_number: qrNumber, qr_payment_name: qrNumber && 'Test Shop', payment_banks: JSON.stringify([{ id: 'b1', name: 'Test Bank', account_number: '000-111-222', account_name: 'Test Shop', color: '#cc0000' }, { id: 'b2', name: 'Second Bank', account_number: '000-333-444', account_name: '', color: '#0044cc' }]) }
   const now = () => new Date().toISOString()
   const RPC = {
@@ -89,6 +89,7 @@ export async function openPos(browser, app, opts = {}) {
       return { status: 200, body: state.held.filter(h => !after || h.expires_at > after) }
     }
     if (name === 'employee_shifts' && state.noShifts) return { status: 503, body: { message: 'no answer' } }
+    await state.hold[name]
     if (method !== 'GET') { state.writes.push({ [method]: name }); return { status: 201, body: [] } }
     const rows = { recipes: RECIPES, categories: CATEGORIES, shop_users: [{ shop_id: SHOP, role, user_id: USER.id }], shops: [{ id: SHOP, extra_shot_price_lak: 8000 }], loyalty_settings: [], employee_shifts: [] }[name]
     if (!rows) { state.unknown.push(name); return { status: 404, body: { message: `no stub for ${name}` } } }

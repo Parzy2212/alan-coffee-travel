@@ -1,5 +1,5 @@
 // Digits typed on a real keyboard must not add menu items while the PIN pad or any window is open
-// (both looks), and a device that never chose a look gets the one for its kind of pointer.
+// or on its way (both looks), and a device that never chose a look gets the new one.
 //   node scripts/test-pos-keys.mjs [http://localhost:3160]
 import { launch, openPos } from './pos-look-stub.mjs'
 const APP = process.argv[2] ?? 'http://localhost:3160'
@@ -39,10 +39,11 @@ async function looks(look) {
 }
 async function defaults() {
   for (const [name, opts, want] of [
-    ['mouse PC, no choice', { size: { width: 1366, height: 768 } }, 'classic'],
+    ['mouse PC, no choice', { size: { width: 1366, height: 768 } }, 'new'],
     ['phone, no choice', { size: { width: 390, height: 844 } }, 'new'],
     ['tablet, no choice', { size: { width: 1024, height: 768 }, touch: true }, 'new'],
     ['phone, chose classic', { size: { width: 390, height: 844 }, look: 'classic' }, 'classic'],
+    ['mouse PC, chose classic', { size: { width: 1366, height: 768 }, look: 'classic' }, 'classic'],
     ['mouse PC, chose new', { size: { width: 1366, height: 768 }, look: 'new' }, 'new'],
   ]) {
     const x = await openPos(browser, APP, { look: null, ...opts })
@@ -52,5 +53,14 @@ async function defaults() {
     await x.context.close()
   }
 }
-for (const f of [() => looks('classic'), () => looks('new'), defaults]) await f().catch(e => check('finished', false, String(e.stack).slice(0, 700)))
+// slow internet: the menu is there before the PIN pad, and someone already types the PIN
+async function beforeThePad(look) {
+  let arrive; const hold = { shop_users: new Promise(go => { arrive = go }) }
+  const x = await openPos(browser, APP, { look, clockedIn: false, hold }), p = x.page
+  await p.getByText('ครัวซองต์').first().waitFor(); await press(p, ['1', '2', '3', '4'])
+  const open = await p.locator('button', { hasText: /เพิ่มลง/ }).count()
+  check(`${look}: digits typed before the PIN pad is there add nothing and open nothing`, await bill(p) === '[]' && !open, `${await bill(p)} ${open} windows`)
+  arrive(); await p.getByRole('button', { name: /ลืม PIN/ }).waitFor({ timeout: 12000 }); await x.context.close()
+}
+for (const f of [() => beforeThePad('classic'), () => beforeThePad('new'), () => looks('classic'), () => looks('new'), defaults]) await f().catch(e => check('finished', false, String(e.stack).slice(0, 700)))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)

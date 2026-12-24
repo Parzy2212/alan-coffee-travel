@@ -52,7 +52,7 @@ export function SettingsPopup({ onClose, shop }: SettingsProps) {
           <div>
             <div style={sectionLabel}>หน้าตา POS (เครื่องนี้)</div>
             <div style={{ display: 'flex', gap: 8 }}>
-              {([['classic', 'แบบเดิม'], ['new', 'แบบใหม่ (ทดลอง)']] as const).map(([value, label]) => (
+              {([['classic', 'แบบเดิม'], ['new', 'แบบใหม่']] as const).map(([value, label]) => (
                 <button key={value} onClick={() => setLook(value)} aria-pressed={look === value} style={{
                   flex: 1, minHeight: 44, borderRadius: 7, cursor: 'pointer', fontSize: 13, fontWeight: look === value ? 700 : 400,
                   border: `1px solid ${look === value ? GOLD : 'rgba(255,255,255,0.1)'}`,
