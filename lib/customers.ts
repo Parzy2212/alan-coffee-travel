@@ -104,6 +104,18 @@ export async function getLoyaltyTransactions(customerId: string, limit = 20): Pr
   return (data ?? []) as LoyaltyTransaction[]
 }
 
+// Points ever earned, less those of cancelled bills: what the member's level is worked out from (128)
+export async function getEarnedPoints(customerId: string): Promise<number> {
+  const { data, error, count } = await authClient
+    .from('loyalty_transactions')
+    .select('points', { count: 'exact' })
+    .eq('customer_id', customerId)
+    .in('type', ['earn', 'adjust'])
+  if (error) throw new Error(error.message)
+  if (count !== null && count > data.length) throw new Error(`${count} rows, only ${data.length} came back`)
+  return data.reduce((sum, t) => sum + t.points, 0)
+}
+
 // null = the shop has saved nothing yet (the app and the database then use DEFAULT_SETTINGS)
 export async function getLoyaltySettings(shopId: string): Promise<LoyaltySettings | null> {
   const { data, error } = await authClient
