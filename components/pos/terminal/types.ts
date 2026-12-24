@@ -45,11 +45,10 @@ export type HeldOrder = {
   id: string
   table_number: string | null
   customer_name: string | null
-  note: string | null
+  note: string | null  // HELD_PRACTICE on a bill held in practice mode
   cart_items: CartItem[]
   total_lak: number
   created_at: string
-  expires_at: string
 }
 
 export type PosSettings = {

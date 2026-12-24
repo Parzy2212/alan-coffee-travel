@@ -28,7 +28,7 @@ import { AppNav } from '@/components/AppNav'
 import { formatSecondary } from '@/lib/currency'
 import { effectivePrintLang, hasDismissedFallbackWarning, saveForReprint, printReceipt as thermalPrint, isAutoPrintOn, getSavedReceipt, dismissFallbackWarning } from '@/lib/thermal-printer'
 import { applyShopSettingsToDevice } from '@/lib/shop-device-settings'
-import { NETWORK_TIMEOUT_MS, offlineCheckoutArgs, MENU_CACHE_KEY, refreshCartItem, lineUnitPrice, cartKeyOf, pickVariant, queueErrText, heldErrText, sweetnessCode, BLACK, GOLD, RED, fmtLak, DISCOUNT_PRESETS } from '@/components/pos/terminal/helpers'
+import { NETWORK_TIMEOUT_MS, offlineCheckoutArgs, MENU_CACHE_KEY, refreshCartItem, lineUnitPrice, cartKeyOf, pickVariant, queueErrText, heldErrText, HELD_PRACTICE, sweetnessCode, BLACK, GOLD, RED, fmtLak, DISCOUNT_PRESETS } from '@/components/pos/terminal/helpers'
 import type { Recipe, Category, CartItem, SuccessData, PosSettings, DiscountKey, QueueEntry, TodayOrder, HeldOrder, BeforeInstallPromptEvent, MenuVariant, PopupLine, PaymentMethod, QueueAction } from '@/components/pos/terminal/types'
 import { CustomPopup } from '@/components/pos/terminal/CustomPopup'
 import { ChargePopup } from '@/components/pos/terminal/ChargePopup'
@@ -636,8 +636,7 @@ export default function POSClient() {
   const loadHeldOrders = useCallback(async () => {
     const { data, error } = await authClient
       .from('held_orders')
-      .select('*')
-      .gt('expires_at', new Date().toISOString())
+      .select('*') // also past expires_at: a table that has not paid must not drop off the list
       .order('created_at', { ascending: false })
     if (error) { setHeldLoadErr(`โหลดรายการบิลพักไม่ได้: ${heldErrText(error)}`); return }
     setHeldLoadErr(null)
@@ -653,7 +652,7 @@ export default function POSClient() {
       customer_name: customerName || null,
       cart_items:    cart,
       total_lak:     finalTotal,
-      expires_at:    new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString(),
+      note:          testMode ? HELD_PRACTICE : null,
     })
     setHoldSaving(false)
     if (error) { setHeldErr(`พักบิลไม่สำเร็จ ตะกร้ายังอยู่: ${heldErrText(error)}`); return }
@@ -670,6 +669,9 @@ export default function POSClient() {
   async function resumeHeld(held: HeldOrder): Promise<boolean> {
     if (resumingRef.current) return false
     if (cart.length > 0) { setHeldErr('ตะกร้ายังมีรายการ พักหรือคิดเงินบิลปัจจุบันก่อน แล้วค่อยเรียกคืน'); return false }
+    // practice and real bills do not change into each other by being held
+    const practice = held.note === HELD_PRACTICE
+    if (practice !== testMode) { setHeldErr(t(practice ? 'heldPractice' : 'heldReal', lang)); return false }
     resumingRef.current = true
     setHeldErr(null)
     try {

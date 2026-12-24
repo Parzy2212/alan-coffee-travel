@@ -2,8 +2,8 @@
 
 import { useRef } from 'react'
 import type { HeldOrder } from '@/components/pos/terminal/types'
-import { GOLD, RED, fmtLak, fmtTimeAgo } from '@/components/pos/terminal/helpers'
-import { useHeldList, timeUntilExpiry, type HeldSort } from '@/components/pos/terminal/useHeldList'
+import { GOLD, HELD_PRACTICE, RED, fmtLak } from '@/components/pos/terminal/helpers'
+import { useHeldList, heldLong, heldWhen, type HeldSort } from '@/components/pos/terminal/useHeldList'
 
 export function HeldOrdersModal({ heldOrders, onResume, onDelete, onClose, error, loadError }: {
   heldOrders: HeldOrder[]
@@ -82,7 +82,7 @@ export function HeldOrdersModal({ heldOrders, onResume, onDelete, onClose, error
               ? `โต๊ะ ${held.table_number}${held.customer_name ? ' · ' + held.customer_name : ''}`
               : (held.customer_name ?? 'ไม่ระบุ')
             const itemCount = held.cart_items.reduce((s, i) => s + i.qty, 0)
-            const expiry    = timeUntilExpiry(held.expires_at)
+            const tags      = [held.note === HELD_PRACTICE && 'ทดสอบ', heldLong(held.created_at) && 'ค้างนาน'].filter(tag => tag !== false)
             const preview   = held.cart_items.slice(0, 3).map(i => `${i.qty}× ${i.recipe.product_name}`).join(', ') + (held.cart_items.length > 3 ? ` +${held.cart_items.length - 3}` : '')
             return (
               <div key={held.id} style={{ padding: '14px 18px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
@@ -90,19 +90,16 @@ export function HeldOrdersModal({ heldOrders, onResume, onDelete, onClose, error
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
                       <div style={{ fontSize: 14, fontWeight: 700, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</div>
-                      {expiry.soon && (
-                        <span style={{ flexShrink: 0, fontSize: 10, color: '#e07070', backgroundColor: 'rgba(220,80,80,0.12)', border: '1px solid rgba(220,80,80,0.2)', borderRadius: 4, padding: '1px 6px', fontWeight: 700 }}>
-                          {expiry.label}
+                      {tags.map(tag => (
+                        <span key={tag} style={{ flexShrink: 0, fontSize: 10, color: '#e07070', backgroundColor: 'rgba(220,80,80,0.12)', border: '1px solid rgba(220,80,80,0.2)', borderRadius: 4, padding: '1px 6px', fontWeight: 700 }}>
+                          {tag}
                         </span>
-                      )}
+                      ))}
                     </div>
                     <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginBottom: 3 }}>
-                      {itemCount} รายการ · {fmtLak(held.total_lak)} · พัก {fmtTimeAgo(held.created_at)}
+                      {itemCount} รายการ · {fmtLak(held.total_lak)} · พักไว้ตอน {heldWhen(held.created_at)}
                     </div>
                     <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{preview}</div>
-                    {!expiry.soon && (
-                      <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.18)', marginTop: 2 }}>{expiry.label}</div>
-                    )}
                   </div>
                   <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
                     <button

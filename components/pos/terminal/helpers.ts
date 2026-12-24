@@ -25,12 +25,6 @@ export function fmtTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
 }
 
-export function fmtTimeAgo(iso: string): string {
-  const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
-  if (mins < 60) return `${mins}m ago`
-  return `${Math.floor(mins / 60)}h ${mins % 60}m`
-}
-
 export function sweetnessFromDefault(ds: string | null): string {
   if (ds === 'less') return 'หวานน้อย'
   if (ds === 'none') return 'ไม่หวาน'
@@ -117,6 +111,9 @@ export function queueErrText(error: { code?: string; message: string }): string 
   if (isNetworkError(error)) return 'เชื่อมต่อไม่ได้ อินเทอร์เน็ตอาจหลุด'
   return error.message
 }
+
+// held_orders.note of a bill held in practice mode
+export const HELD_PRACTICE = 'practice'
 
 export function heldErrText(error: { code?: string; message: string }): string {
   if (error.code === '42501') return 'บัญชีที่เข้าสู่ระบบบนเครื่องนี้ไม่มีสิทธิ์พักบิล — เข้าสู่ระบบด้วยบัญชีของร้าน'

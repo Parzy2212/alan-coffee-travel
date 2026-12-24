@@ -4,10 +4,10 @@ import { useState, type ComponentProps } from 'react'
 import { useLang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
 import { getMenuName } from '@/lib/menu-i18n'
-import { fmtTime } from '@/components/pos/terminal/helpers'
+import { HELD_PRACTICE } from '@/components/pos/terminal/helpers'
 import type { HeldOrdersModal } from '@/components/pos/terminal/HeldOrdersModal'
 import type { HoldModal } from '@/components/pos/terminal/HoldModal'
-import { useHeldList, timeUntilExpiry, type HeldSort } from '@/components/pos/terminal/useHeldList'
+import { useHeldList, heldLong, heldWhen, type HeldSort } from '@/components/pos/terminal/useHeldList'
 import { Dialog } from '@/components/pos/look/Dialog'
 import { Icon } from '@/components/pos/look/icons'
 import { kip } from '@/components/pos/look/words'
@@ -31,17 +31,16 @@ export function NewHeldOrdersModal({ heldOrders, onResume, onDelete, onClose, er
       {(error || loadError) && <div role="alert" className={css.alert}>{error ?? loadError}</div>}
       {filtered.length === 0 && !loadError && <div className={css.empty}>{search ? t('notFound', lang, { q: search }) : t('noHeld', lang)}</div>}
       {filtered.map(held => {
-        const { soon } = timeUntilExpiry(held.expires_at)
-        const mins = Math.floor((new Date(held.expires_at).getTime() - Date.now()) / 60000)
         const names = [held.table_number && t('tableN', lang, { n: held.table_number }), held.customer_name].filter(Boolean).join(' · ')
         return (
           <div key={held.id}>
             <div className={css.row}>
               <span className={`${css.strong} ${css.grow} ${css.wrap}`}>{names || t('noName', lang)}</span>
-              <span className={soon ? css.tag : css.sec}>{mins < 0 ? t('expired', lang) : t('expiresIn', lang, { h: Math.floor(mins / 60), m: mins % 60 })}</span>
+              {held.note === HELD_PRACTICE && <span className={css.tag}>{t('testBill', lang)}</span>}
+              {heldLong(held.created_at) && <span className={css.tag}>{t('heldLong', lang)}</span>}
             </div>
             <div className={css.sec}>
-              {t('nItems', lang, { n: held.cart_items.reduce((s, i) => s + i.qty, 0) })} · {kip(held.total_lak, lang)} · {t('heldAt', lang, { t: fmtTime(held.created_at) })}
+              {t('nItems', lang, { n: held.cart_items.reduce((s, i) => s + i.qty, 0) })} · {kip(held.total_lak, lang)} · {t('heldAt', lang, { t: heldWhen(held.created_at) })}
             </div>
             <div className={`${css.sec} ${css.wrap}`}>
               {held.cart_items.slice(0, 3).map(i => `${i.qty}× ${getMenuName(i.recipe, lang)}`).join(', ')}{held.cart_items.length > 3 && ` +${held.cart_items.length - 3}`}

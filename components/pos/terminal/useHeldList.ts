@@ -1,18 +1,18 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { fmtTime } from '@/components/pos/terminal/helpers'
 import type { HeldOrder } from '@/components/pos/terminal/types'
 
 export type HeldSort = 'recent' | 'oldest' | 'name'
 
-export function timeUntilExpiry(expiresAt: string): { label: string; soon: boolean } {
-  const ms = new Date(expiresAt).getTime() - Date.now()
-  if (ms <= 0) return { label: 'หมดอายุ', soon: true }
-  const mins = Math.floor(ms / 60000)
-  const hours = Math.floor(mins / 60)
-  const soon = ms < 30 * 60 * 1000
-  if (hours > 0) return { label: `หมดใน ${hours}ชม. ${mins % 60}น.`, soon }
-  return { label: `หมดใน ${mins} นาที`, soon }
+// probably forgotten, or a table that left: worth a look, never hidden
+export const heldLong = (createdAt: string) => Date.now() - new Date(createdAt).getTime() > 4 * 3600_000
+
+// the time, with the day when it was not today
+export function heldWhen(iso: string): string {
+  const d = new Date(iso)
+  return d.toDateString() === new Date().toDateString() ? fmtTime(iso) : `${d.getDate()}/${d.getMonth() + 1} ${fmtTime(iso)}`
 }
 
 export function useHeldList(heldOrders: HeldOrder[]) {

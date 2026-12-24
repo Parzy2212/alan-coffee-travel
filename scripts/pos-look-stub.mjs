@@ -81,9 +81,10 @@ export async function openPos(browser, app, opts = {}) {
       return { status: 200, body: RPC[fn](args) }
     }
     if (name === 'held_orders') {
-      if (method === 'POST') { const row = { id: id('8', state.writes.length + 1), created_at: now(), note: null, ...q.postDataJSON() }; state.writes.push({ insert: row }); state.held.unshift(row); return { status: 201, body: [row] } }
+      if (method === 'POST') { const row = { id: id('8', state.writes.length + 1), created_at: now(), expires_at: new Date(Date.now() + 144e5).toISOString(), note: null, ...q.postDataJSON() }; state.writes.push({ insert: row }); state.held.unshift(row); return { status: 201, body: [row] } }
       if (method === 'DELETE') { const gone = u.searchParams.get('id').slice(3), rows = state.held.filter(h => h.id === gone); state.writes.push({ delete: gone }); state.held = state.held.filter(h => h.id !== gone); return { status: 200, body: rows } }
-      return { status: 200, body: state.held }
+      const after = u.searchParams.get('expires_at')?.replace(/^gt\./, '')
+      return { status: 200, body: state.held.filter(h => !after || h.expires_at > after) }
     }
     if (name === 'employee_shifts' && state.noShifts) return { status: 503, body: { message: 'no answer' } }
     if (method !== 'GET') { state.writes.push({ [method]: name }); return { status: 201, body: [] } }
