@@ -146,7 +146,7 @@ export default function EmployeesPage() {
         <EditEmployeeModal employee={modal.employee} hourlyRate={rates ? { value: rates.get(modal.employee.id) ?? null } : null} roles={roles} initialTab={modal.tab} onSaved={() => { setModal(null); load() }} onClose={() => setModal(null)} />
       )}
       {modal?.type === 'history' && (
-        <EmployeeHistoryModal employeeId={modal.employee.id} employeeName={modal.employee.name} hourlyRate={rates?.get(modal.employee.id) ?? null} onClose={() => setModal(null)} />
+        <EmployeeHistoryModal employeeId={modal.employee.id} employeeName={modal.employee.name} hourlyRate={rates?.get(modal.employee.id) ?? null} canCorrect={myRole === 'owner'} onClose={() => setModal(null)} />
       )}
 
       {/* Header */}
