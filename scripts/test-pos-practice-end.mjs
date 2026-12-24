@@ -35,7 +35,7 @@ await Promise.all(['new', 'classic'].map(async look => {
   const practice = { storage: { pos_test_mode: inHalfAnHour() } }
   // time runs out while the payment window is open
   const runOut = async p => {
-    await p.clock.install(); await p.reload(); await chargeButton(p, look).waitFor()
+    await p.clock.install(); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 20000 })
     await bill(p, look); await chargeButton(p, look).click(); await payBox(p).first().click()
     await p.clock.fastForward(31 * 60e3)
   }
