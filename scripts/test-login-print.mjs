@@ -59,8 +59,14 @@ const loginCases = [
     await again.page.getByRole('link', { name: 'ไปยังหน้าของฉัน' }).click()
     await again.page.waitForURL('**/pos', { timeout: 20000 }).catch(() => {}); check('9 used invite link, its button -> /pos', again.page.url().endsWith('/pos'), again.page.url())
     await context.close(); await again.context.close() },
-  async () => { const { context, page } = await open({ signedIn: CASHIER }); await page.goto(APP + '/signup')
-    await page.waitForURL('**/pos', { timeout: 20000 }).catch(() => {}); check('9 signed-in cashier opening /signup -> /pos', page.url().endsWith('/pos'), page.url()); await context.close() },
+  async () => { const { context, page } = await open(); await page.goto(`${APP}/login?invite=a%2Bb`)
+    await page.locator('input[type=email]').fill(INVITEE.email); await page.locator('input[type=password]').fill('any-password'); await page.locator('button[type=submit]').click()
+    await page.waitForURL('**/accept-invite?token=a%2Bb', { timeout: 20000 }).catch(() => {}); check('9 signing in from an invitation -> back to it', page.url().endsWith('/accept-invite?token=a%2Bb'), page.url()); await context.close() },
+  async () => { const { context, page } = await open({ signedIn: INVITEE }); await page.goto(`${APP}/signup?invite=a%2Bb`)
+    await page.waitForURL('**/accept-invite?token=a%2Bb', { timeout: 20000 }).catch(() => {}); check('9 signed-in invitee opening /signup?invite -> the invitation', page.url().endsWith('/accept-invite?token=a%2Bb'), page.url()); await context.close() },
+  async () => { const { context, page } = await open({ signedIn: CASHIER }); await page.addInitScript(() => new MutationObserver(() => { if (document.body?.innerText.includes('ยังไม่เปิดรับร้านใหม่')) window.name = 'closed' }).observe(document, { childList: true, subtree: true }))
+    await page.goto(APP + '/signup')
+    await page.waitForURL('**/pos', { timeout: 20000 }).catch(() => {}); check('9 signed-in cashier opening /signup -> /pos', page.url().endsWith('/pos') && await page.evaluate(() => window.name) !== 'closed', page.url()); await context.close() },
 ]
 
 const prints = p => p.evaluate(() => window.__prints)

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { getInvitationDetails } from '@/lib/invitations'
 import Link from 'next/link'
+import { ShopsClosed } from '@/components/ShopsClosed'
 
 const GOLD = '#c9a84c'
 
@@ -36,14 +37,14 @@ export default function SignupPage() {
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [inviteToken, setInviteToken] = useState('')
+  const [inviteToken, setInviteToken] = useState<string | null>(null) // null until the address is read
   const [inviteShopName, setInviteShopName] = useState('')
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const t = params.get('invite') ?? ''
-    if (!t) return
     setInviteToken(t)
+    if (!t) return
     getInvitationDetails(t).then(details => {
       if (details.found && details.shop_name) {
         setInviteShopName(details.shop_name)
@@ -53,7 +54,7 @@ export default function SignupPage() {
   }, [])
 
   useEffect(() => {
-    if (!authLoading && session) {
+    if (!authLoading && session && inviteToken !== null) {
       router.replace(inviteToken ? `/accept-invite?token=${encodeURIComponent(inviteToken)}` : '/login')
     }
   }, [session, authLoading, router, inviteToken])
@@ -74,12 +75,15 @@ export default function SignupPage() {
       setError(msg)
       setLoading(false)
     } else {
-      router.replace(inviteToken ? `/accept-invite?token=${encodeURIComponent(inviteToken)}` : '/onboarding')
+      router.replace(`/accept-invite?token=${encodeURIComponent(inviteToken ?? '')}`)
     }
   }
 
+  if (inviteToken === null) return null
+  if (!inviteToken) return authLoading || session ? null : <ShopsClosed /> // a signed-in account is being sent to its own page
+
   const valid = form.email && form.password && form.confirm
-  const loginHref = inviteToken ? `/login?invite=${encodeURIComponent(inviteToken)}` : '/login'
+  const loginHref = `/login?invite=${encodeURIComponent(inviteToken)}`
 
   return (
     <main style={{ minHeight: '100vh', backgroundColor: '#0a0a0a', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
@@ -92,7 +96,6 @@ export default function SignupPage() {
             <span style={{ color: 'rgba(201,168,76,0.5)', fontSize: 13, letterSpacing: '3px', fontWeight: 600, marginLeft: 10 }}>CafeOS</span>
           </div>
         </Link>
-        <p style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12, marginTop: 6 }}>ทดลองใช้ฟรี · ไม่ต้องใช้บัตรเครดิต</p>
       </div>
 
       {/* Card */}
@@ -122,7 +125,7 @@ export default function SignupPage() {
           สมัครสมาชิก
         </h1>
         <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: 14, marginBottom: 28 }}>
-          {inviteShopName ? `สร้างบัญชีเพื่อเข้าร่วม ${inviteShopName}` : 'สร้างบัญชีและเริ่มจัดการร้านของคุณ'}
+          {inviteShopName ? `สร้างบัญชีเพื่อเข้าร่วม ${inviteShopName}` : 'สร้างบัญชีเพื่อเข้าร่วมทีม'}
         </p>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -199,13 +202,8 @@ export default function SignupPage() {
               fontFamily: 'inherit',
             }}
           >
-            {loading ? 'กำลังสร้างบัญชี...' : 'สร้างบัญชีฟรี'}
+            {loading ? 'กำลังสร้างบัญชี...' : 'สร้างบัญชี'}
           </button>
-
-          <p style={{ color: 'rgba(255,255,255,0.2)', fontSize: 11, textAlign: 'center', margin: 0, lineHeight: 1.6 }}>
-            เมื่อสมัครสมาชิก แสดงว่าคุณยอมรับ{' '}
-            <a href="/pos-product" style={{ color: 'rgba(201,168,76,0.6)' }}>เงื่อนไขการใช้งาน</a>
-          </p>
         </form>
 
         <div style={{ marginTop: 24, textAlign: 'center', color: 'rgba(255,255,255,0.3)', fontSize: 13 }}>

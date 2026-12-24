@@ -88,8 +88,6 @@ export default function LoginPage() {
     }
   }
 
-  const signupHref = inviteToken ? `/signup?invite=${encodeURIComponent(inviteToken)}` : '/signup'
-
   return (
     <main style={{ minHeight: '100vh', backgroundColor: '#0a0a0a', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
 
@@ -216,12 +214,14 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div style={{ marginTop: 24, textAlign: 'center', color: 'rgba(255,255,255,0.3)', fontSize: 13 }}>
-          ยังไม่มีบัญชี?{' '}
-          <a href={signupHref} style={{ color: GOLD, textDecoration: 'none', fontWeight: 600 }}>
-            สมัครสมาชิก
-          </a>
-        </div>
+        {inviteToken && (
+          <div style={{ marginTop: 24, textAlign: 'center', color: 'rgba(255,255,255,0.3)', fontSize: 13 }}>
+            ยังไม่มีบัญชี?{' '}
+            <a href={`/signup?invite=${encodeURIComponent(inviteToken)}`} style={{ color: GOLD, textDecoration: 'none', fontWeight: 600 }}>
+              สมัครสมาชิก
+            </a>
+          </div>
+        )}
       </div>
 
       {/* Back to site */}
