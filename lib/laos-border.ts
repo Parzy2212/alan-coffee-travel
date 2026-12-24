@@ -1,4 +1,4 @@
-// Is a point inside Laos? Uses the province shapes the travel map already ships (public/lao_admin1.geojson).
+// Is a point inside Laos? Uses the exact province shapes (public/lao_admin1.geojson); the travel map draws a thinned copy.
 
 type Ring = [number, number][]
 export type Provinces = { features: { geometry: { type: 'Polygon'; coordinates: Ring[] } | { type: 'MultiPolygon'; coordinates: Ring[][] } }[] }
