@@ -38,13 +38,13 @@ function fmtHours(mins: number) {
   return h > 0 ? `${h} ชม. ${m} น.` : `${m} น.`
 }
 
-function LeavingTime({ shift, onSaved }: { shift: Shift; onSaved: (s: Shift) => void }) {
+function LeavingTime({ shift, nextIn, onSaved }: { shift: Shift; nextIn?: string; onSaved: (s: Shift) => void }) {
   const [typed, setTyped]   = useState('')
   const [error, setError]   = useState('')
   const [saving, setSaving] = useState(false)
 
   const save = async () => {
-    const wrong = leavingTimeError(shift.clocked_in, typed)
+    const wrong = leavingTimeError(shift.clocked_in, typed, new Date(), nextIn)
     setError(wrong ?? '')
     if (wrong) return
     setSaving(true)
@@ -62,7 +62,7 @@ function LeavingTime({ shift, onSaved }: { shift: Shift; onSaved: (s: Shift) => 
 
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'flex-end', maxWidth: 270 }}>
-      <input type="datetime-local" aria-label={`เวลาออกของกะ ${fmtDate(shift.clocked_in)}`} value={typed} min={fieldTime(new Date(shift.clocked_in))} max={fieldTime(new Date())}
+      <input type="datetime-local" aria-label={`เวลาออกของกะ ${fmtDate(shift.clocked_in)}`} value={typed} min={fieldTime(new Date(shift.clocked_in))} max={fieldTime(nextIn ? new Date(nextIn) : new Date())}
         onChange={e => setTyped(e.target.value)}
         style={{ minHeight: 44, padding: '0 8px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.4)', backgroundColor: '#1a1a1a', color: 'white', colorScheme: 'dark', fontSize: 13 }} />
       <button type="button" onClick={() => void save()} disabled={saving}
@@ -158,7 +158,7 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, can
             </div>
           ) : (
             <div style={{ padding: '12px 24px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {shifts.map(s => (
+              {shifts.map((s, i) => (
                 <div key={s.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)' }}>
                   <div>
                     <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: 600 }}>{fmtDate(s.clocked_in)}</div>
@@ -168,7 +168,7 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, can
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     {forgotToClockOut(s) ? (
-                      canCorrect && <LeavingTime shift={s} onSaved={saved => setShifts(list => list.map(x => x.id === saved.id ? saved : x))} />
+                      canCorrect && <LeavingTime shift={s} nextIn={shifts[i - 1]?.clocked_in} onSaved={saved => setShifts(list => list.map(x => x.id === saved.id ? saved : x))} />
                     ) : s.total_minutes != null ? (
                       <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: 600 }}>{fmtHours(s.total_minutes)}</div>
                     ) : (

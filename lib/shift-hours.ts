@@ -20,12 +20,13 @@ export function fieldTime(at: Date) {
   return new Date(at.getTime() - at.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
 
-// what is wrong with a leaving time typed for a shift, or null
-export function leavingTimeError(clockedIn: string, typed: string, now = new Date()): string | null {
+// what is wrong with a leaving time typed for a shift, or null; nextIn = when the same person started the shift after it
+export function leavingTimeError(clockedIn: string, typed: string, now = new Date(), nextIn?: string): string | null {
   const out = new Date(typed).getTime(), start = new Date(clockedIn).getTime()
   if (Number.isNaN(out)) return 'ใส่วันและเวลาที่ออก'
   if (out <= start) return 'เวลาออกต้องหลังเวลาเข้า'
   if (out > now.getTime()) return 'เวลาออกยังมาไม่ถึง'
+  if (nextIn && out > new Date(nextIn).getTime()) return 'เวลาออกเลยเวลาเข้ากะถัดไป'
   if (out - start > LONGEST_SHIFT_MS) return 'กะยาวเกิน 24 ชั่วโมง ตรวจวันที่อีกครั้ง'
   return null
 }
