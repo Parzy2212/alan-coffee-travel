@@ -44,6 +44,8 @@ import { useRetryWhile } from '@/components/pos/terminal/useRetryWhile'
 import { usePosLook, useTouchDevice } from '@/components/pos/look/use-pos-look'
 import { ExplainMode, ExplainSwitch, explained } from '@/components/pos/look/ExplainMode'
 import { TopBar } from '@/components/pos/look/TopBar'
+import { NewAppMenu } from '@/components/pos/look/NewAppMenu'
+import { NewPrintFallback, NewTestBanner } from '@/components/pos/look/Strips'
 import { MenuPanel } from '@/components/pos/look/MenuPanel'
 import { BillPanel } from '@/components/pos/look/BillPanel'
 import { NewCustomPopup } from '@/components/pos/look/NewCustomPopup'
@@ -69,8 +71,8 @@ import { NewCustomerSelector } from '@/components/pos/look/NewCustomerSelector'
 import lookCss from '@/app/pos/look.module.css'
 
 // The two looks of the same popups. All state and every action stay in POSClient and the shared hooks.
-const CLASSIC = { Option: CustomPopup, Charge: ChargePopup, Success: OrderSuccess, Pin: PinPad, Held: HeldOrdersModal, Hold: HoldModal, Drawer: OrdersDrawer, Customer: CustomerSelector, Shift: CashDrawer, TestPin: TestModePinDialog, Shortcuts: KeyboardShortcuts, Stuck: StuckBillsBanner, Settings: SettingsPopup }
-const NEW: typeof CLASSIC = { Option: NewCustomPopup, Charge: NewChargePopup, Success: NewOrderSuccess, Pin: NewPinPad, Held: NewHeldOrdersModal, Hold: NewHoldModal, Drawer: NewOrdersDrawer, Customer: NewCustomerSelector, Shift: NewCashDrawer, TestPin: NewTestPin, Shortcuts: NewShortcuts, Stuck: NewStuckBills, Settings: NewSettingsPopup }
+const CLASSIC = { Option: CustomPopup, Charge: ChargePopup, Success: OrderSuccess, Pin: PinPad, Held: HeldOrdersModal, Hold: HoldModal, Drawer: OrdersDrawer, Customer: CustomerSelector, Shift: CashDrawer, TestPin: TestModePinDialog, Shortcuts: KeyboardShortcuts, Stuck: StuckBillsBanner, Settings: SettingsPopup, Practice: TestModeBanner, PrintLang: PrintFallbackToast }
+const NEW: typeof CLASSIC = { Option: NewCustomPopup, Charge: NewChargePopup, Success: NewOrderSuccess, Pin: NewPinPad, Held: NewHeldOrdersModal, Hold: NewHoldModal, Drawer: NewOrdersDrawer, Customer: NewCustomerSelector, Shift: NewCashDrawer, TestPin: NewTestPin, Shortcuts: NewShortcuts, Stuck: NewStuckBills, Settings: NewSettingsPopup, Practice: NewTestBanner, PrintLang: NewPrintFallback }
 
 export default function POSClient() {
   const { employee: activeEmployee, ready: employeeReady, clockIn, clockOut } = useActiveEmployee()
@@ -106,7 +108,7 @@ export default function POSClient() {
   useEffect(() => {
     if (showAppMenu) appMenuCloseRef.current?.focus()
   }, [showAppMenu])
-  function closeAppMenu() { setShowAppMenu(false); appMenuBtnRef.current?.focus() }
+  const closeAppMenu = useCallback(() => { setShowAppMenu(false); appMenuBtnRef.current?.focus() }, [])
   const [shopId,       setShopId]       = useState<string | null>(null)
   const [loyalty,      setLoyalty]      = useState<LoyaltySettings | null>(null)
   const [mounted,      setMounted]      = useState(false)
@@ -294,7 +296,7 @@ export default function POSClient() {
   // Fetch categories
   const loadCategories = useCallback(async () => {
     const { data, error } = await supabase.from('categories').select('id, name, name_lo, parent_id, sort_order')
-      .eq('is_active', true).order('sort_order')
+      .eq('is_active', true).order('sort_order').abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
     setCategoriesFailed(!!error)
     if (error) { console.warn('[POS] categories not loaded, trying again:', error.message); return }
     setCategories(data as Category[])
@@ -313,7 +315,8 @@ export default function POSClient() {
       const saved = (await getCached<Recipe[]>(MENU_CACHE_KEY))
         ?? await getCached<Omit<Recipe, 'variants'>[]>('pos-menu').then(old => old && { ...old, data: old.data.map(r => ({ ...r, variants: [] })) })
       if (!saved || seq !== menuSeq.current || answered) return !!saved
-      setRecipes(saved.data)
+      // a menu already on screen is at least as new, and replacing it would touch the bill for nothing
+      setRecipes(shown => shown.length > 0 ? shown : saved.data)
       const at = new Date(saved.cachedAt).toLocaleString('th-TH', { timeZone: 'Asia/Vientiane', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
       setMenuNote(`โหลดเมนูจากระบบไม่ได้ ใช้เมนูที่บันทึกไว้ในเครื่อง (${at}) ราคาอาจไม่ใช่ล่าสุด`)
       setLoading(false)
@@ -371,7 +374,8 @@ export default function POSClient() {
       if (saved !== null) { hadSaved = true; setExtraShotPrice(saved === '' ? null : Number(saved)) }
     } catch { /* storage blocked */ }
     if (!shopId) return
-    const { data, error } = await authClient.from('shops').select('extra_shot_price_lak').eq('id', shopId).maybeSingle()
+    const { data, error } = await authClient.from('shops').select('extra_shot_price_lak').eq('id', shopId)
+      .abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS)).maybeSingle()
     if (error) {
       setShotNote(hadSaved
         ? `โหลดราคา extra shot ไม่ได้ ใช้ราคาที่บันทึกไว้ในเครื่อง: ${error.message}`
@@ -387,15 +391,17 @@ export default function POSClient() {
   useEffect(() => { void loadExtraShotPrice() }, [loadExtraShotPrice])
   useRetryWhile(shotNote !== null, loadExtraShotPrice)
 
-  // Every cart line follows the menu as loaded now (also carts and held bills saved before 072)
+  // Every cart line follows the menu as loaded now (also carts and held bills saved before 072).
+  // Not under an open payment: the customer pays the amount already shown, and checkout_order refuses it if the
+  // price is no longer right. The bill is put right when that window closes.
   useEffect(() => {
-    if (cart.length === 0) return
+    if (cart.length === 0 || showCharge) return
     const byId = new Map(recipes.map(r => [r.id, r]))
     setCart(prev => {
       const next = prev.map(i => refreshCartItem(i, byId.get(i.recipe.id), extraShotPrice))
       return next.some((x, n) => x !== prev[n]) ? next : prev
     })
-  }, [recipes, cart, extraShotPrice])
+  }, [recipes, cart, extraShotPrice, showCharge])
 
   // L1 / L2 categories — exclude placeholder "." entries
   const l1Categories = useMemo(() => categories.filter(c => c.parent_id === null && c.name !== '.'), [categories])
@@ -994,7 +1000,7 @@ export default function POSClient() {
         onVoided={() => { fetchTodayQueue(); loadTodayOrders() }}
         onReprint={reprintOrder}
       />
-      {showAppMenu && canOpenAppMenu && (
+      {showAppMenu && canOpenAppMenu && (isNew ? <NewAppMenu onClose={closeAppMenu} /> : (
         <div onClick={closeAppMenu} style={{ position: 'fixed', inset: 0, zIndex: 400, backgroundColor: 'rgba(0,0,0,0.6)' }}>
           <div role="dialog" aria-modal="true" aria-label="เมนูหลัก" onClick={e => e.stopPropagation()} style={{
             position: 'absolute', top: 0, bottom: 0, left: 0, width: 260, maxWidth: '85vw',
@@ -1007,7 +1013,7 @@ export default function POSClient() {
             <AppNav />
           </div>
         </div>
-      )}
+      ))}
 
       {/* ── Order success celebration ── */}
       {showOrderSuccess && successData && (
@@ -1135,15 +1141,15 @@ export default function POSClient() {
 
       {/* ── TEST MODE BANNER */}
       {explaining && <ExplainMode onClose={stopExplaining} />}
-      <div {...explained('notice')} className={isNew ? lookCss.night : undefined} style={{ flexShrink: 0 }}>
-        {testMode && <TestModeBanner until={testUntil} onDisable={stopTestMode} />}
+      <div {...explained('notice')} style={{ flexShrink: 0 }}>
+        {testMode && <Look.Practice until={testUntil} onDisable={stopTestMode} />}
         {unsure && !testMode && <div role="status" className={`${lookCss.tokens} ${lookCss.warn}`}>{t('onOffline', lang)}</div>}
         <Look.Stuck shopId={shopId} />
       </div>
 
       {/* ── PRINT LANGUAGE FALLBACK TOAST */}
       {printFallbackLang && (
-        <PrintFallbackToast
+        <Look.PrintLang
           lang={printFallbackLang}
           onDismiss={() => setPrintFallbackLang(null)}
           onDismissAlways={() => { dismissFallbackWarning(); setPrintFallbackLang(null) }}

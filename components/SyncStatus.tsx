@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { getPendingCount } from '@/lib/offline-queue'
 import { useNetworkStatus } from '@/lib/network-status'
 
-export function SyncStatus() {
+export function useSyncStatus() {
   const online = useNetworkStatus()
   const [pending, setPending] = useState(0)
 
@@ -19,6 +19,11 @@ export function SyncStatus() {
     return () => { clearInterval(id); window.removeEventListener('alan:queue-changed', refresh) }
   }, [refresh])
 
+  return { online, pending }
+}
+
+export function SyncStatus() {
+  const { online, pending } = useSyncStatus()
   if (pending === 0 && online) return null
 
   const color  = !online ? '#ff6b6b' : pending > 0 ? '#f59e0b' : '#4cba7f'

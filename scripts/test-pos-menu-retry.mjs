@@ -26,22 +26,41 @@ async function slowOnce(x, look) {
   check(`${look}: the bill has the latest price`, await cart(p) === String(NEW), await cart(p))
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/${look}-2-latest.png` })
 }
+// the menu arrives while the customer is paying by QR: the amount on the screen is the one they send
+async function whilePaying(x, look) {
+  const { page: p, state } = x, item = p.locator(look === 'new' ? 'main button' : 'button', { hasText: 'ครัวซองต์' }).first()
+  const pay = p.locator('button', { hasText: look === 'new' ? /^รับเงิน$/ : /^ชำระเงิน/ }).last()
+  croissant.price_lak = OLD; await p.reload(); await item.waitFor(); await p.waitForTimeout(800)
+  state.hold.recipes = new Promise(() => {}); await p.reload(); await seen(strip(p), 'visible', 16000)
+  await pay.click(); await p.getByRole('button', { name: look === 'new' ? 'QR โค้ด' : /QR/ }).first().click()
+  croissant.price_lak = NEW; state.hold.recipes = null
+  check(`${look}: paying: the new menu arrives`, await seen(strip(p), 'hidden', 14000)); await p.waitForTimeout(500)
+  check(`${look}: paying: the bill does not change under the payment`, await cart(p) === String(OLD), await cart(p))
+  await p.keyboard.press('Escape'); await p.waitForTimeout(500)
+  check(`${look}: paying: closed, the bill gets the new price`, await cart(p) === String(NEW), await cart(p))
+}
 async function serverAway(x, look) {
   const { page: p, state } = x, coffee = p.getByRole('button', { name: 'Coffee', exact: true })
   state.down = true; await p.reload()
   check(`${look}: server away: menu and shot price strips`, await seen(strip(p), 'visible', 16000) && await seen(p.getByText(/โหลดราคา extra shot ไม่ได้/), 'visible', 25000))
+  if (look === 'new') {
+    await p.locator('main button', { hasText: 'ชาดำเย็น' }).first().click(); await p.locator('button', { hasText: 'เพิ่มลงบิล' }).click()
+    await p.locator('aside').getByRole('button', { name: /^ลบ/ }).last().click(); await p.waitForTimeout(12000)
+    check('new: "put back" is still offered after another failed try', await p.getByRole('button', { name: 'เอากลับมา' }).isVisible())
+  }
   // the shop is taken from the device 10 s after opening, and only then is its shot price asked for
   check(`${look}: no groups without the server`, !await coffee.count())
-  state.down = false
-  check(`${look}: both strips go away by themselves`, await seen(p.getByText(/โหลดเมนูจากระบบไม่ได้|โหลดราคา extra shot ไม่ได้/), 'hidden', 24000))
-  check(`${look}: the groups are back`, await seen(coffee, 'visible', 12000))
+  // from "refused at once" to "never answers": that try must end by itself too
+  state.hold.categories = state.hold.shops = new Promise(() => {}); state.down = false; await p.waitForTimeout(12000); state.hold.categories = state.hold.shops = null
+  check(`${look}: both strips go away by themselves`, await seen(p.getByText(/โหลดเมนูจากระบบไม่ได้|โหลดราคา extra shot ไม่ได้/), 'hidden', 34000))
+  check(`${look}: the groups are back`, await seen(coffee, 'visible', 30000))
 }
 // the menu is saved at the old price first, then it changes on the server
 const pages = []
 for (const look of ['new', 'classic']) { const x = await openPos(browser, APP, { look }); await x.page.waitForTimeout(800); pages.push([x, look]) }
 croissant.price_lak = NEW
-await Promise.all(pages.map(async ([x, look]) => {
-  await slowOnce(x, look).then(() => serverAway(x, look)).catch(e => check(`${look}: finished`, false, String(e).slice(0, 300)))
-  check(`${look}: no page errors`, !x.errors.length, x.errors.join())
+for (const step of [slowOnce, whilePaying, serverAway]) await Promise.all(pages.map(async ([x, look]) => {
+  await step(x, look).catch(e => check(`${look}: finished`, false, String(e).slice(0, 300)))
 }))
+for (const [x, look] of pages) check(`${look}: no page errors`, !x.errors.length, x.errors.join())
 await browser.close(); console.log(failed ? `${failed} FAILED` : 'ALL PASS'); process.exit(failed ? 1 : 0)

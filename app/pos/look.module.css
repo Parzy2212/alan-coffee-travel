@@ -39,8 +39,9 @@
 /* a finger gets no hover: the button itself answers the tap */
 .tokens button:active:not(:disabled) { filter: brightness(.88); transform: scale(.98); }
 .root { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
-/* the test-mode, stuck-bill and sync strips are drawn for a black screen */
-.night { background: var(--night); color: #fff; flex: none; }
+.sync { flex: none; padding: 4px 10px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.syncOff { background: var(--bad-bg); color: var(--bad); }
+.toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 400; width: calc(100vw - 32px); max-width: 560px; border-radius: 12px; box-shadow: 0 12px 40px rgba(0, 0, 0, .3); }
 .classicInk { display: contents; color: #fff; }
 
 /* ── shared pieces ── */
@@ -240,6 +241,11 @@ textarea.field { height: auto; padding: 10px 14px; resize: none; }
 /* ── queue and today's bills ── */
 .drawerShade { position: fixed; inset: 0; z-index: 200; background: var(--shade); }
 .drawer { position: fixed; right: 0; top: 0; bottom: 0; z-index: 201; width: 480px; max-width: 100%; background: var(--card); display: flex; flex-direction: column; }
+.sideMenu { right: auto; left: 0; width: 300px; max-width: 85vw; }
+.sideLinks { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.sideLinks .sec { padding: 0 12px 4px; }
+.sideLinks a { min-height: 48px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; }
+.sideLinks a:not(.on):hover { background: var(--raised); }
 .part { display: flex; justify-content: space-between; gap: 8px; padding: 12px 20px; background: var(--bg); font-weight: 500; flex: none; }
 .queue { max-height: 42%; overflow-y: auto; flex: none; }
 .entry { padding: 10px 12px 10px 20px; border-bottom: 1px solid var(--line); }

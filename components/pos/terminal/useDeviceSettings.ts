@@ -66,7 +66,8 @@ export function useDeviceSettings({ onClose, shop }: SettingsProps) {
     try {
       localStorage.setItem('pos_paper_width', paperWidth)
       localStorage.setItem(AUTO_PRINT_KEY, String(autoPrint))
-      savePosLook(look)
+      // only a real choice is remembered: saving the printer must not pin the look this device happens to show
+      if (look !== savedLook) savePosLook(look)
       setPrinterName('')
       setPrinterIp('')
       RETIRED_DEVICE_KEYS.forEach(k => localStorage.removeItem(k))

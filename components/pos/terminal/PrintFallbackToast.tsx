@@ -7,13 +7,17 @@ const FALLBACK_MSG: Record<'lo' | 'th', string> = {
   th: 'เครื่องพิมพ์ไม่รองรับภาษาไทย (ต้องใช้ PC874) — พิมพ์เป็นอังกฤษแทน',
 }
 
-export function PrintFallbackToast({ lang, onDismiss, onDismissAlways }: {
+export const FALLBACK_SHOWN_MS = 6000
+
+export type PrintFallbackProps = {
   lang: 'lo' | 'th'
   onDismiss: () => void
   onDismissAlways: () => void
-}) {
+}
+
+export function PrintFallbackToast({ lang, onDismiss, onDismissAlways }: PrintFallbackProps) {
   useEffect(() => {
-    const t = setTimeout(onDismiss, 6000)
+    const t = setTimeout(onDismiss, FALLBACK_SHOWN_MS)
     return () => clearTimeout(t)
   }, [onDismiss])
 

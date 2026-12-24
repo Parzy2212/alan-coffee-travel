@@ -6,9 +6,11 @@ import { say } from '@/lib/pos-i18n'
 const YELLOW = '#f59e0b'
 const RED    = '#e05555'
 
-const fmtTime = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Vientiane' })
+export const untilTime = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Vientiane' })
 
-export function TestModeBanner({ until, onDisable }: { until: number; onDisable: () => void }) {
+export type TestModeBannerProps = { until: number; onDisable: () => void }
+
+export function TestModeBanner({ until, onDisable }: TestModeBannerProps) {
   return (
     <div style={{
       backgroundColor: `${YELLOW}18`,
@@ -21,7 +23,7 @@ export function TestModeBanner({ until, onDisable }: { until: number; onDisable:
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <span style={{ fontSize: 14 }}>🧪</span>
         <span style={{ fontSize: 12, fontWeight: 700, color: YELLOW, letterSpacing: '0.5px' }}>
-          โหมดทดสอบ (เครื่องนี้) ถึง {fmtTime(until)} — บิลเป็น TEST ไม่นับยอดขาย ห้ามรับเงินจริง
+          โหมดทดสอบ (เครื่องนี้) ถึง {untilTime(until)} — บิลเป็น TEST ไม่นับยอดขาย ห้ามรับเงินจริง
         </span>
       </div>
       <button

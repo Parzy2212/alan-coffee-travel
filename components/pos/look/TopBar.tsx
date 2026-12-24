@@ -5,8 +5,7 @@ import { useLang, type Lang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
 import type { ActiveEmployee } from '@/lib/active-employee'
 import { useClockOut } from '@/components/pos/ActiveEmployeeBadge'
-import { SyncStatus } from '@/components/SyncStatus'
-import { PosClockDisplay } from '@/components/pos/terminal/PosClockDisplay'
+import { NewClock, NewSyncStatus } from '@/components/pos/look/Strips'
 import { explained, EXPLAIN_UI } from '@/components/pos/look/ExplainMode'
 import { HELP_UI } from '@/lib/help-text'
 import { Dialog } from '@/components/pos/look/Dialog'
@@ -65,7 +64,7 @@ export function TopBar(p: TopBarProps) {
           placeholder={searchLabel} aria-label={searchLabel} />
         {p.searchQuery && <button onClick={() => p.setSearchQuery('')} aria-label={t('clearSearch', lang)}><Icon name="close" /></button>}
       </div>
-      <SyncStatus />
+      <NewSyncStatus />
       <button {...explained('queue')} className={css.topBtn} onClick={p.onQueue}>{t('queueShort', lang)}{queueNumber > 0 && <span className={css.count}>{queueNumber}</span>}</button>
       <button {...explained('heldBills')} className={`${css.topBtn} ${css.wideOnly}`} onClick={p.onHeld}>{t('heldBills', lang)}{heldBadge}</button>
       {p.employee && <StaffButton employee={p.employee} onClockOut={p.onClockOut} className={`${css.topBtn} ${css.wideOnly}`} />}
@@ -79,7 +78,7 @@ export function TopBar(p: TopBarProps) {
         <div className={css.menuShade} onClick={e => { if (e.target === e.currentTarget) closeMenu() }}>
           <div ref={menuRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('more', lang)} className={css.menu}>
             <div className={css.menuPart}>
-              <div className={css.row} style={{ marginBottom: 8 }}><Clock /></div>
+              <div className={css.row} style={{ marginBottom: 8 }}><NewClock /></div>
               <div className={css.segment} role="group" aria-label={t('language', lang)}>
                 {LANGS.map(l => (
                   <button key={l.code} aria-pressed={lang === l.code} className={lang === l.code ? css.on : ''} onClick={() => setLang(l.code)}>{l.label}</button>
@@ -101,11 +100,6 @@ export function TopBar(p: TopBarProps) {
       )}
     </header>
   )
-}
-
-// The classic clock is gold on black, so it keeps a black plate here
-function Clock() {
-  return <span className={`${css.night} ${css.row}`} style={{ padding: '6px 12px', borderRadius: 8 }}><PosClockDisplay /></span>
 }
 
 function StaffButton({ employee, onClockOut, className }: { employee: ActiveEmployee; onClockOut: () => void; className: string }) {

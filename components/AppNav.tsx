@@ -6,16 +6,23 @@ import { useSoloMode } from '@/lib/solo-mode'
 
 const GOLD = '#c9a84c'
 
+// the menu as this shop uses it, with the page that is open marked
+export function useAppNav(currentTab?: string) {
+  const pathname = usePathname()
+  const { solo } = useSoloMode()
+  return APP_NAV
+    .map(g => ({ ...g, items: g.items.filter(i => !solo || !i.soloHidden).map(i => {
+      const tab = cafeTabOf(i.href)
+      return { ...i, tab, active: tab ? pathname === '/cafe' && (currentTab ?? 'dashboard') === tab : pathname === i.href }
+    }) }))
+    .filter(g => g.items.length > 0)
+}
+
 export function AppNav({ currentTab, onCafeTab }: {
   currentTab?: string
   onCafeTab?: (tab: string) => void
 }) {
-  const pathname = usePathname()
-  const { solo } = useSoloMode()
-
-  const groups = APP_NAV
-    .map(g => ({ ...g, items: solo ? g.items.filter(i => !i.soloHidden) : g.items }))
-    .filter(g => g.items.length > 0)
+  const groups = useAppNav(currentTab)
 
   return (
     <nav aria-label="เมนูหลัก" style={{ display: 'flex', flexDirection: 'column', padding: '0 12px' }}>
@@ -26,8 +33,7 @@ export function AppNav({ currentTab, onCafeTab }: {
             {group.label}
           </div>
           {group.items.map(item => {
-            const tab = cafeTabOf(item.href)
-            const active = tab ? pathname === '/cafe' && (currentTab ?? 'dashboard') === tab : pathname === item.href
+            const { tab, active } = item
             return (
               <a
                 key={item.href}

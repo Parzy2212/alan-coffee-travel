@@ -92,7 +92,7 @@ async function pc() {
   // more menu
   const more = async name => { await b(p, 'เพิ่มเติม').click(); if (name) await p.getByRole('dialog').getByRole('button', { name }).click() }
   await more(); await look(x, 'pc-13-more'); await p.keyboard.press('Escape'); check('Esc closes the menu', !await p.getByRole('dialog').count())
-  await more('เมนูหลัก'); check('main menu (owner)', await p.getByRole('dialog', { name: 'เมนูหลัก' }).isVisible()); await b(p, 'ปิดเมนู').click()
+  await more('เมนูหลัก'); check('main menu (owner)', await p.getByRole('dialog', { name: 'เมนูหลัก' }).isVisible()); await look(x, 'pc-13-mainmenu', { shot: false }); await p.keyboard.press('3'); await p.keyboard.press('Escape'); check('main menu: Esc closes it', !await p.getByRole('dialog').count())
   await more('เปิดโหมดทดสอบ'); await p.locator('input[type=password]').fill('1234'); await p.keyboard.press('Enter'); await p.getByText('ห้ามรับเงินจริง').waitFor(); check('test mode on', true); await look(x, 'pc-14-testmode', { shot: false })
   await more('ปิดโหมดทดสอบ'); await p.getByText('ห้ามรับเงินจริง').waitFor({ state: 'detached' }); check('test mode off', true)
   await b(p, 'เปิด/ปิดกะ').click(); await p.waitForTimeout(400); check('shift window', state.rpc.some(r => r.fn === 'cash_session_state')); await look(x, 'pc-15-shift', { shot: false }); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor()
@@ -138,7 +138,9 @@ async function classicShots() {
     await p.locator('button', { hasText: 'ครัวซองต์' }).first().click(); if (SHOTS) await p.screenshot({ path: `${SHOTS}/classic-${name}-1-sell.png` })
     await p.keyboard.press('Space'); if (SHOTS) await p.screenshot({ path: `${SHOTS}/classic-${name}-2-cash.png` }); await x.context.close()
   }
-  const x = await openPos(browser, APP, { look: 'classic', storage: { pos_look: '' } }); check('a device that never chose gets the new look', await x.page.locator('aside').isVisible() && !await x.page.getByText('Cafe OS').count()); await x.context.close()
+  const x = await openPos(browser, APP, { look: 'classic', storage: { pos_look: '' } }); check('a device that never chose gets the new look', await x.page.locator('aside').isVisible() && !await x.page.getByText('Cafe OS').count())
+  await x.page.evaluate(() => localStorage.removeItem('pos_look')); await x.page.getByRole('button', { name: 'เพิ่มเติม', exact: true }).click(); await x.page.getByRole('dialog').getByRole('button', { name: 'ตั้งค่าเครื่องนี้' }).click(); await x.page.getByRole('button', { name: '58 mm' }).click(); await x.page.getByRole('button', { name: 'บันทึก' }).click()
+  check('saving other settings does not choose a look', await x.page.evaluate(() => localStorage.getItem('pos_look') === null && localStorage.getItem('pos_paper_width') === '58')); await x.context.close()
 }
 await Promise.all([['pc', pc], ['phone', phone], ['en', () => langs('en')], ['lo', () => langs('lo')], ['classic', classicShots]].map(([n, f]) => f().catch(e => check(`${n} finished`, false, String(e.stack).slice(0, 700)))))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)
