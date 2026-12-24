@@ -179,6 +179,8 @@
 .payLeft .money { font-size: 42px; line-height: 1.25; font-weight: 500; overflow-wrap: anywhere; }
 .payLeft .change { font-size: 54px; line-height: 1.25; font-weight: 500; color: var(--river-money); overflow-wrap: anywhere; }
 .payLeft .short { color: var(--river-bad); }
+.payLeft .digits8 { font-size: 42px; }
+.payLeft .digits10 { font-size: 36px; }
 .payNote { color: var(--river-text); font-size: 15px; }
 .payGap { margin-top: 20px; }
 .payEnd { margin-top: auto; padding-top: 20px; }
@@ -288,6 +290,8 @@ textarea.field { height: auto; padding: 10px 14px; resize: none; }
   .pay { display: flex; flex-direction: column; }
   .payLeft { flex: none; padding: 14px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; max-height: 40dvh; }
   .payLeft .money, .payLeft .change { font-size: 28px; }
+  .payLeft .digits8 { font-size: 24px; }
+  .payLeft .digits10 { font-size: 20px; }
   .payGap, .payEnd { margin: 0; padding: 0; }
   .payRight { flex: 1; max-height: none; }
   .payTop { padding: 12px 8px 0 12px; }

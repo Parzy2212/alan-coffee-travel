@@ -16,6 +16,9 @@ import css from '@/app/pos/look.module.css'
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'] as const
 const RECEIPT_LANGS: { code: Lang; label: string }[] = [{ code: 'th', label: 'ไทย' }, { code: 'lo', label: 'ລາວ' }, { code: 'en', label: 'EN' }]
 
+// smaller figures for amounts that would break in the middle of the number
+const fit = (n: number) => Math.abs(n) >= 1e9 ? css.digits10 : Math.abs(n) >= 1e7 ? css.digits8 : ''
+
 export function NewChargePopup(props: ChargeProps) {
   const { subtotal, discountCapLak, vipPct, selectedCustomer, onClose } = props
   const { lang } = useLang()
@@ -43,7 +46,7 @@ export function NewChargePopup(props: ChargeProps) {
         <div className={css.payLeft} {...explained('paySummary')}>
           <div>
             <div>{t('toReceive', lang)}</div>
-            <div className={css.money}>{num(finalTotal)}</div>
+            <div className={`${css.money} ${fit(finalTotal)}`}>{num(finalTotal)}</div>
             {c.discountAmt > 0 && (
               <div className={css.payNote}>{t('beforeDiscount', lang)} {num(subtotal)} · {t('discount', lang)} {num(c.discountAmt)}</div>
             )}
@@ -59,7 +62,7 @@ export function NewChargePopup(props: ChargeProps) {
           {method === 'cash' && entered && (
             <div className={css.payGap}>
               <div className={css.payNote}>{t('received', lang)}</div>
-              <div className={css.money}>{num(c.receivedNum)}</div>
+              <div className={`${css.money} ${fit(c.receivedNum)}`}>{num(c.receivedNum)}</div>
             </div>
           )}
           {method === 'split' && (
@@ -72,7 +75,7 @@ export function NewChargePopup(props: ChargeProps) {
           {entered && (
             <div className={css.payEnd} aria-live="polite">
               <div>{t(changeAmt < 0 ? 'shortBy' : 'change', lang)}</div>
-              <div className={`${css.change} ${changeAmt < 0 ? css.short : ''}`}>{num(Math.abs(changeAmt))}</div>
+              <div className={`${css.change} ${fit(changeAmt)} ${changeAmt < 0 ? css.short : ''}`}>{num(Math.abs(changeAmt))}</div>
             </div>
           )}
         </div>

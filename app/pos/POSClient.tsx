@@ -1364,9 +1364,9 @@ export default function POSClient() {
 
           {/* Cart footer */}
           <div style={{ padding: '12px 16px', borderTop: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', marginBottom: 10 }}>
               <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11, letterSpacing: '1px', textTransform: 'uppercase' }}>รวม</span>
-              <span style={{ fontSize: 22, fontWeight: 800, color: mounted && discountAmt > 0 ? 'rgba(255,255,255,0.3)' : '#fff', fontVariantNumeric: 'tabular-nums', textDecoration: mounted && discountAmt > 0 ? 'line-through' : 'none' }}>
+              <span style={{ fontSize: subtotal >= 1e7 ? 'min(22px, 4.2vw)' : 22, fontWeight: 800, color: mounted && discountAmt > 0 ? 'rgba(255,255,255,0.3)' : '#fff', fontVariantNumeric: 'tabular-nums', textDecoration: mounted && discountAmt > 0 ? 'line-through' : 'none' }}>
                 {mounted ? fmtLak(subtotal) : '0 LAK'}
               </span>
             </div>
@@ -1432,7 +1432,7 @@ export default function POSClient() {
               onClick={() => mounted && cart.length > 0 && openCharge()}
               disabled={!mounted || cart.length === 0}
               style={{
-                width: '100%', height: 56, borderRadius: 12, border: 'none',
+                width: '100%', minHeight: 56, borderRadius: 12, border: 'none',
                 backgroundColor: mounted && cart.length > 0 ? GOLD : 'rgba(255,255,255,0.06)',
                 color: mounted && cart.length > 0 ? BLACK : 'rgba(255,255,255,0.18)',
                 fontWeight: 800, fontSize: 16, letterSpacing: '0.5px',
