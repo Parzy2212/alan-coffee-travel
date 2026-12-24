@@ -13,6 +13,12 @@ const LanguageContext = createContext<LanguageContextType>({
   setLang: () => {},
 })
 
+// data-lang picks the fonts; lang tells browsers, screen readers and translators what the text is
+function showLang(l: Lang) {
+  document.documentElement.setAttribute('data-lang', l)
+  document.documentElement.lang = l
+}
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>('en')
 
@@ -21,16 +27,16 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       const saved = localStorage.getItem('alan_lang') as Lang | null
       if (saved && ['en', 'lo', 'th'].includes(saved)) {
         setLangState(saved)
-        document.documentElement.setAttribute('data-lang', saved)
+        showLang(saved)
       } else {
-        document.documentElement.setAttribute('data-lang', 'en')
+        showLang('en')
       }
     } catch { /* iOS Safari private mode */ }
   }, [])
 
   const setLang = useCallback((l: Lang) => {
     setLangState(l)
-    document.documentElement.setAttribute('data-lang', l)
+    showLang(l)
     try { localStorage.setItem('alan_lang', l) } catch { /* iOS Safari private mode */ }
   }, [])
 

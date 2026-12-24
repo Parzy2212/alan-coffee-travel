@@ -126,7 +126,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: `
           try {
             var l = localStorage.getItem('alan_lang');
-            document.documentElement.setAttribute('data-lang', (l === 'lo' || l === 'th') ? l : 'en');
+            l = (l === 'lo' || l === 'th') ? l : 'en';
+            document.documentElement.setAttribute('data-lang', l);
+            document.documentElement.lang = l;
           } catch(e) {
             document.documentElement.setAttribute('data-lang', 'en');
           }
