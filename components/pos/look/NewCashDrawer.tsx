@@ -75,6 +75,7 @@ export function NewCashDrawer({ shopId, onClose }: { shopId: string | null; onCl
         {note(w('carriedFromLast'))}
         <b>{fmt(carried)}</b>
         {st.carried_from && note(w('countedBy', { n: st.carried_from.counted_by ?? '-', t: dateTime(st.carried_from.counted_at) }))}
+        {!!st.cash_since_count && note(w('cashSinceCount', { a: sign(st.cash_since_count) }))}
       </>) : note(w('firstShift')))}
       {box('amount', w(carried !== null ? 'inDrawerFix' : 'inDrawer'), amount)}
       {differs && (<>
@@ -143,6 +144,7 @@ export function NewCashDrawer({ shopId, onClose }: { shopId: string | null; onCl
     body = (<>
       {card(<>
         {line(w('openingCash'), fmt(session.opening_cash))}
+        {!!result.cash_before_open && line(w('cashBeforeOpen'), sign(-result.cash_before_open))}
         {line(w('cashSales'), `${result.cash_sales < 0 ? '−' : '+'}${fmt(Math.abs(result.cash_sales))}`)}
         {(sales?.refund_bills ?? 0) > 0 && note(w('refundNote', { n: sales?.refund_bills ?? 0, a: fmt(sales?.refund_cash) }))}
         {(sales?.test_bills ?? 0) > 0 && <div className={css.warn}>{w('testNote', { n: sales?.test_bills ?? 0, a: fmt(sales?.test_total) })}</div>}

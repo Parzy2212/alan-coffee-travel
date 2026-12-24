@@ -343,6 +343,8 @@ const LOOK = {
   printSummaryAgain: ['Print summary again', 'พิมพ์ใบสรุปอีกครั้ง', 'ພິມໃບສະຫຼຸບອີກຄັ້ງ'],
   finished:       ['Done', 'เสร็จ', 'ສຳເລັດ'],
   openTitle:      ['Open shift: money in the drawer', 'เปิดกะ: เงินเปิดลิ้นชัก', 'ເປີດກະ: ເງິນເປີດລິ້ນຊັກ'],
+  cashSinceCount: ['Includes cash sold after that count: {a}', 'รวมเงินสดที่ขายหลังนับแล้ว {a}', 'ລວມເງິນສົດທີ່ຂາຍຫຼັງນັບແລ້ວ {a}'],
+  cashBeforeOpen: ['Cash before the shift opened (already in the opening money)', 'หักเงินสดก่อนเปิดกะ (รวมในเงินเปิดกะแล้ว)', 'ຫັກເງິນສົດກ່ອນເປີດກະ (ລວມໃນເງິນເປີດກະແລ້ວ)'],
   carriedFromLast:['Carried from the last shift', 'ยกยอดจากกะก่อน', 'ຍອດຍົກມາຈາກກະກ່ອນ'],
   countedBy:      ['{n} counted it at closing {t}', '{n} นับได้ตอนปิดกะ {t}', '{n} ນັບໄດ້ຕອນປິດກະ {t}'],
   firstShift:     ['First shift of the shop: count the drawer now and enter it', 'กะแรกของร้าน: นับเงินในลิ้นชักตอนนี้แล้วใส่ยอด', 'ກະທຳອິດຂອງຮ້ານ: ນັບເງິນໃນລິ້ນຊັກຕອນນີ້ ແລ້ວໃສ່ຍອດ'],

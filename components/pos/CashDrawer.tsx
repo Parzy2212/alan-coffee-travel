@@ -105,6 +105,7 @@ export function CashDrawer({ shopId, onClose }: { shopId: string | null; onClose
           <div style={{ fontSize: 11, color: MUTED }}>ยกยอดจากกะก่อน</div>
           <div style={{ fontSize: 22, fontWeight: 800, color: GOLD, marginTop: 2 }}>{fmt(carried)} ₭</div>
           {st.carried_from && <div style={{ fontSize: 12, color: MUTED, marginTop: 2 }}>{st.carried_from.counted_by ?? '-'} นับได้ตอนปิดกะ {dateTime(st.carried_from.counted_at)}</div>}
+          {!!st.cash_since_count && <div style={{ fontSize: 12, color: MUTED, marginTop: 2 }}>รวมเงินสดที่ขายหลังนับแล้ว {sign(st.cash_since_count)}</div>}
         </>) : card(<div style={{ fontSize: 13, color: MUTED }}>กะแรกของร้าน: นับเงินในลิ้นชักตอนนี้แล้วใส่ยอด</div>)}
         <div>{label(carried !== null ? 'เงินในลิ้นชักตอนนี้ (แก้ได้ถ้าไม่ตรง)' : 'เงินในลิ้นชักตอนนี้')}{box('amount', amount, '0')}</div>
         {differs && (
@@ -205,6 +206,7 @@ export function CashDrawer({ shopId, onClose }: { shopId: string | null; onClose
       <>
         {card(<>
           {line('เงินเปิดกะ', fmt(session.opening_cash))}
+          {!!result.cash_before_open && line('หักเงินสดก่อนเปิดกะ (รวมในเงินเปิดกะแล้ว)', sign(-result.cash_before_open))}
           {line('ขายเงินสด (หักเงินทอนแล้ว)', `${result.cash_sales < 0 ? '−' : '+'}${fmt(Math.abs(result.cash_sales))}`)}
           {(sales?.refund_bills ?? 0) > 0 && <div style={{ fontSize: 11, color: MUTED }}>หักคืนเงินบิลกะก่อน {sales?.refund_bills} บิลแล้ว ({fmt(sales?.refund_cash)})</div>}
           {(sales?.test_bills ?? 0) > 0 && <div style={{ fontSize: 12, color: ORANGE, margin: '2px 0' }}>บิลทดสอบ {sales?.test_bills} บิล {fmt(sales?.test_total)} ₭ ไม่นับในเงินสดที่ควรมี ถ้ารับเงินจริงไว้ เงินจะเกิน</div>}
