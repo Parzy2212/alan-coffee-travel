@@ -667,13 +667,17 @@ export default function POSClient() {
     setHeldOrders(listed(rows))
   }, [])
 
-  // the same bill keeps its id when holding is tried again, so it cannot be held twice
-  const holdTry = useRef<{ cart: CartItem[]; id: string } | null>(null)
+  // The same bill keeps its id when holding is tried again, so it cannot be held twice. The same bill means the same
+  // items, not the same cart object: a menu refresh replaces that. A practice bill kept as a real one is another bill,
+  // and so is whatever comes after an empty bill.
+  const holdTry = useRef<{ bill: string; id: string } | null>(null)
+  useEffect(() => { if (cart.length === 0) holdTry.current = null }, [cart])
   async function holdCart(tableName: string, customerName: string) {
     if (cart.length === 0 || holdSaving) return
     setHoldSaving(true)
     setHeldErr(null)
-    if (holdTry.current?.cart !== cart) holdTry.current = { cart, id: crypto.randomUUID() }
+    const bill = JSON.stringify([testMode, cart.map(i => [i.cartKey, i.qty])])
+    if (holdTry.current?.bill !== bill) holdTry.current = { bill, id: crypto.randomUUID() }
     const { error, status } = await authClient.from('held_orders').insert({
       id:            holdTry.current.id,
       table_number:  tableName  || null,

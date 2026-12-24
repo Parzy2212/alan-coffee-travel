@@ -15,6 +15,7 @@ const UI = {
     hold: p => p.locator('aside').getByRole('button', { name: 'พักบิล', exact: true }).click(),
     save: async (p, name) => { const d = p.getByRole('dialog', { name: 'พักบิล' }); await d.getByLabel('ชื่อลูกค้า').fill(name); await d.getByRole('button', { name: 'พักบิล', exact: true }).click(); await d.waitFor({ state: 'detached' }) },
     list: p => p.getByRole('button', { name: /^บิลที่พัก/ }).click(),
+    empty: async p => { await p.getByRole('button', { name: 'ล้างบิล', exact: true }).click(); await p.getByRole('button', { name: 'ยืนยัน', exact: true }).click() },
     inBill: p => p.locator('aside').getByText('ครัวซองต์'),
   },
   classic: {
@@ -22,6 +23,7 @@ const UI = {
     hold: p => p.locator('button', { hasText: /พักออเดอร์$/ }).click(),
     save: async (p, name) => { const box = p.getByPlaceholder('(ไม่บังคับ)'); await box.fill(name); await p.locator('button', { hasText: /^พักออเดอร์$/ }).last().click(); await box.waitFor({ state: 'detached' }) },
     list: p => p.locator('button', { hasText: /^📋 พัก/ }).first().click(),
+    empty: async p => { await p.getByRole('button', { name: 'ล้าง', exact: true }).click(); await p.getByRole('button', { name: 'ยืนยัน', exact: true }).click() },
     inBill: p => p.getByText('ชำระเงิน 28,000 LAK'),
   },
 }
@@ -101,6 +103,7 @@ await Promise.all(['new', 'classic'].map(async look => {
     await p.reload(); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 20000 })
     check(`${look}: practice mode shows before the shop is known`, await p.getByRole('button', { name: 'ปิดโหมดทดสอบ' }).count() > 0); reply()
   })
+  const table = u => u.pathname.endsWith('/held_orders')
   // the line drops while a bill is brought back: `taken` says whether the server had already deleted it
   const cartNames = p => p.evaluate(() => JSON.parse(localStorage.getItem('pos_cart') ?? '[]').map(i => `${i.qty}x${i.recipe.product_name}`).sort().join())
   const dropLine = async (p, s, x, taken) => {
@@ -108,7 +111,6 @@ await Promise.all(['new', 'classic'].map(async look => {
     await p.locator(look === 'new' ? 'main button' : 'button', { hasText: 'ชาดำเย็น' }).first().click(); await p.locator('button', { hasText: /เพิ่มลง(บิล|ตะกร้า)/ }).click()
     const before = await cartNames(p); await ui.hold(p); await ui.save(p, 'Unpaid table'); await ui.list(p)
     const cut = async r => { if (r.request().method() !== 'DELETE') return r.fallback(); if (taken) s.held = []; await r.abort() }
-    const table = u => u.pathname.endsWith('/held_orders')
     await x.context.route(table, cut); await back(p).click(); await p.getByText('เรียกคืนบิลไม่สำเร็จ').waitFor()
     await x.context.unroute(table, cut)
     return before
@@ -130,6 +132,35 @@ await Promise.all(['new', 'classic'].map(async look => {
     await dropLine(p, s, x, false); await reopen(p); await back(p).waitFor(); await p.waitForTimeout(500)
     s.held = []; await reopen(p); await p.waitForTimeout(500)
     check(`${look}: another tablet took it since: it is not offered here again`, await back(p).count() === 0)
+  })
+  // the bill is held, but the answer never arrives; the staff only see that it is not known
+  const holdUnanswered = async (p, s, x) => {
+    const lose = async r => {
+      if (r.request().method() !== 'POST') return r.fallback()
+      s.held.unshift({ created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 144e5).toISOString(), note: null, ...r.request().postDataJSON() }); await r.abort()
+    }
+    await x.context.route(table, lose); await ui.hold(p); const saved = ui.save(p, 'First guest')
+    await p.getByText('ยังไม่รู้ว่าพักบิลแล้วหรือยัง').first().waitFor(); await x.context.unroute(table, lose)
+    await p.keyboard.press('Escape'); await saved
+  }
+  await run('held again after the menu was loaded again', look, {}, async (p, s, x) => {
+    const menu = u => u.pathname.endsWith('/recipes'), noMenu = r => r.abort()
+    await x.context.route(menu, noMenu); await p.reload(); await p.getByText('โหลดเมนูจากระบบไม่ได้').first().waitFor({ timeout: 30000 })
+    await ui.add(p); await holdUnanswered(p, s, x)
+    await x.context.unroute(menu, noMenu); await p.getByText('โหลดเมนูจากระบบไม่ได้').first().waitFor({ state: 'detached', timeout: 30000 })
+    await ui.hold(p); await ui.save(p, 'First guest'); await p.waitForTimeout(300)
+    check(`${look}: it is held once`, s.held.length === 1 && await ui.inBill(p).count() === 0, `${s.held.length} held`)
+  })
+  await run('a practice bill held without an answer, then kept as a real one', look, practice(), async (p, s, x) => {
+    await ui.add(p); await holdUnanswered(p, s, x)
+    await p.getByRole('button', { name: 'ปิดโหมดทดสอบ' }).first().click(); await ended(p).getByRole('button', { name: 'เก็บบิลนี้ไว้ เป็นบิลจริง' }).click(); await ended(p).waitFor({ state: 'detached' })
+    await ui.hold(p); await ui.save(p, 'First guest'); await p.waitForTimeout(300)
+    check(`${look}: the real bill is held as a real one`, s.held.some(h => h.note === null), JSON.stringify(s.held.map(h => h.note)))
+  })
+  await run('the next guest orders the same as one held without an answer', look, {}, async (p, s, x) => {
+    await ui.add(p); await holdUnanswered(p, s, x)
+    await ui.empty(p); await ui.inBill(p).first().waitFor({ state: 'detached' }); await ui.add(p); await ui.hold(p); await ui.save(p, 'Second guest'); await p.waitForTimeout(300)
+    check(`${look}: both bills are held`, s.held.map(h => h.customer_name).sort().join() === 'First guest,Second guest', s.held.map(h => h.customer_name).join())
   })
   await run('bills held on another tablet', look, {}, async (p, s) => {
     const row = n => ({ id: `88888888-0000-4000-8000-${String(n).padStart(12, '0')}`, table_number: `${n}`, customer_name: null, note: 'practice', total_lak: 28000, created_at: new Date(Date.now() - n * 6e4).toISOString(), expires_at: new Date(Date.now() + 36e5).toISOString(), cart_items: [{ cartKey: 'k', recipe: { id: 'r', product_name: 'Butter Croissant' }, qty: 1 }] })
