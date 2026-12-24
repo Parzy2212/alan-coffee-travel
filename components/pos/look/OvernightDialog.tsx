@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useLang } from '@/contexts/LanguageContext'
 import { authClient } from '@/lib/supabase-auth'
 import { msg, say, t, type Msg } from '@/lib/pos-i18n'
@@ -13,9 +13,8 @@ import css from '@/app/pos/look.module.css'
 const DATE_LANG = { en: 'en-GB', th: 'th-TH', lo: 'lo-LA' } as const
 
 // Yesterday's shift is still open: close it, or a manager lets this day's sales go on. Both looks use it.
-export function OvernightDialog({ shopId, overnight, recheck, onCleared, onCloseShift, onSkipped, onClose }: {
+export function OvernightDialog({ shopId, overnight, onCloseShift, onSkipped, onClose }: {
   shopId: string; overnight: Overnight | null
-  recheck: () => Promise<boolean | undefined>; onCleared: () => void
   onCloseShift: () => void; onSkipped: (by: string | null) => void; onClose: () => void
 }) {
   const { lang } = useLang()
@@ -23,15 +22,6 @@ export function OvernightDialog({ shopId, overnight, recheck, onCleared, onClose
   const [err, setErr] = useState<Msg | null>(null)
   const [busy, setBusy] = useState(false)
   const inFlight = useRef(false)
-  const typed = useRef(false)
-
-  // another device may have closed the shift already. Not once a PIN is being typed: the payment
-  // window would take the rest of the digits as money received
-  useEffect(() => {
-    let open = true
-    void recheck().then(mustClose => { if (open && mustClose === false && !typed.current) onCleared() })
-    return () => { open = false }
-  }, [recheck, onCleared])
 
   async function skip() {
     if (inFlight.current) return
@@ -60,7 +50,7 @@ export function OvernightDialog({ shopId, overnight, recheck, onCleared, onClose
         <div className={css.sec}>{t('onSkipHint', lang)}</div>
         <input className={css.field} type="password" inputMode="numeric" autoComplete="off" disabled={busy}
           aria-label={t('managerPin', lang)} placeholder={t('managerPin', lang)}
-          value={pin} onChange={e => { typed.current = true; setPin(e.target.value.replace(/\D/g, '').slice(0, 4)) }} />
+          value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} />
         <button type="submit" className={css.btn} disabled={busy}>{t(busy ? 'checkingNow' : 'onSkip', lang)}</button>
       </form>
     </Dialog>
