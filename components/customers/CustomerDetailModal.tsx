@@ -116,7 +116,7 @@ export function CustomerDetailModal({ customer: init, shopId, onClose, onUpdated
       if (!stale) setToNext('โหลดระดับถัดไปไม่ได้')
     })
     return () => { stale = true }
-  }, [c.id, c.vip_tier, shopId])
+  }, [c.id, c.vip_tier, c.loyalty_points, shopId])
 
   return (
     <div

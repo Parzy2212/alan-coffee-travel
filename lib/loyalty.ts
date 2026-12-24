@@ -63,10 +63,10 @@ export function resolveVipTier(points: number, settings?: Partial<LoyaltySetting
 }
 
 /** The next level above the member's own, and the points still to earn for it. `earned` = points ever earned less those of
- *  cancelled bills, as the database counts them (128), not the points left. null = no level above, or points are off. */
-export function nextLevel(tier: VipTier, earned: number, settings: LoyaltySettings | null): { tier: VipTier; need: number } | null {
-  const s = settings ?? DEFAULT_SETTINGS
-  if (!s.enabled) return null
+ *  cancelled bills, as the database counts them (128), not the points left. null = no level above, or no points are
+ *  given: they are off, or the shop has saved no settings. */
+export function nextLevel(tier: VipTier, earned: number, s: LoyaltySettings | null): { tier: VipTier; need: number } | null {
+  if (!s?.enabled) return null
   const levels: [VipTier, number][] = [['regular', 0], ['silver', s.vip_silver_threshold], ['gold', s.vip_gold_threshold], ['platinum', s.vip_platinum_threshold]]
   const next = levels.slice(levels.findIndex(([name]) => name === tier) + 1).find(([, from]) => from > earned)
   return next ? { tier: next[0], need: next[1] - earned } : null
