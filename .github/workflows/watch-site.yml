@@ -1,0 +1,22 @@
+# Watches the website from outside, so it also works when the shop's PC is off.
+# A failed run is e-mailed by GitHub to the person who created this schedule. No secrets, reads public pages only.
+name: Watch site
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watch-site
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash scripts/watch-site.sh
