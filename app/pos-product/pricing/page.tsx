@@ -12,30 +12,16 @@ const FREE_FEATURES = [
   'สต็อกอัตโนมัติ',
   'พนักงานและตารางกะ',
   'POS Terminal บน Browser',
-  'ปริ้นใบเสร็จ (ESC/POS)',
+  'ปริ้นใบเสร็จ',
   'รายงานยอดขายและกำไร',
-  'AI วิเคราะห์ธุรกิจ',
   'รองรับ LAK / THB / USD',
   'ภาษาไทย · ลาว · อังกฤษ',
   'Cloud — ใช้งานได้ทุกอุปกรณ์',
-  'Support ทาง LINE / WhatsApp',
-]
-
-const COMING_SOON = [
-  'บัญชีพนักงานหลายคน',
-  'รายงาน Export Excel / PDF',
-  'เมนู QR Code สำหรับลูกค้า',
-  'ระบบสมาชิกและสะสมแต้ม',
-  'Dashboard มือถือ (PWA)',
-  'API สำหรับนักพัฒนา',
+  'สอบถามทาง WhatsApp',
 ]
 
 function Check() {
   return <span style={{ color: '#4cba7f', fontWeight: 700, fontSize: 16, marginRight: 10 }}>✓</span>
-}
-
-function Clock() {
-  return <span style={{ color: 'rgba(255,255,255,0.25)', fontSize: 14, marginRight: 10 }}>○</span>
 }
 
 export default function PricingPage() {
@@ -84,7 +70,7 @@ export default function PricingPage() {
 
       {/* PLANS */}
       <section style={{ padding: '20px 24px 80px', maxWidth: 1000, margin: '0 auto' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 20, alignItems: 'start' }}>
+        <div style={{ maxWidth: 440, margin: '0 auto' }}>
 
           {/* FREE BETA — highlighted */}
           <div style={{
@@ -143,82 +129,6 @@ export default function PricingPage() {
               ))}
             </div>
           </div>
-
-          {/* PRO — coming soon */}
-          <div style={{
-            backgroundColor: 'rgba(255,255,255,0.02)',
-            border: '1px solid rgba(255,255,255,0.07)',
-            borderRadius: 20,
-            padding: '32px 28px',
-            opacity: 0.7,
-          }}>
-            <div style={{ marginBottom: 8 }}>
-              <span style={{ color: 'rgba(255,255,255,0.5)', fontWeight: 700, fontSize: 13, letterSpacing: '1px' }}>PRO</span>
-              <span style={{ marginLeft: 10, backgroundColor: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.4)', padding: '2px 10px', borderRadius: 99, fontSize: 10, fontWeight: 700, letterSpacing: '1px' }}>COMING SOON</span>
-            </div>
-            <div style={{ marginBottom: 4 }}>
-              <span style={{ color: 'white', fontWeight: 800, fontSize: 48, fontFamily: 'var(--font-heading)', lineHeight: 1 }}>$29</span>
-              <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 14, marginLeft: 8 }}>/ เดือน</span>
-            </div>
-            <p style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13, marginBottom: 28, lineHeight: 1.6 }}>
-              สำหรับร้านที่ขยายสาขา มีทีมงานมากกว่า 1 คน
-            </p>
-            <div style={{ display: 'block', backgroundColor: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.3)', textAlign: 'center', padding: '14px', borderRadius: 10, fontWeight: 700, fontSize: 14, marginBottom: 28, border: '1px solid rgba(255,255,255,0.08)' }}>
-              เร็ว ๆ นี้
-            </div>
-            <p style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13, marginBottom: 16 }}>ทุกอย่างใน Free Beta บวก:</p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {COMING_SOON.map(f => (
-                <div key={f} style={{ display: 'flex', alignItems: 'flex-start', color: 'rgba(255,255,255,0.4)', fontSize: 14 }}>
-                  <Clock />
-                  {f}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* ENTERPRISE */}
-          <div style={{
-            backgroundColor: 'rgba(255,255,255,0.02)',
-            border: '1px solid rgba(255,255,255,0.07)',
-            borderRadius: 20,
-            padding: '32px 28px',
-            opacity: 0.7,
-          }}>
-            <div style={{ marginBottom: 8 }}>
-              <span style={{ color: 'rgba(255,255,255,0.5)', fontWeight: 700, fontSize: 13, letterSpacing: '1px' }}>ENTERPRISE</span>
-              <span style={{ marginLeft: 10, backgroundColor: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.4)', padding: '2px 10px', borderRadius: 99, fontSize: 10, fontWeight: 700, letterSpacing: '1px' }}>CUSTOM</span>
-            </div>
-            <div style={{ marginBottom: 4 }}>
-              <span style={{ color: 'white', fontWeight: 800, fontSize: 36, fontFamily: 'var(--font-heading)', lineHeight: 1 }}>ติดต่อเรา</span>
-            </div>
-            <p style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13, marginBottom: 28, lineHeight: 1.6 }}>
-              สำหรับเชนร้านกาแฟ หลายสาขา API integration
-            </p>
-            <a href="/contact" style={{
-              display: 'block',
-              backgroundColor: 'rgba(255,255,255,0.06)',
-              color: 'rgba(255,255,255,0.5)',
-              textAlign: 'center',
-              padding: '14px',
-              borderRadius: 10,
-              textDecoration: 'none',
-              fontWeight: 700,
-              fontSize: 14,
-              marginBottom: 28,
-              border: '1px solid rgba(255,255,255,0.1)',
-            }}>
-              ติดต่อทีม
-            </a>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {['ทุกอย่างใน Pro', 'Multi-branch dashboard', 'Dedicated support', 'Custom integrations', 'SLA guarantee', 'On-premise option'].map(f => (
-                <div key={f} style={{ display: 'flex', alignItems: 'flex-start', color: 'rgba(255,255,255,0.4)', fontSize: 14 }}>
-                  <Clock />
-                  {f}
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
 
         {/* FAQ */}
@@ -230,11 +140,7 @@ export default function PricingPage() {
             {[
               {
                 q: 'Beta ฟรีถึงเมื่อไหร่?',
-                a: 'เราจะแจ้งล่วงหน้าอย่างน้อย 30 วันก่อนเปลี่ยนเป็นแบบมีค่าใช้จ่าย ผู้ใช้ Beta จะได้รับส่วนลดพิเศษ'
-              },
-              {
-                q: 'ข้อมูลของฉันปลอดภัยไหม?',
-                a: 'เก็บบน Supabase (PostgreSQL) ที่เข้ารหัสทุกชั้น ข้อมูลของคุณเป็นของคุณ Export ได้ตลอด'
+                a: 'ยังไม่กำหนด ราคาจะประกาศเมื่อเปิดตัวอย่างเป็นทางการ'
               },
               {
                 q: 'ต้องมีเครื่องพิมพ์ไหม?',

@@ -32,17 +32,12 @@ const FEATURES = [
   {
     icon: '🖨️',
     title: 'ปริ้นใบเสร็จ',
-    body: 'รองรับเครื่องพิมพ์ความร้อน Xprinter และ ESC/POS ทุกรุ่น',
-  },
-  {
-    icon: '🤖',
-    title: 'AI วิเคราะห์ธุรกิจ',
-    body: 'Claude AI วิเคราะห์ยอดขาย แนะนำเมนูขายดี และแจ้งสิ่งที่ควรปรับปรุง',
+    body: 'พิมพ์ผ่านเครื่องพิมพ์ที่ติดตั้งไว้ในเครื่องของร้าน',
   },
 ]
 
 const HOW = [
-  { n: '01', title: 'สมัครฟรี', body: 'ไม่ต้องใช้บัตรเครดิต สมัครด้วยอีเมลใน 30 วินาที' },
+  { n: '01', title: 'สมัครฟรี', body: 'ไม่ต้องใช้บัตรเครดิต สมัครด้วยอีเมล' },
   { n: '02', title: 'ตั้งค่าร้าน', body: 'กรอกชื่อร้าน เพิ่มเมนู เชื่อมเครื่องพิมพ์ — ใช้งานได้เลย' },
   { n: '03', title: 'เริ่มขาย', body: 'เปิดหน้า POS บนแท็บเล็ตหรือคอมพิวเตอร์ แล้วเริ่มรับออเดอร์' },
 ]
@@ -51,7 +46,6 @@ const STATS = [
   { value: '∞', label: 'เมนูไม่จำกัด' },
   { value: 'LAK', label: 'รองรับสกุลเงินกีบ' },
   { value: '0฿', label: 'ฟรีในช่วง Beta' },
-  { value: '24/7', label: 'Cloud พร้อมใช้' },
 ]
 
 export default function POSProductPage() {
@@ -173,9 +167,9 @@ export default function POSProductPage() {
         padding: '28px 24px',
         backgroundColor: '#0d0d0d',
       }}>
-        <div style={{ maxWidth: 900, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 0 }}>
+        <div style={{ maxWidth: 900, margin: '0 auto', display: 'grid', gridTemplateColumns: `repeat(${STATS.length}, 1fr)`, gap: 0 }}>
           {STATS.map((s, i) => (
-            <div key={i} style={{ textAlign: 'center', padding: '8px 0', borderRight: i < 3 ? '1px solid rgba(255,255,255,0.06)' : 'none' }}>
+            <div key={i} style={{ textAlign: 'center', padding: '8px 0', borderRight: i < STATS.length - 1 ? '1px solid rgba(255,255,255,0.06)' : 'none' }}>
               <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 24, color: GOLD }}>{s.value}</div>
               <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 12, marginTop: 4 }}>{s.label}</div>
             </div>
