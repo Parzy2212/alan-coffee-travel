@@ -92,8 +92,8 @@ async function newDay() {
   state.noShifts = false
   await p.getByRole('button', { name: 'ลืม PIN?' }).waitFor({ timeout: 75000 })
   check('new day: explain mode ends when the PIN pad comes up', !await p.locator('[class*=helpBar]').count())
-  // tapped, not typed: typed digits also run the 1-9 shortcuts behind the PIN pad (known bug in both looks, reported 2026-12-24)
-  for (const k of '1234') await p.getByRole('button', { name: k, exact: true }).click()
+  // typed, not tapped: the digits must reach the PIN pad only, not the 1-9 menu shortcuts behind it
+  await p.keyboard.type('1234')
   await p.getByRole('button', { name: 'ลืม PIN?' }).waitFor({ state: 'detached' })
   await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click()
   check('new day: the next person can sell at once', !await p.locator('[class*=helpBar]').count() && (await p.locator('aside').innerText()).includes('1 รายการ'))

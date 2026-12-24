@@ -18,7 +18,7 @@ export const DRAWER_KEYS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '00', '
 export const OUT_CATEGORIES = ['ซื้อน้ำแข็ง', 'ซื้อนม/วัตถุดิบ', 'ค่าส่งของ', 'อื่นๆ']
 export const IN_CATEGORIES  = ['เติมเงินทอน', 'อื่นๆ']
 
-function rpcErrorText(text: string): Msg {
+export function drawerErrorText(text: string): Msg {
   if (isNotShopStaff(text))                   return { raw: NOT_SHOP_STAFF_TEXT }
   if (text.includes('SESSION_ALREADY_OPEN'))  return msg('errOpenAlready')
   if (text.includes('REASON_REQUIRED'))       return msg('errNeedReason')
@@ -32,7 +32,7 @@ function rpcErrorText(text: string): Msg {
   return { raw: text }
 }
 
-function pinErrorText(r: { error?: string; wait?: number }): Msg {
+export function drawerPinErrorText(r: { error?: string; wait?: number }): Msg {
   if (r.error === 'invalid_pin')  return msg('wrongPin')
   if (r.error === 'locked')       return msg('errLocked', { n: r.wait ?? 60 })
   if (r.error === 'same_person')  return msg('errSamePerson')
@@ -65,7 +65,7 @@ export function useCashDrawer(shopId: string | null) {
     if (!shopId) { setLoadErr(msg('noShopYet')); return }
     setLoadErr(null)
     const { data, error } = await authClient.rpc('cash_session_state', { p_shop_id: shopId })
-    if (error) { setLoadErr(rpcErrorText(error.message)); return }
+    if (error) { setLoadErr(drawerErrorText(error.message)); return }
     const s = data as DrawerState
     setSt(s)
     if (!s.session) setAmount(s.carried_over != null ? String(Math.round(s.carried_over)) : '')
@@ -98,13 +98,13 @@ export function useCashDrawer(shopId: string | null) {
     try {
       const { data, error } = await authClient.rpc(fn, args)
       if (error) {
-        setErr(rpcErrorText(error.message))
+        setErr(drawerErrorText(error.message))
         if (/SESSION_ALREADY_OPEN|NO_OPEN_SESSION|NOT_COUNTED|ALREADY_COUNTED|already counted/.test(error.message)) void load()
         return null
       }
       const r = data as Record<string, unknown> & { ok?: boolean; error?: string; wait?: number }
       if (r && r.ok === false) {
-        setErr(pinErrorText(r))
+        setErr(drawerPinErrorText(r))
         // the remembered counter PIN may be the one refused: ask for it on screen
         setPin(''); setMgrPin(''); counterPin.current = ''
         if (fn === 'cash_session_close') setField('pin')
@@ -112,7 +112,7 @@ export function useCashDrawer(shopId: string | null) {
       }
       return r
     } catch (e) {
-      setErr(rpcErrorText(e instanceof Error ? e.message : String(e)))
+      setErr(drawerErrorText(e instanceof Error ? e.message : String(e)))
       return null
     } finally {
       inFlight.current = false

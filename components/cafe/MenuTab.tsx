@@ -99,7 +99,7 @@ function MenuWizard({
   data, onChange, categories, saving, onSave, onCancel, costPerCup, onSwitchToRecipeCost, priceLocked,
 }: {
   data: RecipeFullEdit
-  onChange: (d: RecipeFullEdit) => void
+  onChange: React.Dispatch<React.SetStateAction<RecipeFullEdit>>
   categories: Category[]
   saving: boolean
   onSave: () => void
@@ -115,8 +115,10 @@ function MenuWizard({
 
   const showToast = (m: string) => { setToastMsg(m); setTimeout(() => setToastMsg(null), 3000) }
   const set = (k: keyof RecipeFullEdit) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
-      onChange({ ...data, [k]: e.target.value })
+    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+      const { value } = e.target
+      onChange(d => ({ ...d, [k]: value }))
+    }
 
   const price         = parseFloat(data.price_str) || 0
   const effectiveCost = costPerCup ?? 0
@@ -144,7 +146,7 @@ function MenuWizard({
       const { data: up, error } = await authClient.storage.from('menu-images').upload(`recipes/${Date.now()}.${ext}`, blob, { upsert: true, contentType: blob.type })
       if (error) throw error
       const { data: url } = authClient.storage.from('menu-images').getPublicUrl(up.path)
-      onChange({ ...data, image_url: url.publicUrl })
+      onChange(d => ({ ...d, image_url: url.publicUrl }))
     } catch (err) {
       showToast(err instanceof BadPicture ? BAD_PICTURE_TH : 'อัปโหลดรูปไม่ได้: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
@@ -228,7 +230,7 @@ function MenuWizard({
             <div style={cardStyle}>
               <div style={sectionLabel}>หมวดหมู่</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                <button type="button" onClick={() => onChange({ ...data, category_id: '' })} style={{
+                <button type="button" onClick={() => onChange(d => ({ ...d, category_id: '' }))} style={{
                   padding: '8px 18px', borderRadius: 20, fontSize: 13, cursor: 'pointer', transition: 'all .15s',
                   border: `1px solid ${!data.category_id ? GOLD : 'rgba(255,255,255,0.14)'}`,
                   backgroundColor: !data.category_id ? GOLD + '22' : 'transparent',
@@ -237,7 +239,7 @@ function MenuWizard({
                 {categories.map(c => {
                   const sel = data.category_id === c.id
                   return (
-                    <button key={c.id} type="button" onClick={() => onChange({ ...data, category_id: c.id })} style={{
+                    <button key={c.id} type="button" onClick={() => onChange(d => ({ ...d, category_id: c.id }))} style={{
                       padding: '8px 18px', borderRadius: 20, fontSize: 13, cursor: 'pointer', transition: 'all .15s',
                       border: `1px solid ${sel ? GOLD : 'rgba(255,255,255,0.14)'}`,
                       backgroundColor: sel ? GOLD + '22' : 'transparent',
@@ -259,7 +261,7 @@ function MenuWizard({
                     <img src={data.image_url} alt="" style={{ width: '100%', height: 160, objectFit: 'cover', borderRadius: 10, display: 'block' }} />
                     <button
                       type="button"
-                      onClick={e => { e.preventDefault(); onChange({ ...data, image_url: '' }) }}
+                      onClick={e => { e.preventDefault(); onChange(d => ({ ...d, image_url: '' })) }}
                       style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,0.7)', border: 'none', color: '#fff', width: 28, height: 28, borderRadius: 14, cursor: 'pointer', fontSize: 16, lineHeight: 1 }}
                     >✕</button>
                   </div>
@@ -284,7 +286,7 @@ function MenuWizard({
             <div style={cardStyle}>
               <Toggle
                 on={data.is_seasonal}
-                onChange={v => onChange({ ...data, is_seasonal: v })}
+                onChange={v => onChange(d => ({ ...d, is_seasonal: v }))}
                 label="เมนูตามฤดูกาล (Seasonal)"
                 icon="☀️"
               />
@@ -348,7 +350,7 @@ function MenuWizard({
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12 }}>
                 <MoneyInput
                   value={data.price_str}
-                  onChange={v => onChange({ ...data, price_str: v })}
+                  onChange={v => onChange(d => ({ ...d, price_str: v }))}
                   style={{ ...inputStyle, fontSize: 24, height: 60, fontWeight: 800, paddingRight: 36, flex: 1, opacity: priceLocked ? 0.5 : 1 }}
                   placeholder="0"
                   disabled={priceLocked}
@@ -415,7 +417,7 @@ function MenuWizard({
             {/* Allergens */}
             <div style={cardStyle}>
               <div style={sectionLabel}>สารก่อภูมิแพ้</div>
-              <AllergenToggle selected={data.allergens} onChange={v => onChange({ ...data, allergens: v })} />
+              <AllergenToggle selected={data.allergens} onChange={v => onChange(d => ({ ...d, allergens: v }))} />
             </div>
 
             {/* Description — Thai only */}
@@ -464,7 +466,7 @@ function MenuWizard({
             ถัดไป →
           </button>
         )}
-        <button onClick={onSave} disabled={saving} style={{ ...btnStyle(GOLD), fontWeight: 800, fontSize: 15, paddingLeft: 24, paddingRight: 24 }}>
+        <button onClick={onSave} disabled={saving || uploading} style={{ ...btnStyle(GOLD), fontWeight: 800, fontSize: 15, paddingLeft: 24, paddingRight: 24 }}>
           {saving ? 'กำลังบันทึก...' : '✓ บันทึก'}
         </button>
       </div>
