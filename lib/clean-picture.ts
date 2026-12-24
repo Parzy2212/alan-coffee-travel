@@ -8,7 +8,7 @@ export const BAD_PICTURE_TH = 'เปิดไฟล์รูปนี้ไม�
 export async function cleanPicture(file: File): Promise<{ blob: Blob; ext: 'png' | 'jpg' }> {
   let seen: ImageBitmap
   try {
-    seen = await createImageBitmap(file)
+    seen = await createImageBitmap(file, { imageOrientation: 'from-image' })
   } catch {
     throw new BadPicture(`cannot open ${file.type || 'this file'}`)
   }

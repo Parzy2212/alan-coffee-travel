@@ -170,7 +170,8 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
 
   await page.goto(`${APP}/admin`); await see('Sample Mountain Lake')
   T('places: the draft is listed, with counts', (await text()).includes('ทั้งหมด 3') && (await text()).includes('ฉบับร่าง 1')); await shot('01-places')
-  T('badge counts new messages and POS reports', (await page.locator('nav').innerText()).includes('4'))
+  // messages and reports load on their own, after or before the places
+  T('badge counts new messages and POS reports', await page.locator('nav').getByText('4', { exact: true }).waitFor({ timeout: 6000 }).then(() => true, () => false))
   await B('ฉบับร่าง 1').click(); T('filter: drafts only', await page.locator('article').count() === 1); await B('ทั้งหมด 3').click()
   await page.getByPlaceholder('ค้นหาชื่อสถานที่').fill('coffee'); T('search', await page.locator('article').count() === 1); await page.getByPlaceholder('ค้นหาชื่อสถานที่').fill('zzz'); T('search: nothing found says so', await see('ไม่พบสถานที่')); await page.getByPlaceholder('ค้นหาชื่อสถานที่').fill('')
 
