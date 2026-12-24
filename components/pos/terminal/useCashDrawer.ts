@@ -142,14 +142,13 @@ export function useCashDrawer(shopId: string | null) {
     if (category === 'อื่นๆ' && !note.trim()) { setErr(msg('errOtherDetail')); return }
     if (pin.length !== 4) { setErr(msg('errPin4')); setField('pin'); return }
     entryId.current ||= crypto.randomUUID()
-    const typed = { kind, amount: Number(amount), category, note: note.trim() || null }
-    const r = await call('cash_movement_add', { p_shop_id: shopId, p_pin: pin, p_kind: typed.kind, p_amount: typed.amount, p_category: typed.category, p_note: typed.note, p_request_id: entryId.current })
+    const r = await call('cash_movement_add', { p_shop_id: shopId, p_pin: pin, p_kind: kind, p_amount: Number(amount), p_category: category, p_note: note.trim() || null, p_request_id: entryId.current })
     if (!r) return
     entryId.current = ''
-    const saved = r.saved as typeof typed | undefined // only on a repeat: what the first try saved
-    if (saved && (saved.kind !== typed.kind || Number(saved.amount) !== typed.amount || saved.category !== typed.category || saved.note !== typed.note)) {
-      setErr(msg('errSavedBefore', { a: fmt(saved.amount), c: saved.category }))
-    } else resetInputs('main')
+    resetInputs('main')
+    // a repeat: always said, because this one may have been another payment
+    const saved = r.saved as { amount: number; category: string } | undefined
+    if (saved) setErr(msg('errSavedBefore', { a: fmt(saved.amount), c: saved.category }))
     await load()
   }
 
