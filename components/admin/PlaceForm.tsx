@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PROVINCES, PROVINCE_DISTRICTS, PROVINCE_TH, provinceOf } from '@/lib/lao-districts'
-import { adminDb, changedColumns, insertOnce, pictureExt, uploadPicture, type AdminList } from './api'
+import { adminDb, changedColumns, insertOnce, uploadPicture, type AdminList } from './api'
 import type { Place } from './types'
 import { LocationField, type LatLng } from './LocationField'
 import { Box, ErrorBox, Field, Fold, FormFrame, Sheet, Toggle, useBackCloses, useChange } from './ui'
@@ -87,7 +87,7 @@ export function PlaceForm({ place, list, onClose, onDone }: { place: Place | nul
       const urls: string[] = []
       for (const [i, p] of pictures.entries()) {
         if ('url' in p) { urls.push(p.url); continue }
-        const url = await uploadPicture('destination-images', `${slug}/${Date.now()}-${i}.${pictureExt(p.file)}`, p.file)
+        const url = await uploadPicture('destination-images', `${slug}/${Date.now()}-${i}`, p.file)
         urls.push(url)
         // remembered at once, so trying again after a failure does not upload it twice
         setPictures(all => all.map(x => x === p ? { url } : x))

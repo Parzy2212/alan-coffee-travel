@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { PROVINCES, PROVINCE_DISTRICTS, PROVINCE_TH, districtTh } from '@/lib/lao-districts'
-import { adminDb, changedColumns, insertOnce, pictureExt, uploadPicture, type AdminList } from './api'
+import { adminDb, changedColumns, insertOnce, uploadPicture, type AdminList } from './api'
 import { guideVerified, guideVisible, type Guide, type Place } from './types'
 import { Avatar } from './GuidesTab'
 import { Box, Chips, ErrorBox, Field, Fold, FormFrame, ListState, Sheet, Toggle, useBackCloses, useChange } from './ui'
@@ -80,7 +80,7 @@ export function GuideForm({ guide, list, places, onClose, onDone }: { guide: Gui
     if (!photo) return ''
     if (uploaded.current?.file === photo.file) return uploaded.current.url
     const name = form.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'guide'
-    const url = await uploadPicture('guide-photos', `${name}-${Date.now()}.${pictureExt(photo.file)}`, photo.file)
+    const url = await uploadPicture('guide-photos', `${name}-${Date.now()}`, photo.file)
     uploaded.current = { file: photo.file, url }
     return url
   }

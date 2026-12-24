@@ -17,6 +17,7 @@ import {
   ALLERGENS, toEdit, emptyEdit,
 } from '@/components/cafe/shared'
 import { useShop } from '@/lib/use-shop'
+import { BAD_PICTURE_TH, BadPicture, cleanPicture } from '@/lib/clean-picture'
 import { ExtraShotSettings, VariantPriceLine, VariantPricesEditor, priceInMenuFormLocked, type MenuVariantRow } from '@/components/cafe/MenuVariants'
 import type { MenuCostRow } from '@/components/cafe/RecipeCostTab'
 void BLACK
@@ -138,16 +139,18 @@ function MenuWizard({
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]; if (!file) return
     setUploading(true)
-    const ext  = file.name.split('.').pop() ?? 'jpg'
-    const path = `recipes/${Date.now()}.${ext}`
-    const { data: up, error } = await authClient.storage.from('menu-images').upload(path, file, { upsert: true })
-    if (error) showToast('อัปโหลดรูปไม่ได้: ' + error.message)
-    else if (up) {
+    try {
+      const { blob, ext } = await cleanPicture(file)
+      const { data: up, error } = await authClient.storage.from('menu-images').upload(`recipes/${Date.now()}.${ext}`, blob, { upsert: true, contentType: blob.type })
+      if (error) throw error
       const { data: url } = authClient.storage.from('menu-images').getPublicUrl(up.path)
       onChange({ ...data, image_url: url.publicUrl })
+    } catch (err) {
+      showToast(err instanceof BadPicture ? BAD_PICTURE_TH : 'อัปโหลดรูปไม่ได้: ' + (err instanceof Error ? err.message : String(err)))
+    } finally {
+      setUploading(false)
+      e.target.value = ''
     }
-    setUploading(false)
-    e.target.value = ''
   }
 
   const stepLabels = ['ข้อมูลหลัก', 'ราคาและต้นทุน', 'รายละเอียด']
