@@ -44,15 +44,15 @@ for (const path of ['/history', '/food']) {
     await context.close()
   }
 }
-const WARNING = { th: /ต้องไปกับคนนำทาง.*ระเบิด.*อย่าจับวัตถุโลหะ/s, lo: /ຕ້ອງໄປກັບຄົນນຳທາງ.*ລະເບີດ.*ຢ່າຈັບວັດຖຸໂລຫະ/s, en: /only with a local guide.*Unexploded bombs.*do not touch metal/s }
+const WARNING = { th: /ต้องไปกับคนนำทาง.*ระเบิด.*เส้นทางหลัก.*ไม่มีเครื่องหมาย.*อย่าจับวัตถุโลหะ/s, lo: /ຕ້ອງໄປກັບຄົນນຳທາງ.*ລະເບີດ.*ເສັ້ນທາງຫຼັກ.*ບໍ່ມີເຄື່ອງໝາຍ.*ຢ່າຈັບວັດຖຸໂລຫະ/s, en: /only with a local guide.*Unexploded bombs.*main routes.*unmarked trails.*do not touch metal/s }
 for (const lang of ['th', 'lo', 'en']) {
   const context = await browser.newContext({ serviceWorkers: 'block' })
   await context.addInitScript(l => localStorage.setItem('alan_lang', l), lang)
   await context.route(u => u.origin !== APP, r => r.abort())
   const page = await context.newPage(); await page.goto(APP, { timeout: 60000 })
-  await page.waitForFunction(l => document.documentElement.dataset.lang === l, lang)
   const trail = page.locator('#history article').nth(1)
-  check(`home ${lang}: the trail text says guide, bombs and metal, and links to both governments`, WARNING[lang].test(await trail.innerText())
+  await trail.filter({ hasText: WARNING[lang] }).waitFor({ timeout: 15000 }).catch(() => {}) // the language comes after the first paint; judged below
+  check(`home ${lang}: the trail text says guide, bombs, routes and metal, and links to both governments`, WARNING[lang].test(await trail.innerText())
     && await trail.locator('a[href*="travel.gc.ca"], a[href*="gov.uk"]').count() === 2, await trail.innerText())
   await context.close()
 }

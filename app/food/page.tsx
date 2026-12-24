@@ -7,6 +7,8 @@ export const metadata: Metadata = {
   description: `${FOOD.title.en}. ${FOOD.title.th} · ${FOOD.title.lo}`,
   alternates: { canonical: 'https://alancoffeetravel.com/food' },
   openGraph: {
+    type: 'website',
+    siteName: 'Alan Coffee & Travel',
     title: `${FOOD.title.en} | ${FOOD.title.th}`,
     description: FOOD.intro.en,
     url: 'https://alancoffeetravel.com/food',
