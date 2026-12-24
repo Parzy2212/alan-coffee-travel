@@ -30,6 +30,11 @@ async function drawer(browser, look, lang, session) {
       d.session = { id: 's1', status: 'open', opened_at: '2026-01-02T01:00:00Z', opened_by: 'Noi', opening_cash: args.p_opening_cash, carried_over: d.cash, opening_reason: args.p_reason, counted_at: null, counted_by: null }
       return answer({ ok: true })
     }
+    if (fn === 'cash_session_count') {
+      d.session = { ...d.session, status: 'counted', counted_at: '2026-01-02T09:00:00Z', counted_by: 'Noi' }
+      d.result = { counted: args.p_counted, expected: args.p_counted, difference: 0, cash_before_open: 0, cash_sales: 28000, paid_out: 0, paid_in: 0, recounts: 0 }
+      return answer({ ok: true })
+    }
     return refuse('REASON_REQUIRED')
   })
   const p = x.page, box = p.getByRole('dialog')
@@ -84,13 +89,17 @@ const queue = (p, bill) => p.evaluate(bill => new Promise((done, fail) => {
     tx.oncomplete = () => { open.result.close(); done(n.result) }
   }
 }), bill)
-async function waitingBill(browser, look) {
+const BILL = { id: 'aaaaaaaa-0000-4000-8000-0000000000b1', createdAt: Date.now(), attempts: 0, lastAttempt: null, payload: { fn: 'checkout_order', args: { p_cart: [{ recipe_id: RECIPES[2].id, qty: 1, customization: null }], p_expected_total: 28000, p_payment_method: 'cash', p_amount_received: 28000, p_discount_lak: 0 } } }
+async function counting(browser, look) {
   const { x, p, box, calls, pad } = await drawer(browser, look, 'th', { id: 's1', status: 'open', opened_at: '2026-01-02T01:00:00Z', opened_by: 'Noi', opening_cash: 500000, carried_over: 500000, opening_reason: null, counted_at: null, counted_by: null })
-  x.state.down = true
-  await queue(p, { id: 'aaaaaaaa-0000-4000-8000-0000000000b1', createdAt: Date.now(), attempts: 0, lastAttempt: null, payload: { fn: 'checkout_order', args: { p_cart: [{ recipe_id: RECIPES[2].id, qty: 1, customization: null }], p_expected_total: 28000, p_payment_method: 'cash', p_amount_received: 28000, p_discount_lak: 0 } } })
   await box.getByRole('button', { name: /นับเงิน/ }).first().click()
   await pad('528000'); await box.getByRole('button', { name: /PIN/ }).first().click(); await pad('1111')
   const confirm = box.getByRole('button', { name: 'ยืนยันยอดที่นับ' }), counted = () => calls.filter(c => c.fn === 'cash_session_count')
+  return { x, p, box, calls, confirm, counted, done: () => confirm.waitFor({ state: 'detached' }) }
+}
+async function waitingBill(browser, look) {
+  const { x, p, box, calls, confirm, counted, done } = await counting(browser, look)
+  x.state.down = true; await queue(p, BILL)
   await confirm.click()
   await box.getByText('เครื่องนี้ยังมีบิลที่ไม่เข้าระบบ 1 ใบ').waitFor()
   check(`${look}: no count while a bill is still on the device`, counted().length === 0 && await queue(p) === 1, JSON.stringify(calls))
@@ -98,8 +107,29 @@ async function waitingBill(browser, look) {
   x.state.down = false
   for (let i = 0; i < 45 && await queue(p) > 0; i++) await p.waitForTimeout(1000)
   check(`${look}: the bill then goes to the system`, await queue(p) === 0)
-  await confirm.click(); await p.waitForFunction(() => !document.body.innerText.includes('ยังมีบิลที่ไม่เข้าระบบ'))
+  await confirm.click(); await done()
   check(`${look}: the count then goes through with the amount and PIN typed before`, counted().length === 1 && counted()[0].args.p_counted === 528000 && counted()[0].args.p_pin === '1111', JSON.stringify(calls))
+  await x.context.close()
+}
+
+// a refused bill is never sent by itself: the cashier is told where to deal with it
+async function refusedBill(browser, look) {
+  const { x, p, box, confirm, counted } = await counting(browser, look)
+  await queue(p, { ...BILL, attempts: 1, rejected: 'PRICE_CHANGED' })
+  await confirm.click(); await box.getByText('กดแถบแดงบนหน้าขาย').waitFor()
+  check(`${look}: a refused bill stops the count too`, counted().length === 0)
+  await p.evaluate(() => window.dispatchEvent(new Event('alan:queue-changed')))
+  await p.getByRole('button', { name: /มีบิล 1 ใบยังไม่เข้าระบบ/ }).waitFor()
+  check(`${look}: the strip the message names is there`, true)
+  await x.context.close()
+}
+async function unreadableQueue(browser, look) {
+  const { x, p, box, confirm, counted, done } = await counting(browser, look)
+  await p.evaluate(() => { IDBDatabase.prototype.transaction = () => { throw new Error('storage broken') } })
+  await confirm.click(); await box.getByText('เครื่องนี้ตรวจไม่ได้ว่ามีบิลที่ยังไม่เข้าระบบไหม').waitFor()
+  check(`${look}: storage that cannot be read is said before counting`, counted().length === 0)
+  await confirm.click(); await done()
+  check(`${look}: and the shift can still be counted`, counted().length === 1)
   await x.context.close()
 }
 
@@ -124,5 +154,7 @@ const run = (name, job) => job().catch(e => check(name, false, String(e).slice(0
 for (const [look, lang] of [['new', 'th'], ['classic', 'th'], ['new', 'lo'], ['new', 'en']]) await run(`${look} ${lang}: opening`, () => opening(browser, look, lang))
 for (const look of ['new', 'classic']) await run(`${look}: slow answer and old reason`, () => traps(browser, look))
 for (const look of ['new', 'classic']) await run(`${look}: count with a waiting bill`, () => waitingBill(browser, look))
+for (const look of ['new', 'classic']) await run(`${look}: count with a refused bill`, () => refusedBill(browser, look))
+for (const look of ['new', 'classic']) await run(`${look}: count with unreadable storage`, () => unreadableQueue(browser, look))
 for (const look of ['new', 'classic']) await run(`${look}: closing`, () => closing(browser, look))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)

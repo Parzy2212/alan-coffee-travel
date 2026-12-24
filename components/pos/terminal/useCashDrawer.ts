@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from '@/lib/supabase-auth'
-import { getPendingCount } from '@/lib/offline-queue'
+import { getPendingOrders, isStuck } from '@/lib/offline-queue'
 import { isAutoPrintOn, printSlip } from '@/lib/thermal-printer'
 import { PrintError, printErrorText } from '@/lib/print/print-error'
 import { msg, type Msg } from '@/lib/pos-i18n'
@@ -61,6 +61,7 @@ export function useCashDrawer(shopId: string | null) {
   const counterPin = useRef('')
   // blocks taps that land before `busy` re-renders the buttons as disabled
   const inFlight = useRef(false)
+  const toldUnreadable = useRef(false)
 
   const load = useCallback(async () => {
     if (!shopId) { setLoadErr(msg('noShopYet')); return }
@@ -154,11 +155,16 @@ export function useCashDrawer(shopId: string | null) {
     if (amount === '') { setErr(msg('errCounted0')); setField('amount'); return }
     if (pin.length !== 4) { setErr(msg('errCounterPin')); setField('pin'); return }
     // The cash of a bill still waiting on this device is in the drawer, but the server would leave the bill out of this shift.
-    // An unreadable queue cannot be sent from either, so it must not stop the shift from closing.
-    const waiting = await getPendingCount().catch(e => { console.warn('[drawer] offline queue not readable:', e); return 0 })
-    if (waiting > 0) {
-      window.dispatchEvent(new Event('alan:replay-offline-queue'))
-      setErr(msg('errBillsWaiting', { n: waiting })); return
+    try {
+      const waiting = await getPendingOrders()
+      if (waiting.length > 0) {
+        window.dispatchEvent(new Event('alan:replay-offline-queue'))
+        setErr(msg(waiting.some(isStuck) ? 'errBillsStuck' : 'errBillsWaiting', { n: waiting.length })); return
+      }
+    } catch (e) {
+      console.warn('[drawer] offline queue not readable:', e)
+      // said once, then the next tap counts: a device with broken storage must still be able to close its shift
+      if (!toldUnreadable.current) { toldUnreadable.current = true; setErr(msg('errBillsUnread')); return }
     }
     const usedPin = pin
     const r = await call('cash_session_count', { p_shop_id: shopId, p_pin: usedPin, p_counted: Number(amount) })
