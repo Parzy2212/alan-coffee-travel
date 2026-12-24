@@ -7,7 +7,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const JOBS = {
   types: ['node_modules/typescript/bin/tsc', '--noEmit'],
   lint: ['node_modules/eslint/bin/eslint.js', '.'],
-  ...Object.fromEntries(['camera-error', 'help-text', 'qr', 'receipt-html', 'small-photo', 'visitor-only'].map(n => [n, [`scripts/test-${n}.mjs`]])),
+  ...Object.fromEntries(['camera-error', 'help-text', 'qr', 'province-map', 'receipt-html', 'small-photo', 'visitor-only'].map(n => [n, [`scripts/test-${n}.mjs`]])),
 }
 
 const run = ([name, args]) => new Promise(done => {

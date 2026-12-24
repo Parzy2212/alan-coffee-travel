@@ -94,9 +94,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Latin heading/body faces were preloaded by next/font before; Thai and Lao were not (preload: false) */}
-        <link rel="preload" href="/fonts/inter/inter-latin-variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preload" href="/fonts/playfairdisplay/playfairdisplay-latin-variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         {/* Synchronously set data-lang before first paint to avoid font FOUC */}
         <script dangerouslySetInnerHTML={{ __html: `
           try {

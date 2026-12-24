@@ -85,7 +85,7 @@ export default function DestinationMap({
         maxZoom: 16,
       }).addTo(map)
 
-      const res = await fetch('/lao_admin1.geojson')
+      const res = await fetch('/lao-provinces.geojson')
       const admin1 = await res.json()
       if (cancelled) return
 
