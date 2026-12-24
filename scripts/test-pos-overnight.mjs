@@ -28,11 +28,6 @@ const kept = p => p.evaluate(() => new Promise((done, fail) => {
 const hold = (s, fn) => { let release; s.hold[fn] = new Promise(r => { release = r }); return () => { delete s.hold[fn]; release() } }
 const asked = async (p, s, fn, n) => { while (calls(s, fn) < n) await p.evaluate(() => new Promise(done => requestAnimationFrame(done))) }
 
-async function clearBill(p, look) {
-  await p.getByRole('button', { name: look === 'new' ? 'ล้างบิล' : 'ล้าง', exact: true }).click()
-  await p.getByRole('button', { name: 'ยืนยัน', exact: true }).click()
-}
-
 async function bill(p, look) {
   await p.locator(look === 'new' ? 'main button' : 'button', { hasText: 'ครัวซองต์' }).first().click()
   const add = p.locator('button', { hasText: /เพิ่มลง(บิล|ตะกร้า)/ })
@@ -134,15 +129,14 @@ await Promise.all(['new', 'classic'].map(async look => {
       && await warn(p).getByRole('button', { name: 'ขายต่อวันนี้' }).isEnabled() && await payBox(p).count() === 0)
     await p.keyboard.press('Escape'); await warn(p).waitFor({ state: 'detached' })
   })
-  // B4: confirm on a slow line, close the payment window, clear the bill, then the refusal arrives
+  // B4: confirm on a slow line and press Escape, then the refusal arrives: the bill is still there, asked for once
   for (const closedElsewhere of [false, true])
-    await run(browser, `late refusal on an empty bill, ${closedElsewhere ? 'shift closed elsewhere' : 'manager PIN'}`, look, {}, async (p, s) => {
+    await run(browser, `late refusal after Escape, ${closedElsewhere ? 'shift closed elsewhere' : 'manager PIN'}`, look, {}, async (p, s) => {
       await bill(p, look); await charge(p, look); await payBox(p).first().click()
       const release = hold(s, 'checkout_order')
       s.refuse = { checkout_order: 'SHIFT_OVERNIGHT' }
       await p.keyboard.press('Enter'); await asked(p, s, 'checkout_order', 1)
-      await p.keyboard.press('Escape'); await payBox(p).first().waitFor({ state: 'detached' })
-      await clearBill(p, look)
+      await p.keyboard.press('Escape'); await drawn(p)
       if (!closedElsewhere) s.overnight = OLD
       const before = calls(s, 'cash_session_state')
       release()
@@ -154,7 +148,7 @@ await Promise.all(['new', 'classic'].map(async look => {
         await p.keyboard.press('Escape')
       }
       await warn(p).waitFor({ state: 'detached' }); await drawn(p)
-      check(`${look}: B4 no payment window for an empty bill (${closedElsewhere ? 'closed elsewhere' : 'PIN'})`, await payBox(p).count() === 0 && sales(s) === 1)
+      check(`${look}: B4 the payment window is still open and nothing was sent twice (${closedElsewhere ? 'closed elsewhere' : 'PIN'})`, await payBox(p).count() > 0 && sales(s) === 1)
     })
   // B5: nothing fails silently, and full storage does not trap the cashier
   const fullStorage = () => {

@@ -87,10 +87,11 @@ await Promise.all(['new', 'classic'].map(async look => {
     let reply; const held = new Promise(ok => { reply = ok })
     await x.context.route(u => u.pathname.endsWith('/rpc/checkout_order'), async r => { await held; await r.fallback() })
     await p.clock.install(); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 20000 })
-    // in two steps: a sale waits 10 seconds for its reply, so only the last few may pass while it is out
+    // the last seconds pass in real time: a sale waits 10 seconds for its reply, so a jump would end that too
     const left = await p.evaluate(() => Date.parse(localStorage.getItem('pos_test_mode')) - Date.now())
-    await p.clock.fastForward(left - 4000); await bill(p, look); await chargeButton(p, look).click()
-    const asked = p.waitForRequest(r => r.url().endsWith('/rpc/checkout_order')); await pay(p); await asked; await p.clock.fastForward(5000)
+    check(`${look}: a reload does not shorten practice mode`, left > 25 * 60e3, `${left} ms left`)
+    await p.clock.fastForward(left - 6000); await bill(p, look); await chargeButton(p, look).click()
+    const asked = p.waitForRequest(r => r.url().endsWith('/rpc/checkout_order')); await pay(p); await asked; await ended(p).waitFor()
     await ended(p).getByRole('button', { name: 'ล้างบิล แล้วเริ่มขายจริง' }).click()
     await bill(p, look); await chargeButton(p, look).click(); await payBox(p).first().waitFor()
     const answered = p.waitForResponse(r => r.url().endsWith('/rpc/checkout_order')); reply(); await answered; await p.clock.runFor(1000)
