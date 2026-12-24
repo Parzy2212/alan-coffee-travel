@@ -84,10 +84,15 @@ function penalty(m: boolean[][]): number {
   return score + Math.floor(Math.abs((dark * 20) / (n * n) - 10)) * 10
 }
 
+const versionFor = (bytes: Uint8Array) => VERSIONS.findIndex(([ecc, blocks, total]) => bytes.length + 2 <= total - ecc * blocks) + 1
+
+/** False when the text is too long to draw. Ask first for text that somebody typed: qrMatrix throws. */
+export const qrFits = (text: string) => versionFor(new TextEncoder().encode(text)) > 0
+
 /** Rows of modules, true = dark, without the white margin (leave 4 modules around it). */
 export function qrMatrix(text: string): boolean[][] {
   const bytes = new TextEncoder().encode(text)
-  const version = VERSIONS.findIndex(([ecc, blocks, total]) => bytes.length + 2 <= total - ecc * blocks) + 1
+  const version = versionFor(bytes)
   if (version === 0) throw new Error(`qrMatrix: ${bytes.length} bytes is too long (max 106)`)
   const n = 17 + 4 * version
   const m: boolean[][] = Array.from({ length: n }, () => Array(n).fill(false))

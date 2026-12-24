@@ -1,6 +1,7 @@
 'use client'
 
 import { QrImage } from '@/components/QrImage'
+import { qrFits } from '@/lib/qr'
 import { useContext, useRef } from 'react'
 import { useLang, type Lang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
@@ -111,9 +112,9 @@ export function NewChargePopup(props: ChargeProps) {
             {method === 'qr' && (
               <div className={css.qr} {...explained('payQr')}>
                 {!c.banksLoaded ? t('loading', lang) : c.qrNumber ? (<>
-                  <QrImage text={c.qrNumber} label="QR" style={{ width: 220 }} />
+                  {qrFits(c.qrNumber) ? <QrImage text={c.qrNumber} label="QR" style={{ width: 220 }} /> : <b role="alert">{t('qrTooLong', lang)}</b>}
                   {c.qrName && <b>{c.qrName}</b>}
-                  <span>{c.qrNumber}</span>
+                  <span style={{ overflowWrap: 'anywhere' }}>{c.qrNumber}</span>
                 </>) : (<>
                   <b>{t('noQr', lang)}</b>
                   <span>{t('noQrHint', lang)}</span>

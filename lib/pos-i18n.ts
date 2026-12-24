@@ -201,6 +201,7 @@ const LOOK = {
   scanHint:       ['Let the customer scan. Check that the money arrived before you confirm.', 'ให้ลูกค้าสแกน แล้วดูว่าเงินเข้าก่อนกดยืนยัน', 'ໃຫ້ລູກຄ້າສະແກນ ແລ້ວເບິ່ງວ່າເງິນເຂົ້າກ່ອນກົດຢືນຢັນ'],
   transferHint:   ['Let the customer transfer to this account. Check that the money arrived before you confirm.', 'ให้ลูกค้าโอนเข้าบัญชีนี้ แล้วดูว่าเงินเข้าก่อนกดยืนยัน', 'ໃຫ້ລູກຄ້າໂອນເຂົ້າບັນຊີນີ້ ແລ້ວເບິ່ງວ່າເງິນເຂົ້າກ່ອນກົດຢືນຢັນ'],
   noQr:           ['No shop QR to show', 'ไม่มี QR ของร้านให้แสดง', 'ບໍ່ມີ QR ຂອງຮ້ານໃຫ້ສະແດງ'],
+  qrTooLong:      ['The saved number is too long for a QR. Let the customer use the number below', 'ข้อความที่ตั้งไว้ยาวเกินทำ QR ให้ลูกค้าใช้เลขด้านล่างแทน', 'ຂໍ້ຄວາມທີ່ຕັ້ງໄວ້ຍາວເກີນເຮັດ QR ໃຫ້ລູກຄ້າໃຊ້ເລກດ້ານລຸ່ມແທນ'],
   noQrHint:       ['The owner sets it in shop settings. If the shop has a printed QR, let the customer scan that one.', 'เจ้าของตั้งได้ที่ ตั้งค่าร้าน ถ้ามีป้าย QR ที่ร้าน ให้ลูกค้าสแกนป้ายนั้น', 'ເຈົ້າຂອງຕັ້ງໄດ້ທີ່ ຕັ້ງຄ່າຮ້ານ ຖ້າມີປ້າຍ QR ຢູ່ຮ້ານ ໃຫ້ລູກຄ້າສະແກນປ້າຍນັ້ນ'],
   loading:        ['Loading', 'กำลังโหลด', 'ກຳລັງໂຫຼດ'],
   half:           ['Split in half', 'แบ่งครึ่ง', 'ແບ່ງເຄິ່ງ'],

@@ -118,7 +118,10 @@ export function OrdersDrawer({ open, onClose, queueEntries, todayOrders, todayTo
                       <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 900, fontSize: 15, fontVariantNumeric: 'tabular-nums', color: isReady ? GREEN : isMaking ? GOLD : 'rgba(255,255,255,0.4)' }}>{fmtQueue(entry.queue_number)}</div>
                       <div style={{ fontSize: 9, color: isReady ? GREEN : isMaking ? `${GOLD}aa` : 'rgba(255,255,255,0.2)' }}>{isReady ? 'พร้อมแล้ว' : isMaking ? 'กำลังทำ' : 'รอคิว'}</div>
                     </div>
-                    <div style={{ flex: 1, fontSize: 12, color: 'rgba(255,255,255,0.45)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.summary || '—'}</div>
+                    <div style={{ flex: 1, fontSize: 12, color: 'rgba(255,255,255,0.45)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {entry.summary || '—'}
+                      {entry.staff_note && <div style={{ color: '#fff', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>โน้ต: {entry.staff_note}</div>}
+                    </div>
                     {isReady ? (
                       <button onClick={() => onUpdateQueue(entry.order_id, 'collected')}
                         style={{ height: 36, padding: '0 12px', borderRadius: 8, border: `1px solid ${GREEN}55`, backgroundColor: 'transparent', color: GREEN, fontSize: 12, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
@@ -176,6 +179,7 @@ export function OrdersDrawer({ open, onClose, queueEntries, todayOrders, todayTo
                       )}
                     </div>
                     <div style={{ fontSize: 12, color: isVoid ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.6)', marginTop: 2, paddingLeft: 46, lineHeight: 1.4, overflowWrap: 'anywhere' }}>{summary}</div>
+                    {order.staff_note && <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.85)', marginTop: 2, paddingLeft: 46, overflowWrap: 'anywhere' }}>โน้ต: {order.staff_note}</div>}
                     {!isVoid && reprintErr[order.id] && (
                       <div role="alert" style={{ fontSize: 12, color: '#ff6b6b', marginTop: 4, paddingLeft: 46, lineHeight: 1.4 }}>พิมพ์ไม่สำเร็จ: {reprintErr[order.id]}</div>
                     )}

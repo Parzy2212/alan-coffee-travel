@@ -1,6 +1,8 @@
 'use client'
 
 import { QrImage } from '@/components/QrImage'
+import { t } from '@/lib/pos-i18n'
+import { qrFits } from '@/lib/qr'
 import React, { useRef } from 'react'
 import { TIER_META } from '@/lib/loyalty'
 import type { Lang } from '@/contexts/LanguageContext'
@@ -340,9 +342,9 @@ export function ChargePopup(props: ChargeProps) {
                   <div style={{ padding: 28, color: TEXT_2, fontSize: 13 }}>กำลังโหลด...</div>
                 ) : qrNumber ? (
                   <>
-                    <QrImage text={qrNumber} label="QR Code" style={{ width: 220 }} />
+                    {qrFits(qrNumber) ? <QrImage text={qrNumber} label="QR Code" style={{ width: 220 }} /> : <div role="alert" style={{ fontSize: 13, color: TEXT_1 }}>{t('qrTooLong', 'th')}</div>}
                     {qrName && <div style={{ fontSize: 13, color: TEXT_2, fontWeight: 600 }}>{qrName}</div>}
-                    <div style={{ fontSize: 11, color: TEXT_2, fontFamily: FONT_MONO }}>{qrNumber}</div>
+                    <div style={{ fontSize: 11, color: TEXT_2, fontFamily: FONT_MONO, overflowWrap: 'anywhere' }}>{qrNumber}</div>
                     <div style={{ fontSize: 24, fontWeight: 600, color: GOLD, fontFamily: FONT_MONO, fontVariantNumeric: 'tabular-nums' }}>{fmtLak(finalTotal)}</div>
                   </>
                 ) : (

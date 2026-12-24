@@ -119,6 +119,19 @@ async function ownQr() {
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/pc-19-qr-${lookName}.png` })
     check(`${lookName}: QR drawn here, nothing sent outside`, outside.length === 0, outside[0])
     await x.context.close()
+    // 40 Thai letters are 120 bytes, more than the QR maker takes: the payment window must stay usable
+    const tooLong = 'ก'.repeat(40), y = await open({ size: PC, qrNumber: tooLong, look: lookName }), q = y.page
+    await q.locator('button', { hasText: 'ครัวซองต์' }).first().click(); await q.getByRole('button', { name: lookName === 'new' ? 'รับเงิน' : /ชำระเงิน/ }).first().click()
+    await q.locator('button', { hasText: 'QR' }).first().click(); await q.getByText('ยาวเกินทำ QR').waitFor()
+    check(`${lookName}: text too long for a QR shows the number instead`, await q.getByText(tooLong).isVisible())
+    // bills with a note, already there
+    const bill = { queue_number: 7, staff_note: 'แพ้นม' }
+    y.state.queue = [{ ...bill, order_id: 'n1', queue_status: 'waiting', summary: 'Latte' }]
+    y.state.orders = [{ ...bill, id: 'n1', status: 'paid', total_lak: 1000, payment_method: 'cash', discount_amount: 0, created_at_vt: new Date().toISOString(), items: [{ name: 'Latte', qty: 1, note: null }] }]
+    await q.reload(); await q.locator('button', { hasText: /คิว|ออเดอร์/ }).first().click(); await q.getByText('โน้ต: แพ้นม').nth(1).waitFor()
+    check(`${lookName}: the note shows with the queue and with the bill`, await q.getByText('โน้ต: แพ้นม').count() === 2)
+    if (SHOTS) await q.screenshot({ path: `${SHOTS}/pc-20-note-${lookName}.png` })
+    await y.context.close()
   }
 }
 
