@@ -461,6 +461,12 @@ const LOOK = {
   whyRefused:     ['The system will not save this bill. Photograph it and send it to the owner', 'ระบบไม่ยอมบันทึกบิลนี้ ถ่ายรูปส่งเจ้าของร้าน', 'ລະບົບບໍ່ຍອມບັນທຶກບິນນີ້ ຖ່າຍຮູບສົ່ງເຈົ້າຂອງຮ້ານ'],
   whyOther:       ['The system did not accept this bill. Photograph it and send it to the owner', 'ระบบไม่รับบิลนี้ ถ่ายรูปส่งเจ้าของร้าน', 'ລະບົບບໍ່ຮັບບິນນີ້ ຖ່າຍຮູບສົ່ງເຈົ້າຂອງຮ້ານ'],
   // ── test mode and shortcuts ──
+  peTitle:        ['Test mode has ended', 'โหมดทดสอบจบแล้ว', 'ໂໝດທົດສອບຈົບແລ້ວ'],
+  peReal:         ['From now on every bill is a real sale: it takes stock and counts as money in the drawer', 'จากนี้ทุกบิลเป็นบิลจริง ตัดสต็อกและนับเป็นยอดขาย', 'ຈາກນີ້ທຸກບິນເປັນບິນຈິງ ຕັດສາງ ແລະ ນັບເປັນຍອດຂາຍ'],
+  peBill:         ['There are still items on the bill. If they were for practice, clear them', 'ในบิลยังมีรายการค้างอยู่ ถ้าเป็นของที่ฝึกไว้ ให้ล้างก่อน', 'ໃນບິນຍັງມີລາຍການຄ້າງຢູ່ ຖ້າເປັນຂອງທີ່ຝຶກໄວ້ ໃຫ້ລ້າງກ່ອນ'],
+  peClear:        ['Clear the bill and start real sales', 'ล้างบิล แล้วเริ่มขายจริง', 'ລ້າງບິນ ແລ້ວເລີ່ມຂາຍຈິງ'],
+  peKeep:         ['Keep this bill, it is a real one', 'เก็บบิลนี้ไว้ เป็นบิลจริง', 'ເກັບບິນນີ້ໄວ້ ເປັນບິນຈິງ'],
+  peStart:        ['Start real sales', 'เริ่มขายจริง', 'ເລີ່ມຂາຍຈິງ'],
   testHint:       ['Test bills take no stock and are not sales, but show on their own line at closing. A manager PIN is needed', 'บิลทดสอบไม่ตัดสต็อก ไม่เข้ายอดขาย แต่ขึ้นเป็นบรรทัดแยกในใบสรุปปิดกะ · ต้องใช้ PIN ผู้จัดการ (แจ้งเจ้าของร้าน)', 'ບິນທົດສອບບໍ່ຕັດສາງ ບໍ່ນັບເປັນຍອດຂາຍ ຕ້ອງໃຊ້ PIN ຜູ້ຈັດການ'],
   testPinNeed:    ['Enter the 4-digit manager PIN', 'ใส่ PIN ผู้จัดการ 4 หลัก', 'ໃສ່ PIN ຜູ້ຈັດການ 4 ຕົວ'],
   kAdd:           ['Add menu item 1 to 9 to the bill', 'เพิ่มเมนูที่ 1–9 ลงตะกร้า', 'ເພີ່ມເມນູທີ 1–9 ໃສ່ບິນ'],

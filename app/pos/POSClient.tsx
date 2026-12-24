@@ -60,6 +60,7 @@ import { sendWaitingReports } from '@/lib/pos-report'
 import { t } from '@/lib/pos-i18n'
 import { NewStuckBills } from '@/components/pos/look/NewStuckBills'
 import { OvernightDialog } from '@/components/pos/look/OvernightDialog'
+import { PracticeEnded } from '@/components/pos/look/PracticeEnded'
 import { useOvernight } from '@/components/pos/terminal/useOvernight'
 import { NewCashDrawer } from '@/components/pos/look/NewCashDrawer'
 import { NewCustomerSelector } from '@/components/pos/look/NewCustomerSelector'
@@ -148,7 +149,7 @@ export default function POSClient() {
   const [showCustomerSelector, setShowCustomerSelector] = useState(false)
   const printFnRef = useRef<(() => Promise<void>) | null>(null)
   const online = useNetworkStatus()
-  const { enabled: testMode, until: testUntil, start: startTestMode, stop: stopTestMode, off: testModeOff } = useTestMode(shopId)
+  const { enabled: testMode, until: testUntil, start: startTestMode, stop: stopTestMode, off: startRealSales, ended: practiceEnded, expire: practiceOver } = useTestMode(shopId)
   const [showTestPin, setShowTestPin] = useState(false)
   const [showReport, setShowReport] = useState(false)
   const { lang } = useLang()
@@ -508,6 +509,15 @@ export default function POSClient() {
     setCart(prev => prev.map(i => i.cartKey === cartKey ? { ...i, qty: i.qty - 1 } : i))
   }
 
+  // the bill with its discount and customer, as after a sale
+  function emptyBill() {
+    setCart([])
+    setDiscountPreset('')
+    setDiscountOtherAmt('')
+    setDiscountOtherReason('')
+    setSelectedCustomer(null)
+    try { localStorage.removeItem('pos_cart') } catch { /* ignore */ }
+  }
 
   // Charge success handler (called from ChargePopup)
   function handleChargeSuccess(
@@ -530,12 +540,7 @@ export default function POSClient() {
       stockWarnings,
     }
     setSuccessData(data)
-    setCart([])
-    setDiscountPreset('')
-    setDiscountOtherAmt('')
-    setDiscountOtherReason('')
-    setSelectedCustomer(null)
-    try { localStorage.removeItem('pos_cart') } catch { /* ignore */ }
+    emptyBill()
     setShowCharge(false)
     fetchTodayQueue()
     loadTodayOrders()
@@ -761,7 +766,7 @@ export default function POSClient() {
       // every window POSClient can open belongs in this list, or digits add items behind it
       const noPopup = !pendingRecipe && !editingCartKey && !showCharge && !showOrderSuccess
         && !showHeldModal && !showHoldModal && !showSettings && !showCustomerSelector
-        && !showDrawer && !showShiftClose && !showShortcuts && !showTestPin && !showReport && !showOvernight
+        && !showDrawer && !showShiftClose && !showShortcuts && !showTestPin && !showReport && !showOvernight && !practiceEnded
       if (!isInput && !e.ctrlKey && !e.metaKey && !e.altKey && noPopup) {
         // Space → open payment
         if (e.key === ' ' && cart.length > 0) {
@@ -787,7 +792,7 @@ export default function POSClient() {
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [cart.length, showCharge, showHeldModal, showHoldModal, showSettings, showDrawer, showShortcuts, showOrderSuccess, showCustomerSelector, showShiftClose, showTestPin, showReport, showOvernight, openCharge, pendingRecipe, editingCartKey, pinPadOpen, displayRecipes, showAppMenu, handleMenuAdd])
+  }, [cart.length, showCharge, showHeldModal, showHoldModal, showSettings, showDrawer, showShortcuts, showOrderSuccess, showCustomerSelector, showShiftClose, showTestPin, showReport, showOvernight, practiceEnded, openCharge, pendingRecipe, editingCartKey, pinPadOpen, displayRecipes, showAppMenu, handleMenuAdd])
 
   const cartPayload = cart.map(item => ({
     recipe_id:      item.recipe.id,
@@ -851,7 +856,7 @@ export default function POSClient() {
         )
       })()}
 
-      {showCharge && (
+      {showCharge && !practiceEnded && (
         <Look.Charge subtotal={subtotal} cartPayload={cartPayload}
           discount={String(discountAmt)} discountReason={discountLabel}
           discountCapLak={discountCapLak} vipPct={vipPct}
@@ -859,7 +864,7 @@ export default function POSClient() {
           shopId={shopId}
           selectedCustomer={selectedCustomer}
           isTestMode={testMode}
-          onTestModeOff={testModeOff}
+          onTestModeOff={practiceOver}
           onOvernight={() => { void refreshOvernight(); setShowOvernight(true) }}
           defaultLang={lang}
           onSuccess={handleChargeSuccess} onClose={() => setShowCharge(false)} />
@@ -882,6 +887,13 @@ export default function POSClient() {
       {showShortcuts && <Look.Shortcuts onClose={() => setShowShortcuts(false)} />}
       {showTestPin && <Look.TestPin onStart={startTestMode} onClose={() => setShowTestPin(false)} />}
       </div>
+      {practiceEnded && (
+        <div className={isNew ? undefined : lookCss.tokens}>
+          <PracticeEnded hasBill={cart.length > 0}
+            onClearBill={() => { emptyBill(); setShowCharge(false); startRealSales() }}
+            onKeepBill={() => { setShowCharge(false); startRealSales() }} />
+        </div>
+      )}
       {showOvernight && shopId && (
         <div className={isNew ? undefined : lookCss.tokens}>
           <OvernightDialog shopId={shopId} overnight={overnight}

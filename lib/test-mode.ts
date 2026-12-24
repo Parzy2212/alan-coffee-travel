@@ -23,28 +23,34 @@ export type TestModeStartResult = { ok: true } | { ok: false; error: string }
 
 export function useTestMode(shopId: string | null) {
   const [until, setUntil] = useState(0)
+  const [ended, setEnded] = useState(false)
 
-  const off = useCallback(() => { writeUntil(null); setUntil(0) }, [])
+  const off = useCallback(() => { writeUntil(null); setUntil(0); setEnded(false) }, [])
+  // Ended without anyone here turning it off. The next bill would be real, so the POS asks first (PracticeEnded);
+  // the past time stays stored until then, so a reload asks again.
+  const expire = useCallback(() => { writeUntil(new Date().toISOString()); setUntil(0); setEnded(true) }, [])
 
   useEffect(() => {
     if (!shopId) return
     const mine = readUntil()
-    if (mine <= Date.now()) { off(); return }
+    if (!mine) return
+    if (mine <= Date.now()) { expire(); return }
+    setUntil(mine) // until the answer: a bill now is still practice, and the server refuses it if the window is closed
     let alive = true
     authClient.rpc('pos_test_mode_state', { p_shop_id: shopId }).then(({ data, error }) => {
       if (!alive) return
-      // can't confirm the window (offline or refused) -> sell as real; a test bill would be refused anyway
+      // can't confirm the window (offline or refused) -> it is over for this device
       const on = !error && (data as { on?: boolean } | null)?.on === true
-      if (on) setUntil(mine); else off()
+      if (!on) expire()
     })
     return () => { alive = false }
-  }, [shopId, off])
+  }, [shopId, expire])
 
   useEffect(() => {
     if (!until) return
-    const t = setTimeout(off, Math.max(until - Date.now(), 0))
+    const t = setTimeout(expire, Math.max(until - Date.now(), 0))
     return () => clearTimeout(t)
-  }, [until, off])
+  }, [until, expire])
 
   const start = useCallback(async (managerPin: string): Promise<TestModeStartResult> => {
     if (!shopId) return { ok: false, error: 'ยังไม่รู้ว่าเป็นร้านไหน รอสักครู่' }
@@ -55,7 +61,7 @@ export function useTestMode(shopId: string | null) {
       return { ok: false, error: r.error === 'locked' ? `ใส่ PIN ผิดหลายครั้ง รอ ${r.wait ?? 60} วินาที` : 'PIN ผู้จัดการไม่ถูกต้อง' }
     }
     writeUntil(r.until)
-    setUntil(Date.parse(r.until))
+    setUntil(Date.parse(r.until)); setEnded(false)
     return { ok: true }
   }, [shopId])
 
@@ -67,5 +73,5 @@ export function useTestMode(shopId: string | null) {
     await authClient.rpc('pos_test_mode_stop', { p_shop_id: shopId })
   }, [shopId, off])
 
-  return { enabled: until > 0, until, start, stop, off }
+  return { enabled: until > 0, until, ended, start, stop, off, expire }
 }
