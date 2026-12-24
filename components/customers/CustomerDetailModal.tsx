@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Customer, LoyaltyTransaction } from '@/lib/customers'
 import { getCustomerOrders, getEarnedPoints, getLoyaltySettings, getLoyaltyTransactions, updateCustomer } from '@/lib/customers'
 import { VipBadge } from './VipBadge'
-import { isBirthdayToday, fmtLastVisit, nextLevel, TIER_META, DEFAULT_SETTINGS } from '@/lib/loyalty'
+import { isBirthdayToday, fmtLastVisit, nextLevel, TIER_META } from '@/lib/loyalty'
 
 const GOLD   = '#c9a84c'
 const GREEN  = '#4cba7f'
@@ -144,7 +144,7 @@ export function CustomerDetailModal({ customer: init, shopId, onClose, onUpdated
         }}>
           {birthday && (
             <div style={{ fontSize: 11, color: GOLD, fontWeight: 700, marginBottom: 8, letterSpacing: '0.5px' }}>
-              🎂 วันเกิดวันนี้! — ส่วนลดพิเศษ {DEFAULT_SETTINGS.birthday_discount_percent}%
+              🎂 วันเกิดวันนี้!
             </div>
           )}
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
