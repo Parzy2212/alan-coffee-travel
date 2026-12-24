@@ -55,7 +55,7 @@ const STYLES = `
   .acct-inner { max-width: 680px; width: 100%; }
 
   @media (max-width: 767px) {
-    .acct-root { height: auto; overflow: visible; }
+    .acct-root { height: auto; min-height: 100dvh; overflow: visible; }
     .acct-topbar { padding: 0 16px; }
     .acct-body { flex-direction: column; min-height: auto; }
     .acct-sidebar {

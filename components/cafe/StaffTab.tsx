@@ -805,7 +805,7 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
     <div>
       {sideErr && <div role="alert" style={{ fontSize: 12, color: ORANGE, marginBottom: 12 }}>{sideErr}</div>}
       {/* Active staff */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginBottom: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12, marginBottom: 16 }}>
         {activeStaff.map(s => renderCard(s))}
       </div>
 
@@ -825,7 +825,7 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
             <span style={{ fontSize: 11 }}>{inactiveExpanded ? '▲' : '▼'}</span>
           </button>
           {inactiveExpanded && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginTop: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12, marginTop: 10 }}>
               {inactiveStaff.map(s => renderCard(s))}
             </div>
           )}

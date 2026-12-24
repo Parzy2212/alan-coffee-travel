@@ -34,7 +34,7 @@ const STYLES = `
   .shop-inner { max-width: 680px; width: 100%; }
 
   @media (max-width: 767px) {
-    .shop-root { height: auto; overflow: visible; }
+    .shop-root { height: auto; min-height: 100dvh; overflow: visible; }
     .shop-topbar { padding: 0 16px; }
     .shop-email { display: none; }
     .shop-body { flex-direction: column; min-height: auto; }

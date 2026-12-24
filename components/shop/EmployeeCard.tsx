@@ -41,7 +41,8 @@ export function EmployeeCard({ employee, activeShift, canManage, onEdit, onChang
   const initial    = employee.name.trim()[0]?.toUpperCase() ?? '?'
   const isWorking  = !!activeShift && employee.is_active
   const forgot     = isWorking && stillOpenTooLong(activeShift.clocked_in)
-  const statusColor = forgot ? '#f5b04a' : isWorking ? '#4cba7f' : null
+  const atWork     = isWorking && !forgot
+  const statusColor = forgot ? '#f5b04a' : atWork ? '#4cba7f' : null
   const roleLabel  = employee.role === 'manager' ? 'ผู้จัดการ' : 'พนักงาน'
   const roleIcon   = employee.role === 'manager' ? '👨‍💼' : '👨‍🍳'
 
@@ -63,8 +64,8 @@ export function EmployeeCard({ employee, activeShift, canManage, onEdit, onChang
 
   return (
     <div style={{
-      backgroundColor: isWorking ? 'rgba(76,186,127,0.04)' : 'rgba(255,255,255,0.03)',
-      border: `1px solid ${isWorking ? 'rgba(76,186,127,0.2)' : employee.is_active ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.04)'}`,
+      backgroundColor: atWork ? 'rgba(76,186,127,0.04)' : 'rgba(255,255,255,0.03)',
+      border: `1px solid ${atWork ? 'rgba(76,186,127,0.2)' : employee.is_active ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.04)'}`,
       borderRadius: 14, padding: 20, position: 'relative',
       opacity: employee.is_active ? 1 : 0.5,
       transition: 'all 0.2s',
@@ -75,11 +76,11 @@ export function EmployeeCard({ employee, activeShift, canManage, onEdit, onChang
           {/* Avatar */}
           <div style={{
             width: 44, height: 44, borderRadius: '50%',
-            backgroundColor: isWorking ? 'rgba(76,186,127,0.15)' : 'rgba(201,168,76,0.1)',
-            border: `2px solid ${isWorking ? 'rgba(76,186,127,0.4)' : 'rgba(201,168,76,0.25)'}`,
+            backgroundColor: atWork ? 'rgba(76,186,127,0.15)' : 'rgba(201,168,76,0.1)',
+            border: `2px solid ${atWork ? 'rgba(76,186,127,0.4)' : 'rgba(201,168,76,0.25)'}`,
             display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
           }}>
-            <span style={{ color: isWorking ? '#4cba7f' : GOLD, fontSize: 17, fontWeight: 700 }}>{initial}</span>
+            <span style={{ color: atWork ? '#4cba7f' : GOLD, fontSize: 17, fontWeight: 700 }}>{initial}</span>
           </div>
           <div>
             <div style={{ color: 'white', fontSize: 15, fontWeight: 700, marginBottom: 3 }}>{employee.name}</div>

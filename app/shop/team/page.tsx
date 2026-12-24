@@ -171,7 +171,7 @@ export default function TeamPage() {
 
       <div style={{ marginBottom: 32 }}>
         <div style={{ fontSize: 22, fontWeight: 700, color: 'white', marginBottom: 6 }}>ทีมงาน</div>
-        <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)' }}>จัดการผู้ใช้งานระบบแดชบอร์ด</div>
+        <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)' }}>จัดการผู้ใช้งานหลังบ้าน</div>
       </div>
 
       {err && (

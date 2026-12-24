@@ -68,7 +68,7 @@ function MemberRow({ member, currentUserId, currentRole, onRoleChange, onSuspend
 
   return (
     <div style={{
-      display: 'flex', alignItems: 'center', gap: 14, padding: '12px 0',
+      display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 14px', padding: '12px 0',
       borderBottom: '1px solid rgba(255,255,255,0.04)',
       opacity: member.active ? 1 : 0.45,
     }}>
@@ -78,7 +78,7 @@ function MemberRow({ member, currentUserId, currentRole, onRoleChange, onSuspend
       </div>
 
       {/* Name + email */}
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ flex: '1 1 160px', minWidth: 0 }}>
         <div style={{ color: 'white', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {displayName}
           {isSelf && <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 11, fontWeight: 400, marginLeft: 6 }}>(คุณ)</span>}
