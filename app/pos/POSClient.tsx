@@ -28,7 +28,7 @@ import { AppNav } from '@/components/AppNav'
 import { formatSecondary } from '@/lib/currency'
 import { effectivePrintLang, hasDismissedFallbackWarning, saveForReprint, printReceipt as thermalPrint, isAutoPrintOn, getSavedReceipt, dismissFallbackWarning } from '@/lib/thermal-printer'
 import { applyShopSettingsToDevice } from '@/lib/shop-device-settings'
-import { NETWORK_TIMEOUT_MS, offlineCheckoutArgs, MENU_CACHE_KEY, refreshCartItem, lineUnitPrice, cartKeyOf, pickVariant, queueErrText, heldErrText, HELD_PRACTICE, sweetnessCode, BLACK, GOLD, RED, fmtLak, DISCOUNT_PRESETS } from '@/components/pos/terminal/helpers'
+import { NETWORK_TIMEOUT_MS, offlineCheckoutArgs, MENU_CACHE_KEY, refreshCartItem, lineUnitPrice, cartKeyOf, pickVariant, queueErrText, heldErrText, serverNotReached, HELD_PRACTICE, sweetnessCode, BLACK, GOLD, RED, fmtLak, DISCOUNT_PRESETS } from '@/components/pos/terminal/helpers'
 import type { Recipe, Category, CartItem, SuccessData, PosSettings, DiscountKey, QueueEntry, TodayOrder, HeldOrder, BeforeInstallPromptEvent, MenuVariant, PopupLine, PaymentMethod, QueueAction } from '@/components/pos/terminal/types'
 import { CustomPopup } from '@/components/pos/terminal/CustomPopup'
 import { ChargePopup } from '@/components/pos/terminal/ChargePopup'
@@ -61,6 +61,7 @@ import { t } from '@/lib/pos-i18n'
 import { NewStuckBills } from '@/components/pos/look/NewStuckBills'
 import { OvernightDialog } from '@/components/pos/look/OvernightDialog'
 import { PracticeEnded } from '@/components/pos/look/PracticeEnded'
+import { forgetHeld, rememberHeld, unsureHeld } from '@/components/pos/terminal/lost-held'
 import { useOvernight } from '@/components/pos/terminal/useOvernight'
 import { NewCashDrawer } from '@/components/pos/look/NewCashDrawer'
 import { NewCustomerSelector } from '@/components/pos/look/NewCustomerSelector'
@@ -637,13 +638,18 @@ export default function POSClient() {
 
   // held bills need the shop account signed in on this device (076), not the public key
   const loadHeldOrders = useCallback(async () => {
+    const unsureBefore = resumingRef.current ? [] : unsureHeld().map(b => b.id)
     const { data, error } = await authClient
       .from('held_orders')
       .select('*') // also past expires_at: a table that has not paid must not drop off the list
       .order('created_at', { ascending: false })
-    if (error) { setHeldLoadErr(`โหลดรายการบิลพักไม่ได้: ${heldErrText(error)}`); return }
+    const listed = (rows: HeldOrder[]) => [...unsureHeld().filter(b => !rows.some(r => r.id === b.id)), ...rows]
+    if (error) { setHeldLoadErr(`โหลดรายการบิลพักไม่ได้: ${heldErrText(error)}`); setHeldOrders(listed); return }
+    const rows = (data as HeldOrder[]) ?? []
+    // still on the server after the lost reply: that request never arrived, so the server's copy is the bill again
+    forgetHeld(unsureBefore.filter(id => rows.some(r => r.id === id)))
     setHeldLoadErr(null)
-    setHeldOrders((data as HeldOrder[]) ?? [])
+    setHeldOrders(listed(rows))
   }, [])
 
   async function holdCart(tableName: string, customerName: string) {
@@ -679,14 +685,23 @@ export default function POSClient() {
     if (practice !== testMode) { setHeldErr(t(practice ? 'heldPractice' : 'heldReal', lang)); return false }
     resumingRef.current = true
     setHeldErr(null)
+    const unsure = unsureHeld().some(b => b.id === held.id)
+    rememberHeld(held)
     try {
-      const { data, error } = await authClient.from('held_orders').delete().eq('id', held.id).select('id')
-      if (error) { setHeldErr(`เรียกคืนบิลไม่สำเร็จ: ${heldErrText(error)}`); return false }
+      const { data, error, status } = await authClient.from('held_orders').delete().eq('id', held.id).select('id')
+        .abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
+      if (error) {
+        if (!unsure && !serverNotReached(status)) forgetHeld([held.id])
+        setHeldErr(`เรียกคืนบิลไม่สำเร็จ: ${heldErrText(error)}`); return false
+      }
+      forgetHeld([held.id])
       loadHeldOrders()
       // RLS refuses a delete by removing 0 rows (a viewer account), not with an error
-      if (!data?.length) { setHeldErr('เรียกคืนไม่ได้: บิลนี้ถูกเรียกคืน/ลบไปแล้ว หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์'); return false }
+      if (!data?.length && !unsure) { setHeldErr('เรียกคืนไม่ได้: บิลนี้ถูกเรียกคืน/ลบไปแล้ว หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์'); return false }
       setCart(held.cart_items)
       if (practice && !practiceNow.current) practiceOver() // ended while waiting: ask about these items too
+      // most likely taken by our own lost request, but another tablet could have: the list stays open to say so
+      if (!data?.length) { setHeldErr(t('heldUnsure', lang)); return false }
       return true
     } finally {
       resumingRef.current = false
@@ -696,8 +711,10 @@ export default function POSClient() {
   async function deleteHeld(id: string) {
     setHeldErr(null)
     const { data, error } = await authClient.from('held_orders').delete().eq('id', id).select('id')
+    const unsure = unsureHeld().some(b => b.id === id)
+    if (!error) forgetHeld([id])
     if (error) setHeldErr(`ลบบิลพักไม่สำเร็จ: ${heldErrText(error)}`)
-    else if (!data?.length) setHeldErr('ลบไม่ได้: บิลนี้ถูกเรียกคืน/ลบไปแล้ว หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์')
+    else if (!data?.length && !unsure) setHeldErr('ลบไม่ได้: บิลนี้ถูกเรียกคืน/ลบไปแล้ว หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์')
     loadHeldOrders()
   }
 

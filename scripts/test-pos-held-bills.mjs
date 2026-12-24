@@ -101,6 +101,36 @@ await Promise.all(['new', 'classic'].map(async look => {
     await p.reload(); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 20000 })
     check(`${look}: practice mode shows before the shop is known`, await p.getByRole('button', { name: 'ปิดโหมดทดสอบ' }).count() > 0); reply()
   })
+  // the line drops while a bill is brought back: `taken` says whether the server had already deleted it
+  const cartNames = p => p.evaluate(() => JSON.parse(localStorage.getItem('pos_cart') ?? '[]').map(i => `${i.qty}x${i.recipe.product_name}`).sort().join())
+  const dropLine = async (p, s, x, taken) => {
+    await ui.add(p); await ui.add(p)
+    await p.locator(look === 'new' ? 'main button' : 'button', { hasText: 'ชาดำเย็น' }).first().click(); await p.locator('button', { hasText: /เพิ่มลง(บิล|ตะกร้า)/ }).click()
+    const before = await cartNames(p); await ui.hold(p); await ui.save(p, 'Unpaid table'); await ui.list(p)
+    const cut = async r => { if (r.request().method() !== 'DELETE') return r.fallback(); if (taken) s.held = []; await r.abort() }
+    const table = u => u.pathname.endsWith('/held_orders')
+    await x.context.route(table, cut); await back(p).click(); await p.getByText('เรียกคืนบิลไม่สำเร็จ').waitFor()
+    await x.context.unroute(table, cut)
+    return before
+  }
+  const reopen = async p => { await p.reload(); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 20000 }); await ui.list(p) }
+  await run('the reply is lost after the server took the bill', look, {}, async (p, s, x) => {
+    const before = await dropLine(p, s, x, true); await reopen(p); await back(p).click()
+    await p.getByText('ดูก่อนว่าเครื่องอื่นไม่ได้เรียกบิลนี้ไปแล้ว').waitFor(); if (SHOTS) await shot(p, 'held-lost-reply')
+    check(`${look}: every item comes back after a reload`, before.includes('2xButter Croissant') && before.includes('1xBlack Tea') && await cartNames(p) === before, `${before} / ${await cartNames(p)}`)
+    await reopen(p); await p.waitForTimeout(500)
+    check(`${look}: and it is offered only once`, await back(p).count() === 0)
+  })
+  await run('a bill whose reply was lost is deleted', look, {}, async (p, s, x) => {
+    await dropLine(p, s, x, true); await reopen(p); await back(p).waitFor()
+    await p.locator(look === 'new' ? 'button[aria-label^="ลบ:"]' : 'button[title="ลบออเดอร์"]').click(); await back(p).waitFor({ state: 'detached' })
+    check(`${look}: it goes without an error`, await p.getByText('ลบไม่ได้').count() === 0)
+  })
+  await run('the request never reached the server', look, {}, async (p, s, x) => {
+    await dropLine(p, s, x, false); await reopen(p); await back(p).waitFor(); await p.waitForTimeout(500)
+    s.held = []; await reopen(p); await p.waitForTimeout(500)
+    check(`${look}: another tablet took it since: it is not offered here again`, await back(p).count() === 0)
+  })
   await run('bills held on another tablet', look, {}, async (p, s) => {
     const row = n => ({ id: `88888888-0000-4000-8000-${String(n).padStart(12, '0')}`, table_number: `${n}`, customer_name: null, note: 'practice', total_lak: 28000, created_at: new Date(Date.now() - n * 6e4).toISOString(), expires_at: new Date(Date.now() + 36e5).toISOString(), cart_items: [{ cartKey: 'k', recipe: { id: 'r', product_name: 'Butter Croissant' }, qty: 1 }] })
     s.held = Array.from({ length: 12 }, (_, i) => row(i + 1)); await ui.list(p); await p.getByText('โต๊ะ 12').waitFor()
