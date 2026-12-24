@@ -85,7 +85,7 @@ export function refreshCartItem(item: CartItem, current: Recipe | undefined, sho
   }
 }
 
-export const NETWORK_TIMEOUT_MS = 10000
+export { NETWORK_TIMEOUT_MS } from '@/lib/network-status'
 
 // status 0 = no reply (network down or timed out); 502-504 = gateway down. The server has not refused anything.
 export const serverNotReached = (status: number) => status === 0 || status === 502 || status === 503 || status === 504

@@ -2,12 +2,18 @@
 
 import { useEffect, useState } from 'react'
 
+// how long the POS waits for any answer. Here and not in the POS helpers: public pages load this file too
+export const NETWORK_TIMEOUT_MS = 10000
+const ASK_AGAIN_MS = 5000
+
 // Ping our own API to determine real connectivity.
 // On a POS running on localhost, navigator.onLine may be false (no internet
 // gateway) while the Next.js server itself is perfectly reachable.
+// Slow is not offline: a broken connection fails at once, and an answer may take as long as a sale is given,
+// because while this says "offline" the bills waiting on the device are not sent.
 async function pingServer(): Promise<boolean> {
   try {
-    const res = await fetch('/api/ping', { cache: 'no-store', signal: AbortSignal.timeout(3000) })
+    const res = await fetch('/api/ping', { cache: 'no-store', signal: AbortSignal.timeout(NETWORK_TIMEOUT_MS) })
     return res.ok
   } catch {
     return false
@@ -20,44 +26,40 @@ export function useNetworkStatus() {
   const [online, setOnline] = useState(true)
 
   useEffect(() => {
-    // Always verify on mount via ping. This handles localhost-only setups where
-    // navigator.onLine is false (no internet) but the server is responsive.
-    void pingServer().then(setOnline)
+    let latest = 0
+    let timer: ReturnType<typeof setTimeout> | undefined
 
-    let debounce: ReturnType<typeof setTimeout> | null = null
+    // anything newer makes the answer of an earlier question worthless
+    const forget = () => { latest++; clearTimeout(timer) }
 
-    const handleOnline = () => {
-      if (debounce) { clearTimeout(debounce); debounce = null }
-      setOnline(true)
+    const ask = async () => {
+      forget()
+      const mine = latest
+      const ok = await pingServer()
+      if (mine !== latest) return
+      setOnline(ok)
+      // Wi-Fi that stays connected while the internet is gone never fires "online" when it is back: keep asking,
+      // or the bills waiting on this device are not sent until someone reloads the page
+      if (!ok) timer = setTimeout(ask, ASK_AGAIN_MS)
     }
 
-    const handleOffline = () => {
-      // Wait 1.5 s then verify with a real fetch — avoids false positive from
-      // brief handoffs (e.g. laptop waking from sleep on Wi-Fi).
-      // Only declare offline if ping also fails (i.e. server is truly unreachable).
-      if (debounce) clearTimeout(debounce)
-      debounce = setTimeout(async () => {
-        setOnline(await pingServer())
-      }, 1500)
-    }
+    // Wait 1.5 s then verify with a real fetch — avoids false positive from
+    // brief handoffs (e.g. laptop waking from sleep on Wi-Fi).
+    const askSoon = () => { forget(); timer = setTimeout(ask, 1500) }
+    // believed at once, and checked: Wi-Fi can be back while the internet is not
+    const handleOnline = () => { setOnline(true); askSoon() }
 
+    // Always verify on mount: navigator.onLine is false on localhost-only setups whose server is responsive.
+    void ask()
     window.addEventListener('online',  handleOnline)
-    window.addEventListener('offline', handleOffline)
+    window.addEventListener('offline', askSoon)
 
     return () => {
+      forget()
       window.removeEventListener('online',  handleOnline)
-      window.removeEventListener('offline', handleOffline)
-      if (debounce) clearTimeout(debounce)
+      window.removeEventListener('offline', askSoon)
     }
   }, [])
-
-  // Wi-Fi that stays connected while the internet is gone never fires "online" when it is back: keep asking,
-  // or the bills waiting on this device are not sent until someone reloads the page
-  useEffect(() => {
-    if (online) return
-    const timer = setInterval(() => { void pingServer().then(ok => { if (ok) setOnline(true) }) }, 15000)
-    return () => clearInterval(timer)
-  }, [online])
 
   return online
 }

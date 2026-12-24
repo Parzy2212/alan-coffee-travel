@@ -48,11 +48,12 @@ export function useOvernight(shopId: string | null, online: boolean) {
     if (!online) return
     void refresh()
     // the day changes while the POS stays open, and another device may close the shift
-    const timer = setInterval(() => void refresh(), 5 * 60000)
+    // (sooner when the last question got no answer: until it does, the payment opens and the database refuses at the end)
+    const timer = setInterval(() => void refresh(), unreachable ? 15000 : 5 * 60000)
     const onShow = () => { if (document.visibilityState === 'visible') void refresh() }
     document.addEventListener('visibilitychange', onShow)
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onShow) }
-  }, [online, refresh])
+  }, [online, refresh, unreachable])
 
   // the database has just accepted the manager's PIN: the payment opens without waiting for another answer
   const letPass = (by: string | null) => keep(overnight && { ...overnight, skipped_by: by ?? '-' })
