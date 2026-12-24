@@ -33,7 +33,7 @@ export const launch = () => chromium.launch({ channel: 'chrome' })
 // intercept(url, request) may return { status, body } to answer instead of the copy, or 'hang' to never answer.
 export async function openContext(browser, { size = { width: 1366, height: 768 }, users = {}, signedIn = null, storage = {}, intercept, touch = size.width < 500, serviceWorkers = 'block' } = {}) {
   const leaks = [], errors = [], calls = []
-  const context = await browser.newContext({ viewport: size, serviceWorkers, isMobile: touch, hasTouch: touch, deviceScaleFactor: touch && size.width < 500 ? 2 : 1 })
+  const context = await browser.newContext({ timezoneId: 'Asia/Vientiane', viewport: size, serviceWorkers, isMobile: touch, hasTouch: touch, deviceScaleFactor: touch && size.width < 500 ? 2 : 1 })
   // shop.localhost: the app under a name where sw.js does its work (it stays out of the way on plain localhost)
   await context.route(u => !['localhost', 'shop.localhost'].includes(u.hostname), async route => {
     const q = route.request(), u = new URL(q.url())

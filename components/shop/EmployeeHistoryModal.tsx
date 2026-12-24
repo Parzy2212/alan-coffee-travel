@@ -93,8 +93,8 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, can
         .from('employee_shifts')
         .select('id, clocked_in, clocked_out, total_minutes')
         .eq('employee_id', employeeId)
-        // one still open is listed however old it is: its card points here
-        .or(`clocked_in.gte.${since.toISOString()},clocked_out.is.null`)
+        // however old: one still open (its card points here), and one without a leaving time yet (0 minutes, see shift-hours)
+        .or(`clocked_in.gte.${since.toISOString()},clocked_out.is.null,total_minutes.eq.0`)
         .order('clocked_in', { ascending: false })
       if (error) setLoadErr(`โหลดประวัติเวลาทำงานไม่ได้: ${dbErrorText(error)}`)
       setShifts((data as Shift[]) ?? [])

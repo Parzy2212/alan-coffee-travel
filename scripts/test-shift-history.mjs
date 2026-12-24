@@ -41,7 +41,7 @@ async function visit(role, size) {
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${role}-${size.width}-1.png` })
     const total = page.getByText('ชั่วโมงรวม', { exact: true }).locator('..')
     check(`${id}: the forgotten shift is not in the hours`, (await total.innerText()).includes('4 ชม. 0 น.'), await total.innerText())
-    const input = page.getByLabel(/เวลาออกของกะ/)
+    const input = page.getByLabel(/เวลาออกของวันที่/)
     if (role === 'manager') check(`${id}: sees it, cannot fill it in`, await input.count() === 0 && await page.getByText('ให้เจ้าของร้านใส่').count() === 1)
     else {
       check(`${id}: no pay of 0 for it`, await page.getByText('0 ₭', { exact: true }).count() === 0)

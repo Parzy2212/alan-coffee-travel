@@ -107,6 +107,15 @@ async function baseUnread() {
   const t = await page.locator('body').innerText()
   check('base recipe whose lines cannot be read: said, and no empty form to save', t.includes('เปิดสูตรไม่ได้: boom') && !await page.getByRole('button', { name: 'บันทึกสูตร' }).count(), t.slice(-300)); await x.context.close()
 }
+// the database refuses to delete one that a menu uses: its lines must still be there afterwards
+async function baseInUse() {
+  const gone = [], x = await openContext(browser, { ...session, intercept: (u, q) => {
+    if (q.method() === 'DELETE') { gone.push(u.pathname); return u.pathname.endsWith('/recipe_bases') ? { status: 409, body: { code: '23503', message: 'violates foreign key' } } : { status: 204, body: null } }
+    return u.pathname.endsWith('/recipe_bases') ? { status: 200, body: [BASE] } : intercept(u, q) } }), { page } = x
+  await page.goto(APP + PAGES.recipecost); await page.getByRole('button', { name: 'สูตรพื้นฐาน' }).click(); await page.getByRole('button', { name: 'ลบ', exact: true }).click(); await page.waitForTimeout(1200)
+  const t = await page.locator('body').innerText()
+  check('base recipe a menu uses: not deleted, not emptied, said why', gone.length === 1 && gone[0].endsWith('/recipe_bases') && t.includes('มีเมนูใช้สูตรพื้นฐานนี้อยู่'), gone.join() + t.slice(-200)); await x.context.close()
+}
 async function retryKeepsForm() {
   let down = true
   const x = await openContext(browser, { ...session, intercept: (u, q) => down && u.pathname.endsWith('/recipe_base_ingredients') ? { status: 500, body: { message: 'boom', code: 'XX000' } } : intercept(u, q) }), { page } = x
@@ -121,9 +130,9 @@ async function forgottenHistory() {
   await page.goto(APP + PAGES.employees); await page.getByText('Test Person B').waitFor(); await page.getByRole('button', { name: '⋮' }).nth(1).click(); await page.getByRole('button', { name: /ดูประวัติ/ }).click(); await page.getByText('ประวัติเวลาทำงาน — 30').waitFor(); await page.waitForTimeout(1500)
   const n = await page.getByText('อาจลืมลงเวลาออก', { exact: true }).count()
   check('history: a line open for 900 hours is a forgotten clock-out, one of 3 hours is work', n === 1 && await page.getByText('ยังทำงานอยู่').count() === 1, String(n))
-  check('history: a line still open is asked for even when older than 30 days', asked.some(s => s.includes('clocked_out.is.null') && s.includes('employee_id=eq.')), asked.join(' | ')); await x.context.close()
+  check('history: a line still open is asked for even when older than 30 days', asked.some(s => s.includes('clocked_out.is.null') && s.includes('total_minutes.eq.0') && s.includes('employee_id=eq.')), asked.join(' | ')); await x.context.close()
 }
-// the first row is Monday: what is saved, what the window says and what a staff profile asks for are that same Monday
+// the first row is Monday: what is saved, what the window says are that same Monday
 async function scheduleDay() {
   const sent = [], x = await openContext(browser, { ...session, intercept: (u, q) => {
     if (u.pathname.endsWith('/staff')) return { status: 200, body: [{ id: id('e1'), name: 'Test Person A', name_th: null, avatar_url: null }] }
@@ -145,7 +154,7 @@ async function templateConfirm() {
 const run = f => () => f().catch(e => check(f.name, false, String(e).slice(0, 300)))
 const jobs = Object.keys(PAGES).flatMap(n => [[n, 390], [n, 1440]])
 const more = [
-  run(baseUnread), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), () => fails('dashboard', 'ทำเลย'),
+  run(baseUnread), run(baseInUse), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), () => fails('dashboard', 'ทำเลย'),
   () => fails('categories', 'ยังไม่มีหมวดหมู่'), () => fails('menu', 'ไม่พบเมนู'), () => fails('recipecost', 'ยังไม่มีวัตถุดิบ'), () => fails('stock', 'ยังไม่มีวัตถุดิบ'), () => fails('health', 'ยังไม่ได้ตั้งชื่อร้าน'),
   () => form('stock', /เพิ่มวัตถุดิบ/), () => form('stock', /รับของ/), () => form('categories', /เพิ่มหมวดหมู่/), () => form('recipecost', 'ราคาและกำไร'), () => form('recipecost', 'ต้นทุนร้าน'), () => form('menu', /เพิ่มเมนู/), () => form('employees', /เพิ่มพนักงาน/), () => form('team', /เชิญสมาชิก/),
 ]

@@ -425,10 +425,9 @@ function BaseRecipesPanel({ inventory, baseRecipes, baseCostPerUnit, reload, set
   }
 
   async function deleteBase(id: string) {
-    const { error: notCleared } = await authClient.from('recipe_base_ingredients').delete().eq('base_id', id)
-    if (notCleared) { setMsg('เกิดข้อผิดพลาด: ' + notCleared.message); return }
+    // its lines go with it in the database; deleting them first emptied a recipe the database then refused to delete
     const { error } = await authClient.from('recipe_bases').delete().eq('id', id)
-    if (error) { setMsg('เกิดข้อผิดพลาด: ' + error.message); return }
+    if (error) { setMsg(error.code === '23503' ? 'ลบไม่ได้: มีเมนูใช้สูตรพื้นฐานนี้อยู่ เอาออกจากสูตรเมนูก่อน' : 'ลบไม่ได้: ' + dbErrorText(error)); return }
     reload()
     setMsg('ลบแล้ว')
   }
