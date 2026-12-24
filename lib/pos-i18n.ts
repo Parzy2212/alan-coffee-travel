@@ -323,6 +323,7 @@ const LOOK = {
   errVoidReason:  ['Give the reason for cancelling', 'ใส่เหตุผลที่ยกเลิก', 'ໃສ່ເຫດຜົນທີ່ຍົກເລີກ'],
   errMgrPin4:     ['Enter the 4-digit manager PIN', 'ใส่ PIN ผู้จัดการ 4 หลัก', 'ໃສ່ PIN ຜູ້ຈັດການ 4 ຕົວ'],
   errCounted0:    ['Enter the amount you counted', 'ใส่ยอดเงินที่นับได้', 'ໃສ່ຍອດເງິນທີ່ນັບໄດ້'],
+  errBillsWaiting: ['{n} bills on this device are not in the system yet, so the count would be wrong. They are being sent now: wait a moment, then press again. If they do not go, close this window and press the red strip on the selling screen', 'เครื่องนี้ยังมีบิลที่ไม่เข้าระบบ {n} ใบ นับตอนนี้ยอดจะผิด กำลังส่งให้ รอสักครู่แล้วกดอีกครั้ง ถ้ายังไม่ไป ปิดหน้าต่างนี้แล้วกดแถบแดงบนหน้าขาย', 'ເຄື່ອງນີ້ຍັງມີບິນທີ່ບໍ່ເຂົ້າລະບົບ {n} ໃບ ນັບຕອນນີ້ຍອດຈະຜິດ ກຳລັງສົ່ງໃຫ້ ລໍຖ້າບຶດໜຶ່ງແລ້ວກົດອີກຄັ້ງ ຖ້າຍັງບໍ່ໄປ ປິດໜ້າຕ່າງນີ້ແລ້ວກົດແຖບແດງໃນໜ້າຂາຍ'],
   errCounterPin:  ['Enter the 4-digit PIN of the person counting', 'ใส่ PIN ของคนนับ 4 หลัก', 'ໃສ່ PIN ຂອງຄົນນັບ 4 ຕົວ'],
   errRecount:     ['Enter the new counted amount', 'ใส่ยอดที่นับใหม่', 'ໃສ່ຍອດທີ່ນັບໃໝ່'],
   errDiffReason:  ['Money is short or over, give a reason', 'เงินขาดหรือเกิน ต้องใส่เหตุผล', 'ເງິນຂາດ ຫຼື ເກີນ ຕ້ອງໃສ່ເຫດຜົນ'],

@@ -3,7 +3,7 @@
 // Needs a production build with the stub address (see test-pos-look.mjs), no database.
 //   node scripts/test-pos-drawer-open.mjs [http://localhost:3160] [shotsDir]
 import { mkdirSync } from 'node:fs'
-import { launch, openPos } from './pos-look-stub.mjs'
+import { launch, openPos, RECIPES } from './pos-look-stub.mjs'
 const APP = process.argv[2] ?? 'http://localhost:3160', SHOTS = process.argv[3]
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 let bad = 0
@@ -73,6 +73,36 @@ async function traps(browser, look) {
   await x.context.close()
 }
 
+// a bill sold without internet and still on this device: its cash is in the drawer, so counting waits until it is in the system
+const queue = (p, bill) => p.evaluate(bill => new Promise((done, fail) => {
+  const open = indexedDB.open('alan-cafe-offline')
+  open.onerror = () => fail(open.error)
+  open.onsuccess = () => {
+    const tx = open.result.transaction('pending-orders', 'readwrite'), store = tx.objectStore('pending-orders')
+    if (bill) store.put(bill)
+    const n = store.count()
+    tx.oncomplete = () => { open.result.close(); done(n.result) }
+  }
+}), bill)
+async function waitingBill(browser, look) {
+  const { x, p, box, calls, pad } = await drawer(browser, look, 'th', { id: 's1', status: 'open', opened_at: '2026-01-02T01:00:00Z', opened_by: 'Noi', opening_cash: 500000, carried_over: 500000, opening_reason: null, counted_at: null, counted_by: null })
+  x.state.down = true
+  await queue(p, { id: 'aaaaaaaa-0000-4000-8000-0000000000b1', createdAt: Date.now(), attempts: 0, lastAttempt: null, payload: { fn: 'checkout_order', args: { p_cart: [{ recipe_id: RECIPES[2].id, qty: 1, customization: null }], p_expected_total: 28000, p_payment_method: 'cash', p_amount_received: 28000, p_discount_lak: 0 } } })
+  await box.getByRole('button', { name: /นับเงิน/ }).first().click()
+  await pad('528000'); await box.getByRole('button', { name: /PIN/ }).first().click(); await pad('1111')
+  const confirm = box.getByRole('button', { name: 'ยืนยันยอดที่นับ' }), counted = () => calls.filter(c => c.fn === 'cash_session_count')
+  await confirm.click()
+  await box.getByText('เครื่องนี้ยังมีบิลที่ไม่เข้าระบบ 1 ใบ').waitFor()
+  check(`${look}: no count while a bill is still on the device`, counted().length === 0 && await queue(p) === 1, JSON.stringify(calls))
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/count-waiting-${look}.png` })
+  x.state.down = false
+  for (let i = 0; i < 45 && await queue(p) > 0; i++) await p.waitForTimeout(1000)
+  check(`${look}: the bill then goes to the system`, await queue(p) === 0)
+  await confirm.click(); await p.waitForFunction(() => !document.body.innerText.includes('ยังมีบิลที่ไม่เข้าระบบ'))
+  check(`${look}: the count then goes through with the amount and PIN typed before`, counted().length === 1 && counted()[0].args.p_counted === 528000 && counted()[0].args.p_pin === '1111', JSON.stringify(calls))
+  await x.context.close()
+}
+
 async function closing(browser, look) {
   const { x, box, calls, pad } = await drawer(browser, look, 'th', { id: 's1', status: 'counted', opened_at: '2026-01-02T01:00:00Z', opened_by: 'Noi', opening_cash: 100000, carried_over: 100000, opening_reason: null, counted_at: '2026-01-02T09:00:00Z', counted_by: 'Noi' })
   const alone = box.getByRole('button', { name: /อยู่คนเดียว/ })
@@ -93,5 +123,6 @@ const browser = await launch()
 const run = (name, job) => job().catch(e => check(name, false, String(e).slice(0, 500)))
 for (const [look, lang] of [['new', 'th'], ['classic', 'th'], ['new', 'lo'], ['new', 'en']]) await run(`${look} ${lang}: opening`, () => opening(browser, look, lang))
 for (const look of ['new', 'classic']) await run(`${look}: slow answer and old reason`, () => traps(browser, look))
+for (const look of ['new', 'classic']) await run(`${look}: count with a waiting bill`, () => waitingBill(browser, look))
 for (const look of ['new', 'classic']) await run(`${look}: closing`, () => closing(browser, look))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)
