@@ -8,6 +8,16 @@ import s from './admin.module.css'
 
 const KIND_TH: Record<string, string> = { print: 'พิมพ์ไม่ออก', pay: 'รับเงินไม่ได้', cash: 'ยอดเงินไม่ตรง', menu: 'เมนูหรือราคาผิด', slow: 'ช้าหรือค้าง', other: 'เรื่องอื่น' }
 
+function deviceFacts(info: Record<string, unknown>): string[] {
+  const print = info.lastPrint && typeof info.lastPrint === 'object' ? info.lastPrint as Record<string, unknown> : {}
+  return [
+    typeof info.lastQueue === 'number' && `คิวล่าสุด ${info.lastQueue}`,
+    typeof info.waitingBills === 'number' && info.waitingBills > 0 && `บิลรอส่ง ${info.waitingBills}`,
+    info.online === false && 'ตอนแจ้งไม่มีเน็ต',
+    print.result === 'error' && `พิมพ์ครั้งล่าสุดไม่สำเร็จ: ${String(print.error ?? '')}`,
+  ].filter(f => f !== false)
+}
+
 export function ReportsList({ list, header }: { list: AdminList<StaffReport>; header: ReactNode }) {
   const change = useChange()
 
@@ -29,12 +39,7 @@ export function ReportsList({ list, header }: { list: AdminList<StaffReport>; he
         <div className={s.cards}>
           {shown.map(r => {
             const open = r.status === 'new'
-            const facts = [
-              r.info.lastQueue != null && `คิวล่าสุด ${r.info.lastQueue}`,
-              typeof r.info.waitingBills === 'number' && r.info.waitingBills > 0 && `บิลรอส่ง ${r.info.waitingBills}`,
-              r.info.online === false && 'ตอนแจ้งไม่มีเน็ต',
-              r.info.lastPrint?.result === 'error' && `พิมพ์ครั้งล่าสุดไม่สำเร็จ: ${r.info.lastPrint.error ?? ''}`,
-            ].filter(Boolean)
+            const facts = deviceFacts(r.info)
             return (
               <article key={r.id} className={`${s.card} ${s.col}`}>
                 <div className={s.spread}><b className={s.name}>{r.number} {KIND_TH[r.kind] ?? r.kind}</b>
@@ -42,7 +47,7 @@ export function ReportsList({ list, header }: { list: AdminList<StaffReport>; he
                 <div className={`${s.sm} ${s.mu}`}>{r.employees?.name ?? 'ไม่ทราบชื่อ'} · {day(r.reported_at)} เวลา {time(r.reported_at)}</div>
                 {r.note && <p className={s.message}>{r.note}</p>}
                 {facts.length > 0 && <div className={`${s.sm} ${s.mu} ${s.wrap}`}>{facts.join(' · ')}</div>}
-                {r.info.device && <div className={`${s.sm} ${s.mu} ${s.wrap}`}>{r.info.device}</div>}
+                {typeof r.info.device === 'string' && <div className={`${s.sm} ${s.mu} ${s.wrap}`}>{r.info.device}</div>}
                 {r.answer && <p className={s.message}>ผลตรวจ: {r.answer}</p>}
                 <button className={s.bt} disabled={change.busy} onClick={() => void setStatus(r, open ? 'done' : 'new')}>{open ? 'แก้แล้ว' : 'เปิดเรื่องอีกครั้ง'}</button>
               </article>

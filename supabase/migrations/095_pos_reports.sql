@@ -19,7 +19,7 @@ CREATE TABLE public.pos_reports (
   UNIQUE (shop_id, number)
 );
 ALTER TABLE public.pos_reports ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.pos_reports FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.pos_reports FROM PUBLIC, anon, authenticated, service_role;
 -- /admin reads and closes them through the website's own server
 GRANT SELECT, UPDATE ON public.pos_reports TO service_role;
 

@@ -50,7 +50,9 @@ const server = createServer(async (req, res) => {
 })
 await new Promise(ok => server.listen(54999, '127.0.0.1', ok))
 
-const db = async (path, method = 'GET', body, role = 'service_role') => {
+// sample rows are prepared as the owner of the copy: the server itself may not add or delete reports.
+// Needs once on the copy: GRANT postgres TO authenticator;
+const db = async (path, method = 'GET', body, role = 'postgres') => {
   const r = await fetch(`${API}/${path}`, { method, headers: { authorization: `Bearer ${jwt({ role })}`, 'content-type': 'application/json', prefer: 'return=representation' }, body: body && JSON.stringify(body) })
   const t = await r.text(); if (!r.ok) throw new Error(`${method} ${path}: ${t}`); return t ? JSON.parse(t) : null
 }
@@ -85,7 +87,7 @@ async function seed() {
   const [shop] = await db('shops?select=id&order=created_at&limit=1')
   const report = (n, o) => ({ id: id(n), shop_id: shop.id, number: n, kind: 'slow', can_sell: true, info: {}, reported_at: `2026-12-2${n}T03:42:00Z`, created_at: `2026-12-2${n}T03:42:00Z`, ...o })
   for (const row of [
-    report(1, { kind: 'menu', status: 'done', answer: 'Price corrected in the menu.' }),
+    report(1, { kind: 'menu', status: 'done', answer: 'Price corrected in the menu.', info: { device: {}, lastPrint: 'unreadable', lastQueue: {} } }),
     report(2, { kind: 'pay', can_sell: false, info: { lastQueue: 12, waitingBills: 2, online: false } }),
     report(3, { kind: 'print', note: 'Nothing after payment', info: { lastQueue: 14, lastPrint: { result: 'error', error: 'no paper' }, device: 'Sample tablet' } }),
   ]) await db('pos_reports', 'POST', row)

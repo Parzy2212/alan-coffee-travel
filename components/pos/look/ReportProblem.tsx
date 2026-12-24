@@ -32,7 +32,7 @@ export function ReportProblem({ shopId, employeeId, look, lastQueue, onClose }: 
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   // number null = waiting on this device
-  const [sent, setSent] = useState<{ number: number | null } | null>(null)
+  const [sent, setSent] = useState<{ number: number | null; waitingBills: number | string } | null>(null)
   // a second press after a failure sends the same report, not another one
   const [id] = useState(() => crypto.randomUUID())
   const w = (key: PosWord) => t(key, lang)
@@ -50,7 +50,7 @@ export function ReportProblem({ shopId, employeeId, look, lastQueue, onClose }: 
           screen: `${window.innerWidth}x${window.innerHeight}`, device: navigator.userAgent,
         },
       })
-      setSent({ number })
+      setSent({ number, waitingBills })
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e))
     } finally {
@@ -61,12 +61,17 @@ export function ReportProblem({ shopId, employeeId, look, lastQueue, onClose }: 
   if (sent && kind) return (
     <Dialog key="sent" ownKeys title={w('rpTitle')} onClose={onClose} foot={<button className={css.btnMain} onClick={onClose}>{w('rpBack')}</button>}>
       <div role="status">
-        {sent.number === null ? <div className={css.strong}>{w('rpKept')}</div> : (<>
+        {sent.number === null ? (<div className={css.unsent}>
+          <div className={css.alert}>{w('rpNobody')}</div>
+          <div className={css.sec}>{w('rpKept')}</div>
+        </div>) : (<>
           <div className={css.ok}>{w('rpSent')}</div>
           <div className={css.sec}>{w('rpNumber')}</div>
           <div className={css.reportNumber}>{sent.number}</div>
         </>)}
       </div>
+      {/* Queue shows only bills the server has, so without this a sold bill would be charged twice */}
+      {typeof sent.waitingBills === 'number' && sent.waitingBills > 0 && <div role="alert" className={css.alert}>{t('rpBillsWait', lang, { n: sent.waitingBills })}</div>}
       <div className={css.card}>
         <div className={css.strong}>{w('rpMeanwhile')}</div>
         <ol className={css.tips}>{KIND[kind].tips.map(tip => <li key={tip}>{w(tip)}</li>)}</ol>

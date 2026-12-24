@@ -84,7 +84,8 @@ $body$;
     v := pg_temp.t_run(r.u, 'SELECT count(*) FROM public.pos_reports'); IF v NOT LIKE 'E42501%' THEN v_bad := v_bad || ' read ' || v; END IF;
     v := pg_temp.t_run(r.u, 'UPDATE public.pos_reports SET status = ''done'' RETURNING 1'); IF v NOT LIKE 'E42501%' THEN v_bad := v_bad || ' change ' || v; END IF;
   END LOOP;
-  IF NOT has_table_privilege('service_role', 'public.pos_reports', 'SELECT, UPDATE') THEN v_bad := v_bad || ' server cannot read'; END IF;
+  IF NOT has_table_privilege('service_role', 'public.pos_reports', 'SELECT') OR NOT has_table_privilege('service_role', 'public.pos_reports', 'UPDATE') THEN v_bad := v_bad || ' server cannot read or close'; END IF;
+  IF has_table_privilege('service_role', 'public.pos_reports', 'DELETE') OR has_table_privilege('service_role', 'public.pos_reports', 'INSERT') THEN v_bad := v_bad || ' server can add or delete'; END IF;
   report := report || CASE WHEN v_bad = '' THEN E'\nPASS' ELSE E'\nFAIL' END || ' T5 the table is closed to every sign-in' || v_bad;
 
   -- T6 Telegram: one message per saved report, no note in it

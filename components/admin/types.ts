@@ -86,7 +86,8 @@ export type StaffReport = {
   kind: string
   can_sell: boolean
   note: string | null
-  info: { lastQueue?: number | null; waitingBills?: number | string; online?: boolean; device?: string; lastPrint?: { result?: string; error?: string } | null }
+  // written by the device, so nothing about its shape is certain
+  info: Record<string, unknown>
   reported_at: string
   status: string
   answer: string | null

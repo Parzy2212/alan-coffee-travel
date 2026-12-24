@@ -59,7 +59,7 @@ CREATE TABLE public.pos_reports (
   UNIQUE (shop_id, number)
 );
 ALTER TABLE public.pos_reports ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.pos_reports FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.pos_reports FROM PUBLIC, anon, authenticated, service_role;
 -- /admin reads and closes them through the website's own server
 GRANT SELECT, UPDATE ON public.pos_reports TO service_role;
 
@@ -103,7 +103,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.pos_report_submit(uuid, uuid, text, boolean, text, jsonb, uuid, timestamptz) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.pos_report_submit(uuid, uuid, text, boolean, text, jsonb, uuid, timestamptz) TO authenticated;
 $body$;
-  IF md5(substr(v_body, 2)) IS DISTINCT FROM 'fb7efdacd906b17a902618a05ea0f30d' THEN
+  IF md5(substr(v_body, 2)) IS DISTINCT FROM '2a218fb5d3282fd974f1984d503d9568' THEN
     RAISE EXCEPTION '095 TEST: the embedded 095 is not the reviewed file (md5 %), nothing run', md5(substr(v_body, 2));
   END IF;
   EXECUTE v_body;
@@ -147,7 +147,8 @@ $body$;
     v := pg_temp.t_run(r.u, 'SELECT count(*) FROM public.pos_reports'); IF v NOT LIKE 'E42501%' THEN v_bad := v_bad || ' read ' || v; END IF;
     v := pg_temp.t_run(r.u, 'UPDATE public.pos_reports SET status = ''done'' RETURNING 1'); IF v NOT LIKE 'E42501%' THEN v_bad := v_bad || ' change ' || v; END IF;
   END LOOP;
-  IF NOT has_table_privilege('service_role', 'public.pos_reports', 'SELECT, UPDATE') THEN v_bad := v_bad || ' server cannot read'; END IF;
+  IF NOT has_table_privilege('service_role', 'public.pos_reports', 'SELECT') OR NOT has_table_privilege('service_role', 'public.pos_reports', 'UPDATE') THEN v_bad := v_bad || ' server cannot read or close'; END IF;
+  IF has_table_privilege('service_role', 'public.pos_reports', 'DELETE') OR has_table_privilege('service_role', 'public.pos_reports', 'INSERT') THEN v_bad := v_bad || ' server can add or delete'; END IF;
   report := report || CASE WHEN v_bad = '' THEN E'\nPASS' ELSE E'\nFAIL' END || ' T5 the table is closed to every sign-in' || v_bad;
 
   -- T6 Telegram: one message per saved report, no note in it

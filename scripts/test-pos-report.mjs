@@ -10,7 +10,7 @@ const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name
 const browser = await launch()
 const PHONE = { width: 390, height: 844 }, PC = { width: 1366, height: 768 }
 const W = {
-  th: { more: 'เพิ่มเติม', title: 'แจ้งปัญหา', kind: 'พิมพ์ไม่ออก', no: 'ขายต่อไม่ได้', send: 'ส่งเรื่อง', first: 'เลือกคำตอบทั้งสองข้อก่อน', back: 'กลับไปขาย', kept: /เก็บไว้ในเครื่องแล้ว/ },
+  th: { more: 'เพิ่มเติม', title: 'แจ้งปัญหา', kind: 'พิมพ์ไม่ออก', no: 'ขายต่อไม่ได้', send: 'ส่งเรื่อง', first: 'เลือกคำตอบทั้งสองข้อก่อน', back: 'กลับไปขาย', kept: /ยังไม่มีใครเห็นเรื่องนี้ ให้โทรบอกผู้จัดการ/ },
   lo: { more: 'ເພີ່ມເຕີມ', title: 'ແຈ້ງບັນຫາ', kind: 'ພິມບໍ່ອອກ', no: 'ຂາຍຕໍ່ບໍ່ໄດ້', send: 'ສົ່ງເລື່ອງ', back: 'ກັບໄປຂາຍ' },
   en: { more: 'More', title: 'Report a problem', kind: 'Does not print', no: 'No', send: 'Send', back: 'Back to selling' },
 }
@@ -48,7 +48,9 @@ async function run(label, { size, look, lang = 'th' }) {
   if (lang === 'th') {
     // no answer from the server: kept, then sent by itself with the same id
     state.down = true
+    await p.evaluate(() => new Promise((ok, no) => { const q = indexedDB.open('alan-cafe-offline'); q.onsuccess = () => { const tx = q.result.transaction('pending-orders', 'readwrite'); tx.objectStore('pending-orders').put({ id: 'waiting-bill', payload: {}, createdAt: Date.now(), attempts: 0, lastAttempt: null, rejected: 'test' }); tx.oncomplete = () => { q.result.close(); ok() }; tx.onerror = no } }))
     await open(); await b(w.kind).click(); await b(w.no).click(); await b(w.send).click(); await d.getByText(w.kept).waitFor(); await seen('kept')
+    T('a sold bill still on the device: do not charge again', await d.getByText('รอส่ง 1 ใบ').count() === 1)
     T('kept on the device', await waiting(p) === 1)
     const id = await p.evaluate(() => Object.keys(localStorage).find(k => k.startsWith('pos_report:')).slice(11))
     state.down = false; await p.reload(); await p.waitForFunction(() => !Object.keys(localStorage).some(k => k.startsWith('pos_report:')), null, { timeout: 15000 })
