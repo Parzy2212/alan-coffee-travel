@@ -59,6 +59,8 @@ import { ReportProblem } from '@/components/pos/look/ReportProblem'
 import { sendWaitingReports } from '@/lib/pos-report'
 import { t } from '@/lib/pos-i18n'
 import { NewStuckBills } from '@/components/pos/look/NewStuckBills'
+import { OvernightDialog } from '@/components/pos/look/OvernightDialog'
+import { useOvernight } from '@/components/pos/terminal/useOvernight'
 import { NewCashDrawer } from '@/components/pos/look/NewCashDrawer'
 import { NewCustomerSelector } from '@/components/pos/look/NewCustomerSelector'
 import lookCss from '@/app/pos/look.module.css'
@@ -133,6 +135,7 @@ export default function POSClient() {
   const [showCharge,     setShowCharge]    = useState(false)
   const [showSettings,   setShowSettings]  = useState(false)
   const [showShiftClose, setShowShiftClose] = useState(false)
+  const [showOvernight, setShowOvernight] = useState(false)
   const [heldOrders,          setHeldOrders]          = useState<HeldOrder[]>([])
   const [showHoldModal,       setShowHoldModal]        = useState(false)
   const [showDrawer,          setShowDrawer]           = useState(false)
@@ -693,6 +696,13 @@ export default function POSClient() {
     fetchTodayQueue()
   }
 
+  const { mustClose, overnight, letPass, refresh: refreshOvernight } = useOvernight(shopId, online)
+  // practice bills are never held back by the drawer
+  const openCharge = useCallback(() => {
+    if (mustClose && !testMode) setShowOvernight(true)
+    else setShowCharge(true)
+  }, [mustClose, testMode])
+
   // shown when no employee is clocked in
   const pinPadOpen = mounted && employeeReady && !activeEmployee && !!shopId
 
@@ -713,7 +723,7 @@ export default function POSClient() {
       if (e.ctrlKey && e.key === 'p') {
         e.preventDefault()
         if (cart.length > 0 && !showCharge && !showOrderSuccess)
-          setShowCharge(true)
+          openCharge()
         return
       }
       if (e.ctrlKey && e.key === 'h') {
@@ -751,12 +761,12 @@ export default function POSClient() {
       // every window POSClient can open belongs in this list, or digits add items behind it
       const noPopup = !pendingRecipe && !editingCartKey && !showCharge && !showOrderSuccess
         && !showHeldModal && !showHoldModal && !showSettings && !showCustomerSelector
-        && !showDrawer && !showShiftClose && !showShortcuts && !showTestPin && !showReport
+        && !showDrawer && !showShiftClose && !showShortcuts && !showTestPin && !showReport && !showOvernight
       if (!isInput && !e.ctrlKey && !e.metaKey && !e.altKey && noPopup) {
         // Space → open payment
         if (e.key === ' ' && cart.length > 0) {
           e.preventDefault()
-          setShowCharge(true)
+          openCharge()
           return
         }
         // @ → open customer selector
@@ -777,7 +787,7 @@ export default function POSClient() {
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [cart.length, showCharge, showHeldModal, showHoldModal, showSettings, showDrawer, showShortcuts, showOrderSuccess, showCustomerSelector, showShiftClose, showTestPin, showReport, pendingRecipe, editingCartKey, pinPadOpen, displayRecipes, showAppMenu, handleMenuAdd])
+  }, [cart.length, showCharge, showHeldModal, showHoldModal, showSettings, showDrawer, showShortcuts, showOrderSuccess, showCustomerSelector, showShiftClose, showTestPin, showReport, showOvernight, openCharge, pendingRecipe, editingCartKey, pinPadOpen, displayRecipes, showAppMenu, handleMenuAdd])
 
   const cartPayload = cart.map(item => ({
     recipe_id:      item.recipe.id,
@@ -850,6 +860,7 @@ export default function POSClient() {
           selectedCustomer={selectedCustomer}
           isTestMode={testMode}
           onTestModeOff={testModeOff}
+          onOvernight={() => { void refreshOvernight(); setShowOvernight(true) }}
           defaultLang={lang}
           onSuccess={handleChargeSuccess} onClose={() => setShowCharge(false)} />
       )}
@@ -867,10 +878,18 @@ export default function POSClient() {
           onClose={() => setShowCustomerSelector(false)}
         />
       )}
-      {showShiftClose && <Look.Shift shopId={shopId} onClose={() => setShowShiftClose(false)} />}
+      {showShiftClose && <Look.Shift shopId={shopId} onClose={() => { setShowShiftClose(false); void refreshOvernight() }} />}
       {showShortcuts && <Look.Shortcuts onClose={() => setShowShortcuts(false)} />}
       {showTestPin && <Look.TestPin onStart={startTestMode} onClose={() => setShowTestPin(false)} />}
       </div>
+      {showOvernight && shopId && (
+        <div className={isNew ? undefined : lookCss.tokens}>
+          <OvernightDialog shopId={shopId} overnight={overnight}
+            onCloseShift={() => { setShowOvernight(false); setShowCharge(false); setShowShiftClose(true) }}
+            onSkipped={by => { letPass(by); setShowOvernight(false); setShowCharge(true) }}
+            onClose={() => setShowOvernight(false)} />
+        </div>
+      )}
       {showReport && (
         <div className={isNew ? undefined : lookCss.tokens}>
           <ReportProblem shopId={shopId} employeeId={activeEmployee?.id ?? null} look={isNew ? 'new' : 'classic'}
@@ -1084,7 +1103,7 @@ export default function POSClient() {
             discountPreset={discountPreset} setDiscountPreset={setDiscountPreset}
             discountOtherAmt={discountOtherAmt} setDiscountOtherAmt={setDiscountOtherAmt}
             discountOtherReason={discountOtherReason} setDiscountOtherReason={setDiscountOtherReason}
-            onHold={() => setShowHoldModal(true)} onCharge={() => setShowCharge(true)}
+            onHold={() => setShowHoldModal(true)} onCharge={openCharge}
             explaining={explaining} onExplain={() => setExplainOn(v => !v)} />
         </main>
       )}
@@ -1345,7 +1364,7 @@ export default function POSClient() {
               }}
             >📋 พักออเดอร์</button>
             <button
-              onClick={() => mounted && cart.length > 0 && setShowCharge(true)}
+              onClick={() => mounted && cart.length > 0 && openCharge()}
               disabled={!mounted || cart.length === 0}
               style={{
                 width: '100%', height: 56, borderRadius: 12, border: 'none',

@@ -34,7 +34,7 @@ const CUSTOMER = { id: id('e', 1), name: 'Test Customer', phone: '02055550001', 
 // opts: look 'classic' | 'new', lang, size, clockedIn, role, qrNumber, checkout(args) => error to refuse with, storage, clockedInAt, noShifts (employee_shifts does not answer)
 export async function openPos(browser, app, opts = {}) {
   const { look = 'classic', lang = 'th', size, clockedIn = true, role = 'owner', qrNumber = '', storage = {}, touch } = opts
-  const state = { held: [], orders: [], queue: [], rpc: [], writes: [], unknown: [], n: 0, refuse: null, down: false, noShifts: !!opts.noShifts }
+  const state = { held: [], orders: [], queue: [], rpc: [], writes: [], unknown: [], n: 0, refuse: null, down: false, noShifts: !!opts.noShifts, overnight: opts.overnight ?? null }
   const settings = { shop_name: 'Test Shop', vat_percent: '0', discount_round_step: '1000', qr_payment_number: qrNumber, qr_payment_name: qrNumber && 'Test Shop', payment_banks: JSON.stringify([{ id: 'b1', name: 'Test Bank', account_number: '000-111-222', account_name: 'Test Shop', color: '#cc0000' }, { id: 'b2', name: 'Second Bank', account_number: '000-333-444', account_name: '', color: '#0044cc' }]) }
   const now = () => new Date().toISOString()
   const RPC = {
@@ -49,7 +49,8 @@ export async function openPos(browser, app, opts = {}) {
     pos_shift_end: () => ({ success: true }),
     pos_report_submit: () => 41,
     get_all_staff: () => [],
-    cash_session_state: () => ({ open: false }),
+    cash_session_state: () => ({ open: false, session: null, overnight: state.overnight }),
+    cash_overnight_skip: a => { if (a.p_manager_pin !== '1234') return { ok: false, error: 'invalid_pin' }; state.overnight = { ...state.overnight, skipped_by: 'Manager' }; return { ok: true, by: 'Manager' } },
     upsert_customer: () => ({ id: CUSTOMER.id }),
     pos_find_customer: () => CUSTOMER,
     crm_list_customers: () => [CUSTOMER],
@@ -90,6 +91,7 @@ export async function openPos(browser, app, opts = {}) {
   const x = await openContext(browser, { size, touch, serviceWorkers: opts.serviceWorkers, signedIn: USER, intercept, storage: { ...(look ? { pos_look: look } : {}), alan_lang: lang, pos_auto_print: 'false', ...(clockedIn ? { alan_active_employee: JSON.stringify(employee) } : {}), ...storage } })
   if (opts.init) await x.context.addInitScript(opts.init)
   x.page.setDefaultTimeout(8000)
+  x.page.setDefaultNavigationTimeout(30000) // a busy computer loads slowly; that is not what these tests measure
   await x.page.goto(`${app}/pos`)
   if (clockedIn) await x.page.getByText(lang === 'th' ? 'ครัวซองต์' : lang === 'lo' ? 'ຄົວຊອງ' : 'Butter Croissant').first().waitFor({ timeout: 20000 })
   return { ...x, state }
