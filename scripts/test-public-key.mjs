@@ -53,7 +53,7 @@ const server = createServer((q, r) => { seenByServer.push(`${q.method} ${q.url} 
   await page.getByText('ตั้งค่าเว็บ', { exact: true }).first().click()
   await page.locator('input[type=file]').first().setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex') })
   await page.getByRole('button', { name: 'บันทึก', exact: true }).first().click()
-  const ok = await page.getByText('หน้าแรกใช้รูปใหม่แล้ว').waitFor({ timeout: 10000 }).then(() => true, () => false)
+  const ok = await page.getByText('เปลี่ยนรูปใหญ่หน้าแรกแล้ว').waitFor({ timeout: 10000 }).then(() => true, () => false)
   check('/admin homepage picture: uploaded with the signed link, address saved', ok && uploads.length === 1 && /\/object\/upload\/sign\/site-assets\/hero-\d+\.png\?token=signed-by-server/.test(uploads[0]) && seenByServer.some(x => x.includes('upload/sign/site-assets/hero-')), uploads.join())
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/admin-hero-uploaded.png` })
   await context.close() }

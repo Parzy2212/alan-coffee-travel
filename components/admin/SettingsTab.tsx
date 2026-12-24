@@ -7,7 +7,7 @@ import { Box, ErrorBox, Field, FormFrame, Sheet, useBackCloses, useChange } from
 import s from './admin.module.css'
 
 const PICTURES = [
-  { key: 'hero_image_url', file: 'hero', title: 'รูปใหญ่หน้าแรก', hint: 'ใช้รูปแนวนอน กว้างอย่างน้อย 1920 พิกเซล เว็บจะทำให้รูปมืดลงเล็กน้อยเพื่อให้อ่านตัวหนังสือได้', without: 'หน้าแรกใช้รูปน้ำตกที่มากับเว็บ' },
+  { key: 'hero_image_url', file: 'hero', title: 'รูปใหญ่หน้าแรก', hint: 'ใช้รูปแนวนอน กว้างอย่างน้อย 1600 พิกเซล เว็บจะทำให้รูปมืดลงเล็กน้อยเพื่อให้อ่านตัวหนังสือได้', without: 'หน้าแรกใช้รูปน้ำตกที่มากับเว็บ' },
 ] as const
 type Picture = (typeof PICTURES)[number]
 const savePicture = (picture: Picture, value: string) => adminDb({ table: 'site_settings', action: 'upsert', data: { key: picture.key, value } })
@@ -131,19 +131,19 @@ export function SettingsTab({ header, onForm }: { header: ReactNode; onForm: (op
   const pick = (picture: Picture, file: File) => { setNotice(''); setChosen({ picture, file }); onForm(true); window.scrollTo(0, 0) }
   if (chosen) {
     const { picture, file } = chosen
-    return <PicturePreview picture={picture} file={file} current={values?.[picture.key] ?? ''} onPick={f => setChosen({ picture, file: f })} onClose={() => { setChosen(null); onForm(false) }} onSaved={url => changed(picture, url, `หน้าแรกใช้รูปใหม่แล้ว (${picture.title})`)} />
+    return <PicturePreview picture={picture} file={file} current={values?.[picture.key] ?? ''} onPick={f => setChosen({ picture, file: f })} onClose={() => { setChosen(null); onForm(false) }} onSaved={url => changed(picture, url, `เปลี่ยน${picture.title}แล้ว`)} />
   }
 
   return (
     <>
       {header}
       <div className={`${s.body} ${s.narrow}`}>
-        {notice && <Box kind="ok" title="บันทึกแล้ว"><p className={s.sm}>{notice}</p></Box>}
+        {notice && <Box kind="ok" title="บันทึกแล้ว"><p className={s.sm}>{notice}</p><p className={s.sm}>หน้าแรกจะเปลี่ยนตามในราว 1 นาที ถ้ายังเห็นของเดิม ให้โหลดหน้าแรกซ้ำอีกครั้ง</p></Box>}
         {loadError ? <><ErrorBox title="โหลดการตั้งค่าไม่ได้" error={loadError} /><button className={s.bt} onClick={() => void load()}>ลองอีกครั้ง</button></>
           : values === null ? <p className={s.empty}>กำลังโหลด…</p>
           : <>
             {PICTURES.map(p => <PictureSetting key={p.key} picture={p} value={values[p.key] ?? ''} onPick={f => pick(p, f)} onRemoved={() => changed(p, '', `เอารูปออกแล้ว ${p.without}`)} />)}
-            <AirbnbLink value={values.airbnb_url ?? ''} onSaved={url => { setValues(v => ({ ...v, airbnb_url: url })); setNotice(url ? 'แถบห้องพักขึ้นท้ายหน้าแรกแล้ว' : 'ซ่อนแถบห้องพักแล้ว') }} />
+            <AirbnbLink value={values.airbnb_url ?? ''} onSaved={url => { setValues(v => ({ ...v, airbnb_url: url })); setNotice(url ? 'บันทึกลิงก์ห้องพักแล้ว แถบห้องพักจะขึ้นท้ายหน้าแรก' : 'ซ่อนแถบห้องพักแล้ว') }} />
           </>}
       </div>
     </>

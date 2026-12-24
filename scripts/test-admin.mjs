@@ -308,11 +308,11 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   await nav('ตั้งค่าเว็บ'); await see('ใช้อยู่บนหน้าแรก'); await page.waitForTimeout(300); await shot('50-settings')
   await page.locator('input[type=file]').first().setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: PICTURES[1] }); await see('รูปใหม่ ยังไม่ได้บันทึก'); await shot('51-hero-preview')
   const hero = () => db('site_settings?key=eq.hero_image_url').then(r => r[0].value); T('nothing changes before save', (await hero()) === pic(2))
-  await saveBtn.click(); T('hero saved', await see('หน้าแรกใช้รูปใหม่แล้ว') && /site-assets\/hero-\d+\.png$/.test(await hero()), await hero())
+  await saveBtn.click(); T('hero saved', await see('เปลี่ยนรูปใหญ่หน้าแรกแล้ว') && /site-assets\/hero-\d+\.png$/.test(await hero()), await hero())
   // a phone photo: lying on its side, with the place it was taken, larger than the website needs
   const photo = await phonePhoto(page); T('the sample photo says where it was taken', photo.includes('Exif') && photo.includes(PLACE))
   await page.locator('input[type=file]').first().setInputFiles({ name: 'IMG_1.jpg', mimeType: 'image/jpeg', buffer: photo }); await see('รูปใหม่ ยังไม่ได้บันทึก'); sent.length = 0
-  await saveBtn.click(); T('phone photo saved', await see('หน้าแรกใช้รูปใหม่แล้ว') && /site-assets\/hero-\d+\.jpg$/.test(await hero()), await hero())
+  await saveBtn.click(); T('phone photo saved', await see('เปลี่ยนรูปใหญ่หน้าแรกแล้ว') && /site-assets\/hero-\d+\.jpg$/.test(await hero()), await hero())
   T('the place is not in the uploaded picture', sent.length === 1 && sent[0].includes(Buffer.from([0xff, 0xd8, 0xff])) && !sent[0].includes('Exif') && !sent[0].includes(PLACE), `${sent.length}`)
   const kept = await sizeOf(page, sent[0]); T('upright and not larger than 1600', kept === '1067x1600', kept)
   await page.locator('input[type=file]').first().setInputFiles({ name: 'x.heic', mimeType: 'image/heic', buffer: Buffer.from('not a picture') }); await see('รูปใหม่ ยังไม่ได้บันทึก'); sent.length = 0
@@ -325,7 +325,7 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
     T('… and by the server', await page.evaluate(value => fetch('/api/admin/db', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ table: 'site_settings', action: 'upsert', data: { key: 'airbnb_url', value } }) }).then(r => r.status), wrong) === 403)
   }
   T('refused links are not saved', (await airbnb()) === undefined); await shot('52-airbnb-refused')
-  await linkBox.fill(' https://www.airbnb.com/rooms/123456?adults=2&source=x '); await saveLink.click(); T('Airbnb link saved without the tracking part', await see('แถบห้องพักขึ้นท้ายหน้าแรกแล้ว') && (await airbnb()) === 'https://www.airbnb.com/rooms/123456', await airbnb())
+  await linkBox.fill(' https://www.airbnb.com/rooms/123456?adults=2&source=x '); await saveLink.click(); T('Airbnb link saved without the tracking part', await see('แถบห้องพักจะขึ้นท้ายหน้าแรก') && (await airbnb()) === 'https://www.airbnb.com/rooms/123456', await airbnb())
   await page.reload(); await nav('ตั้งค่าเว็บ'); await see('แถบห้องพักแสดงอยู่ท้ายหน้าแรก'); T('Airbnb link is there after loading the page again', await linkBox.inputValue() === 'https://www.airbnb.com/rooms/123456'); await shot('53-airbnb')
   await linkBox.fill(''); await saveLink.click(); T('emptied: hidden again', await see('ซ่อนแถบห้องพักแล้ว') && (await airbnb()) === '')
 
