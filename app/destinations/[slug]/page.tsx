@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { supabase } from '@/lib/supabase'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -8,13 +9,16 @@ export const runtime = 'edge'
 
 const BASE_URL = 'https://alancoffeetravel.com'
 
+// An outage must not tell Google and visitors that the place does not exist: only "no such row" is a 404.
+const loadPlace = cache(async (slug: string) => {
+  const { data, error } = await supabase.from('destinations').select('*').eq('slug', slug).maybeSingle()
+  if (error) throw error
+  return data
+})
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
-  const { data } = await supabase
-    .from('destinations')
-    .select('title_en, title_lo, excerpt_en, region, district, image_urls')
-    .eq('slug', slug)
-    .single()
+  const data = await loadPlace(slug)
 
   if (!data) return { title: 'Destination' }
 
@@ -39,11 +43,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       canonical: `${BASE_URL}/destinations/${slug}`,
     },
     openGraph: {
+      type: 'website',
+      siteName: 'Alan Coffee & Travel',
       title: `${title} — ${region}, Laos | Alan Coffee & Travel`,
       description: data.excerpt_en || `${title} — ${region}, Laos`,
       url: `${BASE_URL}/destinations/${slug}`,
       images: heroImage
-        ? [{ url: heroImage, width: 1200, height: 630, alt: `${title} — ${region}, Laos` }]
+        ? [{ url: heroImage, alt: `${title} — ${region}, Laos` }]
         : [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Alan Coffee & Travel — Laos' }],
     },
   }
@@ -52,12 +58,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function DestinationPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
 
-  const { data: destination } = await supabase
-    .from('destinations')
-    .select('*')
-    .eq('slug', slug)
-    .single()
-
+  const destination = await loadPlace(slug)
   if (!destination) notFound()
 
   // the row holds the district's slug
