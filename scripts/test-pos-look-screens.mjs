@@ -109,6 +109,19 @@ async function pc() {
   state.down = true; await p.reload(); await p.getByText(/โหลดเมนูจากระบบไม่ได้/).waitFor({ timeout: 16000 /* the database client asks again for 7 s first */ }); check('menu problem shown, saved menu used', await p.getByText('ครัวซองต์').first().isVisible()); state.down = false; await b(p, 'ลองใหม่').first().click(); await p.getByText(/โหลดเมนูจากระบบไม่ได้/).waitFor({ state: 'detached' }); check('retry loads the menu', true)
   check('pc: no page errors', !x.errors.length && !state.unknown.length, [...x.errors, ...state.unknown].join())
 }
+// the QR is drawn on this device: the account number goes to no other website, and it works offline
+async function ownQr() {
+  for (const lookName of ['new', 'classic']) {
+    const x = await open({ size: PC, qrNumber: '000111222333', look: lookName }), { page: p } = x, outside = []
+    p.on('request', r => { if (r.url().includes('000111222333') || r.url().includes('qrserver')) outside.push(r.url()) })
+    await p.locator('button', { hasText: 'ครัวซองต์' }).first().click(); await p.getByRole('button', { name: lookName === 'new' ? 'รับเงิน' : /ชำระเงิน/ }).first().click()
+    await p.locator('button', { hasText: 'QR' }).first().click(); await p.locator('svg[aria-label^="QR"]').waitFor()
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/pc-19-qr-${lookName}.png` })
+    check(`${lookName}: QR drawn here, nothing sent outside`, outside.length === 0, outside[0])
+    await x.context.close()
+  }
+}
+
 // what the staff type on a bill, and the account a transfer went to, can be read again with the queue and the bill
 async function notes() {
   const x = await open({ size: PC }), { page: p, state } = x
@@ -154,5 +167,5 @@ async function classicShots() {
   await x.page.evaluate(() => localStorage.removeItem('pos_look')); await x.page.getByRole('button', { name: 'เพิ่มเติม', exact: true }).click(); await x.page.getByRole('dialog').getByRole('button', { name: 'ตั้งค่าเครื่องนี้' }).click(); await x.page.getByRole('button', { name: '58 mm' }).click(); await x.page.getByRole('button', { name: 'บันทึก' }).click()
   check('saving other settings does not choose a look', await x.page.evaluate(() => localStorage.getItem('pos_look') === null && localStorage.getItem('pos_paper_width') === '58')); await x.context.close()
 }
-await Promise.all([['pc', pc], ['notes', notes], ['phone', phone], ['en', () => langs('en')], ['lo', () => langs('lo')], ['classic', classicShots]].map(([n, f]) => f().catch(e => check(`${n} finished`, false, String(e.stack).slice(0, 700)))))
+await Promise.all([['pc', pc], ['notes', notes], ['own QR', ownQr], ['phone', phone], ['en', () => langs('en')], ['lo', () => langs('lo')], ['classic', classicShots]].map(([n, f]) => f().catch(e => check(`${n} finished`, false, String(e.stack).slice(0, 700)))))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from '@/lib/supabase-auth'
+import { BAD_MANAGER_PIN } from '@/lib/employee-pin'
 import { serverNotReached } from '@/components/pos/terminal/helpers'
 
 // Holds the end time of the test window THIS device opened. The window itself lives in the
@@ -68,7 +69,7 @@ export function useTestMode(shopId: string | null) {
     if (error) return { ok: false, error: isNotShopStaff(error.message) ? NOT_SHOP_STAFF_TEXT : /fetch|network|timeout|abort/i.test(error.message) ? 'ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่' : error.message }
     const r = data as { ok: boolean; until?: string; error?: string; wait?: number }
     if (!r.ok || !r.until) {
-      return { ok: false, error: r.error === 'locked' ? `ใส่ PIN ผิดหลายครั้ง รอ ${r.wait ?? 60} วินาที` : 'PIN ผู้จัดการไม่ถูกต้อง' }
+      return { ok: false, error: r.error === 'locked' ? `ใส่ PIN ผิดหลายครั้ง รอ ${r.wait ?? 60} วินาที` : BAD_MANAGER_PIN }
     }
     asking.current = false
     writeUntil(r.until)

@@ -1,5 +1,6 @@
 'use client'
 
+import { QrImage } from '@/components/QrImage'
 import { useContext, useRef } from 'react'
 import { useLang, type Lang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
@@ -110,7 +111,7 @@ export function NewChargePopup(props: ChargeProps) {
             {method === 'qr' && (
               <div className={css.qr} {...explained('payQr')}>
                 {!c.banksLoaded ? t('loading', lang) : c.qrNumber ? (<>
-                  <img src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(c.qrNumber)}&margin=8`} alt="QR" width={220} height={220} />
+                  <QrImage text={c.qrNumber} label="QR" style={{ width: 220 }} />
                   {c.qrName && <b>{c.qrName}</b>}
                   <span>{c.qrNumber}</span>
                 </>) : (<>

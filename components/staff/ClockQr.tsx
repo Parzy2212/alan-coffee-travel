@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { authClient, isNetworkError } from '@/lib/supabase-auth'
-import { qrMatrix } from '@/lib/qr'
+import { QrImage } from '@/components/QrImage'
 import { actionLabel, fmtCountdown, fmtDistance, fmtTime, outcomeText, type ClockAction, type ClockCode, type ClockOutcome } from '@/lib/clock-verify'
 import { Avatar, GOLD, ReasonBox, ResultIcon, goldButton, lineButton, useSecondsLeft } from './shared'
 
@@ -10,20 +10,6 @@ const CODE_SECONDS = 120
 const POLL_MS = 2000
 
 export type LiveCode = ClockCode & { action: ClockAction; until: number }
-
-function QrImage({ text }: { text: string }) {
-  const { path, size } = useMemo(() => {
-    const m = qrMatrix(text)
-    return { size: m.length, path: m.flatMap((row, y) => row.map((dark, x) => (dark ? `M${x} ${y}h1v1h-1z` : ''))).join('') }
-  }, [text])
-  // 4 white modules around the code, as scanners expect
-  return (
-    <svg role="img" aria-label="QR สำหรับสแกนด้วยมือถือ" viewBox={`-4 -4 ${size + 8} ${size + 8}`} shapeRendering="crispEdges"
-      style={{ display: 'block', width: '100%', height: 'auto', backgroundColor: '#fff', borderRadius: 14 }}>
-      <path d={path} fill="#000" />
-    </svg>
-  )
-}
 
 /** Kiosk: shows the QR and asks the server every 2 s whether the phone is done. */
 export function ClockQr({ name, label, avatarUrl, noCamera, live, onBack, onDone }: {
@@ -93,7 +79,7 @@ export function ClockQr({ name, label, avatarUrl, noCamera, live, onBack, onDone
           </div>
         </div>
         <div className="clock-qr">
-          <QrImage text={`${window.location.origin}/staff/verify/${live.code}`} />
+          <QrImage label="QR สำหรับสแกนด้วยมือถือ" text={`${window.location.origin}/staff/verify/${live.code}`} />
           <div style={{ marginTop: 14, textAlign: 'center' }}>
             <div style={{ fontSize: 30, fontWeight: 700, color: GOLD, fontVariantNumeric: 'tabular-nums' }}>{fmtCountdown(left)}</div>
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>QR นี้ใช้ได้ครั้งเดียว หมดอายุใน 2 นาที</div>

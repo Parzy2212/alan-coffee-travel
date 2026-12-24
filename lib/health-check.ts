@@ -31,20 +31,19 @@ export async function runHealthCheck(): Promise<HealthReport> {
   ] = await Promise.all([
     authClient.from('recipes').select('id, price_lak, requires_customization', { count: 'exact' }).eq('is_active', true),
     authClient.from('inventory').select('id, current_qty', { count: 'exact' }).eq('is_active', true),
-    authClient.from('employees').select('id', { count: 'exact', head: true }),
+    authClient.from('employees').select('role').eq('is_active', true),
     supabase.rpc('get_site_settings'),
     authClient.from('recipes').select('id').eq('is_active', true).eq('price_lak', 0),
   ])
 
   const recipeCount     = recipesRes.count ?? 0
   const inventoryCount  = inventoryRes.count ?? 0
-  const employeeCount   = employeesRes.count ?? 0
+  const employeeCount   = employeesRes.data?.length ?? 0
   const settings        = (settingsRes.data ?? {}) as Record<string, string>
   const missingPriceCount = (recipesMissingPriceRes.data ?? []).length
 
-  // employees.pin_hash is NOT NULL (005), so every employee has a PIN
   const employeesFailed  = !!employeesRes.error
-  const employeesWithPin = employeeCount
+  const managerCount     = employeesRes.data?.filter(e => e.role === 'manager').length ?? 0
 
   // POS localStorage checks (only works client-side — called from client component)
   let lastPrint: { time?: string; result?: string } | null = null
@@ -106,11 +105,12 @@ export async function runHealthCheck(): Promise<HealthReport> {
       href: '/shop/team/employees', actionLabel: 'เพิ่มพนักงาน',
     },
     {
-      id: 'staff_pin', section: 'พนักงาน',
-      label: 'พนักงานมี PIN ครบ',
-      detail: employeesFailed ? 'ตรวจไม่ได้ (โหลดข้อมูลพนักงานไม่สำเร็จ)' : employeeCount === 0 ? 'ยังไม่มีพนักงาน' : employeesWithPin === employeeCount ? `${employeeCount} คนมี PIN` : `${employeeCount - employeesWithPin} คนยังไม่มี PIN`,
-      status: employeesFailed ? 'warn' : employeeCount === 0 ? 'warn' : employeesWithPin === employeeCount ? 'ok' : 'warn',
-      href: '/shop/team/employees', actionLabel: 'ตั้ง PIN',
+      // discounts above the limit, voids and cash corrections take only a manager's PIN
+      id: 'staff_manager', section: 'พนักงาน',
+      label: 'มีพนักงานตำแหน่งผู้จัดการ',
+      detail: employeesFailed ? 'ตรวจไม่ได้ (โหลดข้อมูลพนักงานไม่สำเร็จ)' : managerCount >= 1 ? `มี ${managerCount} คน` : 'ยังไม่มี จะยกเลิกบิลหรือให้ส่วนลดเกินเพดานไม่ได้',
+      status: employeesFailed || managerCount === 0 ? 'warn' : 'ok',
+      href: '/shop/team/employees', actionLabel: 'ตั้งผู้จัดการ',
     },
 
     // ── POS ────────────────────────────────────────────────────────────────────

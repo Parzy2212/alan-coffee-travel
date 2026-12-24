@@ -4,7 +4,7 @@ import { printErrorText } from '@/lib/print/print-error'
 import type { Lang } from '@/contexts/LanguageContext'
 import { useRef, useState } from 'react'
 import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from '@/lib/supabase-auth'
-import { pinWaitText } from '@/lib/employee-pin'
+import { BAD_MANAGER_PIN, pinWaitText } from '@/lib/employee-pin'
 import type { TodayOrder } from '@/components/pos/terminal/types'
 
 // Error text for void_order_with_approval (migration 053)
@@ -48,7 +48,7 @@ export function useVoid(order: TodayOrder, shopId: string | null, onVoided: () =
         setErrMsg(voidErrorText(error)); setPin(''); return
       }
       const result = data as { ok: boolean; error?: string }
-      if (!result?.ok) { setErrMsg('PIN ผู้จัดการไม่ถูกต้อง'); setPin(''); return }
+      if (!result?.ok) { setErrMsg(BAD_MANAGER_PIN); setPin(''); return }
       busy.current = false
       close()
       onVoided()

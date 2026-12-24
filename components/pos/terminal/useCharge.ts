@@ -7,6 +7,7 @@ import type { StockWarning } from '@/components/pos/OrderSuccess'
 import type { PosCustomer } from '@/lib/customers'
 import { enqueueOrder } from '@/lib/offline-queue'
 import { useLang, type Lang } from '@/contexts/LanguageContext'
+import { BAD_MANAGER_PIN } from '@/lib/employee-pin'
 import { t } from '@/lib/pos-i18n'
 import type { Sweetness, PaymentMethod, PaymentBank } from '@/components/pos/terminal/types'
 import { NETWORK_TIMEOUT_MS, serverNotReached, translateError, UUID_RE, nextOfflineQueueNumber } from '@/components/pos/terminal/helpers'
@@ -172,7 +173,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
       }
       const r = ap as { ok: boolean; error?: string; wait?: number }
       if (!r.ok) {
-        setErrMsg(r.error === 'locked' ? `ใส่ PIN ผิดหลายครั้ง รอ ${r.wait ?? 60} วินาที` : 'PIN ผู้จัดการไม่ถูกต้อง')
+        setErrMsg(r.error === 'locked' ? `ใส่ PIN ผิดหลายครั้ง รอ ${r.wait ?? 60} วินาที` : BAD_MANAGER_PIN)
         setMgrPin(''); setLoading(false); return
       }
       approvedDiscount.current = sentDiscount

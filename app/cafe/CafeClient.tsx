@@ -1859,12 +1859,12 @@ function SettingsTab() {
       </SettingSection>
       </>)}
 
-      <SettingSection icon="📱" title="QR Code ชำระเงิน (PromptPay / BCEL OnePay)">
+      <SettingSection icon="📱" title="QR รับเงินในหน้า POS">
         <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginBottom: 12, lineHeight: 1.6 }}>
-          เลขที่จะเข้ารหัสเป็น QR Code ให้ลูกค้าสแกนในหน้า POS — ใส่เบอร์โทร PromptPay หรือ BCEL Account Number
+          POS จะทำ QR จากเลขนี้ตรงๆ ไม่ใช่ QR ที่ธนาคารออกให้ แอปธนาคารบางแอปอาจสแกนจ่ายไม่ได้ ลองสแกนด้วยมือถือก่อนใช้จริง ถ้าไม่ได้ให้เว้นว่าง แล้วใช้ป้าย QR ของธนาคาร
         </div>
         <div className="settings-grid-2">
-          <Field label="หมายเลขบัญชี / เบอร์ PromptPay"><input value={settings.qr_payment_number} onChange={set('qr_payment_number')} style={inputStyle} placeholder="0812345678 หรือ 0860123456789" /></Field>
+          <Field label="เลขบัญชี"><input value={settings.qr_payment_number} onChange={set('qr_payment_number')} maxLength={40} style={inputStyle} placeholder="เลขบัญชีของร้าน" /></Field>
           <Field label="ชื่อบัญชี"><input value={settings.qr_payment_name} onChange={set('qr_payment_name')} style={inputStyle} placeholder="ALAN COFFEE" /></Field>
         </div>
       </SettingSection>

@@ -1,5 +1,6 @@
 'use client'
 
+import { QrImage } from '@/components/QrImage'
 import React, { useRef } from 'react'
 import { TIER_META } from '@/lib/loyalty'
 import type { Lang } from '@/contexts/LanguageContext'
@@ -339,11 +340,7 @@ export function ChargePopup(props: ChargeProps) {
                   <div style={{ padding: 28, color: TEXT_2, fontSize: 13 }}>กำลังโหลด...</div>
                 ) : qrNumber ? (
                   <>
-                    <img
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrNumber)}&bgcolor=181818&color=c9a84c&margin=8`}
-                      alt="QR Code" width={220} height={220}
-                      style={{ borderRadius: RADIUS.xl, border: `1px solid ${'rgba(201,168,76,0.25)'}` }}
-                    />
+                    <QrImage text={qrNumber} label="QR Code" style={{ width: 220 }} />
                     {qrName && <div style={{ fontSize: 13, color: TEXT_2, fontWeight: 600 }}>{qrName}</div>}
                     <div style={{ fontSize: 11, color: TEXT_2, fontFamily: FONT_MONO }}>{qrNumber}</div>
                     <div style={{ fontSize: 24, fontWeight: 600, color: GOLD, fontFamily: FONT_MONO, fontVariantNumeric: 'tabular-nums' }}>{fmtLak(finalTotal)}</div>

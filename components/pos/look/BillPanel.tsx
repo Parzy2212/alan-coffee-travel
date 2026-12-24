@@ -155,7 +155,7 @@ export function BillPanel(p: BillPanelProps) {
             </div>
           )}
           <div className={css.total}><span>{t('sum', lang)}</span><b>{kip(p.finalTotal, lang)}</b></div>
-          {secondary && <div className={css.sec} style={{ textAlign: 'right' }}>{secondary}</div>}
+          {secondary && <div className={css.sec} style={{ textAlign: 'right' }}>≈ {secondary}</div>}
           <div className={css.payRow}>
             <button {...explained('holdBill')} className={css.btn} disabled={empty} onClick={leave(p.onHold)}>{t('holdBill', lang)}</button>
             <button {...explained('takeMoney')} className={`${css.btnMain} ${css.big}`} disabled={empty} onClick={leave(p.onCharge)}>{t('takeMoney', lang)}</button>

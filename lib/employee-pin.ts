@@ -22,3 +22,6 @@ export async function hashEmployeePin(pin: string): Promise<string | null> {
   if (error) return null
   return data as string
 }
+
+// the database takes only the PIN of an employee whose role is manager, not the owner's
+export const BAD_MANAGER_PIN = 'PIN ผู้จัดการไม่ถูกต้อง ใช้ได้เฉพาะ PIN ของพนักงานตำแหน่งผู้จัดการ'
