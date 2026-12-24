@@ -11,7 +11,7 @@ const strings = {
   wa_room: { en: 'Hello, do you have a room free? Dates: … Number of guests: …', lo: 'ສະບາຍດີ ມີຫ້ອງຫວ່າງບໍ? ວັນທີ: … ຈຳນວນຄົນ: …', th: 'สวัสดี มีห้องว่างไหม วันที่: … จำนวนคน: …' },
   home_see_places: { en: 'See places to visit', lo: 'ເບິ່ງບ່ອນທ່ຽວ', th: 'ดูที่เที่ยว' },
   home_place_title: { en: 'Sae Pong Lai Waterfall', lo: 'ນ້ຳຕົກແຊປ່ອງໄລ', th: 'น้ำตกเซปองลาย' },
-  home_place_text: { en: 'A waterfall in several steps over volcanic rock, falling into a wide pool. On a clear day you can see a rainbow in the spray.', lo: 'ນ້ຳຕົກຫຼາຍຊັ້ນເທິງຫີນພູເຂົາໄຟ ໄຫຼລົງອ່າງນ້ຳກວ້າງ ມື້ທີ່ຟ້າແຈ້ງຈະເຫັນຮຸ້ງກິນນ້ຳໃນລະອອງນ້ຳ', th: 'น้ำตกหลายชั้นบนหินภูเขาไฟ ไหลลงแอ่งน้ำกว้าง วันที่ฟ้าเปิดจะเห็นรุ้งในละอองน้ำ' },
+  home_place_text: { en: 'A wide waterfall on the Xe Pian river, in Sanamxay district. On a clear day you can see a rainbow in the spray.', lo: 'ນ້ຳຕົກກວ້າງເທິງແມ່ນ້ຳເຊປຽນ ໃນເມືອງສະໜາມໄຊ ມື້ທີ່ຟ້າແຈ້ງຈະເຫັນຮຸ້ງກິນນ້ຳໃນລະອອງນ້ຳ', th: 'น้ำตกหน้ากว้างบนแม่น้ำเซเปียน ในเมืองสนามไซ วันที่ฟ้าเปิดจะเห็นรุ้งในละอองน้ำ' },
   home_place_where: { en: 'Attapeu province', lo: 'ແຂວງອັດຕະປື', th: 'แขวงอัตตะปือ' },
   home_place_walk: { en: 'Park where the road ends, then walk through the forest', lo: 'ຈອດລົດສຸດທາງ ແລ້ວຍ່າງປ່າຕໍ່', th: 'จอดรถสุดถนน แล้วเดินป่าต่อ' },
   home_place_signal: { en: 'No phone signal. Download the map before you leave.', lo: 'ບໍ່ມີສັນຍານໂທລະສັບ ໂຫຼດແຜນທີ່ໄວ້ກ່ອນອອກເດີນທາງ', th: 'ไม่มีสัญญาณโทรศัพท์ โหลดแผนที่ก่อนออกเดินทาง' },
