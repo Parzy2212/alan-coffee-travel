@@ -51,5 +51,13 @@ export function useNetworkStatus() {
     }
   }, [])
 
+  // Wi-Fi that stays connected while the internet is gone never fires "online" when it is back: keep asking,
+  // or the bills waiting on this device are not sent until someone reloads the page
+  useEffect(() => {
+    if (online) return
+    const timer = setInterval(() => { void pingServer().then(ok => { if (ok) setOnline(true) }) }, 15000)
+    return () => clearInterval(timer)
+  }, [online])
+
   return online
 }

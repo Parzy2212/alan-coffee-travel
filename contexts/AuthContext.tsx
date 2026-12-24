@@ -45,7 +45,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       wait = setTimeout(() => { if (storedSession()) known(null) }, SESSION_WAIT_MS)
       authClient.auth.getSession().then(({ data }) => known(data.session))
 
-      const { data } = authClient.auth.onAuthStateChange((_event, session) => known(session))
+      const { data } = authClient.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_OUT') { clearTimeout(wait); setSession(null); setLoading(false) } else known(session)
+      })
       sub = data.subscription
     })
 
@@ -77,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const signOut = async () => {
-    const { authClient } = await import('@/lib/supabase-auth')
+    const { authClient, endSession } = await import('@/lib/supabase-auth')
     const { data: { user: currentUser } } = await authClient.auth.getUser()
     if (currentUser) {
       try {
@@ -87,7 +89,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         })
       } catch { /* non-fatal */ }
     }
-    await authClient.auth.signOut()
+    await endSession()
+    setSession(null)
   }
 
   return (

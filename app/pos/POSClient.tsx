@@ -177,20 +177,25 @@ export default function POSClient() {
   }, [shopId])
 
   // Load shopId via auth client (needed for PIN verification and checkout).
-  // Offline, the last known id is used, so a POS reloaded without internet can still take sales.
+  // Offline, the last known id is used, so a POS reloaded without internet can still take sales. Wi-Fi without
+  // internet still counts as online for the browser, so it is also used when the server has not answered in time.
   useEffect(() => {
-    if (!navigator.onLine) {
+    const takeSavedShop = () => {
       try { const cached = localStorage.getItem('pos_shop_id'); if (cached) setShopId(s => s ?? cached) } catch { /* storage blocked */ }
     }
+    if (!navigator.onLine) takeSavedShop()
+    const waiting = setTimeout(takeSavedShop, NETWORK_TIMEOUT_MS)
     authClient.auth.getUser().then(({ data: { user } }) => {
       if (!user) return
       authClient.from('shop_users').select('shop_id').eq('user_id', user.id).maybeSingle()
-        .then(({ data }) => {
+        .then(({ data, error }) => {
+          if (!error) clearTimeout(waiting)
           if (!data?.shop_id) return
           setShopId(data.shop_id as string)
           try { localStorage.setItem('pos_shop_id', data.shop_id as string) } catch { /* storage blocked */ }
         })
     })
+    return () => clearTimeout(waiting)
   }, [])
 
   // Load cart from localStorage after mount (avoids SSR hydration mismatch)

@@ -33,6 +33,7 @@ export function SessionsSection() {
   const [lastSeen, setLastSeen] = useState<string | null>(null)
   const [showConfirm, setShowConfirm] = useState(false)
   const [revoking, setRevoking] = useState(false)
+  const [revokeError, setRevokeError] = useState('')
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -43,12 +44,16 @@ export function SessionsSection() {
 
   const handleRevokeAll = async () => {
     setRevoking(true)
+    setRevokeError('')
     try {
       await logAccountEvent('sessions_revoked')
       const { authClient } = await import('@/lib/supabase-auth')
-      await authClient.auth.signOut({ scope: 'global' })
+      const { error } = await authClient.auth.signOut({ scope: 'global' })
+      if (error) throw error
       router.replace('/login')
-    } catch {
+    } catch (e) {
+      console.error('[sessions] sign-out of all devices failed:', e)
+      setRevokeError('ยังไม่ได้ออกจากทุกอุปกรณ์ ตรวจอินเทอร์เน็ตแล้วลองใหม่')
       setRevoking(false)
       setShowConfirm(false)
     }
@@ -97,6 +102,7 @@ export function SessionsSection() {
           >
             ออกจากระบบทุกอุปกรณ์
           </button>
+          {revokeError && <div role="alert" style={{ color: '#ff8a8a', fontSize: 13, marginTop: 10 }}>{revokeError}</div>}
         </div>
       </div>
 

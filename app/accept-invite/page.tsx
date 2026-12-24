@@ -205,7 +205,7 @@ export default function AcceptInvitePage() {
           </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <button onClick={async () => { const { authClient } = await import('@/lib/supabase-auth'); await authClient.auth.signOut(); window.location.reload() }}
+          <button onClick={async () => { const { endSession } = await import('@/lib/supabase-auth'); await endSession(); window.location.reload() }}
             style={{ padding: '12px', borderRadius: 10, border: 'none', backgroundColor: GOLD, color: '#000', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
             ออกจากระบบเพื่อใช้บัญชีอื่น
           </button>

@@ -26,6 +26,13 @@ export function storedSession(): Session | null {
   } catch { return null /* no storage (private mode) or not readable: signed out */ }
 }
 
+// supabase-js leaves an expired session it cannot renew on the device and only returns an error: whoever signs out
+// with no internet would be signed in again as soon as it is back
+export async function endSession(): Promise<void> {
+  const { error } = await authClient.auth.signOut()
+  if (error && storedSession()) localStorage.removeItem(SESSION_KEY)
+}
+
 // a lost connection: no code, only the browser's own text (Chrome "Failed to fetch" / "network error"
 // while reading the answer, Firefox "NetworkError ...", Safari "Load failed")
 export function isNetworkError(error: { code?: string; message: string }): boolean {

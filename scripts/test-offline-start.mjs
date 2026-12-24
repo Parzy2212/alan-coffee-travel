@@ -5,7 +5,7 @@
 //   node scripts/test-offline-start.mjs [http://localhost:3150] [screenshot folder]
 import { mkdirSync } from 'node:fs'
 import { createServer, request } from 'node:http'
-import { launch, openPos } from './pos-look-stub.mjs'
+import { launch, openPos, SHOP } from './pos-look-stub.mjs'
 const TARGET = new URL(process.argv[2] ?? 'http://localhost:3150'), SHOTS = process.argv[3], APP = 'http://shop.localhost:3159'
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 let bad = 0
@@ -50,10 +50,28 @@ async function opensOffline(name, x, product) {
   await shot(x.page, name.replace(/\W+/g, '-'))
 }
 
+// a real sale with no internet: kept on the device, sent once when the internet is back
+async function sellsOffline(name, x) {
+  const p = x.page, b = n => p.getByRole('button', { name: n, exact: true }), sent = () => x.state.rpc.filter(r => r.fn === 'checkout_order')
+  await p.waitForTimeout(11000) // the shop is taken from the device when the server has not answered in 10 s
+  const before = sent().length
+  await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click()
+  await p.locator('aside').getByRole('button', { name: 'รับเงิน', exact: true }).click(); await b('พอดี').click()
+  await p.locator('button', { hasText: /^รับเงินแล้ว/ }).click()
+  check(`${name}: a sale goes through offline`, await b('บิลใหม่').waitFor({ timeout: 45000 }).then(() => true, () => false), JSON.stringify((await text(p)).slice(-300)))
+  await b('บิลใหม่').click().catch(() => {})
+  await online(); x.state.down = false
+  for (let i = 0; i < 45 && sent().length === before; i++) await p.waitForTimeout(1000)
+  await p.waitForTimeout(16000)
+  const bills = sent().slice(before)
+  check(`${name}: back online the bill is sent once, for this shop`, bills.length === 1 && bills[0].args.p_shop_id === SHOP && !!bills[0].args.p_created_at, JSON.stringify(bills).slice(0, 300))
+}
+
 for (const [name, run] of Object.entries({
   first: async () => {
     const x = await open({ size: PC }); await settled(x.page)
     await opensOffline('first visit straight to /pos', x, 'ครัวซองต์')
+    await sellsOffline('first visit straight to /pos', x)
     await x.context.close()
   },
   phone: async () => {
@@ -84,8 +102,23 @@ for (const [name, run] of Object.entries({
     // every renewal attempt has given up by now: the till must still be open
     answer = 'abort'; await p.goto(`${APP}/pos`); await p.waitForTimeout(40000)
     check('expired sign-in: still on the till after every renewal attempt failed', new URL(p.url()).pathname === '/pos' && (await text(p)).includes('ครัวซองต์'), p.url())
-    await online(); x.state.down = false; answer = 'refuse'; await p.goto(`${APP}/pos`)
+    await sellsOffline('expired sign-in', x)
+    answer = 'refuse'; await p.goto(`${APP}/pos`)
     check('expired sign-in the server refuses: sent to sign in', await p.waitForURL('**/login?next=%2Fpos', { timeout: 20000 }).then(() => true, () => false), p.url())
+    await x.context.close()
+  },
+  signout: async () => {
+    const x = await open({ size: PC }), p = x.page; await settled(p)
+    await x.context.route('**/auth/v1/**', r => r.abort())
+    await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('alan_pos_session')); s.expires_at = Math.floor(Date.now() / 1000) - 3600; localStorage.setItem('alan_pos_session', JSON.stringify(s)) })
+    await p.goto(`${APP}/cafe`)
+    await p.getByRole('button', { name: /cashier@local/ }).first().waitFor({ timeout: 20000 })
+    await p.getByRole('button', { name: /cashier@local/ }).first().click({ timeout: 20000 })
+    await p.getByRole('button', { name: /ออกจากระบบ/ }).click()
+    await p.waitForFunction(() => !localStorage.getItem('alan_pos_session'), null, { timeout: 70000 }).catch(() => {})
+    check('sign-out with an expired sign-in and no server: nothing left on the device', await p.evaluate(() => localStorage.getItem('alan_pos_session')) === null)
+    await p.goto(`${APP}/pos`)
+    check('... and the till asks to sign in', await p.waitForURL('**/login?next=%2Fpos', { timeout: 20000 }).then(() => true, () => false), p.url())
     await x.context.close()
   },
   deploy: async () => {
