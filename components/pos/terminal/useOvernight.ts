@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { authClient } from '@/lib/supabase-auth'
-import { NETWORK_TIMEOUT_MS } from '@/components/pos/terminal/helpers'
+import { NETWORK_TIMEOUT_MS, serverNotReached } from '@/components/pos/terminal/helpers'
 
 // The drawer shift left open since an earlier day. The database refuses the sale then (089); this lets the POS
 // say so before the customer pays. null = nothing to close, also on a database without 089.
@@ -13,6 +13,8 @@ const mustCloseShift = (found: Overnight | null) => !!found && !found.skipped_by
 
 export function useOvernight(shopId: string | null, online: boolean) {
   const [overnight, setOvernight] = useState<Overnight | null>(null)
+  // Wi-Fi up with the internet gone leaves `online` true: a question that never arrives says so
+  const [unreachable, setUnreachable] = useState(false)
 
   const keep = useCallback((found: Overnight | null) => {
     if (!shopId) return
@@ -23,16 +25,14 @@ export function useOvernight(shopId: string | null, online: boolean) {
     } catch (e) { console.warn('overnight shift: not remembered on this device', e) }
   }, [shopId])
 
-  // answers whether a shift must still be closed; undefined when the server did not say
   const refresh = useCallback(async () => {
     if (!shopId) return
-    const { data, error } = await authClient.rpc('cash_session_state', { p_shop_id: shopId })
+    const { data, error, status } = await authClient.rpc('cash_session_state', { p_shop_id: shopId })
       .abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
+    setUnreachable(!!error && serverNotReached(status))
     // no answer: what was known stays, and the database still checks every bill
     if (error) { console.warn('overnight shift: could not ask the server', error.message); return }
-    const found = (data as { overnight?: Overnight | null }).overnight ?? null
-    keep(found)
-    return mustCloseShift(found)
+    keep((data as { overnight?: Overnight | null }).overnight ?? null)
   }, [shopId, keep])
 
   // a POS opened without internet still knows about a shift it saw left open
@@ -57,8 +57,8 @@ export function useOvernight(shopId: string | null, online: boolean) {
   // the database has just accepted the manager's PIN: the payment opens without waiting for another answer
   const letPass = (by: string | null) => keep(overnight && { ...overnight, skipped_by: by ?? '-' })
 
-  // Offline, what this device remembers may be out of date (closed on another device) and the database takes
+  // Offline or with the server out of reach, what this device remembers may be out of date (closed on another device) and the database takes
   // offline bills anyway: the POS only says so then, and stops the sale when it can ask again
-  const known = mustCloseShift(overnight)
-  return { letPass, mustClose: online && known, unsure: !online && known, overnight, refresh }
+  const known = mustCloseShift(overnight), reachable = online && !unreachable
+  return { letPass, mustClose: reachable && known, unsure: !reachable && known, overnight, refresh }
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLang } from '@/contexts/LanguageContext'
 import { authClient } from '@/lib/supabase-auth'
 import { msg, say, t, type Msg } from '@/lib/pos-i18n'
@@ -13,8 +13,8 @@ import css from '@/app/pos/look.module.css'
 const DATE_LANG = { en: 'en-GB', th: 'th-TH', lo: 'lo-LA' } as const
 
 // Yesterday's shift is still open: close it, or a manager lets this day's sales go on. Both looks use it.
-export function OvernightDialog({ shopId, overnight, onCloseShift, onSkipped, onClose }: {
-  shopId: string; overnight: Overnight | null
+export function OvernightDialog({ shopId, overnight, moot, onCloseShift, onSkipped, onClose }: {
+  shopId: string; overnight: Overnight | null; moot: boolean  // nothing to stop the sale for any more: closes itself
   onCloseShift: () => void; onSkipped: (by: string | null) => void; onClose: () => void
 }) {
   const { lang } = useLang()
@@ -22,6 +22,14 @@ export function OvernightDialog({ shopId, overnight, onCloseShift, onSkipped, on
   const [err, setErr] = useState<Msg | null>(null)
   const [busy, setBusy] = useState(false)
   const inFlight = useRef(false)
+  const closedItself = useRef(false)
+  const returnFocus = useCallback(() => !closedItself.current, [])
+
+  useEffect(() => {
+    if (!moot) return
+    closedItself.current = true
+    onClose()
+  }, [moot, onClose])
 
   async function skip() {
     if (inFlight.current) return
@@ -39,7 +47,7 @@ export function OvernightDialog({ shopId, overnight, onCloseShift, onSkipped, on
   const since = overnight && new Date(overnight.opened_at).toLocaleString(DATE_LANG[lang], {
     timeZone: 'Asia/Vientiane', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
   return (
-    <Dialog narrow ownKeys zIndex={1200} title={t('onTitle', lang)} onClose={() => { if (!busy) onClose() }}
+    <Dialog narrow ownKeys returnFocus={returnFocus} zIndex={1200} title={t('onTitle', lang)} onClose={() => { if (!busy) onClose() }}
       foot={<>
         {err && <div role="alert" className={css.alert}>{say(err, lang)}</div>}
         <button className={css.btnMain} onClick={onCloseShift} disabled={busy}>{t('onCloseShift', lang)}</button>

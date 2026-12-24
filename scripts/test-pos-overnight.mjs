@@ -18,6 +18,13 @@ const knows = p => p.waitForFunction(() => Object.keys(localStorage).some(k => k
 const forgot = p => p.waitForFunction(() => !Object.keys(localStorage).some(k => k.startsWith('pos_overnight_')))
 // two frames: what an answer changes on screen has been drawn
 const drawn = p => p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+const onBody = p => p.evaluate(() => document.activeElement === document.body)
+const notice = p => p.getByRole('status').filter({ hasText: 'กะเก่า' })
+const kept = p => p.evaluate(() => new Promise((done, fail) => {
+  const open = indexedDB.open('alan-cafe-offline')
+  open.onerror = () => fail(open.error)
+  open.onsuccess = () => { const n = open.result.transaction('pending-orders').objectStore('pending-orders').count(); n.onsuccess = () => done(n.result === 1) }
+}))
 const hold = (s, fn) => { let release; s.hold[fn] = new Promise(r => { release = r }); return () => { delete s.hold[fn]; release() } }
 const asked = async (p, s, fn, n) => { while (calls(s, fn) < n) await p.evaluate(() => new Promise(done => requestAnimationFrame(done))) }
 
@@ -77,16 +84,31 @@ await Promise.all(['new', 'classic'].map(async look => {
     const release = hold(s, 'cash_session_state')
     await bill(p, look); await charge(p, look); await warn(p).locator('input').click()
     release(); await forgot(p); await drawn(p)
-    await p.keyboard.type('1234'); await p.keyboard.press('Enter')
+    check(`${look}: a warning that goes by itself does not hand focus back to the charge button`, await onBody(p))
+    await p.keyboard.type('1234'); await p.keyboard.press('Enter'); await drawn(p)
+    await p.keyboard.press('1'); await drawn(p); await p.keyboard.press('Enter')
     await p.waitForTimeout(1500) // time for a sale to reach the stub, if one were sent
     check(`${look}: keys meant for the PIN save no bill`, sales(s) === 0, `sales ${sales(s)}`)
   })
+  // Wi-Fi up, internet down: the browser still says online
   await run(browser, 'asking again gets no answer', look, { overnight: OLD }, async (p, s) => {
     await knows(p); s.hang.cash_session_state = true
-    await bill(p, look)
-    const gaveUp = p.waitForEvent('console', { predicate: m => m.text().includes('could not ask'), timeout: 30000 })
-    await charge(p, look); await gaveUp
-    check(`${look}: asking again has the network time limit, the warning stays`, await warn(p).count() === 1 && await payBox(p).count() === 0)
+    await bill(p, look); await charge(p, look); await warn(p).waitFor()
+    await warn(p).waitFor({ state: 'detached', timeout: 30000 }); await notice(p).waitFor()
+    check(`${look}: no answer within the time limit: the warning goes, payment does not open by itself`, await payBox(p).count() === 0 && await onBody(p))
+    await charge(p, look); await payBox(p).first().waitFor()
+    check(`${look}: and the sale can go on`, await warn(p).count() === 0)
+    await p.keyboard.press('Escape'); await payBox(p).first().waitFor({ state: 'detached' })
+    delete s.hang.cash_session_state
+    await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))) // the POS asks again
+    await notice(p).waitFor({ state: 'detached' }); await charge(p, look); await warn(p).waitFor()
+    check(`${look}: a real answer brings the stop back`, await payBox(p).count() === 0 && sales(s) === 0)
+  })
+  await run(browser, 'closed by hand', look, { overnight: OLD }, async p => {
+    await bill(p, look); await charge(p, look); await warn(p).waitFor()
+    await p.keyboard.press('Escape'); await warn(p).waitFor({ state: 'detached' })
+    const at = await p.evaluate(() => document.activeElement.innerText)
+    check(`${look}: a warning closed by hand returns focus to the charge button`, /รับเงิน|ชำระเงิน/.test(at), at)
   })
   await run(browser, 'refusal with money already entered', look, {}, async (p, s) => {
     await bill(p, look); await charge(p, look); await payBox(p).first().waitFor()
@@ -164,30 +186,25 @@ await Promise.all(['new', 'classic'].map(async look => {
   await run(browser, 'saved copy only, device offline', look, { overnight: OLD }, async (p, s) => {
     await knows(p); await bill(p, look)
     s.down = true; await p.context().setOffline(true)
-    const notice = p.getByRole('status').filter({ hasText: 'กะเก่า' })
-    await notice.waitFor({ timeout: 20000 })
+    await notice(p).waitFor({ timeout: 20000 })
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/offline-${look}.png` })
     await charge(p, look); await payBox(p).first().waitFor()
     check(`${look}: offline, a remembered shift does not block the sale`, await warn(p).count() === 0)
     await payBox(p).first().click(); await p.keyboard.press('Enter'); await payBox(p).first().waitFor({ state: 'detached' })
-    check(`${look}: offline, the bill is kept on the device`, await p.evaluate(() => new Promise((done, fail) => {
-      const open = indexedDB.open('alan-cafe-offline')
-      open.onerror = () => fail(open.error)
-      open.onsuccess = () => { const n = open.result.transaction('pending-orders').objectStore('pending-orders').count(); n.onsuccess = () => done(n.result === 1) }
-    })))
+    check(`${look}: offline, the bill is kept on the device`, await kept(p))
   })
   await run(browser, 'back online', look, { overnight: OLD }, async (p, s) => {
     await knows(p); await bill(p, look); await p.context().setOffline(true)
-    const notice = p.getByRole('status').filter({ hasText: 'กะเก่า' })
-    await notice.waitFor({ timeout: 20000 })
-    await p.context().setOffline(false); await notice.waitFor({ state: 'detached', timeout: 20000 })
+    await notice(p).waitFor({ timeout: 20000 })
+    await p.context().setOffline(false); await notice(p).waitFor({ state: 'detached', timeout: 20000 })
     await charge(p, look); await warn(p).waitFor()
     check(`${look}: online again, the warning stops the sale as before`, await payBox(p).count() === 0 && sales(s) === 0)
   })
   await run(browser, 'server not answering, device online', look, { overnight: OLD }, async (p, s) => {
-    await p.waitForFunction(() => Object.keys(localStorage).some(k => k.startsWith('pos_overnight_')))
-    s.down = true; await bill(p, look); await charge(p, look); await warn(p).waitFor()
-    check(`${look}: the warning stays while the device counts as online`, await payBox(p).count() === 0)
+    await knows(p); await bill(p, look)
+    s.down = true; await charge(p, look); await notice(p).waitFor(); await warn(p).waitFor({ state: 'detached' })
+    await charge(p, look); await payBox(p).first().click(); await p.keyboard.press('Enter'); await payBox(p).first().waitFor({ state: 'detached' })
+    check(`${look}: server out of reach: the bill is kept on the device`, await kept(p))
   })
   for (const [name, opts] of [['no old shift', {}], ['already let pass today', { overnight: { ...OLD, skipped_by: 'Manager' } }], ['practice mode', { overnight: OLD, storage: { pos_test_mode: new Date(Date.now() + 18e5).toISOString() } }]])
     await run(browser, name, look, opts, async p => {

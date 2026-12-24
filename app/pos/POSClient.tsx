@@ -700,14 +700,8 @@ export default function POSClient() {
   const { mustClose, unsure, overnight, letPass, refresh: refreshOvernight } = useOvernight(shopId, online)
   // the warning can outlive the bill it stopped, so every way into the payment window checks the cart
   const openPayment = useCallback(() => { if (cart.length > 0) setShowCharge(true) }, [cart.length])
-  // another device may have closed the shift already: then only the warning goes. Not after a refusal: the payment
-  // window is behind that one and would take keys meant for the PIN box as money received
-  useEffect(() => {
-    if (showOvernight !== 'known') return
-    let open = true
-    void refreshOvernight().then(stillOpen => { if (open && stillOpen === false) setShowOvernight(false) })
-    return () => { open = false }
-  }, [showOvernight, refreshOvernight])
+  // what the POS knew may be out of date: ask as the warning opens
+  useEffect(() => { if (showOvernight === 'known') void refreshOvernight() }, [showOvernight, refreshOvernight])
   // practice bills are never held back by the drawer
   const openCharge = useCallback(() => {
     if (mustClose && !testMode) setShowOvernight('known')
@@ -895,7 +889,9 @@ export default function POSClient() {
       </div>
       {showOvernight && shopId && (
         <div className={isNew ? undefined : lookCss.tokens}>
-          <OvernightDialog shopId={shopId} overnight={overnight}
+          {/* only the warning goes by itself. Not after a refusal: the payment window behind that one would take
+              keys meant for the PIN box as money received */}
+          <OvernightDialog shopId={shopId} overnight={overnight} moot={showOvernight === 'known' && !mustClose}
             onCloseShift={() => { setShowOvernight(false); setShowCharge(false); setShowShiftClose(true) }}
             onSkipped={by => { letPass(by); setShowOvernight(false); openPayment() }}
             onClose={() => setShowOvernight(false)} />

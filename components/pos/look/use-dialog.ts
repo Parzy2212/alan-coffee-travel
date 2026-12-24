@@ -8,8 +8,9 @@ const CAN_FOCUS = 'button:not(:disabled), a[href], input:not(:disabled), select:
 
 // Focus moves into the dialog, Tab stays in it, and focus goes back to where it was afterwards.
 // With onEscape the dialog keeps every key to itself, so no POS shortcut runs behind it. Leave it out
-// when the POS shortcuts already know the dialog (payment, options, held bills...).
-export function useDialog(ref: RefObject<HTMLElement | null>, active = true, onEscape?: () => void) {
+// when the POS shortcuts already know the dialog (payment, options, held bills...). A dialog that goes away with
+// nobody touching it answers false to returnFocus: a key already on its way must not press the button that opened it.
+export function useDialog(ref: RefObject<HTMLElement | null>, active = true, onEscape?: () => void, returnFocus?: () => boolean) {
   useEffect(() => {
     const el = ref.current
     if (!active || !el) return
@@ -19,9 +20,9 @@ export function useDialog(ref: RefObject<HTMLElement | null>, active = true, onE
     ;(el.querySelector<HTMLElement>('[data-autofocus]') ?? el).focus({ preventScroll: true })
     return () => {
       stack.splice(stack.indexOf(el), 1)
-      if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true })
+      if (returnFocus?.() !== false && before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true })
     }
-  }, [ref, active])
+  }, [ref, active, returnFocus])
 
   useEffect(() => {
     const el = ref.current

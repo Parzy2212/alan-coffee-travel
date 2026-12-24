@@ -93,6 +93,9 @@ export function refreshCartItem(item: CartItem, current: Recipe | undefined, sho
 
 export const NETWORK_TIMEOUT_MS = 10000
 
+// status 0 = no reply (network down or timed out); 502-504 = gateway down. The server has not refused anything.
+export const serverNotReached = (status: number) => status === 0 || status === 502 || status === 503 || status === 504
+
 export const MENU_CACHE_KEY = 'pos-menu-v2'
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
