@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Customer, LoyaltyTransaction } from '@/lib/customers'
-import { getCustomerOrders, getLoyaltyTransactions, updateCustomer } from '@/lib/customers'
+import { getCustomerOrders, getEarnedPoints, getLoyaltySettings, getLoyaltyTransactions, updateCustomer } from '@/lib/customers'
 import { VipBadge } from './VipBadge'
-import { isBirthdayToday, fmtLastVisit, TIER_META, DEFAULT_SETTINGS } from '@/lib/loyalty'
+import { isBirthdayToday, fmtLastVisit, nextLevel, TIER_META, DEFAULT_SETTINGS } from '@/lib/loyalty'
 
 const GOLD   = '#c9a84c'
 const GREEN  = '#4cba7f'
@@ -37,13 +37,14 @@ function StatCard({ label, value, sub, color }: { label: string; value: string; 
 
 export interface CustomerDetailModalProps {
   customer: Customer
+  shopId: string | null
   onClose: () => void
   onUpdated: (c: Customer) => void
 }
 
 type Order = { id: string; queue_number: number | null; status: string; total_lak: number | null; created_at: string }
 
-export function CustomerDetailModal({ customer: init, onClose, onUpdated }: CustomerDetailModalProps) {
+export function CustomerDetailModal({ customer: init, shopId, onClose, onUpdated }: CustomerDetailModalProps) {
   const overlayRef = useRef<HTMLDivElement>(null)
   const [c,       setC]       = useState<Customer>(init)
   const [tab,     setTab]     = useState<'profile' | 'orders' | 'loyalty'>('profile')
@@ -103,13 +104,19 @@ export function CustomerDetailModal({ customer: init, onClose, onUpdated }: Cust
     setSaving(false)
   }
 
-  const pointsToNextTier = (() => {
-    const pts = c.loyalty_points
-    if (pts < DEFAULT_SETTINGS.vip_silver_threshold)   return { label: 'Silver', need: DEFAULT_SETTINGS.vip_silver_threshold - pts }
-    if (pts < DEFAULT_SETTINGS.vip_gold_threshold)     return { label: 'Gold',   need: DEFAULT_SETTINGS.vip_gold_threshold - pts }
-    if (pts < DEFAULT_SETTINGS.vip_platinum_threshold) return { label: 'Platinum', need: DEFAULT_SETTINGS.vip_platinum_threshold - pts }
-    return null
-  })()
+  const [toNext, setToNext] = useState('')
+  useEffect(() => {
+    if (!shopId) return
+    let stale = false
+    Promise.all([getEarnedPoints(c.id), getLoyaltySettings(shopId)]).then(([earned, settings]) => {
+      const next = nextLevel(c.vip_tier, earned, settings)
+      if (!stale) setToNext(next ? `อีก ${next.need.toLocaleString()} แต้ม → ${TIER_META[next.tier].label}` : '')
+    }, e => {
+      console.warn('[CustomerDetailModal] next level:', e)
+      if (!stale) setToNext('โหลดระดับถัดไปไม่ได้')
+    })
+    return () => { stale = true }
+  }, [c.id, c.vip_tier, c.loyalty_points, shopId])
 
   return (
     <div
@@ -164,7 +171,7 @@ export function CustomerDetailModal({ customer: init, onClose, onUpdated }: Cust
 
         {/* ── Stats ── */}
         <div style={{ padding: '14px 24px', display: 'flex', gap: 10, borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-          <StatCard label="คะแนน" value={c.loyalty_points.toLocaleString()} sub={pointsToNextTier ? `อีก ${pointsToNextTier.need} pts → ${pointsToNextTier.label}` : '🏆 Platinum'} color={GOLD} />
+          <StatCard label="คะแนน" value={c.loyalty_points.toLocaleString()} sub={toNext} color={GOLD} />
           <StatCard label="ยอดรวม" value={(c.lifetime_spend_lak ?? 0).toLocaleString()} sub="LAK" />
           <StatCard label="ครั้งที่มา" value={String(c.visit_count ?? 0)} sub="ครั้ง" />
         </div>
