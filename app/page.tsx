@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import HomeClient from '@/components/HomeClient'
-import { fetchHomeData } from '@/lib/home-data'
+import { homeData } from '@/lib/home-cache'
 
 export const runtime = 'edge'
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://alancoffeetravel.com' },
 }
 
-// Fetched per request so a picture changed in /admin shows without a redeploy.
+// Read per request, not at build time, so a picture changed in /admin shows without a redeploy.
 export default async function Home() {
-  return <HomeClient data={await fetchHomeData(AbortSignal.timeout(2500))} />
+  return <HomeClient data={await homeData()} />
 }

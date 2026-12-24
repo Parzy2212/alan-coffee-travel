@@ -11,7 +11,7 @@ export type HomeData = {
 
 // Never throws. The page can stand without any of this: no picture chosen = the built-in one, no Airbnb link = no room part,
 // and when the check itself fails the waterfall stays, because its page is published in normal times.
-export async function fetchHomeData(signal: AbortSignal): Promise<HomeData> {
+export async function fetchHomeData(signal: AbortSignal): Promise<{ data: HomeData; complete: boolean }> {
   const supabase = getSupabase()
   const [place, settings] = await Promise.all([
     supabase.from('destinations').select('id').eq('slug', PLACE_SLUG).eq('status', 'active').abortSignal(signal).maybeSingle(),
@@ -21,8 +21,11 @@ export async function fetchHomeData(signal: AbortSignal): Promise<HomeData> {
   if (settings.error) console.error('fetchHomeData: settings', settings.error)
   const setting = (key: string): string | null => settings.data?.find(r => r.key === key)?.value || null
   return {
-    placeOnline: place.error ? true : place.data !== null,
-    heroImageUrl: setting('hero_image_url'),
-    airbnbUrl: airbnbUrl(setting('airbnb_url') ?? ''),
+    data: {
+      placeOnline: place.error ? true : place.data !== null,
+      heroImageUrl: setting('hero_image_url'),
+      airbnbUrl: airbnbUrl(setting('airbnb_url') ?? ''),
+    },
+    complete: !place.error && !settings.error,
   }
 }
