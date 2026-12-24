@@ -51,7 +51,7 @@ const server = createServer((q, r) => { seenByServer.push(`${q.method} ${q.url} 
   await page.goto(APP + '/admin')
   for (const [b, p] of [['staff-photos', 'x.jpg'], ['clock-proofs', 'x.jpg'], ['site-assets', '../staff-photos/x.jpg'], ['site-assets', '%2e%2e/staff-photos/x.jpg'], ['site-assets', '..\\staff-photos\\x.jpg'], ['site-assets', 'a/%2e%2e/%2e%2e/%2e%2e/rest/v1/rpc/x'], ['site-assets', 'a b.jpg'], ['site-assets', 'x.jpg?y'], ['site-assets', './x.jpg'], ['site-assets', ''], ['site-assets', '/x'], [null, 'x']]) check(`upload link for ${b} "${p}": refused`, await post({ action: 'sign_upload', data: { bucket: b, path: p } }) === 400)
   await page.getByText('ตั้งค่าเว็บ', { exact: true }).first().click()
-  await page.locator('input[type=file]').first().setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex') })
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') })
   await page.getByRole('button', { name: 'บันทึก', exact: true }).first().click()
   const ok = await page.getByText('เปลี่ยนรูปใหญ่หน้าแรกแล้ว').waitFor({ timeout: 10000 }).then(() => true, () => false)
   check('/admin homepage picture: uploaded with the signed link, address saved', ok && uploads.length === 1 && /\/object\/upload\/sign\/site-assets\/hero-\d+\.png\?token=signed-by-server/.test(uploads[0]) && seenByServer.some(x => x.includes('upload/sign/site-assets/hero-')), uploads.join())
