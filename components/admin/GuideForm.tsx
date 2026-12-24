@@ -139,7 +139,7 @@ export function GuideForm({ guide, list, places, onClose, onDone }: { guide: Gui
             <Field label="ประสบการณ์ (ปี)"><input className={s.in} inputMode="numeric" value={form.years} onChange={e => set({ years: e.target.value.trim() })} /></Field>
           </div>
           <Field label="เบอร์โทร"><input className={s.in} type="tel" value={form.phone} onChange={e => set({ phone: e.target.value })} /></Field>
-          <Field label="WhatsApp" hint="ใส่รหัสประเทศนำหน้า เช่น 856 20 0000 0000 ถ้าเว้นว่าง เว็บจะไม่มีปุ่ม WhatsApp">
+          <Field label="WhatsApp" hint="ใส่รหัสประเทศนำหน้า เช่น 856 20 0000 0000 ใช้ติดต่อภายในร้าน ไม่แสดงบนเว็บ">
             <input className={s.in} type="tel" value={form.whatsapp} onChange={e => set({ whatsapp: e.target.value })} />
           </Field>
         </div>
