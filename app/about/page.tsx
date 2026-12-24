@@ -13,6 +13,8 @@ export const metadata: Metadata = {
     canonical: 'https://alancoffeetravel.com/about',
   },
   openGraph: {
+    type: 'website',
+    siteName: 'Alan Coffee & Travel',
     title: 'About Alan Coffee & Travel — Attapeu, Laos',
     description:
       'Attapeu, southern Laos: places to visit. The café and tours are not open yet. ອັດຕະປື ລາວ | อัตตะปือ',

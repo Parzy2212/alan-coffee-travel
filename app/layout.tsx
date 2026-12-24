@@ -35,38 +35,21 @@ export const metadata: Metadata = {
   authors: [{ name: 'Alan Coffee & Travel', url: BASE_URL }],
   creator: 'Alan Coffee & Travel',
   publisher: 'Alan Coffee & Travel',
-  alternates: {
-    canonical: BASE_URL,
-    languages: {
-      'en': BASE_URL,
-      'th': BASE_URL,
-      'lo': BASE_URL,
-    },
-  },
+  // './' is the page being shown. A fixed address here told Google that every page without its own was the homepage.
+  // No hreflang: the three languages share one address, and hreflang needs one address per language.
+  alternates: { canonical: './' },
   openGraph: {
     type: 'website',
     locale: 'en_US',
     alternateLocale: ['th_TH', 'lo_LA'],
-    url: BASE_URL,
+    url: './',
     siteName: 'Alan Coffee & Travel',
-    title: 'Attapeu, Laos: places to visit and history | ที่เที่ยวอัตตะปือ | ທ່ຽວອັດຕະປື',
-    description: DESCRIPTION,
+    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Sae Pong Lai Waterfall, Attapeu' }],
   },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Alan Coffee & Travel — Attapeu, Laos',
-    description: DESCRIPTION,
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-image-preview': 'large',
-      'max-snippet': -1,
-    },
-  },
+  // titles and descriptions are left out here and in openGraph, so Next.js uses each page's own
+  twitter: { card: 'summary_large_image' },
+  // indexing is the default; saying "index" here put it next to the "noindex" of the 404 page
+  robots: { 'max-image-preview': 'large', 'max-snippet': -1 },
   verification: {
     google: 'xTwdmmRaJpsQ0_ZjkZl3AUtaHMcNch1Ke_fkqydIfqc',
   },
@@ -103,14 +86,6 @@ const jsonLd = {
       name: 'Alan Coffee & Travel',
       description: DESCRIPTION,
       inLanguage: ['en', 'lo', 'th'],
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: {
-          '@type': 'EntryPoint',
-          urlTemplate: `${BASE_URL}/destinations?search={search_term_string}`,
-        },
-        'query-input': 'required name=search_term_string',
-      },
     },
   ],
 }
@@ -126,7 +101,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: `
           try {
             var l = localStorage.getItem('alan_lang');
-            document.documentElement.setAttribute('data-lang', (l === 'lo' || l === 'th') ? l : 'en');
+            l = (l === 'lo' || l === 'th') ? l : 'en';
+            document.documentElement.setAttribute('data-lang', l);
+            document.documentElement.lang = l;
           } catch(e) {
             document.documentElement.setAttribute('data-lang', 'en');
           }
