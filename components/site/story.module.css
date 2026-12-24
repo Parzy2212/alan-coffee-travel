@@ -1,0 +1,16 @@
+.section { margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--site-line); scroll-margin-top: 84px; }
+.text { max-width: 680px; overflow-wrap: anywhere; }
+.text p { margin-top: 12px; }
+.figure { margin: 0 0 24px; }
+.figure figcaption { margin-top: 4px; color: var(--site-sec); font-size: 15px; }
+.figure a, .sources a { display: inline-block; padding: 9px 0; color: inherit; text-underline-offset: 4px; }
+.text .refs { display: flex; flex-wrap: wrap; align-items: center; margin-top: 8px; color: var(--site-sec); font-size: 15px; }
+.refs a { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; color: var(--site-river); text-underline-offset: 4px; }
+.sources { max-width: 680px; margin: 12px 0 0; padding-left: 24px; overflow-wrap: anywhere; }
+.sources li { scroll-margin-top: 84px; }
+.sources li:target { background: var(--site-raised); }
+
+@media (min-width: 1024px) {
+  .withPhoto { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: start; }
+  .figure { margin: 0; }
+}
