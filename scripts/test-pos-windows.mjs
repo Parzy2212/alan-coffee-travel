@@ -119,6 +119,27 @@ async function windows(lang, size) {
   await x.context.close()
 }
 
+// adding a customer whose phone is known already must not wipe the tags on file; chosen tags are still sent
+async function knownCustomer(look) {
+  const x = await openPos(browser, APP, { look }), { page: p, state } = x
+  const add = async pick => {
+    await p.getByRole('button', { name: look === 'new' ? 'ลูกค้า' : /เลือกลูกค้า/, exact: look === 'new' }).first().click()
+    await p.getByRole('button', { name: /เพิ่มลูกค้าใหม่/ }).click()
+    await p.locator('input[type=tel]').last().fill('02055550001')
+    await (look === 'new' ? p.getByLabel('ชื่อ', { exact: false }).last() : p.getByPlaceholder('ชื่อลูกค้า')).fill('Test Customer')
+    if (pick) await p.getByRole('button', { name: pick, exact: true }).click()
+    const answer = p.waitForResponse(r => r.url().endsWith('/rpc/crm_upsert_customer') && r.request().method() === 'POST')
+    await p.getByRole('button', { name: /^บันทึก/ }).last().click()
+    return (await answer).json()
+  }
+  const kept = await add()
+  check(`${look}: adding a known phone without choosing tags keeps the tags on file`, JSON.stringify(kept.tags) === '["VIP"]', JSON.stringify(state.rpc.at(-1)))
+  await p.reload(); await p.getByText('ครัวซองต์').first().waitFor()
+  check(`${look}: a chosen tag is saved`, JSON.stringify((await add('นักท่องเที่ยว')).tags) === '["นักท่องเที่ยว"]', JSON.stringify(state.rpc.at(-1)))
+  await x.context.close()
+}
+for (const look of ['new', 'classic']) await knownCustomer(look).catch(e => check(`${look} known customer finished`, false, String(e.stack).slice(0, 900)))
+
 const [classic, fresh] = [await drawerRun('classic').catch(e => (check('classic drawer finished', false, String(e.stack).slice(0, 900)), null)), await drawerRun('new').catch(e => (check('new drawer finished', false, String(e.stack).slice(0, 900)), null))]
 if (classic && fresh) {
   let why = ''

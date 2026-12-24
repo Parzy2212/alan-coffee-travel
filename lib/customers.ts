@@ -150,7 +150,7 @@ export async function createCustomer(fields: {
     p_email:       fields.email       ?? null,
     p_birthday:    fields.birthday    ?? null,
     p_notes:       fields.notes       ?? null,
-    p_tags:        fields.tags        ?? [],
+    p_tags:        fields.tags        ?? null, // null keeps the tags on file, [] would wipe them
     p_nationality: fields.nationality ?? null,
     p_shop_id:     fields.shop_id     ?? null,
   })
