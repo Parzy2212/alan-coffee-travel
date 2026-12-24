@@ -5,7 +5,6 @@ import { LanguageProvider } from '@/contexts/LanguageContext'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { PWAProvider } from '@/components/PWAProvider'
 import { InstallPrompt } from '@/components/InstallPrompt'
-import { OfflineIndicator } from '@/components/OfflineIndicator'
 import { FACEBOOK_URL, PHONE } from '@/lib/contact'
 import './fonts.css'
 import './globals.css'
@@ -149,7 +148,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </LanguageProvider>
           </AuthProvider>
           <InstallPrompt />
-          <OfflineIndicator />
         </PWAProvider>
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-CM6TTHL7CZ"

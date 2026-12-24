@@ -80,6 +80,12 @@ const parts = {
     for (let i = 0; i < 36 && asked() === before; i++) await x.page.waitForTimeout(500)
     check(`${n}: the open-shift question is asked again soon after no answer`, asked() > before)
   },
+  pages: async (net, n) => { // only the shop's own pages say it, and only they ask
+    net.ping = 'broken'; const x = await openPos(browser, net.app, { look: 'new' }), p = x.page; let asks = 0
+    p.on('request', r => { if (r.url().includes('/api/ping')) asks++ })
+    for (const path of ['/cafe', '/queue', '/staff']) { await p.goto(net.app + path); check(`${n}: ${path} shows the strip`, await wait(p, 'visible', 8) !== null) }
+    for (const path of ['/', '/destinations', '/food', '/contact']) { asks = 0; await p.goto(net.app + path); await p.waitForTimeout(2500); check(`${n}: ${path} does not`, !await strip(p).count() && !asks, `${asks} questions`) }
+  },
   late: async (net, n) => {
     net.ping = 'hang'; const x = await openPos(browser, net.app, { look: 'new' }); net.ping = 'ok'
     await x.page.evaluate(() => window.dispatchEvent(new Event('online')))
