@@ -1,7 +1,6 @@
 User-agent: *
 Allow: /
-Disallow: /admin
-Disallow: /admin/
+# /admin is not blocked here: Google must be able to read its noindex
 
 Sitemap: https://alancoffeetravel.com/sitemap.xml
 Host: https://alancoffeetravel.com
