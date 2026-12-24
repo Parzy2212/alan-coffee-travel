@@ -3,6 +3,7 @@
 // Shop data is made up (pos-look-stub.mjs). Being offline is real: the pages come through a small relay that is shut down.
 //   npx next build (NEXT_PUBLIC_SUPABASE_URL=http://stub.localhost:54999), npx next start -p 3150
 //   node scripts/test-offline-start.mjs [http://localhost:3150] [screenshot folder]
+//   ONLY=unknown runs one part (first, phone, unknown, ...); all of it takes about five minutes
 import { mkdirSync } from 'node:fs'
 import { createServer, request } from 'node:http'
 import { launch, openPos, SHOP } from './pos-look-stub.mjs'
@@ -159,6 +160,7 @@ for (const [name, run] of Object.entries({
     }
   },
 })) {
+  if (process.env.ONLY && process.env.ONLY !== name) continue
   if (!relay?.listening) await online()
   await run().catch(e => check(`${name} crashed`, false, String(e).slice(0, 300)))
 }
