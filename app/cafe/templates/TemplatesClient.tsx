@@ -65,7 +65,7 @@ export function TemplatesClient() {
             <span style={{ fontSize: 20, flexShrink: 0 }}>✅</span>
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 14, fontWeight: 700, color: GREEN, marginBottom: 4 }}>
-                ใช้ Template “{result.template}” สำเร็จ
+                ใช้ชุด “{result.template}” สำเร็จ
               </div>
               <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', lineHeight: 1.8 }}>
                 เมนู: สร้าง {result.data.recipesCreated} รายการ
@@ -196,7 +196,7 @@ export function TemplatesClient() {
           style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 500, padding: 20 }}
         >
           <div style={{ backgroundColor: '#1a1a1a', border: `1px solid ${GOLD}44`, borderRadius: 18, padding: 28, maxWidth: 420, width: '100%' }}>
-            <div style={{ fontSize: 18, fontWeight: 800, color: '#fff', marginBottom: 6 }}>ยืนยันการใช้ Template</div>
+            <div style={{ fontSize: 18, fontWeight: 800, color: '#fff', marginBottom: 6 }}>ยืนยันการใช้ชุดนี้</div>
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', marginBottom: 20, lineHeight: 1.6 }}>
               จะสร้าง <strong style={{ color: '#fff' }}>{confirm.items.length} เมนู</strong>,{' '}
               <strong style={{ color: '#fff' }}>{confirm.ingredients.length} วัตถุดิบ</strong> และ{' '}

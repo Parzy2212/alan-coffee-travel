@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { fieldTime, forgotToClockOut, leavingTimeError, shiftTotals, type WorkShift } from '@/lib/shift-hours'
+import { fieldTime, forgotToClockOut, leavingTimeError, shiftTotals, stillOpenTooLong, type WorkShift } from '@/lib/shift-hours'
 
 const OVERLAY: React.CSSProperties = {
   position: 'fixed', inset: 0, zIndex: 1000, backgroundColor: 'rgba(0,0,0,0.7)',
@@ -56,13 +56,13 @@ function LeavingTime({ shift, nextIn, onSaved }: { shift: Shift; nextIn?: string
       .select('id, clocked_in, clocked_out, total_minutes').maybeSingle()
     setSaving(false)
     if (failed) setError(`บันทึกไม่ได้: ${dbErrorText(failed)}`)
-    else if (!data) setError('ยังไม่ได้บันทึก กะนี้ถูกแก้จากเครื่องอื่นแล้ว ปิดแล้วเปิดหน้านี้ใหม่')
+    else if (!data) setError('ยังไม่ได้บันทึก เวลานี้ถูกแก้จากเครื่องอื่นแล้ว ปิดแล้วเปิดหน้านี้ใหม่')
     else onSaved(data as Shift)
   }
 
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'flex-end', maxWidth: 270 }}>
-      <input type="datetime-local" aria-label={`เวลาออกของกะ ${fmtDate(shift.clocked_in)}`} value={typed} min={fieldTime(new Date(shift.clocked_in))} max={fieldTime(nextIn ? new Date(nextIn) : new Date())}
+      <input type="datetime-local" aria-label={`เวลาออกของวันที่ ${fmtDate(shift.clocked_in)}`} value={typed} min={fieldTime(new Date(shift.clocked_in))} max={fieldTime(nextIn ? new Date(nextIn) : new Date())}
         onChange={e => setTyped(e.target.value)}
         style={{ minHeight: 44, padding: '0 8px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.4)', backgroundColor: '#1a1a1a', color: 'white', colorScheme: 'dark', fontSize: 13 }} />
       <button type="button" onClick={() => void save()} disabled={saving}
@@ -93,7 +93,8 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, can
         .from('employee_shifts')
         .select('id, clocked_in, clocked_out, total_minutes')
         .eq('employee_id', employeeId)
-        .gte('clocked_in', since.toISOString())
+        // one still open is listed however old it is: its card points here
+        .or(`clocked_in.gte.${since.toISOString()},clocked_out.is.null`)
         .order('clocked_in', { ascending: false })
       if (error) setLoadErr(`โหลดประวัติเวลาทำงานไม่ได้: ${dbErrorText(error)}`)
       setShifts((data as Shift[]) ?? [])
@@ -158,12 +159,12 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, can
             </div>
           ) : (
             <div style={{ padding: '12px 24px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {shifts.map((s, i) => (
+              {shifts.map((s, i) => { const lost = !s.clocked_out && stillOpenTooLong(s.clocked_in); return (
                 <div key={s.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)' }}>
                   <div>
                     <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: 600 }}>{fmtDate(s.clocked_in)}</div>
                     <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 12, marginTop: 2 }}>
-                      {fmtTime(s.clocked_in)} — {forgotToClockOut(s) ? <span style={{ color: '#f5b04a' }}>ลืมลงเวลาออก</span> : s.clocked_out ? fmtTime(s.clocked_out) : <span style={{ color: '#4cba7f' }}>ยังทำงานอยู่</span>}
+                      {fmtTime(s.clocked_in)} — {forgotToClockOut(s) ? <span style={{ color: '#f5b04a' }}>ลืมลงเวลาออก</span> : s.clocked_out ? fmtTime(s.clocked_out) : lost ? <span style={{ color: '#f5b04a' }}>อาจลืมลงเวลาออก</span> : <span style={{ color: '#4cba7f' }}>ยังทำงานอยู่</span>}
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
@@ -171,6 +172,8 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, can
                       canCorrect && <LeavingTime shift={s} nextIn={shifts[i - 1]?.clocked_in} onSaved={saved => setShifts(list => list.map(x => x.id === saved.id ? saved : x))} />
                     ) : s.total_minutes != null ? (
                       <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: 600 }}>{fmtHours(s.total_minutes)}</div>
+                    ) : lost ? (
+                      <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, maxWidth: 170 }}>{canCorrect ? 'ใส่เวลาออกได้หลังเข้างานครั้งถัดไป' : 'ยังไม่นับในชั่วโมงรวม'}</div>
                     ) : (
                       <div style={{ color: '#4cba7f', fontSize: 12 }}>ทำงานอยู่</div>
                     )}
@@ -181,7 +184,7 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, can
                     )}
                   </div>
                 </div>
-              ))}
+              ) })}
             </div>
           )}
         </div>

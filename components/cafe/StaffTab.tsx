@@ -13,6 +13,7 @@ import {
   Badge, LoadingSpinner, staffListError,
   inputStyle, btnStyle,
   emptyStaffForm,
+  dayISO, todayISO,
 } from '@/components/cafe/shared'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -878,8 +879,8 @@ function StaffProfileView({
     monday.setHours(0, 0, 0, 0)
     const sunday = new Date(monday)
     sunday.setDate(monday.getDate() + 6)
-    const mondayStr = monday.toISOString().slice(0, 10)
-    const sundayStr = sunday.toISOString().slice(0, 10)
+    const mondayStr = dayISO(monday)
+    const sundayStr = dayISO(sunday)
     const currentYear = now.getFullYear()
 
     Promise.all([
@@ -933,7 +934,7 @@ function StaffProfileView({
       salary_type: staff.salary_type ?? 'monthly',
       hours_per_day: String(staff.hours_per_day ?? 8),
       role: staff.role ?? 'barista',
-      start_date: staff.start_date ?? new Date().toISOString().slice(0, 10),
+      start_date: staff.start_date ?? todayISO(),
       scheduled_start_time: staff.scheduled_start_time ?? '08:00',
       skills: (staff.skills ?? []).join(', '),
       notes: staff.notes ?? '',

@@ -29,7 +29,7 @@ test('a leaving time must be after the start, in the past and within 24 hours', 
 test('a leaving time cannot run into the next shift: those hours would be paid twice', () => {
   const next = '2026-12-23T18:00:30Z'
   assert.equal(leavingTimeError(IN, '2026-12-23T18:00:00Z', NOW, next), null)
-  assert.match(leavingTimeError(IN, '2026-12-23T18:01:00Z', NOW, next), /กะถัดไป/)
+  assert.match(leavingTimeError(IN, '2026-12-23T18:01:00Z', NOW, next), /เข้างานครั้งถัดไป/)
 })
 test('the field shows the time of this device', () => {
   assert.equal(new Date(fieldTime(new Date('2026-12-23T11:00:00Z'))).toISOString(), '2026-12-23T11:00:00.000Z')

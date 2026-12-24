@@ -39,7 +39,7 @@ const intercept = (u, q) => {
 }
 const PAGES = { dashboard: '/cafe', owner: '/owner', menu: '/cafe?tab=menu', categories: '/cafe?tab=categories', stock: '/cafe?tab=stock', settings: '/cafe?tab=settings', staff: '/cafe?tab=staff', schedule: '/cafe?tab=schedule', employees: '/shop/team/employees', team: '/shop/team', health: '/cafe/health-check', import: '/cafe/import', templates: '/cafe/templates', recipecost: '/cafe?tab=recipe-cost' }
 // words the shop's own screens must not show in English (names of dishes and people are made up above)
-const ENGLISH = /\b(orders?|cups|just now|min ago|yesterday|avg|ready to brew|good afternoon|wrapping up|dashboard|live feed|highlights|top seller|peak hour|this week|performance|customization|stock check|bulk import|solo mode|enable team|kiosk|no orders yet|snapshot|close)\b/i
+const ENGLISH = /\b(orders?|cups|just now|min ago|yesterday|avg|ready to brew|good afternoon|wrapping up|dashboard|live feed|highlights|top seller|peak hour|this week|performance|customization|stock check|bulk import|solo mode|enable team|kiosk|no orders yet|snapshot|close|margin|template|reorder point)\b/i
 
 // text that sticks out of the screen, unless it is in something meant to be swiped sideways (a table or a row of tabs)
 const cutOff = () => [...document.querySelectorAll('body *')].filter(e => {
@@ -97,8 +97,55 @@ async function form(name, open) {
   } catch (e) { check(`${name} form ${open}`, false, String(e).slice(0, 300)) }
   await x.context.close()
 }
+const session = { signedIn: { id: id('b1'), email: 'x@local.test' } }
+const BASE = { id: id('d1'), name: 'Test Milk Mix', unit: 'ml', yield_qty: 100 }
+// saving a base recipe replaces its lines, so a form that could not read them must not open
+async function baseUnread() {
+  const x = await openContext(browser, { ...session, intercept: (u, q) => u.pathname.endsWith('/recipe_bases') ? { status: 200, body: [BASE] }
+    : u.pathname.endsWith('/recipe_base_ingredients') && u.searchParams.has('base_id') ? { status: 500, body: { message: 'boom', code: 'XX000' } } : intercept(u, q) }), { page } = x
+  await page.goto(APP + PAGES.recipecost); await page.getByRole('button', { name: 'สูตรพื้นฐาน' }).click(); await page.getByRole('button', { name: 'แก้ไข', exact: true }).click(); await page.waitForTimeout(4500)
+  const t = await page.locator('body').innerText()
+  check('base recipe whose lines cannot be read: said, and no empty form to save', t.includes('เปิดสูตรไม่ได้: boom') && !await page.getByRole('button', { name: 'บันทึกสูตร' }).count(), t.slice(-300)); await x.context.close()
+}
+async function retryKeepsForm() {
+  let down = true
+  const x = await openContext(browser, { ...session, intercept: (u, q) => down && u.pathname.endsWith('/recipe_base_ingredients') ? { status: 500, body: { message: 'boom', code: 'XX000' } } : intercept(u, q) }), { page } = x
+  await page.goto(APP + PAGES.recipecost); await page.getByRole('button', { name: 'สูตรพื้นฐาน' }).click(); await page.getByRole('button', { name: /สร้างสูตรพื้นฐาน/ }).click()
+  const name = page.getByPlaceholder('เช่น นมมิกซ์, ไซรัปวนิลา'); await name.fill('Test Syrup'); await page.getByRole('alert').first().waitFor({ timeout: 15000 }); down = false
+  await page.getByRole('button', { name: 'ลองใหม่' }).click(); await page.waitForTimeout(2000)
+  check('"try again" keeps a half-typed base recipe', await name.count() > 0 && await name.inputValue() === 'Test Syrup' && !await page.getByRole('button', { name: 'ลองใหม่' }).count()); await x.context.close()
+}
+// the card says "maybe forgot to clock out": its history says the same, however old the line is
+async function forgottenHistory() {
+  const asked = [], x = await openContext(browser, { ...session, intercept: (u, q) => { if (u.pathname.endsWith('/employee_shifts')) asked.push(decodeURIComponent(u.search)); return intercept(u, q) } }), { page } = x
+  await page.goto(APP + PAGES.employees); await page.getByText('Test Person B').waitFor(); await page.getByRole('button', { name: '⋮' }).nth(1).click(); await page.getByRole('button', { name: /ดูประวัติ/ }).click(); await page.getByText('ประวัติเวลาทำงาน — 30').waitFor(); await page.waitForTimeout(1500)
+  const n = await page.getByText('อาจลืมลงเวลาออก', { exact: true }).count()
+  check('history: a line open for 900 hours is a forgotten clock-out, one of 3 hours is work', n === 1 && await page.getByText('ยังทำงานอยู่').count() === 1, String(n))
+  check('history: a line still open is asked for even when older than 30 days', asked.some(s => s.includes('clocked_out.is.null') && s.includes('employee_id=eq.')), asked.join(' | ')); await x.context.close()
+}
+// the first row is Monday: what is saved, what the window says and what a staff profile asks for are that same Monday
+async function scheduleDay() {
+  const sent = [], x = await openContext(browser, { ...session, intercept: (u, q) => {
+    if (u.pathname.endsWith('/staff')) return { status: 200, body: [{ id: id('e1'), name: 'Test Person A', name_th: null, avatar_url: null }] }
+    if (u.pathname.endsWith('/staff_schedules') && q.method() === 'POST') { sent.push(q.postDataJSON()); return { status: 201, body: { id: id('g1'), ...q.postDataJSON() } } }
+    return intercept(u, q) } }), { page } = x
+  await page.goto(APP + PAGES.schedule); await page.getByTitle('เพิ่มพนักงาน').first().click(); await page.waitForTimeout(500)
+  const now = new Date(), monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7), want = monday.toLocaleDateString('en-CA')
+  const title = await page.getByText('กำหนดพนักงาน', { exact: true }).locator('xpath=following-sibling::*').innerText(); await page.getByRole('button', { name: /Test Person A/ }).last().click(); await page.waitForTimeout(800)
+  check('schedule: a shift put on Monday is saved on Monday', sent.length === 1 && [sent[0]].flat()[0].date === want, `${JSON.stringify(sent)} want ${want}`)
+  check('schedule: the window names that Monday', title.includes('จันทร์') && title.includes(String(monday.getDate())), title)
+  const today = page.locator('tr', { hasText: now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) }).first()
+  check('schedule: today is marked on the right row', /วันนี้/.test(await today.innerText()), await today.innerText()); await x.context.close()
+}
+async function templateConfirm() {
+  const x = await openContext(browser, { ...session, size: { width: 390, height: 844 }, intercept }), { page } = x
+  await page.goto(APP + PAGES.templates); await page.getByRole('button', { name: /ใช้ชุดนี้/ }).first().click(); await page.waitForTimeout(500)
+  const t = await page.locator('body').innerText(); check('quick set-up, confirm window: Thai only', !ENGLISH.test(t) && t.includes('ยืนยันการใช้ชุดนี้'), t.slice(-300)); await x.context.close()
+}
+const run = f => () => f().catch(e => check(f.name, false, String(e).slice(0, 300)))
 const jobs = Object.keys(PAGES).flatMap(n => [[n, 390], [n, 1440]])
 const more = [
+  run(baseUnread), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), () => fails('dashboard', 'ทำเลย'),
   () => fails('categories', 'ยังไม่มีหมวดหมู่'), () => fails('menu', 'ไม่พบเมนู'), () => fails('recipecost', 'ยังไม่มีวัตถุดิบ'), () => fails('stock', 'ยังไม่มีวัตถุดิบ'), () => fails('health', 'ยังไม่ได้ตั้งชื่อร้าน'),
   () => form('stock', /เพิ่มวัตถุดิบ/), () => form('stock', /รับของ/), () => form('categories', /เพิ่มหมวดหมู่/), () => form('recipecost', 'ราคาและกำไร'), () => form('recipecost', 'ต้นทุนร้าน'), () => form('menu', /เพิ่มเมนู/), () => form('employees', /เพิ่มพนักงาน/), () => form('team', /เชิญสมาชิก/),
 ]

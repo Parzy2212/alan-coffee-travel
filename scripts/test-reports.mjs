@@ -48,7 +48,7 @@ await Promise.all([
     const t = await text(page); check('/owner: 98K today, 2 orders, 4 cups, week 50K 25K 30K', ['98K ₭', '96%', '4 รายการที่ขาย', '50K', '25K', '30K'].every(x => t.includes(x)), t.slice(0, 330)); check('/owner: no failed part', !t.includes('ไม่ได้:') && !/\bnull\b/.test(t), t.match(/โหลด.{0,80}|.{20}\bnull\b/)?.[0]); await shot(page, 'owner') },
   async () => { const { page } = await open({ intercept: u => u.pathname.startsWith('/rest/v1/') && { status: 500, body: { message: 'boom', code: 'XX000' } } })
     await page.goto(APP + '/cafe'); await page.getByText('ยอดขาย (วันนี้)').first().waitFor({ timeout: 20000 }).catch(() => {}); await page.waitForTimeout(1500)
-    for (const label of ['ยอดขาย (วันนี้)', 'กำไรขั้นต้น (วันนี้)', 'Orders (วันนี้)', 'มูลค่าสต็อกรวม']) { const c = (await card(page, label)).slice(0, label.length + 22); check(`all reads fail: "${label}" says unreadable`, c.includes('อ่านไม่ได้'), c) }
+    for (const label of ['ยอดขาย (วันนี้)', 'กำไรขั้นต้น (วันนี้)', 'จำนวนบิล (วันนี้)', 'มูลค่าสต็อกรวม']) { const c = (await card(page, label)).slice(0, label.length + 22); check(`all reads fail: "${label}" says unreadable`, c.includes('อ่านไม่ได้'), c) }
     const t = await text(page); check('all reads fail: no "0 ₭", no "no orders yet" on the page', !/(^| )0 ₭/.test(t) && !t.includes('ยังไม่มีออเดอร์') && !t.includes('เริ่มขายเพื่อดูกราฟ')); await shot(page, 'cafe-read-fails') },
   async () => { const { page } = await open({ size: { width: 390, height: 844 }, intercept: u => u.pathname.startsWith('/rest/v1/') && { status: 500, body: { message: 'boom', code: 'XX000' } } })
     await page.goto(APP + '/owner'); await page.waitForTimeout(4000); const t = await text(page)

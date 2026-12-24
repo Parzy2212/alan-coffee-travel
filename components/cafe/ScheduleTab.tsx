@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
-import { GOLD, CARD, BORDER, RED, GREEN, ORANGE } from '@/components/cafe/shared'
+import { GOLD, CARD, BORDER, RED, GREEN, ORANGE, dayISO, todayISO } from '@/components/cafe/shared'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -45,10 +45,6 @@ function addDays(d: Date, n: number): Date {
   const result = new Date(d)
   result.setDate(result.getDate() + n)
   return result
-}
-
-function formatDate(d: Date): string {
-  return d.toISOString().slice(0, 10)
 }
 
 function getWeekDays(monday: Date): Date[] {
@@ -186,8 +182,8 @@ export default function ScheduleTab() {
   const loadData = useCallback(async () => {
     setLoading(true)
     const days = getWeekDays(weekStart)
-    const startDate = formatDate(days[0])
-    const endDate   = formatDate(days[6])
+    const startDate = dayISO(days[0])
+    const endDate   = dayISO(days[6])
 
     const [staffRes, schedRes] = await Promise.all([
       authClient.from('staff').select('id, name, name_th, avatar_url')
@@ -250,8 +246,8 @@ export default function ScheduleTab() {
     setCopyingWeek(true)
     const prevWeekStart = addDays(weekStart, -7)
     const prevDays = getWeekDays(prevWeekStart)
-    const prevStart = formatDate(prevDays[0])
-    const prevEnd   = formatDate(prevDays[6])
+    const prevStart = dayISO(prevDays[0])
+    const prevEnd   = dayISO(prevDays[6])
     setSaveErr('')
     const { data: prevSchedules, error: readErr } = await authClient
       .from('staff_schedules').select('staff_id, date, shift')
@@ -261,7 +257,7 @@ export default function ScheduleTab() {
     // Map each prev schedule to current week (add 7 days)
     const toInsert = prevSchedules.map((s: { staff_id: string; date: string; shift: string }) => ({
       staff_id: s.staff_id,
-      date: formatDate(addDays(new Date(s.date + 'T00:00:00'), 7)),
+      date: dayISO(addDays(new Date(s.date + 'T00:00:00'), 7)),
       shift: s.shift,
     }))
     // Only insert ones that don't already exist
@@ -283,13 +279,13 @@ export default function ScheduleTab() {
     ? schedules.filter(sc => sc.date === picker.date && sc.shift === picker.shift).map(sc => sc.staff_id)
     : []
 
-  const today = formatDate(new Date())
+  const today = todayISO()
 
   const weekLabel = `${weekDays[0].toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} – ${weekDays[6].toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}`
 
   const pickerShift = picker ? SHIFTS.find(s => s.key === picker.shift) : null
   const pickerDay = picker
-    ? new Date(picker.date).toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'short' })
+    ? new Date(picker.date + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'short' })
     : ''
 
   // Summary stats
@@ -300,7 +296,7 @@ export default function ScheduleTab() {
   const uniqueStaffIds = new Set<string>()
 
   weekDays.forEach(day => {
-    const ds = formatDate(day)
+    const ds = dayISO(day)
     SHIFTS.forEach(sh => {
       const assigned = getAssigned(ds, sh.key)
       if (assigned.length === 0) {
@@ -395,7 +391,7 @@ export default function ScheduleTab() {
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 680 }}>
             <thead>
               <tr>
-                <th style={{ ...thStyle, width: 110 }}>วัน / Date</th>
+                <th style={{ ...thStyle, width: 110 }}>วัน</th>
                 {SHIFTS.map(s => (
                   <th key={s.key} style={{ ...thStyle, color: s.color }}>
                     {s.icon} {s.label}
@@ -405,7 +401,7 @@ export default function ScheduleTab() {
             </thead>
             <tbody>
               {weekDays.map(day => {
-                const ds      = formatDate(day)
+                const ds      = dayISO(day)
                 const isToday = ds === today
                 const dayLabel = day.toLocaleDateString('th-TH', {
                   weekday: 'short', day: 'numeric', month: 'short',
@@ -424,7 +420,7 @@ export default function ScheduleTab() {
                       {dayLabel}
                       {isToday && (
                         <div style={{ fontSize: 9, color: GOLD, letterSpacing: '1.5px', marginTop: 2, textTransform: 'uppercase' }}>
-                          TODAY
+                          วันนี้
                         </div>
                       )}
                     </td>

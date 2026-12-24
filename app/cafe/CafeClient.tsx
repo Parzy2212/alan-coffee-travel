@@ -1180,10 +1180,10 @@ function CategoriesTab() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
         <div>
           <div style={{ fontSize: 13, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase' }}>
-            หมวดหมู่ทั้งหมด ({allFlat.length})
+            หมวดหมู่ทั้งหมด{!loadErr && ` (${allFlat.length})`}
           </div>
           <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.25)', marginTop: 3 }}>
-            ครอบคลุม {totalMenus} เมนู
+            {!loadErr && `ครอบคลุม ${totalMenus} เมนู`}
           </div>
         </div>
         <button onClick={() => { setShowForm(!showForm); setNewData(emptyEditCat()) }} style={btnStyle(GOLD)}>
@@ -1621,7 +1621,7 @@ function SettingsTab() {
           <div>
             <SettingsToggle value={isOn('receipt_show_logo')}        onChange={toggle('receipt_show_logo')}        label="ชื่อร้าน" sub="พิมพ์ชื่อร้านตัวใหญ่ที่หัวใบเสร็จ" />
             <SettingsToggle value={isOn('receipt_show_receipt_num')} onChange={toggle('receipt_show_receipt_num')} label="เลขใบเสร็จ" />
-            <SettingsToggle value={isOn('receipt_show_staff')}       onChange={toggle('receipt_show_staff')}       label="ชื่อพนักงาน" sub="ชื่อคนที่ลงเวลาเข้างานอยู่ตอนขาย (จากรายชื่อพนักงาน)" />
+            <SettingsToggle value={isOn('receipt_show_staff')}       onChange={toggle('receipt_show_staff')}       label="ชื่อพนักงาน" sub="ชื่อคนที่ใส่ PIN เข้างานในหน้าขายตอนขาย" />
             <SettingsToggle value={isOn('receipt_show_queue_large')} onChange={toggle('receipt_show_queue_large')} label="เลขคิวตัวใหญ่" />
             <SettingsToggle value={isOn('receipt_show_item_price')}  onChange={toggle('receipt_show_item_price')}  label="ราคาต่อรายการ" />
           </div>
@@ -1749,7 +1749,7 @@ function SettingsTab() {
               value={isOn('low_stock_alert_enabled')}
               onChange={toggle('low_stock_alert_enabled')}
               label="แจ้งเตือนสต็อกใกล้หมด"
-              sub="ส่ง Line เมื่อวัตถุดิบต่ำกว่า reorder point"
+              sub="ส่ง Line เมื่อวัตถุดิบเหลือน้อยกว่าที่ตั้งไว้ในช่อง “สั่งเพิ่มเมื่อเหลือ”"
             />
             <div style={{ marginTop: 10 }}>
               <Field label="Line Token — สต็อก">{secretElsewhere}</Field>
@@ -1798,7 +1798,7 @@ function SettingsTab() {
                 value={isOn('telegram_notify_low_stock')}
                 onChange={toggle('telegram_notify_low_stock')}
                 label="⚠️ สต็อกใกล้หมด"
-                sub="แจ้งเตือนเมื่อวัตถุดิบต่ำกว่า reorder point"
+                sub="แจ้งเตือนเมื่อวัตถุดิบเหลือน้อยกว่าที่ตั้งไว้ในช่อง “สั่งเพิ่มเมื่อเหลือ”"
               />
               <SettingsToggle
                 value={isOn('telegram_notify_daily_report')}
@@ -1842,7 +1842,7 @@ function SettingsTab() {
             'แนะนำเมนูที่ควรโปรโมทหรือปรับราคา',
             'คาดการณ์ปริมาณวัตถุดิบที่ต้องสั่ง',
             'ตรวจจับ anomaly ยอดขายผิดปกติ',
-            'รายงาน margin ต่ำและแนะนำการปรับต้นทุน',
+            'รายงานเมนูที่กำไรต่ำและแนะนำการปรับต้นทุน',
           ].map(feat => (
             <div key={feat} style={{ display: 'flex', alignItems: 'center', gap: 8, opacity: isOn('ai_analyst_enabled') ? 1 : 0.35 }}>
               <div style={{ width: 5, height: 5, borderRadius: '50%', backgroundColor: GOLD, flexShrink: 0 }} />
@@ -1852,7 +1852,7 @@ function SettingsTab() {
         </div>
         {isOn('ai_analyst_enabled') && (
           <div style={{ marginTop: 14, padding: '10px 14px', backgroundColor: GOLD + '12', border: `1px solid ${GOLD}22`, borderRadius: 8, fontSize: 11, color: GOLD }}>
-            AI Analyst เปิดใช้งานแล้ว — ดูผลวิเคราะห์ได้ใน Tab Dashboard
+            AI Analyst เปิดใช้งานแล้ว — ดูผลวิเคราะห์ได้ในหน้า “ภาพรวมวันนี้”
           </div>
         )}
       </SettingSection>
@@ -2706,7 +2706,7 @@ function AISettingsSection() {
           • เงินสดในมือ (real-time)<br />
           • งบประมาณคงเหลือในแต่ละหมวด<br />
           • สต็อกวิกฤต / ใกล้หมด<br />
-          • Margin ต่ำกว่าเกณฑ์<br />
+          • กำไรต่ำกว่าเกณฑ์<br />
           • เมนูขายน้อย / ขายดี 7-30 วัน
         </div>
         <div style={{ marginTop: 18, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>

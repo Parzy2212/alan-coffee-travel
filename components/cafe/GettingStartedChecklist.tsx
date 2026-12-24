@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { authClient } from '@/lib/supabase-auth'
+import { authClient, dbErrorText } from '@/lib/supabase-auth'
+import { LoadError } from '@/components/cafe/shared'
 import { runHealthCheck } from '@/lib/health-check'
 
 const GOLD  = '#c9a84c'
@@ -31,12 +32,10 @@ export function GettingStartedChecklist() {
   const [hidden,    setHidden]    = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [allDone,   setAllDone]   = useState(false)
+  const [loadErr,   setLoadErr]   = useState('')
   const collapseTimer             = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  useEffect(() => {
-    if (localStorage.getItem(LS_HIDDEN))    { setHidden(true);    return }
-    if (localStorage.getItem(LS_COLLAPSED)) { setCollapsed(true) }
-
+  const load = useCallback(() => {
     let printer = false
     try { printer = JSON.parse(localStorage.getItem('pos_last_print_info') || 'null')?.result === 'success' } catch { /* corrupt: not done */ }
 
@@ -47,9 +46,12 @@ export function GettingStartedChecklist() {
       authClient.from('orders').select('id', { count: 'exact', head: true }),
       supabase.rpc('get_site_settings'),
       // the same rule as the readiness page itself: a single bill does not make a shop ready
-      runHealthCheck().catch(e => { console.error('[GettingStartedChecklist]', e); return null }),
+      runHealthCheck(),
     ]).then(([r, inv, emp, ord, site, health]) => {
-      for (const res of [r, inv, emp, ord, site]) if (res.error) console.error('[GettingStartedChecklist]', res.error.message)
+      const failed = [r, inv, emp, ord, site].find(res => res.error)
+      // unread is not "not done yet"; a failed count (HEAD) comes back without a message
+      if (failed?.error) { setLoadErr(dbErrorText(failed.error) || 'ระบบไม่ตอบ'); return }
+      setLoadErr('')
       const ss = (site.data && typeof site.data === 'object' ? site.data : {}) as Record<string, unknown>
       const filled = (k: string) => typeof ss[k] === 'string' && (ss[k] as string).trim() !== ''
       setCounts({
@@ -58,12 +60,18 @@ export function GettingStartedChecklist() {
         employeeCount:  emp.count ?? 0,
         orderCount:     ord.count ?? 0,
         printerSet:     printer,
-        ready:          health?.ready ?? false,
+        ready:          health.ready,
         shopInfoSet:    filled('shop_name') && filled('shop_address') && filled('shop_phone'),
       })
-    })
-    return () => { if (collapseTimer.current) clearTimeout(collapseTimer.current) }
+    }).catch(e => setLoadErr(dbErrorText(e)))
   }, [])
+
+  useEffect(() => {
+    if (localStorage.getItem(LS_HIDDEN))    { setHidden(true);    return }
+    if (localStorage.getItem(LS_COLLAPSED)) { setCollapsed(true) }
+    load()
+    return () => { if (collapseTimer.current) clearTimeout(collapseTimer.current) }
+  }, [load])
 
   useEffect(() => {
     if (!counts) return
@@ -77,7 +85,9 @@ export function GettingStartedChecklist() {
     }
   }, [counts, allDone])
 
-  if (hidden || !counts) return null
+  if (hidden) return null
+  if (loadErr) return <LoadError what="รายการเริ่มต้นใช้งาน" error={loadErr} onRetry={load} />
+  if (!counts) return null
 
   const tasks = buildTasks(counts)
   const doneCount = tasks.filter(t => t.done).length

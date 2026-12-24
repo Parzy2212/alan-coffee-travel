@@ -326,6 +326,11 @@ export function todayISO(): string {
   return todayVientiane()
 }
 
+// the calendar day a Date shows on this device; toISOString() gives the day before for anything until 07:00 in Laos
+export function dayISO(d: Date): string {
+  return d.toLocaleDateString('en-CA')
+}
+
 export function todayVientiane(): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Vientiane' })
 }
@@ -361,7 +366,7 @@ export function emptyStaffForm(): StaffForm {
   return {
     name: '', name_th: '', name_lo: '', phone: '',
     salary: '', salary_type: 'monthly', hours_per_day: '8', role: 'barista',
-    start_date: new Date().toISOString().slice(0, 10),
+    start_date: todayISO(),
     scheduled_start_time: '08:00',
     skills: '', notes: '', pin: '',
   }

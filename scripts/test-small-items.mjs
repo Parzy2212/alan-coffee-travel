@@ -1,7 +1,6 @@
 // Items 26 (cost 0 is not a 100% margin), 29 (install banner stays off /cafe) and 30 (browser tab name per page).
 // LOCAL copy only, see scripts/local-copy-browser.mjs. The copy's Americano recipe uses an ingredient without a price.
 //   node scripts/test-small-items.mjs [http://localhost:3150] [shotsDir]
-// HIDDEN=1 also checks the menu cost tab; the app must then be built with 'recipe-cost' added to CAFE_TABS.
 import { mkdirSync } from 'node:fs'
 import { launch, openContext } from './local-copy-browser.mjs'
 const APP = process.argv[2] ?? 'http://localhost:3150', SHOTS = process.argv[3], PRE = process.argv[4] ?? ''
@@ -21,7 +20,7 @@ check('29 install banner stays away on /cafe', !await page.getByRole('button', {
 let t = await text(); check('26 menu card: no 100% margin, says there is no cost', t.includes('ยังไม่มีต้นทุน') && !/กำไร 100%/.test(t), t.match(/กำไร.{0,30}/)?.[0]); await shot('menu-1912')
 { const y = await openContext(browser), p = y.page // its own window: that page asks for a map from outside, which is blocked here
   await p.goto(APP + '/destinations'); await p.waitForTimeout(1500); await banner(p); await p.waitForTimeout(500); check('29 the banner still shows on the travel pages', await p.getByRole('button', { name: /install/i }).count() > 0); await y.context.close() }
-if (process.env.HIDDEN) { await page.goto(APP + '/cafe?tab=recipe-cost'); await page.getByRole('button', { name: 'ราคา & Margin' }).click(); await page.getByText('ตั้งค่า Margin').waitFor(); await page.waitForTimeout(1000); t = await text()
+{ await page.goto(APP + '/cafe?tab=recipe-cost'); await page.getByRole('button', { name: 'ราคาและกำไร' }).click(); await page.getByText('ตั้งกำไรที่ต้องการ').waitFor(); await page.waitForTimeout(1000); t = await text()
   check('26 price list: menu without cost is listed as such, not "✓ ดี"', t.includes('ยังไม่มีราคาทุน (คิดต้นทุนไม่ได้)') && !t.includes('✓ ดี') && t.includes('ยังไม่มีเมนูที่คิดต้นทุนได้') && !t.includes('100.0%'), t.match(/\d+ รายการมีวัตถุดิบ.{0,60}/)?.[0]); await shot('price-list') }
 // the settings page embeds a Google map; it is blocked here, and the harness's own start script fails inside that empty frame
 x.leaks = x.leaks.filter(u => !u.startsWith('https://maps.google.com/')); x.errors = x.errors.filter(e => !e.includes("'sessionStorage' property from 'Window'"))

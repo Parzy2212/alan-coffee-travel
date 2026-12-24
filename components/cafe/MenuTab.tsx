@@ -949,7 +949,7 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
       {/* ── Header bar ── */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 12, flexWrap: 'wrap' }}>
         <div style={{ fontSize: 13, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase' }}>
-          เมนูทั้งหมด ({activeRecipes.length})
+          เมนูทั้งหมด{!loadErr && ` (${activeRecipes.length})`}
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           <input
@@ -960,7 +960,7 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
             onClick={() => {
               const date = new Date().toISOString().slice(0, 10)
               downloadCsv([
-                ['ชื่อ (TH)', 'ชื่อ (EN)', 'หมวดหมู่', 'ราคา (₭)', 'ต้นทุน (₭)', 'Margin %', 'สถานะ'],
+                ['ชื่อ (TH)', 'ชื่อ (EN)', 'หมวดหมู่', 'ราคา (₭)', 'ต้นทุน (₭)', 'กำไร %', 'สถานะ'],
                 ...activeRecipes.map(r => [
                   r.product_name_th || '',
                   r.product_name,

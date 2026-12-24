@@ -150,7 +150,7 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, setMsg }: {
       {/* ── Menu selector ── */}
       <div style={{ backgroundColor: CARD2, borderRadius: 14, padding: 20, border: `1px solid ${BORDER}` }}>
         <div style={{ fontSize: 11, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 10 }}>เลือกเมนู</div>
-        {menuItems.length === 0 ? (
+        {menuItems.length === 0 ? !loadErr && (
           <div style={{ color: 'rgba(255,255,255,0.25)', fontSize: 14 }}>
             ยังไม่มีเมนู — ไปหน้า &ldquo;เมนู&rdquo; แล้วเพิ่มเมนูก่อน
           </div>
@@ -312,7 +312,7 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, setMsg }: {
                           หวานน้อย {Math.round(c.cost_less ?? 0).toLocaleString()} · หวานมาก {Math.round(c.cost_more ?? 0).toLocaleString()} · ไม่หวาน {Math.round(c.cost_none ?? 0).toLocaleString()}
                         </div>
                         <div style={{ fontSize: 13, marginTop: 8, color: ok ? GREEN : RED, fontWeight: 700 }}>
-                          Margin {margin == null ? '—' : margin.toFixed(1) + '%'}{c.price_lak < cost ? ' — ราคาขายต่ำกว่าต้นทุน!' : ''}
+                          กำไร {margin == null ? '—' : margin.toFixed(1) + '%'}{c.price_lak < cost ? ' — ราคาขายต่ำกว่าต้นทุน!' : ''}
                         </div>
                       </>
                     )}
@@ -333,6 +333,382 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, setMsg }: {
         >
           {saving ? 'กำลังบันทึก...' : '✓ บันทึกสูตร'}
         </button>
+      )}
+    </div>
+  )
+}
+
+// ─── Base recipes and pricing (module level for the same reason) ─────────────
+
+function BaseRecipesPanel({ inventory, baseRecipes, baseCostPerUnit, reload, setMsg }: {
+  inventory: InvItem[]; baseRecipes: BaseRecipe[]; baseCostPerUnit: (baseId: string) => number; reload: () => void; setMsg: (m: string) => void
+}) {
+  type BaseIngForm = { inventory_id: string; qty: string }
+  type BaseForm    = { name: string; unit: string; items: BaseIngForm[] }
+
+  const [editId, setEditId] = useState<string | null>(null)
+  const [form,   setForm]   = useState<BaseForm>({ name: '', unit: 'ml', items: [] })
+  const [saving, setSaving] = useState(false)
+
+  function startNew() {
+    setEditId('new')
+    setForm({ name: '', unit: 'ml', items: [] })
+  }
+
+  async function startEdit(b: BaseRecipe) {
+    const { data, error } = await authClient.from('recipe_base_ingredients')
+      .select('inventory_id, qty')
+      .eq('base_id', b.id)
+    // saving replaces every line of the recipe: a form opened without them would delete them
+    if (error) { setMsg('เปิดสูตรไม่ได้: ' + dbErrorText(error)); return }
+    setEditId(b.id)
+    setForm({
+      name: b.name,
+      unit: b.unit,
+      items: ((data ?? []) as { inventory_id: string; qty: number }[])
+        .map(r => ({ inventory_id: r.inventory_id, qty: String(r.qty) })),
+    })
+  }
+
+  function addItem() {
+    if (!inventory.length) return
+    setForm(f => ({ ...f, items: [...f.items, { inventory_id: inventory[0].id, qty: '0' }] }))
+  }
+
+  function updateItem(idx: number, patch: Partial<BaseIngForm>) {
+    setForm(f => { const items = [...f.items]; items[idx] = { ...items[idx], ...patch }; return { ...f, items } })
+  }
+
+  function removeItem(idx: number) {
+    setForm(f => ({ ...f, items: f.items.filter((_, i) => i !== idx) }))
+  }
+
+  async function save() {
+    if (!form.name) { setMsg('กรอกชื่อสูตรพื้นฐาน'); return }
+    setSaving(true)
+    try {
+      const totalYield = form.items.reduce((s, i) => s + (parseFloat(i.qty) || 0), 0)
+      let baseId: string
+
+      if (editId === 'new') {
+        const { data, error } = await authClient.from('recipe_bases')
+          .insert({ name: form.name, unit: form.unit, yield_qty: totalYield })
+          .select('id').single()
+        if (error) throw new Error('ไม่สามารถบันทึกได้: ' + error.message)
+        baseId = (data as { id: string }).id
+      } else {
+        baseId = editId!
+        const { error } = await authClient.from('recipe_bases')
+          .update({ name: form.name, unit: form.unit, yield_qty: totalYield })
+          .eq('id', baseId)
+        if (error) throw new Error('ไม่สามารถอัปเดตได้: ' + error.message)
+        const { error: notCleared } = await authClient.from('recipe_base_ingredients').delete().eq('base_id', baseId)
+        if (notCleared) throw new Error('ไม่สามารถอัปเดตส่วนผสมได้: ' + notCleared.message)
+      }
+
+      if (form.items.length > 0) {
+        const rows = form.items.map(i => ({
+          base_id:      baseId,
+          inventory_id: i.inventory_id,
+          qty: parseFloat(i.qty) || 0,
+        }))
+        const { error } = await authClient.from('recipe_base_ingredients').insert(rows)
+        if (error) throw new Error('ไม่สามารถบันทึกส่วนผสมได้: ' + error.message)
+      }
+
+      reload()
+      setEditId(null)
+      setMsg('บันทึกสูตรพื้นฐานแล้ว')
+    } catch (e: unknown) {
+      setMsg(e instanceof Error ? e.message : 'เกิดข้อผิดพลาด กรุณาลองใหม่')
+    } finally { setSaving(false) }
+  }
+
+  async function deleteBase(id: string) {
+    const { error: notCleared } = await authClient.from('recipe_base_ingredients').delete().eq('base_id', id)
+    if (notCleared) { setMsg('เกิดข้อผิดพลาด: ' + notCleared.message); return }
+    const { error } = await authClient.from('recipe_bases').delete().eq('id', id)
+    if (error) { setMsg('เกิดข้อผิดพลาด: ' + error.message); return }
+    reload()
+    setMsg('ลบแล้ว')
+  }
+
+  // Live cost preview for the form being edited
+  const previewCost = form.items.reduce((s, item) => {
+    const inv = inventory.find(i => i.id === item.inventory_id)
+    return s + (inv?.cost_per_unit ?? 0) * (parseFloat(item.qty) || 0)
+  }, 0)
+  const autoYield  = form.items.reduce((s, i) => s + (parseFloat(i.qty) || 0), 0)
+  const cpUnit     = autoYield > 0 ? previewCost / autoYield : 0
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <SectionCard title="สร้าง / แก้ไข สูตรพื้นฐาน" action={<button style={btnStyle(GOLD)} onClick={startNew}>+ สร้างสูตรพื้นฐาน</button>}>
+        {editId !== null ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12, alignItems: 'end' }}>
+              <Field label="ชื่อสูตรพื้นฐาน">
+                <input style={inputStyle} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="เช่น นมมิกซ์, ไซรัปวนิลา" />
+              </Field>
+              <Field label="หน่วย">
+                <select style={inputStyle} value={form.unit} onChange={e => setForm(f => ({ ...f, unit: e.target.value }))}>
+                  <option value="ml">ml</option>
+                  <option value="g">g</option>
+                </select>
+              </Field>
+            </div>
+
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <span style={{ fontSize: 11, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase' }}>ส่วนผสม</span>
+                <button style={btnStyleSm('#333')} onClick={addItem} disabled={inventory.length === 0}>
+                  + เพิ่มวัตถุดิบ
+                </button>
+              </div>
+              {form.items.length === 0 ? (
+                <div style={{ color: 'rgba(255,255,255,0.25)', fontSize: 13 }}>
+                  {inventory.length === 0 ? 'ยังไม่มีวัตถุดิบในสต็อก' : 'กด "+ เพิ่มวัตถุดิบ" เพื่อใส่ส่วนผสม'}
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr auto', gap: 10, fontSize: 11, color: 'rgba(255,255,255,0.3)', letterSpacing: '1px', padding: '0 4px' }}>
+                    <span>วัตถุดิบ</span><span>ปริมาณ</span><span>ต้นทุน</span><span></span>
+                  </div>
+                  {form.items.map((item, idx) => {
+                    const inv      = inventory.find(i => i.id === item.inventory_id)
+                    const qty      = parseFloat(item.qty) || 0
+                    const itemCost = (inv?.cost_per_unit ?? 0) * qty
+                    return (
+                      <div key={idx} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr auto', gap: 10, alignItems: 'center' }}>
+                        <select style={inputStyle} value={item.inventory_id} onChange={e => updateItem(idx, { inventory_id: e.target.value })}>
+                          {inventory.map(i => <option key={i.id} value={i.id}>{i.name_th || i.name} ({i.unit})</option>)}
+                        </select>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                          <input style={{ ...inputStyle, flex: 1 }} type="number" min={0} value={item.qty}
+                            onChange={e => updateItem(idx, { qty: e.target.value })} />
+                          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', flexShrink: 0 }}>{inv?.unit ?? ''}</span>
+                        </div>
+                        <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)' }}>{itemCost.toFixed(0)} ₭</span>
+                        <button style={btnStyleSm(RED + '22', RED)} onClick={() => removeItem(idx)}>✕</button>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+
+            {form.items.length > 0 && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+                {[
+                  { label: 'ปริมาณรวม', value: autoYield.toLocaleString() + ' ' + form.unit, sub: '= ผลรวมส่วนผสม' },
+                  { label: 'ต้นทุนรวม',  value: previewCost.toFixed(0) + ' ₭',               sub: 'ทั้งหมด' },
+                  { label: 'ราคาต่อหน่วย', value: cpUnit.toFixed(3) + ' ₭/' + form.unit,     sub: 'คำนวณอัตโนมัติ' },
+                ].map(card => (
+                  <div key={card.label} style={{ backgroundColor: CARD2, borderRadius: 10, padding: '14px 16px', border: `1px solid ${BORDER}` }}>
+                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 6 }}>{card.label}</div>
+                    <div style={{ fontSize: 20, fontWeight: 700, color: GOLD }}>{card.value}</div>
+                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>{card.sub}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button style={{ ...btnStyle(GOLD), opacity: saving ? 0.6 : 1 }} onClick={save} disabled={saving}>
+                {saving ? 'กำลังบันทึก...' : 'บันทึกสูตร'}
+              </button>
+              <button style={btnStyle('#333')} onClick={() => setEditId(null)}>ยกเลิก</button>
+            </div>
+          </div>
+        ) : (
+          <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13 }}>
+            เช่น &ldquo;นมมิกซ์&rdquo; (นมสด + นมข้น) — ใช้ซ้ำในหลายสูตรได้
+          </div>
+        )}
+      </SectionCard>
+
+      {baseRecipes.length > 0 && (
+        <SectionCard title={`สูตรพื้นฐานทั้งหมด (${baseRecipes.length})`}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr auto', gap: 12, padding: '8px 12px', fontSize: 11, color: 'rgba(255,255,255,0.3)', letterSpacing: '1px', textTransform: 'uppercase' }}>
+              <span>ชื่อ</span><span>หน่วย</span><span>ปริมาณที่ได้</span><span>ราคา/หน่วย</span><span></span>
+            </div>
+            {baseRecipes.map(b => {
+              const cpu = baseCostPerUnit(b.id)
+              return (
+                <div key={b.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr auto', gap: 12, padding: '12px', borderRadius: 8, backgroundColor: CARD2, alignItems: 'center', fontSize: 14 }}>
+                  <span style={{ fontWeight: 600 }}>{b.name}</span>
+                  <span style={{ color: 'rgba(255,255,255,0.5)' }}>{b.unit}</span>
+                  <span>{b.yield_qty.toLocaleString()} {b.unit}</span>
+                  <span style={{ color: cpu > 0 ? GOLD : 'rgba(255,255,255,0.25)', fontWeight: 700 }}>
+                    {cpu > 0 ? cpu.toFixed(3) + ' ₭/' + b.unit : '—'}
+                  </span>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button style={btnStyleSm(GOLD)} onClick={() => startEdit(b)}>แก้ไข</button>
+                    <button style={btnStyleSm(RED + '22', RED)} onClick={() => deleteBase(b.id)}>ลบ</button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </SectionCard>
+      )}
+    </div>
+  )
+}
+
+function PricingPanel() {
+  // one row per active price (hot / iced / single); cost = normal sweetness, from get_menu_costs (075)
+  type PRow = { id: string; name: string; kind: MenuVariantRow['kind']; price_lak: number; cost: number | null; line_count: number }
+
+  const [rows,         setRows]         = useState<PRow[]>([])
+  const [loading,      setLoading]      = useState(true)
+  const [loadErr,      setLoadErr]      = useState<string | null>(null)
+  const [globalMargin, setGlobalMargin] = useState(60)
+  const [vatEnabled,   setVatEnabled]   = useState(false)
+  const [vatRate,      setVatRate]      = useState(10)
+
+  useEffect(() => {
+    void Promise.all([
+      authClient.from('recipes')
+        .select('id, product_name, product_name_th')
+        .eq('is_active', true)
+        .neq('is_archived', true)
+        .order('product_name_th'),
+      authClient.rpc('get_menu_costs'),
+    ]).then(([rec, mc]) => {
+      const err = rec.error ?? mc.error
+      if (err) { setLoadErr(dbErrorText(err)); setLoading(false); return }
+      const costs = (mc.data ?? []) as MenuCostRow[]
+      const out: PRow[] = []
+      for (const r of (rec.data ?? []) as { id: string; product_name: string; product_name_th: string | null }[]) {
+        costs.filter(c => c.recipe_id === r.id && c.is_active)
+          .sort((a, b) => VARIANT_ORDER[a.kind] - VARIANT_ORDER[b.kind])
+          .forEach(c => out.push({ id: c.variant_id, name: r.product_name_th || r.product_name, kind: c.kind,
+            price_lak: Number(c.price_lak), cost: knownCost(c), line_count: c.line_count }))
+      }
+      setRows(out)
+      setLoading(false)
+    })
+  }, [])
+
+  function exportCsv() {
+    const withCost = rows.filter(r => r.cost != null)
+    const date = new Date().toISOString().slice(0, 10)
+    const cc = (v: unknown) => { const s = String(v ?? ''); return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s }
+    const data = [
+      ['ชื่อเมนู', 'แบบ', 'ต้นทุน/แก้ว (₭)', 'ราคาขาย (₭)', 'กำไร %', 'สถานะ'],
+      ...withCost.map(r => {
+        const cost   = Math.round(r.cost!)
+        const margin = r.price_lak > 0 ? Math.round(((r.price_lak - cost) / r.price_lak) * 100) : 0
+        return [r.name, VARIANT_LABEL[r.kind], cost, r.price_lak, margin + '%', margin >= globalMargin ? 'ดี' : 'ต่ำกว่าเป้า']
+      }),
+    ]
+    const blob = new Blob(['\uFEFF' + data.map(row => row.map(cc).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' })
+    const url  = URL.createObjectURL(blob)
+    const a    = document.createElement('a'); a.href = url; a.download = `alan-pricing-${date}.csv`; a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  if (loading) return (
+    <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 14, padding: '60px 0', textAlign: 'center' }}>กำลังโหลด...</div>
+  )
+
+  if (loadErr) return (
+    <div style={{ padding: '12px 16px', borderRadius: 10, backgroundColor: RED + '15', color: RED, fontSize: 13 }}>โหลดต้นทุนไม่ได้: {loadErr}</div>
+  )
+
+  const label    = (r: PRow) => r.kind === 'default' ? r.name : `${r.name} (${VARIANT_LABEL[r.kind]})`
+  const withCost = rows.filter(r => r.cost != null)
+  const noRecipe = rows.filter(r => r.line_count === 0)
+  const noPrice  = rows.filter(r => r.line_count > 0 && r.cost == null)
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <SectionCard title="ตั้งกำไรที่ต้องการ">
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 16, alignItems: 'end' }}>
+          <Field label="กำไรขั้นต้นที่ต้องการ (%)">
+            <input style={inputStyle} type="number" min={0} max={99} value={globalMargin}
+              onChange={e => setGlobalMargin(parseFloat(e.target.value) || 0)} />
+          </Field>
+          <Field label="คิด VAT">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 38 }}>
+              <div onClick={() => setVatEnabled(v => !v)} style={{
+                width: 48, height: 26, borderRadius: 13, border: 'none', cursor: 'pointer', position: 'relative',
+                backgroundColor: vatEnabled ? GOLD : 'rgba(255,255,255,0.12)', transition: 'background .2s',
+              }}>
+                <span style={{ position: 'absolute', top: 3, left: vatEnabled ? 25 : 3, width: 20, height: 20, borderRadius: '50%', backgroundColor: vatEnabled ? BLACK : 'rgba(255,255,255,0.5)', transition: 'left .2s', display: 'block' }} />
+              </div>
+              <span style={{ fontSize: 13, color: vatEnabled ? GOLD : 'rgba(255,255,255,0.4)' }}>
+                {vatEnabled ? 'มี VAT' : 'ไม่มี VAT'}
+              </span>
+            </div>
+          </Field>
+          <Field label="อัตรา VAT (%)">
+            <input style={{ ...inputStyle, opacity: vatEnabled ? 1 : 0.35 }} type="number"
+              min={0} max={50} value={vatRate} disabled={!vatEnabled}
+              onChange={e => setVatRate(parseFloat(e.target.value) || 0)} />
+          </Field>
+        </div>
+        <div style={{ marginTop: 10, fontSize: 12, color: 'rgba(255,255,255,0.3)' }}>
+          ต้นทุนต่อแก้ว = วัตถุดิบในสูตร (ความหวานปกติ) คิดจากราคาทุนล่าสุดในฐานข้อมูล
+        </div>
+      </SectionCard>
+
+      {noRecipe.length > 0 && (
+        <div style={{ padding: '12px 16px', backgroundColor: ORANGE + '12', borderRadius: 10, border: `1px solid ${ORANGE}33`, fontSize: 13, color: ORANGE }}>
+          {noRecipe.length} รายการยังไม่มีสูตร: {noRecipe.slice(0, 5).map(label).join(', ')}{noRecipe.length > 5 ? ` +${noRecipe.length - 5} รายการ` : ''}
+        </div>
+      )}
+      {noPrice.length > 0 && (
+        <div style={{ padding: '12px 16px', backgroundColor: ORANGE + '12', borderRadius: 10, border: `1px solid ${ORANGE}33`, fontSize: 13, color: ORANGE }}>
+          {noPrice.length} รายการมีวัตถุดิบที่ยังไม่มีราคาทุน (คิดต้นทุนไม่ได้): {noPrice.slice(0, 5).map(label).join(', ')}{noPrice.length > 5 ? ` +${noPrice.length - 5} รายการ` : ''}
+        </div>
+      )}
+
+      {withCost.length === 0 ? (
+        <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.25)', padding: '60px 0', fontSize: 14 }}>
+          {noPrice.length > 0 ? 'ยังไม่มีเมนูที่คิดต้นทุนได้ — ใส่ราคาทุนของวัตถุดิบก่อน' : 'ยังไม่มีสูตร — ไปสร้างสูตรในแท็บ “สร้างสูตร” ก่อน'}
+        </div>
+      ) : (
+        <SectionCard
+          title={`ราคา vs ต้นทุน (${withCost.length} รายการ)`}
+          action={
+            <button onClick={exportCsv} style={{ fontSize: 11, color: GREEN, background: 'none', border: `1px solid ${GREEN}44`, borderRadius: 6, padding: '4px 10px', cursor: 'pointer' }}>
+              ⬇ ดาวน์โหลด CSV
+            </button>
+          }
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: vatEnabled ? '2fr 1fr 1fr 1fr 1fr 1fr' : '2fr 1fr 1fr 1fr 1fr', gap: 12, padding: '8px 12px', fontSize: 11, color: 'rgba(255,255,255,0.3)', letterSpacing: '1px', textTransform: 'uppercase' }}>
+              <span>เมนู</span>
+              <span>ต้นทุน/แก้ว</span>
+              <span>ราคาขาย</span>
+              {vatEnabled && <span>แนะนำ (รวม VAT)</span>}
+              <span>กำไร %</span>
+              <span>สถานะ</span>
+            </div>
+            {withCost.map(r => {
+              const cost      = Math.round(r.cost!)
+              const margin    = r.price_lak > 0 ? ((r.price_lak - cost) / r.price_lak) * 100 : 0
+              const isBad     = margin < globalMargin
+              const suggested = vatEnabled ? Math.round((cost / (1 - globalMargin / 100)) * (1 + vatRate / 100) / 1000) * 1000 : 0
+              return (
+                <div key={r.id} style={{ display: 'grid', gridTemplateColumns: vatEnabled ? '2fr 1fr 1fr 1fr 1fr 1fr' : '2fr 1fr 1fr 1fr 1fr', gap: 12, padding: '12px', borderRadius: 8, backgroundColor: isBad ? `${RED}0d` : CARD2, border: `1px solid ${isBad ? RED + '33' : 'transparent'}`, alignItems: 'center', fontSize: 14 }}>
+                  <div>
+                    <div style={{ fontWeight: 600 }}>{r.name}</div>
+                    {r.kind !== 'default' && <div style={{ fontSize: 11, color: r.kind === 'iced' ? '#4a9eff' : ORANGE, marginTop: 2 }}>{VARIANT_LABEL[r.kind]}</div>}
+                  </div>
+                  <span style={{ color: GOLD, fontWeight: 700 }}>{cost.toLocaleString()} ₭</span>
+                  <span>{r.price_lak.toLocaleString()} ₭</span>
+                  {vatEnabled && <span style={{ color: GREEN }}>{suggested.toLocaleString()} ₭</span>}
+                  <span style={{ color: isBad ? RED : GREEN, fontWeight: 700 }}>{margin.toFixed(1)}%</span>
+                  <span style={{ fontSize: 12, color: isBad ? RED : GREEN }}>{isBad ? '⚠️ ต่ำกว่าเป้า' : '✓ ดี'}</span>
+                </div>
+              )
+            })}
+          </div>
+        </SectionCard>
       )}
     </div>
   )
@@ -410,7 +786,7 @@ export default function RecipeCostTab() {
           <button style={{ ...btnStyle('#333'), fontSize: 12 }} onClick={loadInventory}>↺ รีเฟรช</button>
         </div>
 
-        <SectionCard title={`วัตถุดิบ (${inventory.length} รายการ)`}>
+        <SectionCard title={loadErrs.inventory ? 'วัตถุดิบ' : `วัตถุดิบ (${inventory.length} รายการ)`}>
           {loadErrs.inventory ? null : inventory.length === 0 ? (
             <div style={{ color: 'rgba(255,255,255,0.25)', fontSize: 13, textAlign: 'center', padding: '20px 0' }}>
               ยังไม่มีวัตถุดิบ — เพิ่มที่หน้า &ldquo;วัตถุดิบ&rdquo;
@@ -442,381 +818,6 @@ export default function RecipeCostTab() {
     )
   }
 
-  // ── Base Recipes Panel ────────────────────────────────────────────────────
-
-  function BaseRecipesPanel() {
-    type BaseIngForm = { inventory_id: string; qty: string }
-    type BaseForm    = { name: string; unit: string; items: BaseIngForm[] }
-
-    const [editId, setEditId] = useState<string | null>(null)
-    const [form,   setForm]   = useState<BaseForm>({ name: '', unit: 'ml', items: [] })
-    const [saving, setSaving] = useState(false)
-
-    function startNew() {
-      setEditId('new')
-      setForm({ name: '', unit: 'ml', items: [] })
-    }
-
-    async function startEdit(b: BaseRecipe) {
-      setEditId(b.id)
-      const { data } = await authClient.from('recipe_base_ingredients')
-        .select('inventory_id, qty')
-        .eq('base_id', b.id)
-      setForm({
-        name: b.name,
-        unit: b.unit,
-        items: ((data ?? []) as { inventory_id: string; qty: number }[])
-          .map(r => ({ inventory_id: r.inventory_id, qty: String(r.qty) })),
-      })
-    }
-
-    function addItem() {
-      if (!inventory.length) return
-      setForm(f => ({ ...f, items: [...f.items, { inventory_id: inventory[0].id, qty: '0' }] }))
-    }
-
-    function updateItem(idx: number, patch: Partial<BaseIngForm>) {
-      setForm(f => { const items = [...f.items]; items[idx] = { ...items[idx], ...patch }; return { ...f, items } })
-    }
-
-    function removeItem(idx: number) {
-      setForm(f => ({ ...f, items: f.items.filter((_, i) => i !== idx) }))
-    }
-
-    async function save() {
-      if (!form.name) { setMsg('กรอกชื่อสูตรพื้นฐาน'); return }
-      setSaving(true)
-      try {
-        const totalYield = form.items.reduce((s, i) => s + (parseFloat(i.qty) || 0), 0)
-        let baseId: string
-
-        if (editId === 'new') {
-          const { data, error } = await authClient.from('recipe_bases')
-            .insert({ name: form.name, unit: form.unit, yield_qty: totalYield })
-            .select('id').single()
-          if (error) throw new Error('ไม่สามารถบันทึกได้: ' + error.message)
-          baseId = (data as { id: string }).id
-        } else {
-          baseId = editId!
-          const { error } = await authClient.from('recipe_bases')
-            .update({ name: form.name, unit: form.unit, yield_qty: totalYield })
-            .eq('id', baseId)
-          if (error) throw new Error('ไม่สามารถอัปเดตได้: ' + error.message)
-          await authClient.from('recipe_base_ingredients').delete().eq('base_id', baseId)
-        }
-
-        if (form.items.length > 0) {
-          const rows = form.items.map(i => ({
-            base_id:      baseId,
-            inventory_id: i.inventory_id,
-            qty: parseFloat(i.qty) || 0,
-          }))
-          const { error } = await authClient.from('recipe_base_ingredients').insert(rows)
-          if (error) throw new Error('ไม่สามารถบันทึกส่วนผสมได้: ' + error.message)
-        }
-
-        loadBases()
-        setEditId(null)
-        setMsg('บันทึกสูตรพื้นฐานแล้ว')
-      } catch (e: unknown) {
-        setMsg(e instanceof Error ? e.message : 'เกิดข้อผิดพลาด กรุณาลองใหม่')
-      } finally { setSaving(false) }
-    }
-
-    async function deleteBase(id: string) {
-      await authClient.from('recipe_base_ingredients').delete().eq('base_id', id)
-      const { error } = await authClient.from('recipe_bases').delete().eq('id', id)
-      if (error) { setMsg('เกิดข้อผิดพลาด: ' + error.message); return }
-      setBaseRecipes(prev => prev.filter(b => b.id !== id))
-      setBaseIngs(prev => prev.filter(bi => bi.base_id !== id))
-      setMsg('ลบแล้ว')
-    }
-
-    // Live cost preview for the form being edited
-    const previewCost = form.items.reduce((s, item) => {
-      const inv = inventory.find(i => i.id === item.inventory_id)
-      return s + (inv?.cost_per_unit ?? 0) * (parseFloat(item.qty) || 0)
-    }, 0)
-    const autoYield  = form.items.reduce((s, i) => s + (parseFloat(i.qty) || 0), 0)
-    const cpUnit     = autoYield > 0 ? previewCost / autoYield : 0
-
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <SectionCard title="สร้าง / แก้ไข สูตรพื้นฐาน" action={<button style={btnStyle(GOLD)} onClick={startNew}>+ สร้างสูตรพื้นฐาน</button>}>
-          {editId !== null ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12, alignItems: 'end' }}>
-                <Field label="ชื่อสูตรพื้นฐาน">
-                  <input style={inputStyle} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="เช่น นมมิกซ์, ไซรัปวนิลา" />
-                </Field>
-                <Field label="หน่วย">
-                  <select style={inputStyle} value={form.unit} onChange={e => setForm(f => ({ ...f, unit: e.target.value }))}>
-                    <option value="ml">ml</option>
-                    <option value="g">g</option>
-                  </select>
-                </Field>
-              </div>
-
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <span style={{ fontSize: 11, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase' }}>ส่วนผสม</span>
-                  <button style={btnStyleSm('#333')} onClick={addItem} disabled={inventory.length === 0}>
-                    + เพิ่มวัตถุดิบ
-                  </button>
-                </div>
-                {form.items.length === 0 ? (
-                  <div style={{ color: 'rgba(255,255,255,0.25)', fontSize: 13 }}>
-                    {inventory.length === 0 ? 'ยังไม่มีวัตถุดิบในสต็อก' : 'กด "+ เพิ่มวัตถุดิบ" เพื่อใส่ส่วนผสม'}
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr auto', gap: 10, fontSize: 11, color: 'rgba(255,255,255,0.3)', letterSpacing: '1px', padding: '0 4px' }}>
-                      <span>วัตถุดิบ</span><span>ปริมาณ</span><span>ต้นทุน</span><span></span>
-                    </div>
-                    {form.items.map((item, idx) => {
-                      const inv      = inventory.find(i => i.id === item.inventory_id)
-                      const qty      = parseFloat(item.qty) || 0
-                      const itemCost = (inv?.cost_per_unit ?? 0) * qty
-                      return (
-                        <div key={idx} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr auto', gap: 10, alignItems: 'center' }}>
-                          <select style={inputStyle} value={item.inventory_id} onChange={e => updateItem(idx, { inventory_id: e.target.value })}>
-                            {inventory.map(i => <option key={i.id} value={i.id}>{i.name_th || i.name} ({i.unit})</option>)}
-                          </select>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                            <input style={{ ...inputStyle, flex: 1 }} type="number" min={0} value={item.qty}
-                              onChange={e => updateItem(idx, { qty: e.target.value })} />
-                            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', flexShrink: 0 }}>{inv?.unit ?? ''}</span>
-                          </div>
-                          <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)' }}>{itemCost.toFixed(0)} ₭</span>
-                          <button style={btnStyleSm(RED + '22', RED)} onClick={() => removeItem(idx)}>✕</button>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {form.items.length > 0 && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
-                  {[
-                    { label: 'ปริมาณรวม', value: autoYield.toLocaleString() + ' ' + form.unit, sub: '= ผลรวมส่วนผสม' },
-                    { label: 'ต้นทุนรวม',  value: previewCost.toFixed(0) + ' ₭',               sub: 'ทั้งหมด' },
-                    { label: 'ราคาต่อหน่วย', value: cpUnit.toFixed(3) + ' ₭/' + form.unit,     sub: 'คำนวณอัตโนมัติ' },
-                  ].map(card => (
-                    <div key={card.label} style={{ backgroundColor: CARD2, borderRadius: 10, padding: '14px 16px', border: `1px solid ${BORDER}` }}>
-                      <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 6 }}>{card.label}</div>
-                      <div style={{ fontSize: 20, fontWeight: 700, color: GOLD }}>{card.value}</div>
-                      <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>{card.sub}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button style={{ ...btnStyle(GOLD), opacity: saving ? 0.6 : 1 }} onClick={save} disabled={saving}>
-                  {saving ? 'กำลังบันทึก...' : 'บันทึกสูตร'}
-                </button>
-                <button style={btnStyle('#333')} onClick={() => setEditId(null)}>ยกเลิก</button>
-              </div>
-            </div>
-          ) : (
-            <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13 }}>
-              เช่น &ldquo;นมมิกซ์&rdquo; (นมสด + นมข้น) — ใช้ซ้ำในหลายสูตรได้
-            </div>
-          )}
-        </SectionCard>
-
-        {baseRecipes.length > 0 && (
-          <SectionCard title={`สูตรพื้นฐานทั้งหมด (${baseRecipes.length})`}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr auto', gap: 12, padding: '8px 12px', fontSize: 11, color: 'rgba(255,255,255,0.3)', letterSpacing: '1px', textTransform: 'uppercase' }}>
-                <span>ชื่อ</span><span>หน่วย</span><span>ปริมาณที่ได้</span><span>ราคา/หน่วย</span><span></span>
-              </div>
-              {baseRecipes.map(b => {
-                const cpu = baseCostPerUnit(b.id)
-                return (
-                  <div key={b.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr auto', gap: 12, padding: '12px', borderRadius: 8, backgroundColor: CARD2, alignItems: 'center', fontSize: 14 }}>
-                    <span style={{ fontWeight: 600 }}>{b.name}</span>
-                    <span style={{ color: 'rgba(255,255,255,0.5)' }}>{b.unit}</span>
-                    <span>{b.yield_qty.toLocaleString()} {b.unit}</span>
-                    <span style={{ color: cpu > 0 ? GOLD : 'rgba(255,255,255,0.25)', fontWeight: 700 }}>
-                      {cpu > 0 ? cpu.toFixed(3) + ' ₭/' + b.unit : '—'}
-                    </span>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button style={btnStyleSm(GOLD)} onClick={() => startEdit(b)}>แก้ไข</button>
-                      <button style={btnStyleSm(RED + '22', RED)} onClick={() => deleteBase(b.id)}>ลบ</button>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </SectionCard>
-        )}
-      </div>
-    )
-  }
-
-  // ── Formula Builder Panel ─────────────────────────────────────────────────
-
-  // ── Pricing Panel ─────────────────────────────────────────────────────────
-
-  function PricingPanel() {
-    // one row per active price (hot / iced / single); cost = normal sweetness, from get_menu_costs (075)
-    type PRow = { id: string; name: string; kind: MenuVariantRow['kind']; price_lak: number; cost: number | null; line_count: number }
-
-    const [rows,         setRows]         = useState<PRow[]>([])
-    const [loading,      setLoading]      = useState(true)
-    const [loadErr,      setLoadErr]      = useState<string | null>(null)
-    const [globalMargin, setGlobalMargin] = useState(60)
-    const [vatEnabled,   setVatEnabled]   = useState(false)
-    const [vatRate,      setVatRate]      = useState(10)
-
-    useEffect(() => {
-      void Promise.all([
-        authClient.from('recipes')
-          .select('id, product_name, product_name_th')
-          .eq('is_active', true)
-          .neq('is_archived', true)
-          .order('product_name_th'),
-        authClient.rpc('get_menu_costs'),
-      ]).then(([rec, mc]) => {
-        const err = rec.error ?? mc.error
-        if (err) { setLoadErr(dbErrorText(err)); setLoading(false); return }
-        const costs = (mc.data ?? []) as MenuCostRow[]
-        const out: PRow[] = []
-        for (const r of (rec.data ?? []) as { id: string; product_name: string; product_name_th: string | null }[]) {
-          costs.filter(c => c.recipe_id === r.id && c.is_active)
-            .sort((a, b) => VARIANT_ORDER[a.kind] - VARIANT_ORDER[b.kind])
-            .forEach(c => out.push({ id: c.variant_id, name: r.product_name_th || r.product_name, kind: c.kind,
-              price_lak: Number(c.price_lak), cost: knownCost(c), line_count: c.line_count }))
-        }
-        setRows(out)
-        setLoading(false)
-      })
-    }, [])
-
-    function exportCsv() {
-      const withCost = rows.filter(r => r.cost != null)
-      const date = new Date().toISOString().slice(0, 10)
-      const cc = (v: unknown) => { const s = String(v ?? ''); return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s }
-      const data = [
-        ['ชื่อเมนู', 'แบบ', 'ต้นทุน/แก้ว (₭)', 'ราคาขาย (₭)', 'กำไร %', 'สถานะ'],
-        ...withCost.map(r => {
-          const cost   = Math.round(r.cost!)
-          const margin = r.price_lak > 0 ? Math.round(((r.price_lak - cost) / r.price_lak) * 100) : 0
-          return [r.name, VARIANT_LABEL[r.kind], cost, r.price_lak, margin + '%', margin >= globalMargin ? 'ดี' : 'ต่ำกว่าเป้า']
-        }),
-      ]
-      const blob = new Blob(['\uFEFF' + data.map(row => row.map(cc).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' })
-      const url  = URL.createObjectURL(blob)
-      const a    = document.createElement('a'); a.href = url; a.download = `alan-pricing-${date}.csv`; a.click()
-      URL.revokeObjectURL(url)
-    }
-
-    if (loading) return (
-      <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 14, padding: '60px 0', textAlign: 'center' }}>กำลังโหลด...</div>
-    )
-
-    if (loadErr) return (
-      <div style={{ padding: '12px 16px', borderRadius: 10, backgroundColor: RED + '15', color: RED, fontSize: 13 }}>โหลดต้นทุนไม่ได้: {loadErr}</div>
-    )
-
-    const label    = (r: PRow) => r.kind === 'default' ? r.name : `${r.name} (${VARIANT_LABEL[r.kind]})`
-    const withCost = rows.filter(r => r.cost != null)
-    const noRecipe = rows.filter(r => r.line_count === 0)
-    const noPrice  = rows.filter(r => r.line_count > 0 && r.cost == null)
-
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <SectionCard title="ตั้งกำไรที่ต้องการ">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 16, alignItems: 'end' }}>
-            <Field label="กำไรขั้นต้นที่ต้องการ (%)">
-              <input style={inputStyle} type="number" min={0} max={99} value={globalMargin}
-                onChange={e => setGlobalMargin(parseFloat(e.target.value) || 0)} />
-            </Field>
-            <Field label="คิด VAT">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 38 }}>
-                <div onClick={() => setVatEnabled(v => !v)} style={{
-                  width: 48, height: 26, borderRadius: 13, border: 'none', cursor: 'pointer', position: 'relative',
-                  backgroundColor: vatEnabled ? GOLD : 'rgba(255,255,255,0.12)', transition: 'background .2s',
-                }}>
-                  <span style={{ position: 'absolute', top: 3, left: vatEnabled ? 25 : 3, width: 20, height: 20, borderRadius: '50%', backgroundColor: vatEnabled ? BLACK : 'rgba(255,255,255,0.5)', transition: 'left .2s', display: 'block' }} />
-                </div>
-                <span style={{ fontSize: 13, color: vatEnabled ? GOLD : 'rgba(255,255,255,0.4)' }}>
-                  {vatEnabled ? 'มี VAT' : 'ไม่มี VAT'}
-                </span>
-              </div>
-            </Field>
-            <Field label="อัตรา VAT (%)">
-              <input style={{ ...inputStyle, opacity: vatEnabled ? 1 : 0.35 }} type="number"
-                min={0} max={50} value={vatRate} disabled={!vatEnabled}
-                onChange={e => setVatRate(parseFloat(e.target.value) || 0)} />
-            </Field>
-          </div>
-          <div style={{ marginTop: 10, fontSize: 12, color: 'rgba(255,255,255,0.3)' }}>
-            ต้นทุนต่อแก้ว = วัตถุดิบในสูตร (ความหวานปกติ) คิดจากราคาทุนล่าสุดในฐานข้อมูล
-          </div>
-        </SectionCard>
-
-        {noRecipe.length > 0 && (
-          <div style={{ padding: '12px 16px', backgroundColor: ORANGE + '12', borderRadius: 10, border: `1px solid ${ORANGE}33`, fontSize: 13, color: ORANGE }}>
-            {noRecipe.length} รายการยังไม่มีสูตร: {noRecipe.slice(0, 5).map(label).join(', ')}{noRecipe.length > 5 ? ` +${noRecipe.length - 5} รายการ` : ''}
-          </div>
-        )}
-        {noPrice.length > 0 && (
-          <div style={{ padding: '12px 16px', backgroundColor: ORANGE + '12', borderRadius: 10, border: `1px solid ${ORANGE}33`, fontSize: 13, color: ORANGE }}>
-            {noPrice.length} รายการมีวัตถุดิบที่ยังไม่มีราคาทุน (คิดต้นทุนไม่ได้): {noPrice.slice(0, 5).map(label).join(', ')}{noPrice.length > 5 ? ` +${noPrice.length - 5} รายการ` : ''}
-          </div>
-        )}
-
-        {withCost.length === 0 ? (
-          <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.25)', padding: '60px 0', fontSize: 14 }}>
-            {noPrice.length > 0 ? 'ยังไม่มีเมนูที่คิดต้นทุนได้ — ใส่ราคาทุนของวัตถุดิบก่อน' : 'ยังไม่มีสูตร — ไปสร้างสูตรในแท็บ “สร้างสูตร” ก่อน'}
-          </div>
-        ) : (
-          <SectionCard
-            title={`ราคา vs ต้นทุน (${withCost.length} รายการ)`}
-            action={
-              <button onClick={exportCsv} style={{ fontSize: 11, color: GREEN, background: 'none', border: `1px solid ${GREEN}44`, borderRadius: 6, padding: '4px 10px', cursor: 'pointer' }}>
-                ⬇ ดาวน์โหลด CSV
-              </button>
-            }
-          >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: vatEnabled ? '2fr 1fr 1fr 1fr 1fr 1fr' : '2fr 1fr 1fr 1fr 1fr', gap: 12, padding: '8px 12px', fontSize: 11, color: 'rgba(255,255,255,0.3)', letterSpacing: '1px', textTransform: 'uppercase' }}>
-                <span>เมนู</span>
-                <span>ต้นทุน/แก้ว</span>
-                <span>ราคาขาย</span>
-                {vatEnabled && <span>แนะนำ (รวม VAT)</span>}
-                <span>กำไร %</span>
-                <span>สถานะ</span>
-              </div>
-              {withCost.map(r => {
-                const cost      = Math.round(r.cost!)
-                const margin    = r.price_lak > 0 ? ((r.price_lak - cost) / r.price_lak) * 100 : 0
-                const isBad     = margin < globalMargin
-                const suggested = vatEnabled ? Math.round((cost / (1 - globalMargin / 100)) * (1 + vatRate / 100) / 1000) * 1000 : 0
-                return (
-                  <div key={r.id} style={{ display: 'grid', gridTemplateColumns: vatEnabled ? '2fr 1fr 1fr 1fr 1fr 1fr' : '2fr 1fr 1fr 1fr 1fr', gap: 12, padding: '12px', borderRadius: 8, backgroundColor: isBad ? `${RED}0d` : CARD2, border: `1px solid ${isBad ? RED + '33' : 'transparent'}`, alignItems: 'center', fontSize: 14 }}>
-                    <div>
-                      <div style={{ fontWeight: 600 }}>{r.name}</div>
-                      {r.kind !== 'default' && <div style={{ fontSize: 11, color: r.kind === 'iced' ? '#4a9eff' : ORANGE, marginTop: 2 }}>{VARIANT_LABEL[r.kind]}</div>}
-                    </div>
-                    <span style={{ color: GOLD, fontWeight: 700 }}>{cost.toLocaleString()} ₭</span>
-                    <span>{r.price_lak.toLocaleString()} ₭</span>
-                    {vatEnabled && <span style={{ color: GREEN }}>{suggested.toLocaleString()} ₭</span>}
-                    <span style={{ color: isBad ? RED : GREEN, fontWeight: 700 }}>{margin.toFixed(1)}%</span>
-                    <span style={{ fontSize: 12, color: isBad ? RED : GREEN }}>{isBad ? '⚠️ ต่ำกว่าเป้า' : '✓ ดี'}</span>
-                  </div>
-                )
-              })}
-            </div>
-          </SectionCard>
-        )}
-      </div>
-    )
-  }
-
   // ── Tab nav + render ──────────────────────────────────────────────────────
 
   const subs: { id: SubTab; label: string }[] = [
@@ -843,7 +844,7 @@ export default function RecipeCostTab() {
         ))}
       </div>
       {sub === 'ingredients' && <IngredientsPanel />}
-      {sub === 'bases'       && <BaseRecipesPanel />}
+      {sub === 'bases'       && <BaseRecipesPanel inventory={inventory} baseRecipes={baseRecipes} baseCostPerUnit={baseCostPerUnit} reload={loadBases} setMsg={setMsg} />}
       {sub === 'recipes'     && <FormulaPanel inventory={inventory} baseRecipes={baseRecipes} baseCostPerUnit={baseCostPerUnit} setMsg={setMsg} />}
       {sub === 'pricing'     && <PricingPanel />}
       {/* kept mounted so unsaved cost edits survive switching sub-tabs */}
