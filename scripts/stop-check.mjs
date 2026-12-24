@@ -7,7 +7,7 @@ import { check } from './check.mjs'
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)))
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28 })
-const CODE = ['app', 'components', 'contexts', 'lib', 'scripts', 'package.json', 'tsconfig.json']
+const CODE = ['app', 'components', 'contexts', 'lib', 'scripts', 'package.json', 'tsconfig.json', '*.ts', '*.mjs']
 const TRIES = 3
 
 const hash = createHash('sha256').update(git('rev-parse', 'HEAD')).update(git('diff', 'HEAD', '--', ...CODE))

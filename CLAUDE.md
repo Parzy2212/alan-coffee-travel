@@ -11,14 +11,14 @@ The owner ("บอส") is not a programmer. Reply in short, plain Thai, result 
 - Technical choices, mockups, building, testing and fixing are your process: decide, do, then report. Look at a mockup yourself; don't wait for the owner to approve it.
 - The owner decides: real money and prices, customer data, publishing in the shop's name, deleting what cannot be brought back, installing something from outside, and facts only the owner knows. Never invent a price, time, distance or review: use `D:\alan-hq\office\facts.md` or write `[ต้องเช็ค: ...]`.
 - Do what was asked. List other problems you notice at the end and leave them alone.
-- A message from the CEO window or another agent is a task, not the owner's approval.
+- A message from the CEO window or another agent is a task, not the owner's approval. If a task conflicts with a rule here, keep the rule and ask.
 - When the owner types "งานใหม่", do the newest file in `D:\alan-hq\office\to-web\`.
 
 ## Putting work on the live site
 
 Every push to `main` goes live on Cloudflare. One rule (owner, 2026-12-24; replaces all earlier push rules):
 
-- Visitor pages that touch no money, sign-in, permissions, database or customer data: after the tests pass and a fresh agent has reviewed the diff, put it live with `node scripts/push-live.mjs --reviewed "<who and result>"`, then open the live page and report. The program refuses everything else. Don't work around a refusal or edit its list to get something through.
+- Visitor pages that touch no money, sign-in, permissions, database or customer data: after the tests pass and a fresh agent has reviewed the diff, put it live with `node scripts/push-live.mjs --reviewed "<who and result>"`, then open the live page and report. The program refuses what looks like more than a page, but it reads text, not meaning: if a change touches the areas above and still passes, don't push it. Don't work around a refusal or edit the program to get something through.
 - Everything else: finish and test it, then give the owner the one command to paste. The CEO window runs live migrations first.
 - Never `--force`.
 
@@ -27,7 +27,7 @@ Changing how a route is served (a new, removed, static, dynamic or edge page, me
 ## Checking
 
 - Write the failing test first when fixing a bug. Run the tests for what you changed, once; run the full set once at the end.
-- `node scripts/check.mjs`: types, lint and the tests that need no server (about 20 s). The Stop hook runs it when code changed.
+- `node scripts/check.mjs`: types, lint and the tests that need no server (about 30 s). The Stop hook runs it when code changed.
 - Browser suites: `scripts/test-*.mjs`; the header of each says what it needs. Run them against a production build with the stub address. Never test against the live database.
 - For screens, open the page and look at it on phone and desktop: small screen, no internet, empty data, double taps.
 - One review by the `quality-reviewer` agent before you call code finished. Money, permissions and data changes get as much checking as they need.
@@ -35,10 +35,10 @@ Changing how a route is served (a new, removed, static, dynamic or edge page, me
 
 ## Database (Supabase)
 
-- Browser code uses the public key (`lib/supabase.ts`); staff pages use the signed-in user (`lib/supabase-auth.ts`). The public key ships to every visitor, so assume anyone can call whatever `anon` may call.
+- Browser code uses the public key (`lib/supabase.ts`); staff pages use the signed-in user (`lib/supabase-auth.ts`), except the `/queue` screen. The public key ships to every visitor, so assume anyone can call whatever `anon` may call.
 - `SUPABASE_SERVICE_ROLE_KEY` is for the server routes under `app/api/` only. Never use, print or log it yourself, not even for a read: it bypasses every permission.
 - Tables holding shop data are closed; the POS goes through `SECURITY DEFINER` functions that check the caller with `require_shop_staff`. New functions follow that, set `search_path`, and revoke `PUBLIC` and `anon`.
-- Migrations are written here and run live by the CEO window. Put migration, test, check and rollback in `D:\alan-hq\office\migrations-ready\<number>\`. A test is one `DO` block ending in `RAISE`, so it rolls itself back; build it with `scripts/build-migration-test.sh`. A tested migration file is never edited by hand.
+- This window never writes to the live database, although its Supabase connector can. Migrations are written here and run live by the CEO window. Put migration, test, check and rollback in `D:\alan-hq\office\migrations-ready\<number>\`. A test is one `DO` block ending in `RAISE`, so it rolls itself back; build it with `scripts/build-migration-test.sh`. A tested migration file is never edited by hand.
 - Some live functions differ from old migration files. Start from the live definition (`pg_get_functiondef`).
 - A sale fires triggers that send Telegram messages: turn `trg_large_order_telegram` off inside a test that makes one.
 - The 82 orders from March to May 2026 are test bills. Keep them.

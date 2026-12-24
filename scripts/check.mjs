@@ -1,4 +1,4 @@
-// Quick checks that need no server or database, all at once (about 20 s): node scripts/check.mjs
+// Quick checks that need no server or database, all at once (about 30 s): node scripts/check.mjs
 // The browser suites (scripts/test-*.mjs with a port) are not in here: run the ones for what you changed.
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -7,7 +7,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const JOBS = {
   types: ['node_modules/typescript/bin/tsc', '--noEmit'],
   lint: ['node_modules/eslint/bin/eslint.js', '.'],
-  ...Object.fromEntries(['camera-error', 'help-text', 'qr', 'receipt-html'].map(n => [n, [`scripts/test-${n}.mjs`]])),
+  ...Object.fromEntries(['camera-error', 'help-text', 'qr', 'receipt-html', 'visitor-only'].map(n => [n, [`scripts/test-${n}.mjs`]])),
 }
 
 const run = ([name, args]) => new Promise(done => {
