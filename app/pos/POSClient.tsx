@@ -41,6 +41,7 @@ import { PrintFallbackToast } from '@/components/pos/terminal/PrintFallbackToast
 import { MenuCard } from '@/components/pos/terminal/MenuCard'
 import { EmptyCartState, CartItemCard } from '@/components/pos/terminal/CartItemCard'
 import { useRetryWhile } from '@/components/pos/terminal/useRetryWhile'
+import { useSettled } from '@/components/pos/terminal/useSettled'
 import { usePosLook, useTouchDevice } from '@/components/pos/look/use-pos-look'
 import { ExplainMode, ExplainSwitch, explained } from '@/components/pos/look/ExplainMode'
 import { TopBar } from '@/components/pos/look/TopBar'
@@ -449,10 +450,12 @@ export default function POSClient() {
     : discountPreset === 'regular' ? Math.round(subtotal * 0.05)
     : discountPreset === 'other'   ? (parseInt(discountOtherAmt, 10) || 0)
     : 0
-  const vipDiscountAmt = selectedCustomer ? computeVipDiscount(subtotal, selectedCustomer.vip_tier, loyalty) : 0
-  const discountRoundStep = parseDiscountRoundStep(posSettings.discount_round_step)
+  // the customer pays the amount already shown: rates that arrive late count from the next time payment is opened
+  const rates = useSettled(loyalty, showCharge)
+  const discountRoundStep = useSettled(parseDiscountRoundStep(posSettings.discount_round_step), showCharge)
+  const vipDiscountAmt = selectedCustomer ? computeVipDiscount(subtotal, selectedCustomer.vip_tier, rates) : 0
   const discountAmt = roundedDiscount(subtotal, baseDiscountAmt + vipDiscountAmt, discountRoundStep)
-  const vipPct = selectedCustomer ? getVipDiscountPct(selectedCustomer.vip_tier, loyalty) : 0
+  const vipPct = selectedCustomer ? getVipDiscountPct(selectedCustomer.vip_tier, rates) : 0
   const discountCapLak = discountCap(subtotal, vipPct)
   const discountLabel = discountPreset === 'employee' ? 'บัตรพนักงาน'
     : discountPreset === 'promo'   ? 'โปรโมชัน'
@@ -785,12 +788,12 @@ export default function POSClient() {
       }
       if (e.ctrlKey && e.key === 'h') {
         e.preventDefault()
-        if (cart.length > 0 && !showHoldModal) setShowHoldModal(true)
+        if (cart.length > 0 && !showHoldModal && !showCharge && !showOrderSuccess) setShowHoldModal(true)
         return
       }
       if (e.ctrlKey && e.key === 'l') {
         e.preventDefault()
-        setShowHeldModal(true)
+        if (!showCharge && !showOrderSuccess) setShowHeldModal(true)
         return
       }
       if (e.key === 'Escape') {
