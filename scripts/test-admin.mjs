@@ -2,7 +2,7 @@
 //   COPY_API=http://localhost:3212 COPY_JWT_SECRET=… node scripts/test-admin.mjs [http://localhost:3150] [shotsDir]
 // The app must be built and started with NEXT_PUBLIC_SUPABASE_URL=http://stub.localhost:54999, NEXT_PUBLIC_SUPABASE_ANON_KEY=stub,
 // (another test running on this computer? build with a different port and set STUB_PORT to it)
-// SUPABASE_SERVICE_ROLE_KEY=local, ADMIN_PASSWORD=local-test. This script answers that address itself: /rest/v1 from the copy
+// SUPABASE_SERVICE_ROLE_KEY=local, ADMIN_PASSWORD=local-test, any ADMIN_SESSION_SECRET. This script answers that address itself: /rest/v1 from the copy
 // with the role the key stands for, /storage/v1 with a small fake. The tables it uses are emptied first.
 import { createServer } from 'node:http'
 import { mkdirSync } from 'node:fs'
