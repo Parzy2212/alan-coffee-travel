@@ -41,6 +41,7 @@ import { PrintFallbackToast } from '@/components/pos/terminal/PrintFallbackToast
 import { MenuCard } from '@/components/pos/terminal/MenuCard'
 import { EmptyCartState, CartItemCard } from '@/components/pos/terminal/CartItemCard'
 import { useRetryWhile } from '@/components/pos/terminal/useRetryWhile'
+import { useSettled } from '@/components/pos/terminal/useSettled'
 import { usePosLook, useTouchDevice } from '@/components/pos/look/use-pos-look'
 import { ExplainMode, ExplainSwitch, explained } from '@/components/pos/look/ExplainMode'
 import { TopBar } from '@/components/pos/look/TopBar'
@@ -449,10 +450,12 @@ export default function POSClient() {
     : discountPreset === 'regular' ? Math.round(subtotal * 0.05)
     : discountPreset === 'other'   ? (parseInt(discountOtherAmt, 10) || 0)
     : 0
-  const vipDiscountAmt = selectedCustomer ? computeVipDiscount(subtotal, selectedCustomer.vip_tier, loyalty) : 0
-  const discountRoundStep = parseDiscountRoundStep(posSettings.discount_round_step)
+  // the customer pays the amount already shown: rates that arrive late count from the next time payment is opened
+  const rates = useSettled(loyalty, showCharge)
+  const discountRoundStep = useSettled(parseDiscountRoundStep(posSettings.discount_round_step), showCharge)
+  const vipDiscountAmt = selectedCustomer ? computeVipDiscount(subtotal, selectedCustomer.vip_tier, rates) : 0
   const discountAmt = roundedDiscount(subtotal, baseDiscountAmt + vipDiscountAmt, discountRoundStep)
-  const vipPct = selectedCustomer ? getVipDiscountPct(selectedCustomer.vip_tier, loyalty) : 0
+  const vipPct = selectedCustomer ? getVipDiscountPct(selectedCustomer.vip_tier, rates) : 0
   const discountCapLak = discountCap(subtotal, vipPct)
   const discountLabel = discountPreset === 'employee' ? 'บัตรพนักงาน'
     : discountPreset === 'promo'   ? 'โปรโมชัน'
@@ -664,25 +667,33 @@ export default function POSClient() {
     setHeldOrders(listed(rows))
   }, [])
 
+  // The same bill keeps its id when holding is tried again, so it cannot be held twice. The same bill means the same
+  // items, not the same cart object: a menu refresh replaces that. A practice bill kept as a real one is another bill,
+  // and so is whatever comes after an empty bill.
+  const holdTry = useRef<{ bill: string; id: string } | null>(null)
+  useEffect(() => { if (cart.length === 0) holdTry.current = null }, [cart])
   async function holdCart(tableName: string, customerName: string) {
     if (cart.length === 0 || holdSaving) return
     setHoldSaving(true)
     setHeldErr(null)
-    const { error } = await authClient.from('held_orders').insert({
+    const bill = JSON.stringify([testMode, cart.map(i => [i.cartKey, i.qty])])
+    if (holdTry.current?.bill !== bill) holdTry.current = { bill, id: crypto.randomUUID() }
+    const { error, status } = await authClient.from('held_orders').insert({
+      id:            holdTry.current.id,
       table_number:  tableName  || null,
       customer_name: customerName || null,
       cart_items:    cart,
       total_lak:     finalTotal,
       note:          testMode ? HELD_PRACTICE : null,
-    })
+    }).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
     setHoldSaving(false)
-    if (error) { setHeldErr(`พักบิลไม่สำเร็จ ตะกร้ายังอยู่: ${heldErrText(error)}`); return }
+    // the id is there already: the try before this one was saved, only its answer got lost
+    const saved = !error || error.code === '23505'
+    if (!saved && serverNotReached(status)) { setHeldErr(t('holdUnsure', lang)); loadHeldOrders(); return }
+    if (!saved) { setHeldErr(`พักบิลไม่สำเร็จ ตะกร้ายังอยู่: ${heldErrText(error)}`); return }
     // practice ended meanwhile: the bill on screen is the cashier's answer now, only the held copy is practice
     if (testMode && !practiceNow.current) { setShowHoldModal(false); loadHeldOrders(); return }
-    setCart([])
-    setDiscountPreset('')
-    setDiscountOtherAmt('')
-    setDiscountOtherReason('')
+    emptyBill()
     setShowHoldModal(false)
     loadHeldOrders()
   }
@@ -763,6 +774,9 @@ export default function POSClient() {
   // shown when no employee is clocked in
   const pinPadOpen = mounted && employeeReady && !activeEmployee && !!shopId
 
+  // not while the bill is being saved: it could be sold in the meantime, and then be both sold and held
+  const closeHold = useCallback(() => { if (!holdSaving) { setShowHoldModal(false); setHeldErr(null) } }, [holdSaving])
+
   // ── Keyboard shortcuts ────────────────────────────────────────────────────
   useEffect(() => {
     function handler(e: KeyboardEvent) {
@@ -779,18 +793,18 @@ export default function POSClient() {
 
       if (e.ctrlKey && e.key === 'p') {
         e.preventDefault()
-        if (cart.length > 0 && !showCharge && !showOrderSuccess)
+        if (cart.length > 0 && !showCharge && !showOrderSuccess && !showHoldModal)
           openCharge()
         return
       }
       if (e.ctrlKey && e.key === 'h') {
         e.preventDefault()
-        if (cart.length > 0 && !showHoldModal) setShowHoldModal(true)
+        if (cart.length > 0 && !showHoldModal && !showCharge && !showOrderSuccess) setShowHoldModal(true)
         return
       }
       if (e.ctrlKey && e.key === 'l') {
         e.preventDefault()
-        setShowHeldModal(true)
+        if (!showCharge && !showOrderSuccess) setShowHeldModal(true)
         return
       }
       if (e.key === 'Escape') {
@@ -798,7 +812,7 @@ export default function POSClient() {
         if (showCustomerSelector) { setShowCustomerSelector(false); return }
         if (showCharge)           { setShowCharge(false);           return }
         if (showHeldModal)        { setShowHeldModal(false); setHeldErr(null); return }
-        if (showHoldModal)        { setShowHoldModal(false); setHeldErr(null); return }
+        if (showHoldModal)        { closeHold(); return }
         if (showSettings)         { setShowSettings(false);         return }
         if (showDrawer)           { setShowDrawer(false); setQueueErr(null); return }
         return
@@ -845,7 +859,7 @@ export default function POSClient() {
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [cart.length, showCharge, showHeldModal, showHoldModal, showSettings, showDrawer, showShortcuts, showOrderSuccess, showCustomerSelector, showShiftClose, showTestPin, showReport, showOvernight, practiceEnded, openCharge, pendingRecipe, editingCartKey, pinPadOpen, activeEmployee, displayRecipes, showAppMenu, handleMenuAdd])
+  }, [cart.length, showCharge, showHeldModal, showHoldModal, showSettings, showDrawer, showShortcuts, showOrderSuccess, showCustomerSelector, showShiftClose, showTestPin, showReport, showOvernight, practiceEnded, openCharge, pendingRecipe, editingCartKey, pinPadOpen, activeEmployee, displayRecipes, showAppMenu, handleMenuAdd, closeHold])
 
   const cartPayload = cart.map(item => ({
     recipe_id:      item.recipe.id,
@@ -975,7 +989,7 @@ export default function POSClient() {
         </div>
       )}
       {showHoldModal && (
-        <Look.Hold onConfirm={(t, c) => holdCart(t, c)} onClose={() => { setShowHoldModal(false); setHeldErr(null) }} saving={holdSaving} error={heldErr} />
+        <Look.Hold onConfirm={(t, c) => holdCart(t, c)} onClose={closeHold} saving={holdSaving} error={heldErr} />
       )}
       {showHeldModal && (
         <Look.Held

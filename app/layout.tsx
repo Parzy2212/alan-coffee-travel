@@ -2,6 +2,7 @@ import JsonLd from '@/components/JsonLd'
 import type { Metadata } from 'next'
 import Script from 'next/script'
 import { LanguageProvider } from '@/contexts/LanguageContext'
+import { THAI_FIRST } from '@/lib/thai-first'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { PWAProvider } from '@/components/PWAProvider'
 import { InstallPrompt } from '@/components/InstallPrompt'
@@ -95,14 +96,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* Synchronously set data-lang before first paint to avoid font FOUC */}
         <script dangerouslySetInnerHTML={{ __html: `
-          try {
-            var l = localStorage.getItem('alan_lang');
-            l = (l === 'lo' || l === 'th') ? l : 'en';
-            document.documentElement.setAttribute('data-lang', l);
-            document.documentElement.lang = l;
-          } catch(e) {
-            document.documentElement.setAttribute('data-lang', 'en');
-          }
+          var l = null;
+          try { l = localStorage.getItem('alan_lang') } catch(e) { /* private mode: nothing stored */ }
+          if (l !== 'en' && l !== 'lo' && l !== 'th') l = ${THAI_FIRST}.test(location.pathname) ? 'th' : 'en';
+          document.documentElement.setAttribute('data-lang', l);
+          document.documentElement.lang = l;
         `}} />
         {/* A page opened before a deploy can ask for a chunk the deploy deleted: reload once (at most
             once a minute, so a chunk that is really missing does not loop) to get the new build.

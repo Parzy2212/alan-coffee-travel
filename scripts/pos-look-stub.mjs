@@ -87,6 +87,7 @@ export async function openPos(browser, app, opts = {}) {
       return { status: 200, body: RPC[fn](args) }
     }
     if (name === 'held_orders') {
+      if (method === 'POST' && state.held.some(h => h.id === q.postDataJSON().id)) return { status: 409, body: { code: '23505', message: 'duplicate key value violates unique constraint "held_orders_pkey"' } }
       if (method === 'POST') { const row = { id: id('8', state.writes.length + 1), created_at: now(), expires_at: new Date(Date.now() + 144e5).toISOString(), note: null, ...q.postDataJSON() }; state.writes.push({ insert: row }); state.held.unshift(row); return { status: 201, body: [row] } }
       if (method === 'DELETE') { const gone = u.searchParams.get('id').slice(3), rows = state.held.filter(h => h.id === gone); state.writes.push({ delete: gone }); state.held = state.held.filter(h => h.id !== gone); return { status: 200, body: rows } }
       const after = u.searchParams.get('expires_at')?.replace(/^gt\./, '')

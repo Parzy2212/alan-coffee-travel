@@ -1,5 +1,7 @@
 'use client'
 import { createContext, useCallback, useContext, useMemo, useState, useEffect, type ReactNode } from 'react'
+import { usePathname } from 'next/navigation'
+import { THAI_FIRST } from '@/lib/thai-first'
 
 export type Lang = 'en' | 'lo' | 'th'
 
@@ -20,23 +22,21 @@ function showLang(l: Lang) {
 }
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>('en')
+  // undefined = this device was not asked yet, null = nobody chose on it
+  const [chosen, setChosen] = useState<Lang | null>()
+  const thaiFirst = THAI_FIRST.test(usePathname() ?? '')
+  const lang = chosen ?? (thaiFirst ? 'th' : 'en')
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('alan_lang') as Lang | null
-      if (saved && ['en', 'lo', 'th'].includes(saved)) {
-        setLangState(saved)
-        showLang(saved)
-      } else {
-        showLang('en')
-      }
-    } catch { /* iOS Safari private mode */ }
+    let saved: string | null = null
+    try { saved = localStorage.getItem('alan_lang') } catch { /* iOS Safari private mode */ }
+    setChosen(saved === 'en' || saved === 'lo' || saved === 'th' ? saved : null)
   }, [])
 
+  useEffect(() => { if (chosen !== undefined) showLang(lang) }, [chosen, lang])
+
   const setLang = useCallback((l: Lang) => {
-    setLangState(l)
-    showLang(l)
+    setChosen(l)
     try { localStorage.setItem('alan_lang', l) } catch { /* iOS Safari private mode */ }
   }, [])
 
