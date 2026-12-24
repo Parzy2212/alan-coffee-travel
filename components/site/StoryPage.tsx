@@ -39,7 +39,7 @@ export default function StoryPage({ story }: { story: Story }) {
           <h2>{tr('story_sources', lang)}</h2>
           <ol className={s.sources}>
             {used.map(id => (
-              <li key={id} id={`source-${id}`}><a href={SOURCES[id].url} target="_blank" rel="noopener noreferrer">{SOURCES[id].title}</a> {SOURCES[id].publisher}</li>
+              <li key={id} id={`source-${id}`}>{SOURCES[id].publisher}: <a href={SOURCES[id].url} target="_blank" rel="noopener noreferrer">{SOURCES[id].title}</a></li>
             ))}
           </ol>
         </section>

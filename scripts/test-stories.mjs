@@ -32,9 +32,10 @@ for (const path of ['/history', '/food']) {
     const s = await page.evaluate(() => {
       const refs = [...document.querySelectorAll('main a[href^="#source-"]')], list = [...document.querySelectorAll('main ol li')]
       return { without: [...document.querySelectorAll('main section[id]')].filter(x => !x.querySelector('a[href^="#source-"]')).map(x => x.id), wrong: refs.filter(a => list[Number(a.textContent) - 1]?.id !== a.hash.slice(1)).map(a => a.hash),
+        plain: [...document.querySelectorAll('main section a')].filter(a => !getComputedStyle(a).textDecorationLine.includes('underline')).length, numbered: getComputedStyle(list[0]).listStyleType === 'decimal',
         links: list.filter(l => !l.querySelector('a[href^="https://"]')).length, unchecked: /ต้องเช็ค|\[|undefined/.test(document.querySelector('main').innerText) }
     })
-    check(`${path} ${lang}: every section leads to its source, nothing unchecked`, !s.without.length && !s.wrong.length && !s.links && !s.unchecked, JSON.stringify(s))
+    check(`${path} ${lang}: every section leads to its source, nothing unchecked`, !s.without.length && !s.wrong.length && !s.links && !s.plain && s.numbered && !s.unchecked, JSON.stringify(s))
     check(`${path} ${lang}: hidden from search engines, no page errors`, await page.locator('meta[name=robots]').getAttribute('content') === 'noindex' && !errors.length, errors.join())
     await context.close()
   }
