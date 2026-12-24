@@ -314,7 +314,7 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   await page.locator('input[type=file]').first().setInputFiles({ name: 'IMG_1.jpg', mimeType: 'image/jpeg', buffer: photo }); await see('รูปใหม่ ยังไม่ได้บันทึก'); sent.length = 0
   await saveBtn.click(); T('phone photo saved', await see('หน้าแรกใช้รูปใหม่แล้ว') && /site-assets\/hero-\d+\.jpg$/.test(await hero()), await hero())
   T('the place is not in the uploaded picture', sent.length === 1 && sent[0].includes(Buffer.from([0xff, 0xd8, 0xff])) && !sent[0].includes('Exif') && !sent[0].includes(PLACE), `${sent.length}`)
-  const kept = await sizeOf(page, sent[0]); T('upright and not larger than 2400', kept === '1600x2400', kept)
+  const kept = await sizeOf(page, sent[0]); T('upright and not larger than 1600', kept === '1067x1600', kept)
   await page.locator('input[type=file]').first().setInputFiles({ name: 'x.heic', mimeType: 'image/heic', buffer: Buffer.from('not a picture') }); await see('รูปใหม่ ยังไม่ได้บันทึก'); sent.length = 0
   await saveBtn.click(); T('a file that is no picture is explained and not sent', await see('เปิดไฟล์รูปนี้ไม่ได้') && sent.length === 0); await shot('52-bad-picture'); await B('ยกเลิก').click(); await B('ทิ้งที่แก้ไว้').click()
   await B('เอารูปออก').click(); await page.locator('dialog').getByRole('button', { name: 'เอารูปออก' }).click(); T('hero removed', await see('เอารูปออกแล้ว') && (await hero()) === '')

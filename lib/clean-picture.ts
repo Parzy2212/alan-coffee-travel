@@ -1,6 +1,6 @@
 // A phone writes the place and time into every photo, and the website's pictures can be opened by anyone.
 // Drawing the picture again keeps only what is seen, and makes a phone photo small enough for a slow connection.
-const LONGEST = 2400
+const LONGEST = 1600
 
 export class BadPicture extends Error {}
 export const BAD_PICTURE_TH = 'เปิดไฟล์รูปนี้ไม่ได้ ให้เลือกรูปแบบ JPG หรือ PNG แทน'
@@ -23,9 +23,10 @@ export async function cleanPicture(file: File): Promise<{ blob: Blob; ext: 'png'
     ctx.fillStyle = '#fff'
     ctx.fillRect(0, 0, canvas.width, canvas.height)
   }
+  ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(seen, 0, 0, canvas.width, canvas.height)
   seen.close()
-  const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, png ? 'image/png' : 'image/jpeg', 0.85))
+  const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, png ? 'image/png' : 'image/jpeg', 0.8))
   if (!blob) throw new Error('the picture could not be saved again')
   return { blob, ext: png ? 'png' : 'jpg' }
 }
