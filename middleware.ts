@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { clearCookieHeaders, isAdminAuthConfigured, readAdminCookies, verifyAdminSession } from '@/lib/admin-session'
+import { PAGE_HEADERS } from '@/lib/page-headers'
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -15,8 +16,8 @@ export async function middleware(request: NextRequest) {
   //   - The host is "alancoffeetravel.com", which is not a local IP.
   //   - Cloudflare "Always Use HTTPS" re-redirects any HTTP → HTTPS at the CDN edge,
   //     making a server-side HTTP redirect ineffective.
-  //   - Solution for Cloudflare: disable "Always Use HTTPS" for /pos via a Page Rule,
-  //     OR have employees access the POS via local IP (http://192.168.x.x/pos).
+  //   - Browsers that have been here also refuse http by themselves (Strict-Transport-Security, lib/page-headers.ts).
+  //   - Solution: employees open the POS via local IP (http://192.168.x.x/pos).
   //   - The client-side HttpBanner component handles the production HTTPS warning.
   if (pathname.startsWith('/pos') && !process.env.VERCEL) {
     const proto = request.headers.get('x-forwarded-proto') ?? request.nextUrl.protocol.replace(':', '')
@@ -31,7 +32,7 @@ export async function middleware(request: NextRequest) {
 
   // Only protect /admin routes — let /admin/login through
   if (!pathname.startsWith('/admin') || pathname.startsWith('/admin/login')) {
-    return NextResponse.next()
+    return NextResponse.next({ headers: PAGE_HEADERS })
   }
 
   if (!isAdminAuthConfigured()) {
@@ -50,7 +51,7 @@ export async function middleware(request: NextRequest) {
     return response
   }
 
-  return NextResponse.next()
+  return NextResponse.next({ headers: PAGE_HEADERS })
 }
 
 export const config = {
