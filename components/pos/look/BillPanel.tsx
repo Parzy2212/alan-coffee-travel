@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
 import { getMenuName } from '@/lib/menu-i18n'
@@ -58,7 +58,15 @@ export function BillPanel(p: BillPanelProps) {
   // phones only: the bill covers the menu when opened from the bottom bar
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLElement>(null)
+  const backRef = useRef<HTMLButtonElement>(null)
   useDialog(ref, open)
+  // a tablet turned while the bill is open shows bill and menu together: no window any more, so Tab must get out
+  useEffect(() => {
+    if (!open) return
+    const check = () => { if (!backRef.current?.checkVisibility()) setOpen(false) }
+    window.addEventListener('resize', check)
+    return () => window.removeEventListener('resize', check)
+  }, [open])
   const [showDiscount, setShowDiscount] = useState(false)
   const empty = p.cart.length === 0
   const secondary = empty ? '' : formatSecondary(p.finalTotal)
@@ -70,7 +78,7 @@ export function BillPanel(p: BillPanelProps) {
     <>
       <aside ref={ref} tabIndex={-1} className={`${css.bill} ${open ? css.billOpen : ''}`} aria-label={t('thisBill', lang)}>
         <div className={css.billHead} {...(p.canClear ? explained('clearBill') : {})}>
-          <button className={`${css.icon} ${css.phoneOnly}`} style={{ alignItems: 'center', justifyContent: 'center' }} onClick={() => setOpen(false)} aria-label={t('back', lang)}><Icon name="back" /></button>
+          <button ref={backRef} className={`${css.icon} ${css.phoneOnly}`} style={{ alignItems: 'center', justifyContent: 'center' }} onClick={() => setOpen(false)} aria-label={t('back', lang)}><Icon name="back" /></button>
           <span className={css.billTitle}>{p.confirmClear && p.canClear ? t('clearAsk', lang) : <>{t('thisBill', lang)} {!empty && items}</>}</span>
           {/* phones: the open bill covers the switch in the top bar */}
           <button {...EXPLAIN_UI} className={`${css.icon} ${css.phoneOnly} ${css.billExplain}`} onClick={p.onExplain} aria-pressed={p.explaining} aria-label={HELP_UI[lang].button}>?</button>

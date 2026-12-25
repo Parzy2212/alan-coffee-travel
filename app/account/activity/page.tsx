@@ -85,7 +85,7 @@ export default function ActivityPage() {
           onDateRange={r => { setDateRange(r); setPage(0) }}
           onToggleType={handleToggleType}
           onClear={handleClear}
-          total={events.length}
+          total={failed ? null : events.length}
         />
 
         {loading ? (

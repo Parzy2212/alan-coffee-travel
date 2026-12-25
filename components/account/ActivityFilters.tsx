@@ -31,7 +31,7 @@ interface Props {
   onDateRange: (v: DateRange) => void
   onToggleType: (v: string) => void
   onClear: () => void
-  total: number
+  total: number | null // null: not known, the list could not be read
 }
 
 export function ActivityFilters({ dateRange, selectedTypes, onDateRange, onToggleType, onClear, total }: Props) {
@@ -83,7 +83,7 @@ export function ActivityFilters({ dateRange, selectedTypes, onDateRange, onToggl
       {/* Status bar */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12 }}>
-          {total.toLocaleString()} รายการ
+          {total === null ? '' : `${total.toLocaleString()} รายการ`}
         </span>
         {hasFilter && (
           <button

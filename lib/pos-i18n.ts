@@ -526,7 +526,7 @@ const LOOK = {
   kQuick:         ['While paying', 'ในหน้าชำระเงิน', 'ໃນໜ້າຮັບເງິນ'],
   kSelling:       ['Selling', 'หน้าขาย', 'ໜ້າຂາຍ'],
   kAnywhere:      ['Any time', 'ใช้ได้ทั่วไป', 'ໃຊ້ໄດ້ທົ່ວໄປ'],
-  noMenu:         ['No menu yet. The owner or a manager adds it under Main menu: menu and prices', 'ยังไม่มีเมนู เจ้าของร้านหรือผู้จัดการเพิ่มได้ที่ เมนูหลัก > เมนูและราคา', 'ຍັງບໍ່ມີເມນູ ເຈົ້າຂອງຮ້ານ ຫຼື ຜູ້ຈັດການເພີ່ມໄດ້ທີ່ ເມນູຫຼັກ > ເມນູ ແລະ ລາຄາ'],
+  noMenu:         ['No menu yet. The owner adds it under Main menu: menu and prices', 'ยังไม่มีเมนู เจ้าของร้านเพิ่มได้ที่ เมนูหลัก > เมนูและราคา', 'ຍັງບໍ່ມີເມນູ ເຈົ້າຂອງຮ້ານເພີ່ມໄດ້ທີ່ ເມນູຫຼັກ > ເມນູ ແລະ ລາຄາ'],
   // ── settings and printers ──
   setShopNote:    ['Shop name, address, receipt text, VAT and payment details are set once in shop settings, for every device', 'ชื่อร้าน ที่อยู่ ข้อความใบเสร็จ VAT และการรับเงิน ตั้งที่หน้าตั้งค่าร้าน ใช้กับทุกเครื่อง', 'ຊື່ຮ້ານ ທີ່ຢູ່ ຂໍ້ຄວາມໃບບິນ VAT ແລະ ການຮັບເງິນ ຕັ້ງທີ່ໜ້າຕັ້ງຄ່າຮ້ານ ໃຊ້ກັບທຸກເຄື່ອງ'],
   setLook:        ['Look of the POS (this device)', 'หน้าตา POS (เครื่องนี้)', 'ໜ້າຕາ POS (ເຄື່ອງນີ້)'],

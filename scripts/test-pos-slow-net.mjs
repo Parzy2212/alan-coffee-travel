@@ -126,5 +126,17 @@ async function whilePaying(label, size) {
   check(`${label}: no page errors`, !x.errors.length, x.errors.join(' | '))
   await x.context.close()
 }
+// "you can sell as usual" and "you cannot give this discount now" must not look the same
+async function capOffline() {
+  const x = await openPos(browser, TARGET.origin, { look: 'new', size: { width: 1366, height: 768 } }), { page: p, state } = x, b = name => p.getByRole('button', { name, exact: true })
+  await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click(); await b('ส่วนลด').click(); await p.locator('aside button', { hasText: 'ใส่จำนวนเอง' }).click()
+  await p.getByPlaceholder('จำนวนเงิน').fill('30000'); await p.locator('aside').getByRole('button', { name: /^รับเงิน/ }).click()
+  const pay = p.getByRole('dialog', { name: 'รับเงิน', exact: true }); await pay.waitFor(); state.down = true; await x.context.setOffline(true)
+  const no = pay.getByRole('alert').filter({ hasText: 'ส่วนลดเกินเพดานต้องใช้เน็ต' }); await no.waitFor({ timeout: 5000 }).catch(() => {})
+  check('discount over the cap without internet: refused as an alert, not as a note', await no.count() === 1, await pay.innerText())
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/cap-offline.png` })
+  await x.context.close()
+}
+await capOffline().catch(e => check('cap offline finished', false, String(e).slice(0, 400)))
 await Promise.all([['pc', { width: 1366, height: 768 }], ['phone', { width: 390, height: 844 }]].map(([l, s]) => whilePaying(l, s).catch(e => check(`${l} finished`, false, String(e).slice(0, 400)))))
 await browser.close(); console.log(failed ? `${failed} FAILED` : 'ALL PASS'); process.exit(failed ? 1 : 0)
