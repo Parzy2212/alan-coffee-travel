@@ -18,7 +18,7 @@ export function ChargePopup(props: ChargeProps) {
   const overlayRef = useRef<HTMLDivElement>(null)
   const {
     method, setMethod, receiptLang, setReceiptLang, received, setReceived, selectedBank, setSelectedBank,
-    banks, banksLoaded, qrNumber, qrName, showExtra, setShowExtra, customer, setCustomer, phone,
+    banks, banksLoaded, banksFailed, qrNumber, qrName, showExtra, setShowExtra, customer, setCustomer, phone,
     setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg, setErrMsg, splitCash, setSplitCash,
     splitTransfer, setSplitTransfer, slipRef, setSlipRef, mgrPin, setMgrPin, approvedDiscount, discountAmt,
     needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk,
@@ -201,7 +201,9 @@ export function ChargePopup(props: ChargeProps) {
 
             {/* ── TRANSFER: pick a bank account ── */}
             {method === 'transfer' && (
-              !banksLoaded ? (
+              banksFailed ? (
+                <div role="alert" style={{ padding: 28, textAlign: 'center', color: TEXT_1, fontSize: 13 }}>{t('banksNotLoaded', 'th')}</div>
+              ) : !banksLoaded ? (
                 <div style={{ padding: 28, textAlign: 'center', color: TEXT_2, fontSize: 13 }}>กำลังโหลด...</div>
               ) : banks.length === 0 ? (
                 <div style={{ padding: '28px 16px', textAlign: 'center', border: `1px dashed ${BORDER_DEFAULT}`, borderRadius: RADIUS.lg, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
@@ -338,7 +340,9 @@ export function ChargePopup(props: ChargeProps) {
 
             {method === 'qr' && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-                {!banksLoaded ? (
+                {banksFailed ? (
+                  <div role="alert" style={{ padding: 28, textAlign: 'center', color: TEXT_1, fontSize: 13 }}>{t('qrNotLoaded', 'th')}</div>
+                ) : !banksLoaded ? (
                   <div style={{ padding: 28, color: TEXT_2, fontSize: 13 }}>กำลังโหลด...</div>
                 ) : qrNumber ? (
                   <>

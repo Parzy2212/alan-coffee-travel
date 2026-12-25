@@ -25,6 +25,7 @@ export type ChargeProps = {
   shopId: string | null
   selectedCustomer?: PosCustomer | null
   isTestMode?: boolean
+  online: boolean
   onTestModeOff?: () => void
   onOvernight?: () => void
   onPriceChanged?: () => void
@@ -37,7 +38,7 @@ export type ChargeProps = {
 
 // Everything the charge popup does: money, keyboard, manager PIN, checkout and offline save.
 // Both looks (ChargePopup and look/NewChargePopup) draw this same state, so they send the same bill.
-export function useCharge({ subtotal, cartPayload, discount, discountCapLak, discountReason, activeEmployeeId, shopId, selectedCustomer, isTestMode, onOvernight, onPriceChanged, onTestModeOff, defaultLang, onSuccess }: ChargeProps) {
+export function useCharge({ subtotal, cartPayload, discount, discountCapLak, discountReason, activeEmployeeId, shopId, selectedCustomer, isTestMode, online, onOvernight, onPriceChanged, onTestModeOff, defaultLang, onSuccess }: ChargeProps) {
   const { lang } = useLang()
   const [method,         setMethod]         = useState<PaymentMethod>('cash')
   const [receiptLang,    setReceiptLang]    = useState<Lang>(defaultLang ?? 'en')
@@ -45,6 +46,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   const [selectedBank,   setSelectedBank]   = useState<string | null>(null)
   const [banks,          setBanks]          = useState<PaymentBank[]>([])
   const [banksLoaded,    setBanksLoaded]    = useState(false)
+  const [banksFailed,    setBanksFailed]    = useState(false)
   const [qrNumber,       setQrNumber]       = useState('')
   const [qrName,         setQrName]         = useState('')
   const [showExtra,      setShowExtra]      = useState(false)
@@ -118,10 +120,15 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
     return () => window.removeEventListener('keydown', stop, true)
   }, [loading])
 
-  // Load settings when QR or transfer tab is first opened
+  // Load settings when QR or transfer tab is first opened, and again when the internet is back.
+  // A failed answer is not "the shop has no account"
   useEffect(() => {
     if ((method !== 'transfer' && method !== 'qr') || banksLoaded) return
-    supabase.rpc('get_site_settings').then(({ data }) => {
+    let latest = true
+    supabase.rpc('get_site_settings').then(({ data, error }) => {
+      if (!latest) return
+      setBanksFailed(!!error)
+      if (error) return
       if (data?.payment_banks) {
         try { setBanks(JSON.parse(data.payment_banks)) } catch { setBanks([]) }
       }
@@ -129,7 +136,8 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
       setQrName((data?.qr_payment_name as string) ?? '')
       setBanksLoaded(true)
     })
-  }, [method, banksLoaded])
+    return () => { latest = false }
+  }, [method, banksLoaded, online])
 
   function pressKey(key: string) {
     if (key === '⌫') { setReceived(p => p.slice(0, -1)); return }
@@ -267,7 +275,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
 
   return {
     method, setMethod, receiptLang, setReceiptLang, received, setReceived, selectedBank, setSelectedBank,
-    banks, banksLoaded, qrNumber, qrName, showExtra, setShowExtra, customer, setCustomer, phone,
+    banks, banksLoaded, banksFailed: !banksLoaded && (banksFailed || !online), qrNumber, qrName, showExtra, setShowExtra, customer, setCustomer, phone,
     setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg, setErrMsg, splitCash, setSplitCash,
     splitTransfer, setSplitTransfer, slipRef, setSlipRef, mgrPin, setMgrPin, approvedDiscount, discountAmt,
     needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk,

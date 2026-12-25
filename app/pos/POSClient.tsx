@@ -165,7 +165,7 @@ export default function POSClient() {
   const practiceNow = useRef(false)
   useEffect(() => { practiceNow.current = testMode }, [testMode])
   const [showReport, setShowReport] = useState(false)
-  useOneTap(showReport)
+  useOneTap(`${showReport} ${showDrawer}`)
   const { lang } = useLang()
   const [pwaPrompt,         setPwaPrompt]         = useState<BeforeInstallPromptEvent | null>(null)
   const [printFallbackLang, setPrintFallbackLang] = useState<'lo' | 'th' | null>(null)
@@ -1002,6 +1002,7 @@ export default function POSClient() {
           shopId={shopId}
           selectedCustomer={selectedCustomer}
           isTestMode={testMode}
+          online={online}
           onTestModeOff={practiceOver}
           onOvernight={() => { void refreshOvernight(); setShowOvernight('refused') }}
           onPriceChanged={() => { void loadMenu(); void loadExtraShotPrice() }}

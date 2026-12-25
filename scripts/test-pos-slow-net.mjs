@@ -95,4 +95,28 @@ await Promise.all(Object.entries(parts).map(async ([name, run], i) => {
   await run(net, name).catch(e => check(`${name}: finished`, false, String(e).slice(0, 300)))
   net.server.close(); net.server.closeAllConnections()
 }))
+// the internet drops while the payment window covers the bar: said in that window, and again when the bill stays on the device
+async function whilePaying(label, size) {
+  const x = await openPos(browser, TARGET.origin, { look: 'new', size, qrNumber: '02000000' }), { page: p, state } = x
+  await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click(); await p.getByRole('button', { name: /^รับเงิน/ }).locator('visible=true').first().click()
+  const pay = p.getByRole('dialog', { name: 'รับเงิน', exact: true }), says = pay.getByRole('status', { name: /ไม่มีเน็ต/ }).or(pay.locator('[role=status]', { hasText: 'ไม่มีเน็ต' })); await pay.waitFor()
+  check(`${label}: online, nothing about the internet in the payment window`, !await says.count())
+  state.down = true; await x.context.setOffline(true); await says.waitFor({ timeout: 5000 }).catch(() => {})
+  check(`${label}: payment window says no internet and that the bill is kept`, await says.count() === 1 && (await says.innerText()).includes('เก็บในเครื่องนี้'))
+  await pay.getByRole('button', { name: 'โอน', exact: true }).click(); await p.waitForTimeout(500)
+  check(`${label}: transfer: says it could not load, not that the shop has no account`, (await pay.innerText()).includes('โหลดบัญชีร้านไม่ได้') && !(await pay.innerText()).includes('ยังไม่ได้ใส่บัญชี'), await pay.innerText())
+  await pay.getByRole('button', { name: 'QR โค้ด', exact: true }).click(); await p.waitForTimeout(300)
+  check(`${label}: QR: says it could not load, not that the shop has none`, (await pay.innerText()).includes('โหลด QR ร้านไม่ได้') && !(await pay.innerText()).includes('ไม่มี QR ของร้าน'))
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/pay-offline-${label}.png` })
+  state.down = false; await x.context.setOffline(false); await pay.getByText('02000000').waitFor({ timeout: 8000 }).catch(() => {})
+  check(`${label}: internet back: the QR comes by itself, the note is gone`, await pay.getByText('02000000').count() === 1 && !await says.count())
+  state.down = true; await x.context.setOffline(true); await says.waitFor({ timeout: 5000 }).catch(() => {})
+  await pay.getByRole('button', { name: 'เงินสด', exact: true }).click(); await p.keyboard.press('3'); await pay.getByRole('button', { name: /^รับเงินแล้ว/ }).click()
+  const done = p.getByRole('alertdialog'); await done.waitFor(); await p.waitForTimeout(500)
+  check(`${label}: sold: says the bill waits on this device`, /รอส่ง.*เครื่องนี้/.test(await done.innerText()), await done.innerText())
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/sold-offline-${label}.png` })
+  check(`${label}: no page errors`, !x.errors.length, x.errors.join(' | '))
+  await x.context.close()
+}
+await Promise.all([['pc', { width: 1366, height: 768 }], ['phone', { width: 390, height: 844 }]].map(([l, s]) => whilePaying(l, s).catch(e => check(`${l} finished`, false, String(e).slice(0, 400)))))
 await browser.close(); console.log(failed ? `${failed} FAILED` : 'ALL PASS'); process.exit(failed ? 1 : 0)

@@ -111,7 +111,7 @@ export function NewChargePopup(props: ChargeProps) {
 
             {method === 'qr' && (
               <div className={css.qr} {...explained('payQr')}>
-                {!c.banksLoaded ? t('loading', lang) : c.qrNumber ? (<>
+                {c.banksFailed ? <b role="alert">{t('qrNotLoaded', lang)}</b> : !c.banksLoaded ? t('loading', lang) : c.qrNumber ? (<>
                   {qrFits(c.qrNumber) ? <QrImage text={c.qrNumber} label="QR" style={{ width: 220 }} /> : <b role="alert">{t('qrTooLong', lang)}</b>}
                   {c.qrName && <b>{c.qrName}</b>}
                   <span style={{ overflowWrap: 'anywhere' }}>{c.qrNumber}</span>
@@ -123,7 +123,7 @@ export function NewChargePopup(props: ChargeProps) {
               </div>
             )}
 
-            {method === 'transfer' && (!c.banksLoaded ? <div className={css.empty}>{t('loading', lang)}</div> : c.banks.length === 0 ? (
+            {method === 'transfer' && (c.banksFailed ? <div role="alert" className={css.qr}><b>{t('banksNotLoaded', lang)}</b></div> : !c.banksLoaded ? <div className={css.empty}>{t('loading', lang)}</div> : c.banks.length === 0 ? (
               <div className={css.qr}>
                 <b>{t('noBank', lang)}</b>
                 <a className={css.link} href="/cafe?tab=settings" target="_blank" rel="noopener noreferrer">{t('openSettings', lang)}</a>
@@ -185,6 +185,8 @@ export function NewChargePopup(props: ChargeProps) {
                   value={c.mgrPin} onChange={e => c.setMgrPin(e.target.value.replace(/\D/g, '').slice(0, 4))} />
               </label>
             )}
+            {/* this window covers the label in the top bar */}
+            {!props.online && <div role="status" className={css.alert}>{t(props.isTestMode ? 'noNet' : 'payNoNet', lang)}</div>}
             {c.errMsg && <div role="alert" className={css.alert}>{c.errMsg}</div>}
             <button {...explained('payConfirm')} className={`${css.btnMain} ${css.big}`} onClick={c.confirm} disabled={loading || !c.cashOk}>{confirmText}</button>
           </div>

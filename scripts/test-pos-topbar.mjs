@@ -33,8 +33,8 @@ for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) 
   const x = await openPos(browser, APP, { look: 'new', size }), p = x.page, b = name => p.getByRole('button', { name, exact: true })
   if (size.width < 700) await b('ฝึกขาย / แจ้งปัญหา').click()
   await p.getByRole('button', { name: /^เรียกบิลที่พักไว้/ }).last().click()
-  await p.getByRole('dialog', { name: /^เรียกบิลที่พักไว้/ }).getByRole('button', { name: 'บิลที่จ่ายเงินแล้ว: พิมพ์ซ้ำหรือยกเลิก' }).click()
-  await p.getByRole('dialog', { name: 'คิว / ใบเสร็จ' }).waitFor()
+  await p.getByRole('dialog', { name: /^เรียกบิลที่พักไว้/ }).getByRole('button', { name: 'บิลที่จ่ายเงินแล้ว: พิมพ์ซ้ำหรือยกเลิก' }).dblclick() // the second tap must not press what the drawer brings there
+  await p.getByRole('dialog', { name: 'คิว / ใบเสร็จ' }).waitFor(); await p.waitForTimeout(600)
   check(`${size.width}: from the held bills to the paid ones, one window at a time`, await p.getByRole('dialog').count() === 1)
   await x.context.close()
 }

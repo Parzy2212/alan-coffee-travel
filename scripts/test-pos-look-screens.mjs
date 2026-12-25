@@ -156,7 +156,7 @@ async function phone() {
   await b(p, 'ดูบิล · 2').click(); await look(x, 'phone-3-bill'); await b(p, 'กลับไปเมนู').click()
   await p.locator('button', { hasText: 'รับเงิน 53,000' }).click(); await b(p, '100,000').click(); await look(x, 'phone-4-cash'); await b(p, 'QR โค้ด').click(); await p.getByText('ไม่มี QR').waitFor(); await look(x, 'phone-5-qr', { shot: false })
   await b(p, 'เงินสด').click(); await p.locator('button', { hasText: 'ทอน 47,000' }).click(); await b(p, 'บิลใหม่').waitFor(); await look(x, 'phone-6-done', { shot: false }); await b(p, 'บิลใหม่').click(); check('phone sale', state.orders.length === 1)
-  await p.locator('header button', { hasText: 'คิว' }).click(); await look(x, 'phone-7-drawer', { shot: false }); await b(p, 'ปิด').click()
+  await p.locator('header button', { hasText: 'คิว' }).click(); await look(x, 'phone-7-drawer', { shot: false }); await b(p, 'ปิด').click(); await p.waitForTimeout(600) // the menu button lies under this one: sooner is a double tap and is ignored
   await b(p, 'ฝึกขาย / แจ้งปัญหา').click(); await look(x, 'phone-8-more', { shot: false }); check('phone: held bills and shift are in the menu', await p.getByRole('dialog').getByRole('button', { name: /บิลที่พัก/ }).isVisible() && await p.getByRole('dialog').getByRole('button', { name: 'เปิด/ปิดกะ' }).isVisible())
   check('phone: no page errors', !x.errors.length, x.errors.join())
 }
