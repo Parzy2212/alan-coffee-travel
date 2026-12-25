@@ -97,7 +97,7 @@ export function NewChargePopup(props: ChargeProps) {
           <div className={css.payBody}>
             {method === 'cash' && (<>
               <div className={css.quick} {...explained('quickCash')}>
-                <button className={c.received === exact ? css.picked : ''} onClick={() => c.setReceived(exact)}>{t('exact', lang)}</button>
+                <button className={c.received === exact ? css.picked : ''} onClick={() => c.setReceived(exact)}>{t('exact', lang)}<small aria-hidden="true">{num(Number(exact))}</small></button>
                 {QUICK_AMTS.map(amt => (
                   <button key={amt} className={c.received === String(amt) ? css.picked : ''} onClick={() => c.setReceived(String(amt))}>{num(amt)}</button>
                 ))}

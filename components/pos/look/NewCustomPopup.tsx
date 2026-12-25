@@ -12,15 +12,15 @@ import css from '@/app/pos/look.module.css'
 export function NewCustomPopup(props: CustomPopupProps) {
   const { recipe, shotPrice, onClose, initialQty } = props
   const { lang } = useLang()
-  const p = useCustomPopup(props)
+  const p = useCustomPopup(props, true)
   const name = getMenuName(recipe, lang)
   const pick = (on: boolean) => ({ 'aria-pressed': on, className: on ? css.on : '' })
 
   return (
     <Dialog title={name} sub={kip(p.variant?.price_lak ?? recipe.price_lak, lang)} onClose={onClose}
       foot={
-        <button className={`${css.btnMain} ${css.big}`} onClick={p.handleConfirm}>
-          {t(initialQty === undefined ? 'addToBill' : 'saveChange', lang)} · {kip(p.total, lang)}
+        <button className={`${css.btnMain} ${css.big}`} onClick={p.handleConfirm} disabled={!p.tempChosen}>
+          {p.tempChosen ? `${t(initialQty === undefined ? 'addToBill' : 'saveChange', lang)} · ${kip(p.total, lang)}` : t('chooseTemp', lang)}
         </button>
       }>
       <section>
@@ -28,11 +28,11 @@ export function NewCustomPopup(props: CustomPopupProps) {
         <div className={css.options}>
           {p.tempVariants.length > 0
             ? p.tempVariants.map(v => (
-              <button key={v.id} {...pick(p.variantId === v.id)} onClick={() => p.setVariantId(v.id)}>
+              <button key={v.id} {...pick(p.tempChosen && p.variantId === v.id)} onClick={() => p.setVariantId(v.id)}>
                 {t(v.kind === 'iced' ? 'iced' : 'hot', lang)}<small>{num(v.price_lak)}</small>
               </button>
             ))
-            : TEMP_OPTIONS.map(o => <button key={o.value} {...pick(p.temp === o.value)} onClick={() => p.setTemp(o.value)}>{storedWord(o.value, lang)}</button>)}
+            : TEMP_OPTIONS.map(o => <button key={o.value} {...pick(p.tempChosen && p.temp === o.value)} onClick={() => p.setTemp(o.value)}>{storedWord(o.value, lang)}</button>)}
         </div>
       </section>
       <section>

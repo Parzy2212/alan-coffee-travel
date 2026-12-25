@@ -194,6 +194,7 @@
 .payBody { padding: 16px 20px; overflow-y: auto; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .quick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .quick > button { min-height: 48px; border-radius: 10px; background: var(--raised); }
+.quick small { display: block; font-size: 14px; line-height: 1.2; }
 .quick > .picked { outline: 2px solid var(--river); font-weight: 500; }
 .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .keys > button { height: 60px; border-radius: 10px; background: var(--raised); font-size: 22px; }

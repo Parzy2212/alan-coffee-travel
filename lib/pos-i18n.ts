@@ -225,6 +225,7 @@ const LOOK = {
   qty:            ['Quantity', 'จำนวน', 'ຈຳນວນ'],
   sweetness:      ['Sweetness', 'ความหวาน', 'ຄວາມຫວານ'],
   temperature:    ['Hot or iced', 'ร้อนหรือเย็น', 'ຮ້ອນ ຫຼື ເຢັນ'],
+  chooseTemp:     ['Choose hot or iced first', 'เลือกร้อนหรือเย็นก่อน', 'ເລືອກຮ້ອນ ຫຼື ເຢັນກ່ອນ'],
   sweetNormal:    ['Normal sweet', 'หวานปกติ', 'ຫວານປົກກະຕິ'],
   sweetLess:      ['Less sweet', 'หวานน้อย', 'ຫວານໜ້ອຍ'],
   sweetNone:      ['No sugar', 'ไม่หวาน', 'ບໍ່ຫວານ'],

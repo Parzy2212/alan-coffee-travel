@@ -28,6 +28,7 @@ async function pc() {
   const x = await open({ size: PC }), { page: p, state } = x
   await look(x, 'pc-1-empty', { shot: false })
   await p.locator('main button', { hasText: 'อเมริกาโน่' }).first().click(); await look(x, 'pc-2-options')
+  check('a new Americano: nobody chose hot or iced yet, so it cannot be added', await p.getByRole('dialog').getByRole('button', { name: 'เลือกร้อนหรือเย็นก่อน' }).isDisabled() && await p.getByRole('dialog').getByRole('button', { name: /^(ร้อน|เย็น)/, pressed: true }).count() === 0)
   await p.getByRole('dialog').getByRole('button', { name: /^เย็น/ }).click(); await b(p, 'จำนวน: เพิ่มจำนวน').click(); await p.locator('button', { hasText: 'เพิ่มลงบิล' }).click()
   await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click(); await look(x, 'pc-1-sell')
   check('price 0 is shown as today (0), never 00,000', !(await p.locator('body').innerText()).includes('00,000\n00,000') && await p.locator('main button', { hasText: 'เมนูใหม่ยังไม่มีราคา' }).first().innerText().then(t => /\n0$/.test(t.trim())))
@@ -151,7 +152,7 @@ async function notes() {
 
 async function phone() {
   const x = await open({ size: PHONE }), { page: p, state } = x
-  await p.locator('main button', { hasText: 'ชาดำเย็น' }).first().click(); await look(x, 'phone-2-options'); await p.locator('button', { hasText: 'เพิ่มลงบิล' }).click()
+  await p.locator('main button', { hasText: 'ชาดำเย็น' }).first().click(); await look(x, 'phone-2-options'); check('phone: a drink named iced starts as iced', await p.getByRole('dialog').getByRole('button', { name: 'เย็น', pressed: true }).count() === 1); await p.locator('button', { hasText: 'เพิ่มลงบิล' }).click()
   await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click(); await look(x, 'phone-1-sell')
   await b(p, 'ดูบิล · 2').click(); await look(x, 'phone-3-bill'); await b(p, 'กลับไปเมนู').click()
   await p.locator('button', { hasText: 'รับเงิน 53,000' }).click(); await b(p, '100,000').click(); await look(x, 'phone-4-cash'); await b(p, 'QR โค้ด').click(); await p.getByText('ไม่มี QR').waitFor(); await look(x, 'phone-5-qr', { shot: false })
