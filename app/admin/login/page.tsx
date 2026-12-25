@@ -92,10 +92,10 @@ function LoginForm() {
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column' as const, gap: '16px' }}>
 
           <div>
-            <label style={{
+            <label htmlFor="admin-password" style={{
               display: 'block',
               fontSize: '11px',
-              color: 'rgba(255,255,255,0.4)',
+              color: 'rgba(255,255,255,0.65)',
               letterSpacing: '1.5px',
               textTransform: 'uppercase' as const,
               marginBottom: '8px',
@@ -103,6 +103,7 @@ function LoginForm() {
               Password
             </label>
             <input
+              id="admin-password"
               type="password"
               value={password}
               onChange={e => setPassword(e.target.value)}
@@ -112,18 +113,14 @@ function LoginForm() {
               style={{
                 width: '100%',
                 backgroundColor: 'rgba(255,255,255,0.04)',
-                border: '1px solid rgba(255,255,255,0.12)',
+                border: '1px solid rgba(255,255,255,0.42)',
                 borderRadius: '6px',
                 padding: '14px 16px',
                 color: 'var(--color-white)',
                 fontSize: '15px',
-                outline: 'none',
                 boxSizing: 'border-box' as const,
                 fontFamily: 'var(--font-body)',
-                transition: 'border-color 0.15s',
               }}
-              onFocus={e => (e.target.style.borderColor = 'rgba(201,168,76,0.5)')}
-              onBlur={e => (e.target.style.borderColor = 'rgba(255,255,255,0.12)')}
             />
           </div>
 
@@ -165,14 +162,14 @@ function LoginForm() {
 
         {/* Footer */}
         <div style={{ marginTop: '28px', paddingTop: '24px', borderTop: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' as const }}>
-          <a href="/" style={{ color: 'rgba(255,255,255,0.25)', fontSize: '12px', textDecoration: 'none' }}>
+          <a href="/" style={{ color: 'rgba(255,255,255,0.65)', fontSize: '14px', textDecoration: 'none', display: 'inline-block', padding: '12px' }}>
             ← Back to site
           </a>
         </div>
       </div>
 
       {/* Session note */}
-      <p style={{ color: 'rgba(255,255,255,0.15)', fontSize: '11px', marginTop: '24px', textAlign: 'center' as const }}>
+      <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: '12px', marginTop: '24px', textAlign: 'center' as const }}>
         Session expires after 12 hours
       </p>
 
