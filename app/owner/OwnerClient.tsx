@@ -50,7 +50,7 @@ function HeroCard({ stats }: { stats: TodayStats | null }) {
       border: `1px solid ${GOLD}33`,
       borderRadius: 18, padding: '28px 24px', marginBottom: 16,
     }}>
-      <div style={{ fontSize: 13, color: `${GOLD}99`, marginBottom: 6 }}>ยอดขายวันนี้</div>
+      <div style={{ fontSize: 13, color: GOLD, marginBottom: 6 }}>ยอดขายวันนี้</div>
       <div style={{ fontSize: 42, fontWeight: 900, color: GOLD, lineHeight: 1, marginBottom: 6, fontFamily: 'var(--font-heading, serif)', fontVariantNumeric: 'tabular-nums' }}>
         {stats ? fmtLakShort(stats.revenueLak) : '—'}
       </div>
@@ -186,7 +186,7 @@ function WeekChart({ days }: { days: WeekDay[] }) {
           const pct = d.revenue / max
           return (
             <div key={d.label} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-              <div style={{ fontSize: 9, color: d.revenue > 0 ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.12)' }}>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>
                 {d.revenue > 0 ? fmtLakShort(d.revenue).replace(' ₭','') : ''}
               </div>
               <div style={{
@@ -195,7 +195,7 @@ function WeekChart({ days }: { days: WeekDay[] }) {
                 backgroundColor: d.isToday ? GOLD : (d.revenue > 0 ? `${GOLD}44` : 'rgba(255,255,255,0.06)'),
                 minHeight: 2, transition: 'height 0.3s ease',
               }} />
-              <div style={{ fontSize: 9, color: d.isToday ? GOLD : 'rgba(255,255,255,0.3)', fontWeight: d.isToday ? 700 : 400 }}>
+              <div style={{ fontSize: 12, color: d.isToday ? GOLD : 'rgba(255,255,255,0.55)', fontWeight: d.isToday ? 700 : 400 }}>
                 {d.label}
               </div>
             </div>
@@ -237,7 +237,7 @@ function StockWarnings({ alerts }: { alerts: StockAlert[] }) {
 function Section({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
   return (
     <div style={{ backgroundColor: CARD, border: `1px solid ${BORDER}`, borderRadius: 16, padding: '16px 18px', marginBottom: 14 }}>
-      <div style={{ fontSize: 12, color: `${GOLD}99`, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1.2px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div style={{ fontSize: 12, color: GOLD, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1.2px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
         <span>{icon}</span> {title}
       </div>
       {children}
@@ -344,9 +344,10 @@ export function OwnerClient() {
   }, [loadStats, loadFeed, loadWeek, loadStock])
 
   return (
+    // the background fills a computer's screen; the column of cards stays as narrow as a phone
+    <div style={{ minHeight: '100vh', backgroundColor: BLACK }}>
     <div style={{
-      minHeight: '100vh', backgroundColor: BLACK, color: '#fff',
-      fontFamily: 'var(--font-body, Inter, sans-serif)',
+      color: '#fff', fontFamily: 'var(--font-body, Inter, sans-serif)',
       maxWidth: 480, margin: '0 auto', padding: '0 0 80px',
     }}>
       {/* Header */}
@@ -407,6 +408,7 @@ export function OwnerClient() {
           <a href="/queue" style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', textDecoration: 'none' }}>จอคิว TV</a>
         </div>
       </div>
+    </div>
     </div>
   )
 }

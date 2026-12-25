@@ -1,5 +1,6 @@
 'use client'
 
+import { INPUT_BORDER } from '@/components/cafe/shared'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Customer } from '@/lib/customers'
 import { listCustomers, redeemPoints } from '@/lib/customers'
@@ -110,7 +111,7 @@ export function CustomersTab() {
         ].map(({ label, value }) => (
           <div key={label} style={{ flex: 1, padding: '10px 14px', borderRadius: 12, backgroundColor: '#1a1a1a', border: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
             <div style={{ fontSize: 18, fontWeight: 800, color: GOLD, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
-            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', marginTop: 2 }}>{label}</div>
+            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>{label}</div>
           </div>
         ))}
         <button onClick={() => setShowAdd(true)} style={{
@@ -133,7 +134,7 @@ export function CustomersTab() {
         <div style={{ padding: '12px 16px', borderRadius: 12, backgroundColor: `${GREEN}08`, border: `1px solid ${GREEN}22`, marginBottom: 14 }}>
           <div style={{ fontSize: 10, color: GREEN, fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 6 }}>แลกคะแนน (session นี้)</div>
           {redeemHistory.map((r, i) => (
-            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'rgba(255,255,255,0.5)', marginTop: 4 }}>
+            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 4 }}>
               <span>{r.time} · {r.name}</span>
               <span style={{ color: GREEN, fontWeight: 600 }}>-{r.pts} pts → +{r.lak.toLocaleString()} ₭</span>
             </div>
@@ -149,7 +150,7 @@ export function CustomersTab() {
       ) : loadErr ? (
         <div role="alert" style={{ textAlign: 'center', padding: '40px 16px', color: RED, fontSize: 13 }}>{loadErr}</div>
       ) : displayed.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '60px 0', color: 'rgba(255,255,255,0.2)' }}>
+        <div style={{ textAlign: 'center', padding: '60px 0', color: 'rgba(255,255,255,0.55)' }}>
           {filter === 'birthday' ? 'ไม่มีลูกค้าวันเกิดวันนี้' : 'ไม่พบลูกค้า'}
         </div>
       ) : (
@@ -169,7 +170,7 @@ export function CustomersTab() {
                   padding: '4px 12px', borderRadius: 7,
                   border: `1px solid ${c.loyalty_points >= POINTS_RATE ? GREEN + '66' : BORDER}`,
                   backgroundColor: c.loyalty_points >= POINTS_RATE ? `${GREEN}12` : 'transparent',
-                  color: c.loyalty_points >= POINTS_RATE ? GREEN : 'rgba(255,255,255,0.2)',
+                  color: c.loyalty_points >= POINTS_RATE ? GREEN : 'rgba(255,255,255,0.55)',
                   cursor: c.loyalty_points >= POINTS_RATE ? 'pointer' : 'default',
                   fontSize: 11, fontWeight: 600,
                 }}>แลกคะแนน</button>
@@ -209,17 +210,17 @@ export function CustomersTab() {
           <div style={{ width: '100%', maxWidth: 380, padding: 28, borderRadius: 18, backgroundColor: '#141414', border: `1px solid ${GOLD}44`, display: 'flex', flexDirection: 'column', gap: 18 }}>
             <div style={{ fontSize: 16, fontWeight: 800, color: GOLD }}>แลกคะแนน</div>
             <div style={{ padding: '14px 16px', borderRadius: 12, backgroundColor: '#1a1a1a', border: `1px solid ${BORDER}` }}>
-              <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', marginBottom: 4 }}>{redeemCustomer.name ?? redeemCustomer.phone}</div>
+              <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', marginBottom: 4 }}>{redeemCustomer.name ?? redeemCustomer.phone}</div>
               <div style={{ fontSize: 28, fontWeight: 900, color: GOLD, fontVariantNumeric: 'tabular-nums' }}>{redeemCustomer.loyalty_points.toLocaleString()} <span style={{ fontSize: 14, fontWeight: 500 }}>pts</span></div>
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 4 }}>อัตราแลก: {POINTS_RATE} pts = {POINTS_VALUE.toLocaleString()} ₭</div>
+              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 4 }}>อัตราแลก: {POINTS_RATE} pts = {POINTS_VALUE.toLocaleString()} ₭</div>
             </div>
             <div>
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 6 }}>จำนวนคะแนน (ทวีคูณของ {POINTS_RATE})</div>
-              <input
+              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 6 }}>จำนวนคะแนน (ทวีคูณของ {POINTS_RATE})</div>
+              <input aria-label="จำนวนคะแนนที่แลก"
                 type="number" value={redeemPts} onChange={e => setRedeemPts(e.target.value)}
                 step={POINTS_RATE} min={POINTS_RATE} max={redeemCustomer.loyalty_points}
                 placeholder={String(POINTS_RATE)}
-                style={{ width: '100%', padding: '11px 14px', borderRadius: 9, border: `1px solid ${GOLD}44`, backgroundColor: '#0f0f0f', color: '#fff', fontSize: 16, fontWeight: 700, boxSizing: 'border-box' }}
+                style={{ width: '100%', padding: '11px 14px', borderRadius: 9, border: `1px solid ${INPUT_BORDER}`, backgroundColor: '#0f0f0f', color: '#fff', fontSize: 16, fontWeight: 700, boxSizing: 'border-box' }}
               />
               {redeemPts && parseInt(redeemPts) > 0 && parseInt(redeemPts) % POINTS_RATE === 0 && (
                 <div style={{ marginTop: 8, padding: '8px 12px', borderRadius: 8, backgroundColor: `${GREEN}10`, border: `1px solid ${GREEN}33`, fontSize: 13, color: GREEN, fontWeight: 600 }}>
@@ -232,7 +233,7 @@ export function CustomersTab() {
               <button onClick={() => void redeemSubmit()} disabled={redeeming} style={{ flex: 1, padding: '11px 0', borderRadius: 9, border: 'none', backgroundColor: GREEN, color: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer', opacity: redeeming ? 0.6 : 1 }}>
                 {redeeming ? 'กำลังดำเนินการ...' : 'ยืนยันการแลก'}
               </button>
-              <button onClick={closeRedeem} disabled={redeeming} style={{ padding: '11px 20px', borderRadius: 9, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.45)', cursor: 'pointer', fontSize: 13 }}>ยกเลิก</button>
+              <button onClick={closeRedeem} disabled={redeeming} style={{ padding: '11px 20px', borderRadius: 9, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 13 }}>ยกเลิก</button>
             </div>
           </div>
         </div>

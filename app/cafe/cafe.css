@@ -1,0 +1,19 @@
+/* everything that is pressed in the back office is at least 44x44 (design/standards: touch screens) */
+.cafe-scope :is(button, select, textarea, input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"])) {
+  min-height: 44px;
+}
+.cafe-scope button {
+  min-width: 44px;
+}
+/* links that act as buttons */
+.cafe-scope header a,
+.cafe-scope .cafe-tap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+.cafe-scope label:has(> input[type="checkbox"], > input[type="radio"]) {
+  min-height: 44px;
+}

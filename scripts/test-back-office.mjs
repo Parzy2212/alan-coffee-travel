@@ -213,10 +213,67 @@ async function menuHalfSaved() {
   await save.click(); await page.getByText(/ยังไม่ได้บันทึก/).first().waitFor({ timeout: 5000 }); await page.waitForTimeout(500)
   check('"food" refused: the price is not saved alone, and stays in the form', price === 30000 && (await field.inputValue()).replace(/\D/g, '') === '18000', `${price} ${await field.inputValue()}`); await x.context.close()
 }
+// "yesterday" shows yesterday's figures only: what cannot be limited to that day is not on the screen
+async function yesterdayOnly() {
+  const asked = [], x = await openContext(browser, { ...session, intercept: (u, q) => { if (u.pathname.startsWith('/rest/v1/rpc/') && q.method() === 'POST') asked.push([u.pathname.split('/').pop(), q.postDataJSON()]); return intercept(u, q) } }), { page } = x
+  await page.goto(APP + PAGES.dashboard); await page.getByText('ยอดขาย (วันนี้)').waitFor(); asked.length = 0
+  await page.getByRole('button', { name: 'เมื่อวาน', exact: true }).click(); await page.getByText('ยอดขาย (เมื่อวาน)').waitFor(); await page.waitForTimeout(800)
+  const y = new Date(Date.now() - 864e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Vientiane' }), t = await page.locator('body').innerText()
+  const sales = asked.filter(a => a[0] === 'sales_summary'), hours = asked.filter(a => a[0] === 'get_hourly_sales')
+  check('yesterday: sales and hours are asked for that day', sales.length > 0 && sales.every(a => a[1].p_from === y && a[1].p_to === y) && hours.every(a => a[1].p_date === y), JSON.stringify(asked))
+  check('yesterday: nothing counted over other days is shown', !asked.some(a => /customization|queue_performance|stock_value/.test(a[0])) && !/จากเมื่อวาน|ลูกค้าสั่งแบบไหน —|สต็อก & วัตถุดิบ|ช่วงเวลาที่ขาย —|บิลวันนี้|\(วันนี้\)/i.test(t) && t.includes('ดูย้อนเฉพาะเมื่อวานไม่ได้'), t.slice(0, 900))
+  await x.context.close()
+}
+// each tab is a step for Back; typed text stays, and leaving the page with it is asked about
+async function backBetweenTabs() {
+  const x = await openContext(browser, { ...session, intercept }), { page } = x
+  await page.goto(APP + PAGES.dashboard); const menu = page.getByRole('navigation', { name: 'เมนูหลัก' })
+  await menu.getByRole('link', { name: /วัตถุดิบ$/ }).click(); await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).click()
+  const field = page.getByPlaceholder('Fresh Milk'); await field.fill('พิมพ์ค้างไว้')
+  await menu.getByRole('link', { name: /หมวดหมู่$/ }).click(); await page.getByRole('button', { name: '+ เพิ่มหมวดหมู่' }).waitFor()
+  await page.goBack(); await field.waitFor({ timeout: 5000 })
+  check('Back: the tab before, with what was typed', new URL(page.url()).search === '?tab=stock' && await field.inputValue() === 'พิมพ์ค้างไว้', page.url())
+  await page.goBack(); await page.waitForTimeout(800)
+  check('Back again: the first tab, still in the back office', new URL(page.url()).pathname === '/cafe' && !new URL(page.url()).search && await page.getByText('ยอดขาย (วันนี้)').isVisible(), page.url())
+  await page.goForward(); await field.waitFor({ timeout: 5000 })
+  let asked = 0; page.on('dialog', d => { asked++; void d.dismiss() })
+  await page.evaluate(() => { location.href = '/owner' }); await page.waitForTimeout(1500)
+  check('leaving with typed text: the browser asks first', asked === 1 && new URL(page.url()).pathname === '/cafe', `${asked} ${page.url()}`)
+  await page.getByRole('button', { name: 'ยกเลิก', exact: true }).click(); await page.evaluate(() => { location.href = '/owner' }); await page.waitForURL('**/owner', { timeout: 5000 }).catch(() => {})
+  check('leaving after the form is closed: not asked', asked === 1 && new URL(page.url()).pathname === '/owner', `${asked} ${page.url()}`); await x.context.close()
+}
+// part of the data unread: no score, what could not be checked is named, and "try again" gives one
+async function healthUnread() {
+  let down = true
+  const x = await openContext(browser, { ...session, intercept: (u, q) => down && u.pathname.endsWith('/inventory') ? { status: 500, body: { message: 'boom', code: 'XX000' } } : intercept(u, q) }), { page } = x
+  await page.goto(APP + PAGES.health); const retry = page.getByRole('button', { name: 'ลองใหม่' }); await retry.waitFor({ timeout: 20000 })
+  let t = await page.locator('body').innerText()
+  check('health check without data: no score, says what was not checked', !/\d+\/100/.test(t) && t.includes('ตรวจไม่ได้: สต็อกวัตถุดิบ'), t.slice(0, 500))
+  down = false; await retry.click(); await page.getByText(/\d+\/100/).waitFor({ timeout: 10000 }).catch(() => {}); t = await page.locator('body').innerText()
+  check('health check, tried again: scored', /\d+\/100/.test(t) && !await retry.count(), t.slice(0, 500)); await x.context.close()
+}
+async function scheduleUnread() {
+  let down = true
+  const x = await openContext(browser, { ...session, intercept: (u, q) => down && u.pathname.endsWith('/staff_schedules') ? { status: 500, body: { message: 'boom', code: 'XX000' } } : intercept(u, q) }), { page } = x
+  await page.goto(APP + PAGES.schedule); const retry = page.getByRole('button', { name: 'ลองใหม่' }); await retry.waitFor({ timeout: 20000 })
+  const t = await page.locator('body').innerText()
+  check('schedule unread: said, no empty week, nothing to copy onto it', t.includes('โหลดตารางงานไม่ได้: boom') && !t.includes('ว่างเปล่า') && !await page.locator('table:visible').count() && await page.getByRole('button', { name: /คัดลอกสัปดาห์/ }).isDisabled(), t.slice(-400))
+  down = false; await retry.click(); await page.getByText('ว่างเปล่า:').waitFor({ timeout: 10000 }).catch(() => {})
+  check('schedule, tried again: the week is shown', await page.locator('table:visible').count() === 1 && !await retry.count()); await x.context.close()
+}
+// on a phone everything that is pressed in the back office is 44x44 or more
+async function touchSizes() {
+  for (const name of ['dashboard', 'menu', 'categories', 'stock', 'settings', 'staff', 'schedule', 'health', 'import', 'templates', 'recipecost']) {
+    const x = await openContext(browser, { ...session, size: { width: 390, height: 844 }, intercept }), { page } = x
+    await page.goto(APP + PAGES[name]); await page.waitForTimeout(3000)
+    const small = await page.evaluate(() => [...document.querySelectorAll('.cafe-scope :is(button, select, textarea, input:not([type=checkbox], [type=radio], [type=file]))')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).visibility !== 'hidden' && (r.width < 43.5 || r.height < 43.5) && !e.closest('table input, .cafe-sidebar') }).map(e => `${(e.getAttribute('aria-label') || e.textContent || e.placeholder || e.tagName).trim().slice(0, 20)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`).slice(0, 8))
+    check(`${name} 390: touch areas 44x44`, !small.length, JSON.stringify(small)); await x.context.close()
+  }
+}
 const run = f => () => f().catch(e => check(f.name, false, String(e).slice(0, 300)))
 const jobs = Object.keys(PAGES).flatMap(n => [[n, 390], [n, 1440]])
 const more = [
-  run(menuKind), run(menuHalfSaved), run(importNoCategories), run(stockKeepsForm), run(baseUnread), run(baseInUse), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), () => fails('dashboard', 'ทำเลย'),
+  run(menuKind), run(menuHalfSaved), run(importNoCategories), run(stockKeepsForm), run(baseUnread), run(baseInUse), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), run(yesterdayOnly), run(backBetweenTabs), run(healthUnread), run(scheduleUnread), run(touchSizes), () => fails('dashboard', 'ทำเลย'),
   () => fails('categories', 'ยังไม่มีหมวดหมู่'), () => fails('menu', 'ไม่พบเมนู'), () => fails('recipecost', 'ยังไม่มีวัตถุดิบ'), () => fails('stock', 'ยังไม่มีวัตถุดิบ'), () => fails('health', 'ยังไม่ได้ตั้งชื่อร้าน'),
   () => form('stock', /วัตถุดิบชนิดใหม่/), () => form('stock', /รับของ/), () => form('categories', /เพิ่มหมวดหมู่/), () => form('recipecost', 'ราคาและกำไร'), () => form('recipecost', 'ต้นทุนร้าน'), () => form('menu', /เพิ่มเมนู/), () => form('employees', /เพิ่มพนักงาน/), () => form('team', /เชิญสมาชิก/),
 ]

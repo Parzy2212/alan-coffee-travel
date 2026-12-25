@@ -1,4 +1,4 @@
-import { authClient } from './supabase-auth'
+import { authClient, dbErrorText } from './supabase-auth'
 import { asksDrinkOptions, matchCategory, type KindCategory } from './menu-kind'
 
 export type ImportRow = {
@@ -82,7 +82,7 @@ async function getShopId(): Promise<string> {
     .eq('user_id', user.id)
     .maybeSingle()
 
-  if (error) throw new Error(`ดึง shop_id ไม่ได้: ${error.message}`)
+  if (error) throw new Error(`ดึง shop_id ไม่ได้: ${dbErrorText(error)}`)
   if (!su?.shop_id) throw new Error('ไม่พบร้านค้าที่เชื่อมกับบัญชีนี้')
   return su.shop_id
 }
@@ -93,7 +93,7 @@ async function getCategories() {
   if (_catCache) return _catCache
   const { data, error } = await authClient.from('categories').select('id, name, name_th, name_lo, parent_id').eq('is_active', true)
   // without the categories every row would come in with none, and food as a drink
-  if (error) throw new Error(`โหลดหมวดหมู่ไม่ได้: ${error.message}`)
+  if (error) throw new Error(`โหลดหมวดหมู่ไม่ได้: ${dbErrorText(error)}`)
   _catCache = data as KindCategory[]
   return _catCache
 }
@@ -117,7 +117,7 @@ export async function bulkInsertMenuItems(rows: ImportRow[]): Promise<{ created:
       is_active:       true,
       shop_id:         shopId,
     })
-    if (error) errs.push(`${row.product_name}: ${error.message}`)
+    if (error) errs.push(`${row.product_name}: ${dbErrorText(error)}`)
     else created++
   }
 
@@ -142,7 +142,7 @@ export async function bulkInsertInventory(rows: InventoryRow[]): Promise<{ creat
       is_active:     true,
       shop_id:       shopId,
     })
-    if (error) errs.push(`${row.name}: ${error.message}`)
+    if (error) errs.push(`${row.name}: ${dbErrorText(error)}`)
     else created++
   }
 

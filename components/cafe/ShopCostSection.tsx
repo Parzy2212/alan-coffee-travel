@@ -1,5 +1,7 @@
 'use client'
 
+import { dbErrorText } from '@/lib/supabase-auth'
+import { markSaved } from '@/lib/unsaved'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { authClient } from '@/lib/supabase-auth'
@@ -58,24 +60,24 @@ function ItemizedList({ items, onUpdate, emptyHint }: { items: ExpenseItem[]; on
   return (
     <div>
       {items.length === 0 && emptyHint && (
-        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.2)', marginBottom: 8 }}>{emptyHint}</div>
+        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', marginBottom: 8 }}>{emptyHint}</div>
       )}
       {items.map(item => (
         <div key={item.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 28px', gap: 8, alignItems: 'center', marginBottom: 6 }}>
-          <input
+          <input aria-label="ชื่อรายการ"
             value={item.name}
             onChange={e => updateItem(item.id, { name: e.target.value })}
             style={{ ...inputStyle, fontSize: 13 }}
             placeholder="ชื่อรายการ..."
           />
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <MoneyInput
+            <MoneyInput ariaLabel={`จำนวนเงิน ${item.name}`}
               value={item.amount || ''}
               onChange={raw => updateItem(item.id, { amount: parseInt(raw) || 0 })}
               style={{ ...inputStyle, textAlign: 'right' as const, fontSize: 13 }}
               placeholder="0"
             />
-            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', flexShrink: 0 }}>₭</span>
+            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>₭</span>
           </div>
           <button onClick={() => removeItem(item.id)}
             style={{ background: 'none', border: 'none', color: RED, cursor: 'pointer', fontSize: 18, lineHeight: 1, padding: 0, justifySelf: 'center' }}>
@@ -219,7 +221,7 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
     URL.revokeObjectURL(url)
   }
   const labelS: React.CSSProperties = { fontSize: 11, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 12 }
-  const dimS: React.CSSProperties   = { fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 4, lineHeight: 1.5 }
+  const dimS: React.CSSProperties   = { fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 4, lineHeight: 1.5 }
   const calcRow: React.CSSProperties = {
     display: 'flex', justifyContent: 'space-between', alignItems: 'center',
     padding: '10px 14px', backgroundColor: `${GOLD}10`, borderRadius: 8,
@@ -235,7 +237,7 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
           <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>{label}</span>
           <span style={{ fontSize: 15, fontWeight: 700, color: sliderColor }}>{val}{unit}</span>
         </div>
-        <input type="range" min={min} max={max} value={val}
+        <input aria-label={label} type="range" min={min} max={max} value={val}
           onChange={e => onChange({ ...settings, [fieldKey]: e.target.value })}
           style={{ width: '100%', accentColor: sliderColor, cursor: 'pointer' }} />
         {hint && <div style={dimS}>{hint}</div>}
@@ -247,10 +249,10 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 10, alignItems: 'center', marginBottom: 8 }}>
         <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>{label}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <MoneyInput value={settings[fieldKey] as string}
+          <MoneyInput ariaLabel={label} value={settings[fieldKey] as string}
             onChange={raw => onChange({ ...settings, [fieldKey]: raw })}
             style={{ ...inputStyle, flex: 1 }} placeholder={placeholder ?? '0'} />
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', flexShrink: 0 }}>₭</span>
+          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>₭</span>
         </div>
       </div>
     )
@@ -275,10 +277,10 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 10, alignItems: 'center', marginBottom: 8 }}>
           <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>ถุงกลับบ้าน</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <MoneyInput value={settings.cost_bag}
+            <MoneyInput ariaLabel="ถุงกลับบ้าน (กีบต่อถุง)" value={settings.cost_bag}
               onChange={raw => onChange({ ...settings, cost_bag: raw })}
               style={{ ...inputStyle, flex: 1 }} placeholder="500" />
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', flexShrink: 0 }}>₭/ถุง</span>
+            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>₭/ถุง</span>
           </div>
         </div>
         <div style={{ marginBottom: 10 }}>
@@ -286,7 +288,7 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
             <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>% ลูกค้าที่ขอถุง</span>
             <span style={{ fontSize: 14, fontWeight: 700, color: GOLD }}>{n('cost_bag_pct')}%</span>
           </div>
-          <input type="range" min={0} max={100} value={n('cost_bag_pct')}
+          <input aria-label="% ลูกค้าที่ขอถุง" type="range" min={0} max={100} value={n('cost_bag_pct')}
             onChange={e => onChange({ ...settings, cost_bag_pct: e.target.value })}
             style={{ width: '100%', accentColor: GOLD, cursor: 'pointer' }} />
         </div>
@@ -308,9 +310,9 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 10, alignItems: 'center', marginBottom: 10 }}>
           <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>น้ำแข็งต่อแก้วเย็น (g)</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <input type="number" min="0" value={settings.cost_ice_per_cup_g} onChange={set('cost_ice_per_cup_g')}
+            <input aria-label="น้ำแข็งต่อแก้วเย็น (g)" type="number" min="0" value={settings.cost_ice_per_cup_g} onChange={set('cost_ice_per_cup_g')}
               style={{ ...inputStyle, flex: 1 }} placeholder="175" />
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', flexShrink: 0 }}>g</span>
+            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>g</span>
           </div>
         </div>
         <div style={calcRow}>
@@ -325,7 +327,7 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
         <div style={labelS}>3. ค่าใช้จ่ายประจำเดือน</div>
 
         {/* Fixed expenses */}
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 10 }}>
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 10 }}>
           ค่าใช้จ่ายคงที่
         </div>
         {([
@@ -337,10 +339,10 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
           <div key={row.key} style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 10, alignItems: 'center', marginBottom: 8 }}>
             <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>{row.icon} {row.label}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <MoneyInput value={settings[row.key] as string}
+              <MoneyInput ariaLabel={row.label} value={settings[row.key] as string}
                 onChange={raw => onChange({ ...settings, [row.key]: raw })}
                 style={{ ...inputStyle, flex: 1 }} placeholder="0" />
-              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', flexShrink: 0 }}>₭</span>
+              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>₭</span>
             </div>
           </div>
         ))}
@@ -359,27 +361,27 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
             {salaryErr && <span role="alert" style={{ fontSize: 11, color: RED }}>{salaryErr}</span>}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <MoneyInput value={settings.overhead_salary}
+            <MoneyInput ariaLabel="เงินเดือนรวม" value={settings.overhead_salary}
               onChange={raw => onChange({ ...settings, overhead_salary: raw })}
               style={{ ...inputStyle, flex: 1 }} placeholder="0" />
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', flexShrink: 0 }}>₭</span>
+            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>₭</span>
           </div>
         </div>
 
         {/* Salary breakdown */}
         {salaryBreakdown.length > 0 && (
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginBottom: 14, lineHeight: 1.8, paddingLeft: 4 }}>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 14, lineHeight: 1.8, paddingLeft: 4 }}>
             <span style={{ color: GOLD, fontWeight: 600 }}>{salaryBreakdown.length} คน: </span>
             {salaryBreakdown.map((b, i) => (
               <span key={i}>
-                {i > 0 && <span style={{ color: 'rgba(255,255,255,0.2)' }}> + </span>}
-                <span style={{ color: b.monthly === 0 ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.6)' }}>
-                  {b.name} <span style={{ color: b.monthly === 0 ? 'rgba(255,255,255,0.2)' : GOLD }}>{b.monthly.toLocaleString()}₭</span>
-                  <span style={{ color: 'rgba(255,255,255,0.2)', fontSize: 10 }}> ({b.note})</span>
+                {i > 0 && <span style={{ color: 'rgba(255,255,255,0.55)' }}> + </span>}
+                <span style={{ color: b.monthly === 0 ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.6)' }}>
+                  {b.name} <span style={{ color: b.monthly === 0 ? 'rgba(255,255,255,0.55)' : GOLD }}>{b.monthly.toLocaleString()}₭</span>
+                  <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 10 }}> ({b.note})</span>
                 </span>
               </span>
             ))}
-            <span style={{ color: 'rgba(255,255,255,0.25)' }}> = รวม </span>
+            <span style={{ color: 'rgba(255,255,255,0.55)' }}> = รวม </span>
             <span style={{ color: GOLD, fontWeight: 700 }}>
               {salaryBreakdown.reduce((s, b) => s + b.monthly, 0).toLocaleString()} ₭
             </span>
@@ -389,7 +391,7 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
         <div style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.08)', marginBottom: 14 }} />
 
         {/* Consumables */}
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 10 }}>
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 10 }}>
           วัสดุสิ้นเปลือง (ค่าใช้จ่ายผันแปร)
         </div>
         <ItemizedList items={consumables} onUpdate={setConsumables} emptyHint="กด + เพิ่มรายการ เพื่อเพิ่มวัสดุสิ้นเปลือง" />
@@ -397,7 +399,7 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
         <div style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.08)', margin: '16px 0' }} />
 
         {/* Other expenses */}
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 10 }}>
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 10 }}>
           ค่าใช้จ่ายอื่นๆ
         </div>
         <ItemizedList items={otherItems} onUpdate={setOtherItems} emptyHint="เช่น ค่าการตลาด, ซ่อมบำรุง, ฯลฯ" />
@@ -410,7 +412,7 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
             { label: 'อื่นๆ',                  value: totalOther       },
           ].map(row => (
             <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)' }}>{row.label}</span>
+              <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>{row.label}</span>
               <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)', fontWeight: 600 }}>{row.value.toLocaleString()} ₭</span>
             </div>
           ))}
@@ -430,10 +432,10 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
             <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>เป้าหมายจำนวนแก้ว/เดือน</span>
             <span style={{ fontSize: 15, fontWeight: 700, color: GOLD }}>{n('target_cups_month').toLocaleString()} แก้ว</span>
           </div>
-          <input type="range" min={100} max={3000} step={50} value={n('target_cups_month', 500)}
+          <input aria-label="เป้าจำนวนแก้วต่อเดือน" type="range" min={100} max={3000} step={50} value={n('target_cups_month', 500)}
             onChange={e => onChange({ ...settings, target_cups_month: e.target.value })}
             style={{ width: '100%', accentColor: GOLD, cursor: 'pointer' }} />
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'rgba(255,255,255,0.25)', marginTop: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 4 }}>
             <span>100</span><span>3,000 แก้ว</span>
           </div>
         </div>
@@ -448,7 +450,7 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
             { label: 'บรรจุภัณฑ์ต่อแก้ว', value: packagingPerCup, color: GOLD },
           ].map(item => (
             <div key={item.label} style={{ backgroundColor: CARD, borderRadius: 10, padding: '12px 14px', border: `1px solid ${BORDER}` }}>
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 4 }}>{item.label}</div>
+              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 4 }}>{item.label}</div>
               <div style={{ fontSize: 22, fontWeight: 800, color: item.color }}>{item.value.toLocaleString()} ₭</div>
             </div>
           ))}
@@ -458,8 +460,8 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
             <span style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>ต้นทุน fixed ต่อแก้ว</span>
             <span style={{ fontSize: 26, fontWeight: 900, color: GOLD }}>{fixedPerCup.toLocaleString()} ₭</span>
           </div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>บรรจุภัณฑ์ {packagingPerCup.toLocaleString()} + overhead {overheadPerCup.toLocaleString()} ₭</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2 }}>+ ต้นทุนวัตถุดิบ (คำนวณในแท็บ สร้างสูตร)</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>บรรจุภัณฑ์ {packagingPerCup.toLocaleString()} + overhead {overheadPerCup.toLocaleString()} ₭</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>+ ต้นทุนวัตถุดิบ (คำนวณในแท็บ สร้างสูตร)</div>
           {totalOverhead > 0 && (
             <div style={{ marginTop: 10, padding: '8px 12px', backgroundColor: `${GOLD}18`, borderRadius: 8, fontSize: 13, color: GOLD, fontWeight: 600 }}>
               💡 ต้องขายอย่างน้อย {breakEvenPerDay} แก้ว/วัน เพื่อคุ้มทุน overhead
@@ -508,12 +510,13 @@ export function ShopCostPanel() {
       )
       const failed = COST_KEYS.filter((_, i) => results[i].error)
       if (failed.length) {
-        setSaveError(`บันทึกไม่สำเร็จ ${failed.length} รายการ (${results.find(r => r.error)?.error?.message ?? ''})`)
+        setSaveError(`บันทึกไม่สำเร็จ ${failed.length} รายการ (${dbErrorText(results.find(r => r.error)!.error!)})`)
         return
       }
       const { logAccountEvent } = await import('@/lib/account-events')
       await logAccountEvent('shop_settings_updated' as never, 'Shop costs updated').catch(() => {})
       setSaved(true)
+      markSaved()
       setTimeout(() => setSaved(false), 3000)
     } catch {
       setSaveError('บันทึกไม่สำเร็จ — เชื่อมต่อไม่ได้')
@@ -522,7 +525,7 @@ export function ShopCostPanel() {
     }
   }
 
-  if (loading) return <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14, padding: '20px 0' }}>กำลังโหลด...</div>
+  if (loading) return <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14, padding: '20px 0' }}>กำลังโหลด...</div>
 
   if (loadError) return (
     <div role="alert" style={{ padding: '20px 16px', backgroundColor: CARD, border: `1px solid ${RED}33`, borderRadius: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>

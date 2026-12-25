@@ -27,13 +27,15 @@ export function QuickActionsFAB() {
   }, [open])
 
   return (
-    <div ref={ref} style={{ position: 'fixed', bottom: 32, right: 32, zIndex: 900, display: 'flex', flexDirection: 'column-reverse', alignItems: 'flex-end', gap: 10 }}>
+    <div ref={ref} className="cafe-quick" style={{ position: 'fixed', bottom: 32, right: 32, zIndex: 900, display: 'flex', flexDirection: 'column-reverse', alignItems: 'flex-end', gap: 10 }}>
       <style>{ANIM}</style>
 
       {/* Main button */}
       <button
         onClick={() => setOpen(v => !v)}
         title="เมนูด่วน"
+        aria-label="เมนูด่วน"
+        aria-expanded={open}
         style={{
           width: 52, height: 52, borderRadius: '50%', border: 'none',
           backgroundColor: open ? 'rgba(201,168,76,0.85)' : GOLD,

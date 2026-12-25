@@ -7,7 +7,7 @@ import { cameraErrorText } from '@/lib/camera-error'
 import { ClockProofs } from '@/components/staff/ClockProofs'
 import { useShop } from '@/lib/use-shop'
 import { MoneyInput } from '@/components/MoneyInput'
-import {
+import { INPUT_BORDER,
   GOLD, BLACK, CARD, BORDER, RED, GREEN, ORANGE,
   StaffMember, StaffToday, StaffAnalytics, LeaveRequest, StaffForm,
   Badge, LoadingSpinner, staffListError,
@@ -73,7 +73,7 @@ function staffStatusColor(s: string): string {
   if (s === 'present') return GREEN
   if (s === 'late')    return ORANGE
   if (s === 'absent')  return RED
-  return 'rgba(255,255,255,0.3)'
+  return 'rgba(255,255,255,0.55)'
 }
 
 function staffStatusLabel(s: string): string {
@@ -124,13 +124,13 @@ function StaffTodayView() {
         ].map(k => (
           <div key={k.label} style={{ backgroundColor: CARD, borderRadius: 12, padding: '16px 18px', border: `1px solid ${BORDER}` }}>
             <div style={{ fontSize: 28, fontWeight: 800, color: k.color }}>{k.value}</div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginTop: 2 }}>{k.label}</div>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>{k.label}</div>
           </div>
         ))}
       </div>
 
       {loading ? (
-        <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 13 }}>กำลังโหลด...</div>
+        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>กำลังโหลด...</div>
       ) : loadErr ? (
         <div role="alert" style={{ padding: 16, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontSize: 13 }}>{loadErr}</div>
       ) : (
@@ -141,7 +141,7 @@ function StaffTodayView() {
               <StaffAvatar name={r.name} avatarUrl={r.photo_url} size={40} />
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 14, fontWeight: 600 }}>{r.name}{r.name_th ? ` · ${r.name_th}` : ''}</div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 1 }}>
+                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 1 }}>
                   {r.clock_in ? `เข้า ${new Date(r.clock_in).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}` : 'ยังไม่ลงชื่อ'}
                   {r.clock_out ? ` · ออก ${new Date(r.clock_out).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}` : ''}
                 </div>
@@ -178,32 +178,32 @@ function StaffPerfView() {
     })
   }, [])
 
-  if (loading) return <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 13 }}>กำลังโหลด...</div>
+  if (loading) return <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>กำลังโหลด...</div>
   if (loadErr) return <div role="alert" style={{ padding: 16, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontSize: 13 }}>{loadErr}</div>
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginBottom: 4 }}>ตรงเวลาและชั่วโมงงาน 30 วันล่าสุด</div>
+      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 4 }}>ตรงเวลาและชั่วโมงงาน 30 วันล่าสุด</div>
       {rows.map((r, i) => (
         <div key={r.staff_id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px',
           backgroundColor: CARD, borderRadius: 12, border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 18, fontWeight: 800, color: 'rgba(255,255,255,0.2)', width: 28 }}>#{i + 1}</div>
+          <div style={{ fontSize: 18, fontWeight: 800, color: 'rgba(255,255,255,0.55)', width: 28 }}>#{i + 1}</div>
           <StaffAvatar name={r.name} avatarUrl={r.photo_url} size={40} />
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 14, fontWeight: 600 }}>{r.name}</div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 2 }}>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>
               {r.days_present} วัน · {r.total_hours.toFixed(0)} ชม. · {r.total_orders} บิล
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: 16, fontWeight: 700, color: r.days_present === 0 ? 'rgba(255,255,255,0.3)' : r.punctuality_pct >= 90 ? GREEN : r.punctuality_pct >= 70 ? GOLD : RED }}>
+            <div style={{ fontSize: 16, fontWeight: 700, color: r.days_present === 0 ? 'rgba(255,255,255,0.55)' : r.punctuality_pct >= 90 ? GREEN : r.punctuality_pct >= 70 ? GOLD : RED }}>
               {r.days_present === 0 ? '—' : `${r.punctuality_pct.toFixed(0)}%`}
             </div>
-            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)' }}>ตรงเวลา</div>
+            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)' }}>ตรงเวลา</div>
           </div>
         </div>
       ))}
-      {rows.length === 0 && <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13 }}>ไม่มีข้อมูล</div>}
+      {rows.length === 0 && <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>ไม่มีข้อมูล</div>}
     </div>
   )
 }
@@ -321,13 +321,13 @@ function FaceEnrollModal({ staff, onClose, onSaved }: { staff: StaffMember; onCl
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
           <div>
             <div style={{ fontSize: 16, fontWeight: 700 }}>ถ่ายรูปพนักงาน</div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2 }}>{staff.name}{staff.name_th ? ` · ${staff.name_th}` : ''}</div>
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>{staff.name}{staff.name_th ? ` · ${staff.name_th}` : ''}</div>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: 22, lineHeight: 1 }}>×</button>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 22, lineHeight: 1 }}>×</button>
         </div>
 
         {status === 'idle' && (
-          <div style={{ textAlign: 'center', padding: '40px 0', color: 'rgba(255,255,255,0.4)', fontSize: 13 }}>กำลังเปิดกล้อง...</div>
+          <div style={{ textAlign: 'center', padding: '40px 0', color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>กำลังเปิดกล้อง...</div>
         )}
         {status === 'saved' && (
           <div style={{ textAlign: 'center', padding: '40px 0' }}>
@@ -370,7 +370,7 @@ function FaceEnrollModal({ staff, onClose, onSaved }: { staff: StaffMember; onCl
             {errMsg && <div style={{ color: RED, fontSize: 12, textAlign: 'center', marginBottom: 8 }}>{errMsg}</div>}
             <div style={{ display: 'flex', gap: 10 }}>
               <button onClick={retake} disabled={status === 'saving'}
-                style={{ flex: 1, padding: 12, borderRadius: 10, border: `1px solid ${BORDER}`, background: 'none', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontSize: 13 }}>
+                style={{ flex: 1, padding: 12, borderRadius: 10, border: `1px solid ${BORDER}`, background: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 13 }}>
                 ถ่ายใหม่
               </button>
               <button onClick={() => void save()} disabled={status === 'saving'}
@@ -536,7 +536,7 @@ function LeavesView() {
   const cardBorder = (s: string) => s === 'pending' ? GOLD + '44' : s === 'approved' ? GREEN + '33' : s === 'rejected' ? RED + '22' : BORDER
 
   if (noTable) return (
-    <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.3)', fontSize: 14 }}>
+    <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>
       ยังไม่มีตาราง leave_requests — กรุณา run SQL migration ก่อน
     </div>
   )
@@ -550,9 +550,9 @@ function LeavesView() {
             <div style={{ fontSize: 16, fontWeight: 700, color: '#fff', marginBottom: 20 }}>+ ขอลาใหม่</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
-                <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginBottom: 6, display: 'block' }}>พนักงาน *</label>
-                <select value={form.staff_id} onChange={e => setForm(f => ({ ...f, staff_id: e.target.value }))}
-                  style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: '#111', color: '#fff', fontSize: 14 }}>
+                <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 6, display: 'block' }}>พนักงาน *</label>
+                <select aria-label="พนักงาน" value={form.staff_id} onChange={e => setForm(f => ({ ...f, staff_id: e.target.value }))}
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${INPUT_BORDER}`, backgroundColor: '#111', color: '#fff', fontSize: 14 }}>
                   <option value="">เลือกพนักงาน</option>
                   {staffList.filter(s => s.is_active).map(s => (
                     <option key={s.id} value={s.id}>{s.name}{s.name_th ? ` (${s.name_th})` : ''}</option>
@@ -566,11 +566,11 @@ function LeavesView() {
                 )}
               </div>
               <div>
-                <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginBottom: 6, display: 'block' }}>ประเภทการลา *</label>
+                <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 6, display: 'block' }}>ประเภทการลา *</label>
                 <div style={{ display: 'flex', gap: 8 }}>
                   {(['sick', 'personal', 'vacation'] as const).map(t => (
                     <button key={t} onClick={() => setForm(f => ({ ...f, leave_type: t }))}
-                      style={{ flex: 1, padding: '9px 4px', borderRadius: 8, border: `1px solid ${form.leave_type === t ? GOLD : BORDER}`, backgroundColor: form.leave_type === t ? GOLD + '18' : 'transparent', color: form.leave_type === t ? GOLD : 'rgba(255,255,255,0.5)', fontSize: 13, cursor: 'pointer', fontWeight: form.leave_type === t ? 700 : 400 }}>
+                      style={{ flex: 1, padding: '9px 4px', borderRadius: 8, border: `1px solid ${form.leave_type === t ? GOLD : BORDER}`, backgroundColor: form.leave_type === t ? GOLD + '18' : 'transparent', color: form.leave_type === t ? GOLD : 'rgba(255,255,255,0.55)', fontSize: 13, cursor: 'pointer', fontWeight: form.leave_type === t ? 700 : 400 }}>
                       {leaveLabel(t)}
                     </button>
                   ))}
@@ -578,24 +578,24 @@ function LeavesView() {
               </div>
               <div style={{ display: 'flex', gap: 10 }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginBottom: 6, display: 'block' }}>วันที่เริ่ม *</label>
-                  <input type="date" value={form.start_date} onChange={e => setForm(f => ({ ...f, start_date: e.target.value }))}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: '#111', color: '#fff', fontSize: 14, boxSizing: 'border-box' }} />
+                  <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 6, display: 'block' }}>วันที่เริ่ม *</label>
+                  <input aria-label="วันที่เริ่ม" type="date" value={form.start_date} onChange={e => setForm(f => ({ ...f, start_date: e.target.value }))}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${INPUT_BORDER}`, backgroundColor: '#111', color: '#fff', fontSize: 14, boxSizing: 'border-box' }} />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginBottom: 6, display: 'block' }}>วันที่สิ้นสุด *</label>
-                  <input type="date" value={form.end_date} onChange={e => setForm(f => ({ ...f, end_date: e.target.value }))} min={form.start_date}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: '#111', color: '#fff', fontSize: 14, boxSizing: 'border-box' }} />
+                  <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 6, display: 'block' }}>วันที่สิ้นสุด *</label>
+                  <input aria-label="วันที่สิ้นสุด" type="date" value={form.end_date} onChange={e => setForm(f => ({ ...f, end_date: e.target.value }))} min={form.start_date}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${INPUT_BORDER}`, backgroundColor: '#111', color: '#fff', fontSize: 14, boxSizing: 'border-box' }} />
                 </div>
               </div>
               {form.start_date && form.end_date && form.end_date >= form.start_date && (
                 <div style={{ fontSize: 12, color: GOLD }}>รวม {daysBetween(form.start_date, form.end_date)} วัน</div>
               )}
               <div>
-                <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginBottom: 6, display: 'block' }}>เหตุผล</label>
-                <textarea value={form.reason} onChange={e => setForm(f => ({ ...f, reason: e.target.value }))}
+                <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 6, display: 'block' }}>เหตุผล</label>
+                <textarea aria-label="เหตุผล" value={form.reason} onChange={e => setForm(f => ({ ...f, reason: e.target.value }))}
                   rows={3} placeholder="ระบุเหตุผล (ถ้ามี)"
-                  style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: '#111', color: '#fff', fontSize: 14, resize: 'vertical', boxSizing: 'border-box' }} />
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${INPUT_BORDER}`, backgroundColor: '#111', color: '#fff', fontSize: 14, resize: 'vertical', boxSizing: 'border-box' }} />
               </div>
               {formErr && <div style={{ fontSize: 12, color: RED }}>{formErr}</div>}
               <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
@@ -604,7 +604,7 @@ function LeavesView() {
                   {submitting ? 'กำลังบันทึก...' : 'ส่งคำขอลา'}
                 </button>
                 <button onClick={() => { setShowModal(false); setFormErr('') }}
-                  style={{ padding: '12px 20px', borderRadius: 9, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.5)', fontSize: 14, cursor: 'pointer' }}>
+                  style={{ padding: '12px 20px', borderRadius: 9, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.55)', fontSize: 14, cursor: 'pointer' }}>
                   ยกเลิก
                 </button>
               </div>
@@ -615,7 +615,7 @@ function LeavesView() {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>
+          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>
             คำขอลาทั้งหมด {leaves.length} รายการ · รอดำเนินการ {leaves.filter(l => l.status === 'pending').length} รายการ
           </span>
           <button onClick={() => setShowModal(true)}
@@ -629,7 +629,7 @@ function LeavesView() {
         {loading ? <LoadingSpinner /> : loadErr ? (
           <div role="alert" style={{ padding: 16, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontSize: 13 }}>{loadErr}</div>
         ) : leaves.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: 60, color: 'rgba(255,255,255,0.2)' }}>ไม่มีคำขอลา</div>
+          <div style={{ textAlign: 'center', padding: 60, color: 'rgba(255,255,255,0.55)' }}>ไม่มีคำขอลา</div>
         ) : (
           leaves.map(lv => (
             <div key={lv.id} style={{ padding: '16px 18px', borderRadius: 12, backgroundColor: CARD, border: `1px solid ${cardBorder(lv.status)}`, display: 'flex', gap: 16, alignItems: 'center' }}>
@@ -638,12 +638,12 @@ function LeavesView() {
                   <span style={{ fontWeight: 700, fontSize: 14 }}>{lv.staff?.name ?? lv.staff_id.slice(0, 8)}</span>
                   <Badge label={leaveLabel(lv.leave_type)} bg={GOLD + '18'} color={GOLD} />
                   <Badge label={statusLabel(lv.status)} bg={statusColor(lv.status) + '18'} color={statusColor(lv.status)} />
-                  <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>{daysBetween(lv.start_date, lv.end_date)} วัน</span>
+                  <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>{daysBetween(lv.start_date, lv.end_date)} วัน</span>
                 </div>
-                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>
+                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>
                   {lv.start_date} → {lv.end_date}
-                  {lv.reason && <span style={{ marginLeft: 10, color: 'rgba(255,255,255,0.3)' }}>· {lv.reason}</span>}
-                  <span style={{ marginLeft: 10, color: 'rgba(255,255,255,0.2)', fontSize: 11 }}>{new Date(lv.created_at).toLocaleDateString('th-TH')}</span>
+                  {lv.reason && <span style={{ marginLeft: 10, color: 'rgba(255,255,255,0.55)' }}>· {lv.reason}</span>}
+                  <span style={{ marginLeft: 10, color: 'rgba(255,255,255,0.55)', fontSize: 11 }}>{new Date(lv.created_at).toLocaleDateString('th-TH')}</span>
                 </div>
               </div>
               {lv.status === 'pending' && (
@@ -720,7 +720,7 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
     const pEntry = perfMap[s.id]
 
     let statusBadgeLabel = staffStatusLabel('none')
-    let statusBadgeColor = 'rgba(255,255,255,0.3)'
+    let statusBadgeColor = 'rgba(255,255,255,0.55)'
     const lateBy = s.is_active && t && todayState(t) === 'late' && t.late_minutes ? ` ${t.late_minutes} นาที` : ''
     if (!s.is_active) {
       statusBadgeLabel = 'ปิดใช้งาน'
@@ -777,7 +777,7 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
               </span>
             </div>
             {t?.clock_in && (
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)', marginTop: 4 }}>
+              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', marginTop: 4 }}>
                 เข้า {new Date(t.clock_in).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}
               </div>
             )}
@@ -787,7 +787,7 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
         <div style={{
           width: '100%', paddingLeft: 18, paddingRight: 4,
           display: 'flex', alignItems: 'center', gap: 8,
-          fontSize: 11, color: 'rgba(255,255,255,0.28)',
+          fontSize: 11, color: 'rgba(255,255,255,0.55)',
         }}>
           {pEntry && pEntry.days_present > 0
             ? <span>30 วันล่าสุด มา {pEntry.days_present} วัน · ตรงเวลา {pEntry.punctuality_pct.toFixed(0)}%</span>
@@ -819,7 +819,7 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
             style={{
               width: '100%', padding: '10px 14px', borderRadius: 10,
               border: `1px solid ${RED}22`, background: `${RED}06`,
-              color: 'rgba(255,255,255,0.4)', fontWeight: 600, fontSize: 13,
+              color: 'rgba(255,255,255,0.55)', fontWeight: 600, fontSize: 13,
               cursor: 'pointer', textAlign: 'left', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
             }}
           >
@@ -980,7 +980,7 @@ function StaffProfileView({
   const fieldStyle: React.CSSProperties = {
     ...inputStyle, fontSize: 13,
   }
-  const labelSt: React.CSSProperties = { fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 4 }
+  const labelSt: React.CSSProperties = { fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 4 }
 
   const salaryTypeLabel = (t: string | null) =>
     t === 'daily' ? 'รายวัน' : t === 'hourly' ? 'รายชั่วโมง' : 'รายเดือน'
@@ -1001,7 +1001,7 @@ function StaffProfileView({
         <StaffAvatar name={staff.name} avatarUrl={staff.avatar_url ?? staff.photo_url} size={80} />
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 20, fontWeight: 800 }}>{staff.name}</div>
-          {staff.name_th && <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', marginTop: 2 }}>{staff.name_th}</div>}
+          {staff.name_th && <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>{staff.name_th}</div>}
           <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <Badge label={roleLabel(staff.role)} bg={`${GOLD}18`} color={GOLD} />
             {staff.is_active
@@ -1010,7 +1010,7 @@ function StaffProfileView({
             }
           </div>
           {staff.start_date && (
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 6 }}>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 6 }}>
               เริ่มงาน {new Date(staff.start_date).toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: 'numeric' })}
             </div>
           )}
@@ -1021,7 +1021,7 @@ function StaffProfileView({
 
       {/* Stats grid */}
       {loadingPerf ? (
-        <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13 }}>กำลังโหลดข้อมูล...</div>
+        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>กำลังโหลดข้อมูล...</div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
           {[
@@ -1032,7 +1032,7 @@ function StaffProfileView({
           ].map(k => (
             <div key={k.label} style={{ backgroundColor: CARD, borderRadius: 10, padding: '12px 10px', border: `1px solid ${BORDER}`, textAlign: 'center' }}>
               <div style={{ fontSize: 20, fontWeight: 800, color: k.color }}>{String(k.value)}</div>
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', marginTop: 3 }}>{k.label}</div>
+              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', marginTop: 3 }}>{k.label}</div>
             </div>
           ))}
         </div>
@@ -1041,12 +1041,12 @@ function StaffProfileView({
       {/* Salary: owner only (082 gives a manager NULL pay data) */}
       {isOwner && (
         <div style={{ backgroundColor: CARD, borderRadius: 12, padding: '14px 16px', border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 6 }}>เงินเดือน</div>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 6 }}>เงินเดือน</div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
             <span style={{ fontSize: 22, fontWeight: 800, color: GOLD }}>
               {staff.salary ? new Intl.NumberFormat('lo-LA').format(staff.salary) : '—'} ₭
             </span>
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>{salaryTypeLabel(staff.salary_type)}</span>
+            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>{salaryTypeLabel(staff.salary_type)}</span>
           </div>
         </div>
       )}
@@ -1054,23 +1054,23 @@ function StaffProfileView({
       {/* Leave balance */}
       {!loadingPerf && (
         <div style={{ backgroundColor: CARD, borderRadius: 12, padding: '14px 16px', border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 6 }}>วันลาคงเหลือ</div>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 6 }}>วันลาคงเหลือ</div>
           <div style={{ fontSize: 26, fontWeight: 800, color: GREEN }}>{leaveBalance ?? '—'}</div>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 3 }}>ใช้ไปแล้ว {leaveDaysUsed} / 30 วัน</div>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 3 }}>ใช้ไปแล้ว {leaveDaysUsed} / 30 วัน</div>
         </div>
       )}
 
       {/* Scheduled shifts this week */}
       {!loadingPerf && (
         <div style={{ backgroundColor: CARD, borderRadius: 12, padding: '14px 16px', border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 8 }}>กะสัปดาห์นี้</div>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 8 }}>กะสัปดาห์นี้</div>
           {weekShifts.length === 0 ? (
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.25)' }}>ไม่มีกะ</div>
+            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>ไม่มีกะ</div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {weekShifts.map((ws, idx) => (
                 <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', minWidth: 90 }}>
+                  <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', minWidth: 90 }}>
                     {new Date(ws.date + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'short', day: '2-digit', month: 'short' })}
                   </span>
                   <span style={{ fontSize: 12, color: GOLD }}>{shiftLabel(ws.shift)}</span>
@@ -1084,7 +1084,7 @@ function StaffProfileView({
       {/* Last 7 days attendance */}
       {attendance.length > 0 && (
         <div style={{ backgroundColor: CARD, borderRadius: 12, padding: '14px 16px', border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 10 }}>การเข้างาน 7 วันล่าสุด</div>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 10 }}>การเข้างาน 7 วันล่าสุด</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {attendance.map(a => (
               <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -1094,7 +1094,7 @@ function StaffProfileView({
                 </div>
                 <div style={{ fontSize: 11, color: staffStatusColor(a.status) }}>{staffStatusLabel(a.status)}</div>
                 {a.clock_in && (
-                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.25)', marginLeft: 'auto' }}>
+                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginLeft: 'auto' }}>
                     {new Date(a.clock_in).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}
                     {a.clock_out ? ` – ${new Date(a.clock_out).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}` : ''}
                   </div>
@@ -1112,12 +1112,12 @@ function StaffProfileView({
         <div style={{ backgroundColor: CARD, borderRadius: 14, padding: '18px 16px', border: `1px solid ${GOLD}44` }}>
           <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 14 }}>แก้ไขข้อมูลพนักงาน</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <div><div style={labelSt}>ชื่อ (แก้ที่ พนักงานและ PIN)</div><input value={staff.name} readOnly disabled style={{ ...fieldStyle, opacity: 0.6 }} /></div>
-            <div><div style={labelSt}>ชื่อ (ภาษาไทย)</div><input value={form.name_th} onChange={fld('name_th')} style={fieldStyle} /></div>
-            <div><div style={labelSt}>เบอร์โทร</div><input value={form.phone} onChange={fld('phone')} style={fieldStyle} /></div>
+            <div><div style={labelSt}>ชื่อ (แก้ที่ พนักงานและ PIN)</div><input aria-label="ชื่อ" value={staff.name} readOnly disabled style={{ ...fieldStyle, opacity: 0.6 }} /></div>
+            <div><div style={labelSt}>ชื่อ (ภาษาไทย)</div><input aria-label="ชื่อ (ภาษาไทย)" value={form.name_th} onChange={fld('name_th')} style={fieldStyle} /></div>
+            <div><div style={labelSt}>เบอร์โทร</div><input aria-label="เบอร์โทร" value={form.phone} onChange={fld('phone')} style={fieldStyle} /></div>
             <div>
               <div style={labelSt}>ตำแหน่ง</div>
-              <select value={form.role} onChange={fld('role')} style={fieldStyle}>
+              <select aria-label="ตำแหน่ง" value={form.role} onChange={fld('role')} style={fieldStyle}>
                 <option value="owner">เจ้าของ</option>
                 <option value="manager">ผู้จัดการ</option>
                 <option value="barista">บาริสต้า</option>
@@ -1126,24 +1126,24 @@ function StaffProfileView({
             </div>
             <div>
               <div style={labelSt}>ประเภทเงินเดือน</div>
-              <select value={form.salary_type} onChange={fld('salary_type')} style={fieldStyle}>
+              <select aria-label="ประเภทเงินเดือน" value={form.salary_type} onChange={fld('salary_type')} style={fieldStyle}>
                 <option value="monthly">รายเดือน</option>
                 <option value="daily">รายวัน</option>
                 <option value="hourly">รายชั่วโมง</option>
               </select>
             </div>
-            <div><div style={labelSt}>เงินเดือน (LAK)</div><MoneyInput value={form.salary} onChange={fMoney('salary')} style={fieldStyle} placeholder="0" /></div>
+            <div><div style={labelSt}>เงินเดือน (LAK)</div><MoneyInput ariaLabel="เงินเดือน (LAK)" value={form.salary} onChange={fMoney('salary')} style={fieldStyle} placeholder="0" /></div>
             {form.salary_type === 'hourly' && (
               <div>
                 <div style={labelSt}>ชั่วโมงทำงาน/วัน</div>
-                <input type="number" min="1" max="24" value={form.hours_per_day}
+                <input aria-label="ชั่วโมงทำงาน/วัน" type="number" min="1" max="24" value={form.hours_per_day}
                   onChange={fld('hours_per_day')} style={fieldStyle} placeholder="8" />
               </div>
             )}
-            <div><div style={labelSt}>เวลาเริ่มงาน</div><input type="time" value={form.scheduled_start_time} onChange={fld('scheduled_start_time')} style={fieldStyle} /></div>
+            <div><div style={labelSt}>เวลาเริ่มงาน</div><input aria-label="เวลาเริ่มงาน" type="time" value={form.scheduled_start_time} onChange={fld('scheduled_start_time')} style={fieldStyle} /></div>
             <div style={{ gridColumn: 'span 2' }}>
               <div style={labelSt}>ทักษะ (คั่นด้วยจุลภาค)</div>
-              <input value={form.skills} onChange={fld('skills')} style={fieldStyle} placeholder="บาริสต้า, เบเกอรี่..." />
+              <input aria-label="ทักษะ" value={form.skills} onChange={fld('skills')} style={fieldStyle} placeholder="บาริสต้า, เบเกอรี่..." />
             </div>
           </div>
           {errMsg && <div style={{ color: RED, fontSize: 12, marginTop: 8 }}>{errMsg}</div>}
@@ -1153,7 +1153,7 @@ function StaffProfileView({
               {saving ? 'กำลังบันทึก...' : 'บันทึก'}
             </button>
             <button onClick={() => setShowEdit(false)}
-              style={{ padding: '9px 18px', borderRadius: 8, border: `1px solid ${BORDER}`, background: 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: 13 }}>
+              style={{ padding: '9px 18px', borderRadius: 8, border: `1px solid ${BORDER}`, background: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 13 }}>
               ยกเลิก
             </button>
           </div>
@@ -1173,7 +1173,7 @@ function StaffProfileView({
             style={{ padding: '10px 18px', borderRadius: 9, border: `1px solid ${BORDER}`, background: 'none', color: 'rgba(255,255,255,0.55)', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
             ถ่ายรูปหน้า
           </button>
-          <div style={{ width: '100%', fontSize: 12, color: 'rgba(255,255,255,0.5)', lineHeight: 1.6 }}>
+          <div style={{ width: '100%', fontSize: 12, color: 'rgba(255,255,255,0.55)', lineHeight: 1.6 }}>
             ชื่อ PIN และการเปิด/ปิดใช้งาน แก้ที่ <a href={EMPLOYEES_PAGE} style={{ color: GOLD, fontWeight: 700, textDecoration: 'none' }}>พนักงานและ PIN →</a> (PIN เดียวใช้ทั้งหน้าขายและลงเวลา)
           </div>
         </div>
@@ -1241,7 +1241,7 @@ export default function StaffTab() {
             <button key={s.id} onClick={() => setView(s.id)}
               style={{
                 padding: '8px 14px', whiteSpace: 'nowrap', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13,
-                color: view === s.id ? GOLD : 'rgba(255,255,255,0.4)',
+                color: view === s.id ? GOLD : 'rgba(255,255,255,0.55)',
                 fontWeight: view === s.id ? 600 : 400,
                 borderBottom: view === s.id ? `2px solid ${GOLD}` : '2px solid transparent',
                 marginBottom: -1, transition: 'all .15s',
@@ -1278,7 +1278,7 @@ export default function StaffTab() {
               ⬇ CSV
             </button>}
             {csvErr && <span role="alert" style={{ fontSize: 11, color: RED }}>{csvErr}</span>}
-            <a href="/staff"
+            <a className="cafe-tap" href="/staff"
               style={{ fontSize: 11, color: GOLD, textDecoration: 'none', padding: '4px 10px', border: `1px solid ${GOLD}44`, borderRadius: 6 }}>
               จอลงเวลา →
             </a>
@@ -1297,7 +1297,7 @@ export default function StaffTab() {
       {view === 'profile' && selectedStaff && (
         <div>
           <button onClick={handleBack}
-            style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.45)', cursor: 'pointer', fontSize: 13, marginBottom: 20, padding: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+            style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 13, marginBottom: 20, padding: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
             ← กลับรายชื่อ
           </button>
           <StaffProfileView

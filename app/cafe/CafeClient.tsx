@@ -1,5 +1,6 @@
 'use client'
 
+import { markSaved } from '@/lib/unsaved'
 import Link from 'next/link'
 import { lazy, Suspense, useEffect, useState, useCallback, useRef } from 'react'
 import {
@@ -13,7 +14,7 @@ import { CurrencySection } from '@/components/shop/CurrencySection'
 import { DEFAULT_RATES, parseRates, parseDisplayCurrencies } from '@/lib/currency'
 import { RECEIPT_LAYOUT_DEFAULTS, SHOP_DEVICE_KEYS, applyShopSettingsToDevice, readDeviceShopSetting } from '@/lib/shop-device-settings'
 import { COST_KEYS } from '@/components/cafe/ShopCostSection'
-import { LoadError } from '@/components/cafe/shared'
+import { LoadError, Badge, Toast, LoadingSpinner, SectionCard, Field, inputStyle, btnStyle, btnStyleSm, INPUT_BORDER } from '@/components/cafe/shared'
 import type { StaffToday, StaffAnalytics } from '@/components/cafe/shared'
 import { AvatarDropdown } from '@/components/AvatarDropdown'
 import { useAuth } from '@/contexts/AuthContext'
@@ -216,87 +217,10 @@ function currentHourVientiane(): number {
   return parseInt(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'Asia/Vientiane' }), 10)
 }
 
-// ─── Shared Styles ────────────────────────────────────────────────────────────
-
-const inputStyle: React.CSSProperties = {
-  backgroundColor: '#1a1a1a',
-  border: '1px solid rgba(255,255,255,0.12)',
-  borderRadius: 7, color: '#fff', fontSize: 14,
-  padding: '8px 12px', boxSizing: 'border-box', width: '100%',
-}
-
-const labelStyle: React.CSSProperties = {
-  display: 'block', fontSize: 11, color: 'rgba(255,255,255,0.38)',
-  letterSpacing: '1px', marginBottom: 5, textTransform: 'uppercase',
-}
-
-function btnStyle(bg: string): React.CSSProperties {
-  return {
-    backgroundColor: bg, border: 'none', borderRadius: 8,
-    color: bg === GOLD ? BLACK : '#fff',
-    cursor: 'pointer', fontSize: 13, fontWeight: 600, padding: '8px 16px', flexShrink: 0,
-  }
-}
-function btnStyleSm(bg: string, color?: string): React.CSSProperties {
-  return { ...btnStyle(bg), padding: '4px 10px', fontSize: 12, color: color ?? (bg === GOLD ? BLACK : '#fff') }
-}
-
-// ─── Small Components ─────────────────────────────────────────────────────────
-
-function Badge({ label, bg, color }: { label: string; bg: string; color: string }) {
-  return (
-    <span style={{
-      fontSize: 11, fontWeight: 600, lineHeight: 1,
-      padding: '3px 9px', borderRadius: 20,
-      backgroundColor: bg, color, whiteSpace: 'nowrap', flexShrink: 0,
-    }}>{label}</span>
-  )
-}
-
-function Toast({ msg }: { msg: string | null }) {
-  if (!msg) return null
-  const isErr = msg.startsWith('เกิดข้อผิดพลาด')
-  return (
-    <div style={{
-      marginBottom: 16, padding: '10px 16px', borderRadius: 8, fontSize: 13,
-      backgroundColor: isErr ? '#2a0a0a' : '#0d1f17',
-      border: `1px solid ${isErr ? RED + '44' : GREEN + '44'}`,
-      color: isErr ? RED : GREEN,
-    }}>{msg}</div>
-  )
-}
-
-function LoadingSpinner() {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 0', color: 'rgba(255,255,255,0.2)', fontSize: 14 }}>
-      กำลังโหลด...
-    </div>
-  )
-}
-
-function SectionCard({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <div style={{ backgroundColor: CARD, border: `1px solid ${BORDER}`, borderRadius: 14, overflow: 'hidden' }}>
-      <div style={{
-        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-        padding: '16px 22px', borderBottom: `1px solid ${BORDER}`,
-      }}>
-        <span style={{ fontSize: 12, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase', fontWeight: 600 }}>{title}</span>
-        {action}
-      </div>
-      <div style={{ padding: '20px 22px' }}>{children}</div>
-    </div>
-  )
-}
-
 // shown where a figure could not be read, so a failure never looks like 0 or "no sales"
 const UNREAD = 'อ่านไม่ได้'
 function Unread() {
   return <div style={{ fontSize: 13, color: RED, padding: '12px 0' }}>{UNREAD} ลองโหลดหน้านี้ใหม่</div>
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div><label style={labelStyle}>{label}</label>{children}</div>
 }
 
 // ─── KPI Card ─────────────────────────────────────────────────────────────────
@@ -328,7 +252,7 @@ function KPICard({
             <span
               onMouseEnter={() => setTipOpen(true)}
               onMouseLeave={() => setTipOpen(false)}
-              style={{ fontSize: 11, color: 'rgba(255,255,255,0.2)', cursor: 'help', userSelect: 'none', lineHeight: 1 }}
+              style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', cursor: 'help', userSelect: 'none', lineHeight: 1 }}
             >?</span>
             {tipOpen && (
               <div style={{
@@ -346,7 +270,7 @@ function KPICard({
       </div>
       <div style={{ fontSize: 22, fontWeight: 800, color: accent ? GOLD : warn ? RED : '#fff', lineHeight: 1.1, letterSpacing: '-0.5px' }}>{value}</div>
       {pctLabel && <div style={{ fontSize: 12, fontWeight: 600, color: pctColor }}>{pctLabel}</div>}
-      {sub && !pctLabel && <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.28)' }}>{sub}</div>}
+      {sub && !pctLabel && <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>{sub}</div>}
     </div>
   )
 }
@@ -361,7 +285,7 @@ function DonutChart({ title, data, colors }: { title: string; data: DonutEntry[]
     return (
       <div style={{ textAlign: 'center' }}>
         <div style={{ fontSize: 12, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 12 }}>{title}</div>
-        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.2)', padding: '32px 0' }}>ยังไม่มีข้อมูล</div>
+        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', padding: '32px 0' }}>ยังไม่มีข้อมูล</div>
       </div>
     )
   }
@@ -381,7 +305,7 @@ function DonutChart({ title, data, colors }: { title: string; data: DonutEntry[]
           textAlign: 'center', pointerEvents: 'none',
         }}>
           <div style={{ fontSize: 22, fontWeight: 800, color: '#fff', lineHeight: 1 }}>{total}</div>
-          <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', letterSpacing: '1px' }}>รายการ</div>
+          <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', letterSpacing: '1px' }}>รายการ</div>
         </div>
       </div>
       <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -392,7 +316,7 @@ function DonutChart({ title, data, colors }: { title: string; data: DonutEntry[]
               <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>{d.name}</span>
             </div>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-              <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>{d.value}</span>
+              <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>{d.value}</span>
               <span style={{ fontSize: 12, fontWeight: 700, color: '#fff', minWidth: 34, textAlign: 'right' }}>
                 {Math.round(d.value / total * 100)}%
               </span>
@@ -406,6 +330,16 @@ function DonutChart({ title, data, colors }: { title: string; data: DonutEntry[]
 
 // ─── Dashboard Tab ────────────────────────────────────────────────────────────
 
+type Period = 'today' | 'yesterday' | 'week' | 'month'
+// from / to: how many days back, for the figures that take dates. days: for the ones that only take "the last N days"
+const PERIODS: Record<Period, { label: string; from: number; to: number; days: number | null }> = {
+  today:     { label: 'วันนี้',     from: 0,  to: 0, days: 1 },
+  yesterday: { label: 'เมื่อวาน', from: 1,  to: 1, days: null },
+  week:      { label: '7 วัน',     from: 6,  to: 0, days: 7 },
+  month:     { label: '30 วัน',    from: 29, to: 0, days: 30 },
+}
+const NOT_ASKED = { data: null, error: null }
+
 function DashboardTab() {
   const { user } = useAuth()
   // null = could not be read; the screen says so instead of showing 0
@@ -418,16 +352,16 @@ function DashboardTab() {
   const [loading,      setLoading]      = useState(true)
   const [salesErr,     setSalesErr]     = useState<string | null>(null)
   const [rpcErr,       setRpcErr]       = useState<string | null>(null)
-  const [period,       setPeriod]       = useState<'today' | 'week' | 'month'>('today')
+  const [period,       setPeriod]       = useState<Period>('today')
   const newestSales = useRef<Promise<void>>(Promise.resolve())
 
   const loadSales = useCallback(() => {
     const run = async (): Promise<void> => {
-      const pDays = period === 'today' ? 1 : period === 'week' ? 7 : 30
+      const { from, to } = PERIODS[period]
       const [sum, yest, hours] = await Promise.allSettled([
-        fetchSalesSummary(laoDate(pDays - 1), laoDate()),
+        fetchSalesSummary(laoDate(from), laoDate(to)),
         fetchSalesSummary(laoDate(1), laoDate(1)),
-        authClient.rpc('get_hourly_sales', { p_date: laoDate() }).then(({ data, error }) => {
+        authClient.rpc('get_hourly_sales', { p_date: laoDate(to) }).then(({ data, error }) => {
           if (error) throw new Error(dbErrorText(error))
           return data as HourlySale[]
         }),
@@ -449,13 +383,14 @@ function DashboardTab() {
   useEffect(() => {
     async function load() {
       setLoading(true)
-      const pDays = period === 'today' ? 1 : period === 'week' ? 7 : 30
+      // these count back from today (p_days): yesterday alone cannot be asked, so its screen leaves them out
+      const { days } = PERIODS[period]
 
       const [, cRes, qRes, svRes] = await Promise.all([
         loadSales(),
-        authClient.rpc('get_customization_stats', { p_days: pDays }),
-        authClient.rpc('get_queue_performance', { p_days: pDays }),
-        authClient.rpc('get_stock_value'),
+        days ? authClient.rpc('get_customization_stats', { p_days: days }) : NOT_ASKED,
+        days ? authClient.rpc('get_queue_performance', { p_days: days }) : NOT_ASKED,
+        days ? authClient.rpc('get_stock_value') : NOT_ASKED,
       ])
 
       if (stale) return
@@ -492,7 +427,7 @@ function DashboardTab() {
   const curHour = currentHourVientiane()
   const chartData = (hourly ?? [])
     .filter(h => h.hour >= 6 && h.hour <= 22)
-    .map(h => ({ ...h, label: fmtHour(h.hour), isCurrent: h.hour === curHour }))
+    .map(h => ({ ...h, label: fmtHour(h.hour), isCurrent: period === 'today' && h.hour === curHour }))
 
   const sweetData: DonutEntry[] = ['หวานปกติ', 'หวานน้อย', 'ไม่หวาน', 'ไม่ระบุ']
     .map(l => ({ name: l, value: Number(custom?.find(c => c.category === 'sweetness' && c.label === l)?.cnt ?? 0) }))
@@ -506,8 +441,11 @@ function DashboardTab() {
     ? hourly.reduce((max, h) => h.order_count > max.order_count ? h : max, hourly[0])
     : null
 
-  const periodLabel = period === 'today' ? 'วันนี้' : period === 'week' ? '7 วัน' : '30 วัน'
-  const periodText  = period === 'today' ? 'วันนี้' : `${periodLabel}ล่าสุด รวมวันนี้`
+  const periodLabel = PERIODS[period].label
+  const periodText  = period === 'week' || period === 'month' ? `${periodLabel}ล่าสุด รวมวันนี้` : periodLabel
+  const oneDay      = period === 'today' || period === 'yesterday'
+  // only the figures that can be limited to the chosen days are on the screen
+  const counted     = period !== 'yesterday'
   const margin      = sales && marginPct(sales)
   const menu        = sales?.menus ?? []
 
@@ -521,7 +459,7 @@ function DashboardTab() {
       )}
 
       {/* Personalized greeting */}
-      <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.45)', fontStyle: 'italic', marginBottom: 16 }}>
+      <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)', fontStyle: 'italic', marginBottom: 16 }}>
         {greeting(user?.user_metadata?.full_name)}
       </div>
 
@@ -545,22 +483,22 @@ function DashboardTab() {
           >
             <div style={{ fontSize: 22, marginBottom: 6 }}>{icon}</div>
             <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', marginBottom: 2 }}>{title}</div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)' }}>{sub}</div>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>{sub}</div>
           </a>
         ))}
       </div>
 
       {/* ── Period selector ── */}
       <div style={{ display: 'flex', gap: 8 }}>
-        {(['today', 'week', 'month'] as const).map(p => (
-          <button key={p} onClick={() => setPeriod(p)} style={{
+        {(Object.keys(PERIODS) as Period[]).map(p => (
+          <button key={p} aria-pressed={period === p} onClick={() => setPeriod(p)} style={{
             padding: '6px 18px', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 600,
             border: `1px solid ${period === p ? GOLD : BORDER}`,
             backgroundColor: period === p ? `${GOLD}18` : 'transparent',
-            color: period === p ? GOLD : 'rgba(255,255,255,0.4)',
+            color: period === p ? GOLD : 'rgba(255,255,255,0.55)',
             transition: 'all 0.15s',
           }}>
-            {p === 'today' ? 'วันนี้' : p === 'week' ? '7 วัน' : '30 วัน'}
+            {PERIODS[p].label}
           </button>
         ))}
       </div>
@@ -603,17 +541,23 @@ function DashboardTab() {
           sub="เฉลี่ย"
           tooltip={`จำนวนรายการเฉลี่ยต่อ 1 บิล ${periodText}`}
         />
-        <KPICard
+        {counted && <KPICard
           label="วัตถุดิบใกล้หมด"
           value={sval ? `${sval.low_count} รายการ` : UNREAD}
           warn={(sval?.low_count ?? 0) > 0}
           sub={!sval ? '—' : sval.low_count === 0 ? 'สต็อกปกติ' : 'ต้องเติม'}
           tooltip="วัตถุดิบที่เหลือถึงจุดที่ตั้งไว้ว่าต้องสั่งเพิ่ม"
-        />
+        />}
       </div>
 
-      {/* ── Section 2: Hourly Sales Chart (today only) ── */}
-      {period === 'today' && <SectionCard title="ยอดขายรายชั่วโมง — วันนี้">
+      {!counted && (
+        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>
+          ลูกค้าสั่งแบบไหน สต็อก และช่วงเวลาที่ขาย ดูย้อนเฉพาะเมื่อวานไม่ได้ กด “วันนี้” หรือ “7 วัน”
+        </div>
+      )}
+
+      {/* ── Section 2: Hourly Sales Chart (one day only) ── */}
+      {oneDay && <SectionCard title={`ยอดขายรายชั่วโมง — ${periodLabel}`}>
         {!hourly ? <Unread /> : chartData.length === 0 || chartData.every(d => d.sales === 0) ? (
           <div style={{ position: 'relative', height: 200 }}>
             <div style={{ display: 'flex', alignItems: 'flex-end', height: 180, gap: 6, padding: '0 8px' }}>
@@ -622,7 +566,7 @@ function DashboardTab() {
               ))}
             </div>
             <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.3)' }}>เริ่มขายเพื่อดูกราฟยอดขายรายชั่วโมง</div>
+              <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>{period === 'today' ? 'เริ่มขายเพื่อดูกราฟยอดขายรายชั่วโมง' : 'เมื่อวานไม่มียอดขายช่วง 06-22 น.'}</div>
             </div>
           </div>
         ) : (
@@ -631,18 +575,18 @@ function DashboardTab() {
               <CartesianGrid strokeDasharray="2 4" stroke="rgba(255,255,255,0.04)" vertical={false} />
               <XAxis
                 dataKey="label"
-                tick={{ fill: 'rgba(255,255,255,0.32)', fontSize: 11 }}
+                tick={{ fill: 'rgba(255,255,255,0.55)', fontSize: 11 }}
                 axisLine={false} tickLine={false}
                 interval={1}
               />
               <YAxis
-                tick={{ fill: 'rgba(255,255,255,0.28)', fontSize: 10 }}
+                tick={{ fill: 'rgba(255,255,255,0.55)', fontSize: 10 }}
                 axisLine={false} tickLine={false}
                 tickFormatter={fmtK}
                 width={42}
               />
               <Tooltip
-                cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+                cursor={{ fill: 'rgba(255,255,255,0.55)' }}
                 contentStyle={{ backgroundColor: '#1e1e1e', border: `1px solid ${BORDER}`, borderRadius: 8, fontSize: 12 }}
                 labelStyle={{ color: GOLD, fontWeight: 700 }}
                 formatter={(v, name) => name === 'sales'
@@ -661,7 +605,7 @@ function DashboardTab() {
             </BarChart>
           </ResponsiveContainer>
         )}
-        <div style={{ display: 'flex', gap: 16, marginTop: 10, fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>
+        <div style={{ display: 'flex', gap: 16, marginTop: 10, fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
             <span style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: GOLD, display: 'inline-block' }} />
             ยอดขาย (กีบ)
@@ -676,7 +620,7 @@ function DashboardTab() {
       <SectionCard title={`ยอดขายแยกตามเมนู — ${periodLabel}${sales ? ` (${menu.length} รายการ)` : ''}`}>
         {!sales ? <Unread /> : menu.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '36px 0' }}>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.25)', marginBottom: 10 }}>ยังไม่มีออเดอร์ในช่วงเวลานี้</div>
+            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', marginBottom: 10 }}>ยังไม่มีออเดอร์ในช่วงเวลานี้</div>
             <a href="/pos" style={{ fontSize: 12, color: GOLD, textDecoration: 'none', fontWeight: 600 }}>→ เปิดหน้าขาย</a>
           </div>
         ) : (
@@ -687,7 +631,7 @@ function DashboardTab() {
                   {['#', 'เมนู', 'จำนวน', 'ยอดขาย', 'กำไรขั้นต้น', 'กำไร %'].map((h, i) => (
                     <th key={h} style={{
                       padding: '8px 12px', textAlign: i <= 1 ? 'left' : 'right',
-                      fontSize: 11, color: 'rgba(255,255,255,0.35)', fontWeight: 600,
+                      fontSize: 11, color: 'rgba(255,255,255,0.55)', fontWeight: 600,
                       letterSpacing: '1px', textTransform: 'uppercase',
                     }}>{h}</th>
                   ))}
@@ -697,20 +641,20 @@ function DashboardTab() {
                 {menu.map((row, i) => {
                   const pct = marginPct(row)
                   const lowMargin = pct !== null && pct < 30
-                  const marginColor = pct === null ? 'rgba(255,255,255,0.4)' : pct >= 50 ? GREEN : pct >= 30 ? GOLD : ORANGE
+                  const marginColor = pct === null ? 'rgba(255,255,255,0.55)' : pct >= 50 ? GREEN : pct >= 30 ? GOLD : ORANGE
                   return (
                     <tr key={row.recipe_id ?? 'deleted'} style={{
                       borderBottom: '1px solid rgba(255,255,255,0.04)',
                       backgroundColor: i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.018)',
                     }}>
-                      <td style={{ padding: '10px 12px', color: i < 3 ? GOLD : 'rgba(255,255,255,0.3)', fontWeight: i < 3 ? 800 : 400, width: 32 }}>{i + 1}</td>
+                      <td style={{ padding: '10px 12px', color: i < 3 ? GOLD : 'rgba(255,255,255,0.55)', fontWeight: i < 3 ? 800 : 400, width: 32 }}>{i + 1}</td>
                       <td style={{ padding: '10px 12px', color: '#fff', fontWeight: 500 }}>{row.product_name}</td>
                       <td style={{ padding: '10px 12px', textAlign: 'right', color: 'rgba(255,255,255,0.7)', fontVariantNumeric: 'tabular-nums' }}>{row.qty}</td>
                       <td style={{ padding: '10px 12px', textAlign: 'right', color: '#fff', fontVariantNumeric: 'tabular-nums' }}>{fmtLAK(row.net)}</td>
-                      <td style={{ padding: '10px 12px', textAlign: 'right', color: row.profit === null ? 'rgba(255,255,255,0.4)' : row.profit < 0 ? RED : GREEN, fontVariantNumeric: 'tabular-nums' }}>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', color: row.profit === null ? 'rgba(255,255,255,0.55)' : row.profit < 0 ? RED : GREEN, fontVariantNumeric: 'tabular-nums' }}>
                         {row.profit === null ? 'ไม่มีข้อมูลต้นทุน' : fmtLAK(row.profit)}
                         {row.profit !== null && row.items_without_cost > 0 && (
-                          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)' }}>ไม่รวม {row.items_without_cost} รายการที่ไม่มีต้นทุน</div>
+                          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>ไม่รวม {row.items_without_cost} รายการที่ไม่มีต้นทุน</div>
                         )}
                       </td>
                       <td style={{ padding: '10px 12px', textAlign: 'right' }}>
@@ -731,7 +675,7 @@ function DashboardTab() {
       </SectionCard>
 
       {/* ── Section 4: Customization Stats ── */}
-      <SectionCard title={`ลูกค้าสั่งแบบไหน — ${periodLabel}`}>
+      {counted && <SectionCard title={`ลูกค้าสั่งแบบไหน — ${periodLabel}`}>
         {!custom ? <Unread /> : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 40 }}>
           <DonutChart
             title="ความหวาน"
@@ -744,17 +688,17 @@ function DashboardTab() {
             colors={['#ff7c45', '#5ba8ff', '#ffb347', 'rgba(255,255,255,0.12)']}
           />
         </div>}
-      </SectionCard>
+      </SectionCard>}
 
       {/* ── Section 5: Stock & Queue ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+      {counted && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
 
         {/* Stock card */}
         <SectionCard title="สต็อก & วัตถุดิบ">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
               <div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.38)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>มูลค่าสต็อกรวม</div>
+                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>มูลค่าสต็อกรวม</div>
                 <div style={{ fontSize: 26, fontWeight: 800, color: GOLD }}>{sval ? fmtLAK(sval.total_value) : UNREAD}</div>
               </div>
               {(sval?.low_count ?? 0) > 0 && (
@@ -763,11 +707,11 @@ function DashboardTab() {
             </div>
 
             <div style={{ borderTop: `1px solid ${BORDER}`, paddingTop: 14 }}>
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.38)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 10 }}>
+              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 10 }}>
                 วัตถุดิบที่ใช้มากสุดวันนี้
               </div>
               {!sval ? <Unread /> : sval.top_used.length === 0 ? (
-                <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.2)' }}>ยังไม่มีข้อมูล</div>
+                <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>ยังไม่มีข้อมูล</div>
               ) : (
                 sval.top_used.map((item, i) => (
                   <div key={item.name} style={{
@@ -776,7 +720,7 @@ function DashboardTab() {
                     borderBottom: i < sval.top_used.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none',
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <span style={{ fontSize: 16, fontWeight: 900, color: i === 0 ? GOLD : 'rgba(255,255,255,0.25)', width: 20 }}>{i + 1}</span>
+                      <span style={{ fontSize: 16, fontWeight: 900, color: i === 0 ? GOLD : 'rgba(255,255,255,0.55)', width: 20 }}>{i + 1}</span>
                       <span style={{ fontSize: 13, color: '#fff' }}>{item.name}</span>
                     </div>
                     <span style={{ fontSize: 13, color: GOLD, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
@@ -800,7 +744,7 @@ function DashboardTab() {
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             }}>
               <div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.38)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>ชั่วโมงที่ขายดีสุด</div>
+                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>ชั่วโมงที่ขายดีสุด</div>
                 <div style={{ fontSize: 36, fontWeight: 900, color: GOLD, letterSpacing: '-1px', lineHeight: 1 }}>
                   {qperf ? fmtHour(qperf.peak_hour) : <Unread />}
                 </div>
@@ -818,11 +762,11 @@ function DashboardTab() {
             {/* Stats grid */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <div style={{ backgroundColor: CARD2, borderRadius: 8, padding: '12px 14px' }}>
-                <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>บิลวันนี้</div>
+                <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>บิลวันนี้</div>
                 <div style={{ fontSize: 22, fontWeight: 800, color: '#fff' }}>{hourly ? hourly.reduce((n, h) => n + h.order_count, 0) : <Unread />}</div>
               </div>
               <div style={{ backgroundColor: CARD2, borderRadius: 8, padding: '12px 14px' }}>
-                <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>เฉลี่ยบิลต่อชั่วโมง</div>
+                <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>เฉลี่ยบิลต่อชั่วโมง</div>
                 <div style={{ fontSize: 22, fontWeight: 800, color: '#fff' }}>{qperf?.orders_per_hour ?? <Unread />}</div>
               </div>
             </div>
@@ -830,7 +774,7 @@ function DashboardTab() {
             {/* Mini hourly bar preview */}
             {chartData.length > 0 && (
               <div style={{ borderTop: `1px solid ${BORDER}`, paddingTop: 14 }}>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginBottom: 8, letterSpacing: '1px', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 8, letterSpacing: '1px', textTransform: 'uppercase' }}>
                   กระจายตัวตามชั่วโมง (วันนี้)
                 </div>
                 <div style={{ display: 'flex', gap: 3, alignItems: 'flex-end', height: 40 }}>
@@ -853,14 +797,14 @@ function DashboardTab() {
                     )
                   })}
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4, fontSize: 9, color: 'rgba(255,255,255,0.2)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4, fontSize: 9, color: 'rgba(255,255,255,0.55)' }}>
                   <span>06h</span><span>12h</span><span>18h</span><span>22h</span>
                 </div>
               </div>
             )}
           </div>
         </SectionCard>
-      </div>
+      </div>}
 
       <QuickActionsFAB />
     </div>
@@ -895,7 +839,7 @@ function CatForm({ data, onChange, allCats, onSave, onCancel, saving, title, exc
 
       {/* Icon picker */}
       <div style={{ marginBottom: 12 }}>
-        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginBottom: 6, letterSpacing: '1px', textTransform: 'uppercase' }}>Icon</div>
+        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 6, letterSpacing: '1px', textTransform: 'uppercase' }}>Icon</div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
           {ICON_OPTIONS.map(ic => (
             <button key={ic} type="button" onClick={() => onChange({ ...data, icon: ic })} style={{
@@ -907,7 +851,7 @@ function CatForm({ data, onChange, allCats, onSave, onCancel, saving, title, exc
           <button type="button" onClick={() => onChange({ ...data, icon: '' })} style={{
             width: 34, height: 34, borderRadius: 6, border: `1px solid ${!data.icon ? GOLD : 'rgba(255,255,255,0.1)'}`,
             backgroundColor: !data.icon ? GOLD + '22' : 'transparent',
-            fontSize: 11, color: 'rgba(255,255,255,0.3)', cursor: 'pointer',
+            fontSize: 11, color: 'rgba(255,255,255,0.55)', cursor: 'pointer',
           }}>ไม่มี</button>
         </div>
         {data.icon && <span style={{ fontSize: 22 }}>{data.icon}</span>}
@@ -917,8 +861,8 @@ function CatForm({ data, onChange, allCats, onSave, onCancel, saving, title, exc
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10, marginBottom: 14 }}>
         <Field label="สี Badge">
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <input type="color" value={data.color || '#c9a84c'} onChange={set('color')} style={{ width: 36, height: 32, padding: 2, border: `1px solid ${BORDER}`, borderRadius: 4, backgroundColor: '#1a1a1a', cursor: 'pointer' }} />
-            <input value={data.color} onChange={set('color')} style={{ ...inputStyle, flex: 1, fontFamily: 'monospace', fontSize: 11 }} placeholder="#c9a84c" />
+            <input aria-label="เลือกสี Badge" type="color" value={data.color || '#c9a84c'} onChange={set('color')} style={{ width: 36, height: 32, padding: 2, border: `1px solid ${INPUT_BORDER}`, borderRadius: 4, backgroundColor: '#1a1a1a', cursor: 'pointer' }} />
+            <input aria-label="รหัสสี Badge" value={data.color} onChange={set('color')} style={{ ...inputStyle, flex: 1, fontFamily: 'monospace', fontSize: 11 }} placeholder="#c9a84c" />
           </div>
         </Field>
         <Field label="ลำดับ (sort)">
@@ -963,7 +907,7 @@ function CatRow({ node, siblings, allFlat, depth, onReload, showMsg }: {
   async function toggleActive(e: React.MouseEvent) {
     e.stopPropagation()
     const { error } = await authClient.rpc('update_category', { p_id: node.id, p_is_active: !node.is_active })
-    if (error) { showMsg(dbErrorText(error)); return }
+    if (error) { showMsg('บันทึกไม่สำเร็จ: ' + dbErrorText(error)); return }
     onReload()
   }
 
@@ -981,7 +925,7 @@ function CatRow({ node, siblings, allFlat, depth, onReload, showMsg }: {
       p_is_active:  node.is_active,
     })
     if (!error) { showMsg('บันทึกสำเร็จ'); setEditing(false); onReload() }
-    else showMsg('Error: ' + error.message)
+    else showMsg('บันทึกไม่สำเร็จ: ' + dbErrorText(error))
     setSaving(false)
   }
 
@@ -998,7 +942,7 @@ function CatRow({ node, siblings, allFlat, depth, onReload, showMsg }: {
       p_sort_order: parseInt(newChildData.sort_order) || 0,
     })
     if (!error) { showMsg('เพิ่มหมวดย่อยสำเร็จ'); setAddingChild(false); setNewChildData(emptyEditCat()); onReload() }
-    else showMsg('Error: ' + error.message)
+    else showMsg('เพิ่มหมวดย่อยไม่สำเร็จ: ' + dbErrorText(error))
     setSaving(false)
   }
 
@@ -1006,12 +950,12 @@ function CatRow({ node, siblings, allFlat, depth, onReload, showMsg }: {
     if (!confirm(`ลบหมวด "${node.name}"?`)) return
     const { data, error } = await authClient.rpc('delete_category', { p_id: node.id })
     if (data?.ok) { showMsg('ลบสำเร็จ'); onReload() }
-    else showMsg(error ? dbErrorText(error) : data?.reason ?? 'ลบไม่ได้')
+    else showMsg(error ? 'ลบไม่สำเร็จ: ' + dbErrorText(error) : data?.reason ?? 'ลบไม่ได้')
   }
 
   async function swapSort(other: CatNode) {
     const { error } = await authClient.rpc('swap_category_sort', { p_id_a: node.id, p_id_b: other.id })
-    if (error) { showMsg(dbErrorText(error)); return }
+    if (error) { showMsg('ย้ายลำดับไม่สำเร็จ: ' + dbErrorText(error)); return }
     onReload()
   }
 
@@ -1030,10 +974,9 @@ function CatRow({ node, siblings, allFlat, depth, onReload, showMsg }: {
         marginBottom: 4,
       }}>
         {/* Active toggle */}
-        <button onClick={toggleActive} title={node.is_active ? 'ปิด' : 'เปิด'} style={{
-          width: 30, height: 17, borderRadius: 9, border: 'none', cursor: 'pointer', flexShrink: 0,
-          backgroundColor: node.is_active ? GOLD : 'rgba(255,255,255,0.1)', transition: 'background .2s',
-        }} />
+        <button type="button" role="switch" aria-checked={node.is_active} aria-label={`เปิดใช้หมวด ${node.name}`} onClick={toggleActive} title={node.is_active ? 'ปิด' : 'เปิด'} style={switchButton}>
+          <span style={{ display: 'block', width: 30, height: 17, borderRadius: 9, backgroundColor: node.is_active ? GOLD : INPUT_BORDER, transition: 'background .2s' }} />
+        </button>
 
         {/* Icon */}
         {node.icon && <span style={{ fontSize: 18, flexShrink: 0 }}>{node.icon}</span>}
@@ -1050,8 +993,8 @@ function CatRow({ node, siblings, allFlat, depth, onReload, showMsg }: {
             </span>
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 2 }}>
-            {node.name_th && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)' }}>{node.name_th}</span>}
-            {node.name_lo && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.25)' }}>{node.name_lo}</span>}
+            {node.name_th && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>{node.name_th}</span>}
+            {node.name_lo && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>{node.name_lo}</span>}
           </div>
         </div>
 
@@ -1062,8 +1005,8 @@ function CatRow({ node, siblings, allFlat, depth, onReload, showMsg }: {
 
         {/* Sort buttons */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flexShrink: 0 }}>
-          <button onClick={() => prevSibling && swapSort(prevSibling)} disabled={!prevSibling} style={{ width: 22, height: 16, border: 'none', borderRadius: 3, backgroundColor: prevSibling ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.03)', cursor: prevSibling ? 'pointer' : 'default', color: prevSibling ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.1)', fontSize: 9, lineHeight: 1 }}>▲</button>
-          <button onClick={() => nextSibling && swapSort(nextSibling)} disabled={!nextSibling} style={{ width: 22, height: 16, border: 'none', borderRadius: 3, backgroundColor: nextSibling ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.03)', cursor: nextSibling ? 'pointer' : 'default', color: nextSibling ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.1)', fontSize: 9, lineHeight: 1 }}>▼</button>
+          <button onClick={() => prevSibling && swapSort(prevSibling)} disabled={!prevSibling} style={{ width: 22, height: 16, border: 'none', borderRadius: 3, backgroundColor: prevSibling ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.03)', cursor: prevSibling ? 'pointer' : 'default', color: prevSibling ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.55)', fontSize: 9, lineHeight: 1 }}>▲</button>
+          <button onClick={() => nextSibling && swapSort(nextSibling)} disabled={!nextSibling} style={{ width: 22, height: 16, border: 'none', borderRadius: 3, backgroundColor: nextSibling ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.03)', cursor: nextSibling ? 'pointer' : 'default', color: nextSibling ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.55)', fontSize: 9, lineHeight: 1 }}>▼</button>
         </div>
 
         {/* Action buttons */}
@@ -1173,7 +1116,7 @@ function CategoriesTab() {
       p_sort_order: parseInt(newData.sort_order) || 0,
     })
     if (!error) { showMsg('เพิ่มหมวดสำเร็จ'); setShowForm(false); setNewData(emptyEditCat()); await load() }
-    else showMsg('Error: ' + error.message)
+    else showMsg('เพิ่มหมวดไม่สำเร็จ: ' + dbErrorText(error))
     setSaving(false)
   }
 
@@ -1189,7 +1132,7 @@ function CategoriesTab() {
           <div style={{ fontSize: 13, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase' }}>
             หมวดหมู่ทั้งหมด{!loadErr && ` (${allFlat.length})`}
           </div>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.25)', marginTop: 3 }}>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 3 }}>
             {!loadErr && `ครอบคลุม ${totalMenus} เมนู`}
           </div>
         </div>
@@ -1222,7 +1165,7 @@ function CategoriesTab() {
         ))}
         {loadErr && <LoadError what="หมวดหมู่" error={loadErr} onRetry={() => void load()} />}
         {!loadErr && cats.length === 0 && (
-          <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.2)', padding: 48, fontSize: 14 }}>
+          <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.55)', padding: 48, fontSize: 14 }}>
             ยังไม่มีหมวดหมู่ — กด “+ เพิ่มหมวดหมู่” เพื่อเริ่ม
           </div>
         )}
@@ -1255,7 +1198,7 @@ function PaymentBankEditor({ banks, onUpdate }: { banks: PaymentBank[]; onUpdate
           <div style={{ width: 18, height: 18, borderRadius: 5, backgroundColor: bank.color, flexShrink: 0 }} />
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 13, fontWeight: 600, color: '#fff' }}>{bank.name}</div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 1 }}>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 1 }}>
               {[bank.account_number, bank.account_name].filter(Boolean).join(' · ')}
             </div>
           </div>
@@ -1272,9 +1215,9 @@ function PaymentBankEditor({ banks, onUpdate }: { banks: PaymentBank[]; onUpdate
             </Field>
             <Field label="สีปุ่ม">
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input type="color" value={form.color} onChange={e => setForm(f => ({ ...f, color: e.target.value }))}
-                  style={{ width: 36, height: 34, borderRadius: 6, border: '1px solid rgba(255,255,255,0.12)', backgroundColor: 'transparent', cursor: 'pointer', padding: 2, flexShrink: 0 }} />
-                <input value={form.color} onChange={e => setForm(f => ({ ...f, color: e.target.value }))}
+                <input aria-label="เลือกสีปุ่ม" type="color" value={form.color} onChange={e => setForm(f => ({ ...f, color: e.target.value }))}
+                  style={{ width: 36, height: 34, borderRadius: 6, border: `1px solid ${INPUT_BORDER}`, backgroundColor: 'transparent', cursor: 'pointer', padding: 2, flexShrink: 0 }} />
+                <input aria-label="รหัสสีปุ่ม" value={form.color} onChange={e => setForm(f => ({ ...f, color: e.target.value }))}
                   style={{ ...inputStyle, fontFamily: 'monospace', fontSize: 12 }} placeholder="#1a6cb0" />
               </div>
             </Field>
@@ -1290,7 +1233,7 @@ function PaymentBankEditor({ banks, onUpdate }: { banks: PaymentBank[]; onUpdate
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={addBank} style={{ ...btnStyle(GOLD), fontSize: 12, padding: '8px 20px' }}>+ เพิ่ม</button>
             <button onClick={() => { setAdding(false); setForm(emptyBankForm()) }}
-              style={{ ...btnStyle('rgba(255,255,255,0.07)'), fontSize: 12, padding: '8px 16px', color: 'rgba(255,255,255,0.5)' }}>ยกเลิก</button>
+              style={{ ...btnStyle('rgba(255,255,255,0.07)'), fontSize: 12, padding: '8px 16px', color: 'rgba(255,255,255,0.55)' }}>ยกเลิก</button>
           </div>
         </div>
       ) : (
@@ -1317,21 +1260,25 @@ function SettingSection({ icon, title, children }: { icon: string; title: string
   )
 }
 
+const switchButton: React.CSSProperties = {
+  width: 44, height: 44, padding: 0, border: 'none', background: 'none', cursor: 'pointer', flexShrink: 0,
+  display: 'flex', alignItems: 'center', justifyContent: 'center',
+}
+
 function SettingsToggle({ value, onChange, label, sub }: { value: boolean; onChange: (v: boolean) => void; label: string; sub?: string }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: `1px solid ${BORDER}` }}>
       <div>
         <div style={{ fontSize: 13, color: '#fff' }}>{label}</div>
-        {sub && <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>{sub}</div>}
+        {sub && <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>{sub}</div>}
       </div>
-      <button onClick={() => onChange(!value)} style={{
-        width: 42, height: 23, borderRadius: 12, border: 'none', cursor: 'pointer', flexShrink: 0,
-        backgroundColor: value ? GOLD : 'rgba(255,255,255,0.1)', transition: 'background .2s', position: 'relative',
-      }}>
-        <div style={{
-          position: 'absolute', top: 3, left: value ? 22 : 3, width: 17, height: 17, borderRadius: '50%',
-          backgroundColor: '#fff', transition: 'left .2s',
-        }} />
+      <button type="button" role="switch" aria-checked={value} aria-label={label} onClick={() => onChange(!value)} style={switchButton}>
+        <span style={{ display: 'block', width: 42, height: 23, borderRadius: 12, position: 'relative', backgroundColor: value ? GOLD : INPUT_BORDER, transition: 'background .2s' }}>
+          <span style={{
+            position: 'absolute', top: 3, left: value ? 22 : 3, width: 17, height: 17, borderRadius: '50%',
+            backgroundColor: '#fff', transition: 'left .2s',
+          }} />
+        </span>
       </button>
     </div>
   )
@@ -1391,7 +1338,7 @@ function SettingsTab() {
     )
     return {
       failed: entries.filter((_, i) => results[i].error).map(([k]) => k),
-      reason: results.find(r => r.error)?.error?.message ?? '',
+      reason: results.flatMap(r => r.error ? [dbErrorText(r.error)] : [])[0] ?? '',
     }
   }
 
@@ -1404,6 +1351,7 @@ function SettingsTab() {
       const { logAccountEvent } = await import('@/lib/account-events')
       await logAccountEvent('shop_settings_updated' as never, 'Shop settings updated').catch(() => {})
       setSaved(true)
+      markSaved()
       setTimeout(() => setSaved(false), 3000)
     } catch {
       setSaveError('บันทึกไม่สำเร็จ — เชื่อมต่อไม่ได้')
@@ -1469,8 +1417,9 @@ function SettingsTab() {
       setImportPreview(null)
       if (failed.length) { setImportError(`นำเข้าไม่สำเร็จ ${failed.length} รายการ (${reason}): ${failed.join(', ')}`); return }
       // The ต้นทุนเมนู tab holds the costs it loaded earlier; reload so it can't save them back over the import
-      if (Object.keys(importPreview).some(k => (COST_KEYS as string[]).includes(k))) { window.location.reload(); return }
+      if (Object.keys(importPreview).some(k => (COST_KEYS as string[]).includes(k))) { markSaved(); window.location.reload(); return }
       setSaved(true)
+      markSaved()
       setTimeout(() => setSaved(false), 3000)
     } catch {
       setImportError('นำเข้าไม่สำเร็จ — เชื่อมต่อไม่ได้')
@@ -1537,7 +1486,7 @@ function SettingsTab() {
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 20, padding: '12px 16px', backgroundColor: CARD, borderRadius: 10, border: `1px solid ${BORDER}` }}>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 13, fontWeight: 600, color: '#fff' }}>สำรองข้อมูลตั้งค่า</div>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>เก็บการตั้งค่าทั้งหมดเป็นไฟล์ แล้วนำกลับมาใช้ได้</div>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>เก็บการตั้งค่าทั้งหมดเป็นไฟล์ แล้วนำกลับมาใช้ได้</div>
         </div>
         <button onClick={exportSettings} style={btnStyleSm(GOLD + '22', GOLD)}>⬇ ดาวน์โหลดไฟล์สำรอง</button>
         <button onClick={() => fileRef.current?.click()} disabled={importing || saving} style={btnStyleSm('rgba(255,255,255,0.08)', 'rgba(255,255,255,0.65)')}>⬆ ใช้ไฟล์สำรอง</button>
@@ -1558,7 +1507,7 @@ function SettingsTab() {
           <div style={{ padding: '12px 16px', borderBottom: `1px solid ${BORDER}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
               <span style={{ fontSize: 13, fontWeight: 700, color: GOLD }}>ตัวอย่างข้อมูลที่จะนำเข้า</span>
-              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginLeft: 8 }}>{Object.keys(importPreview).length} รายการ</span>
+              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginLeft: 8 }}>{Object.keys(importPreview).length} รายการ</span>
               <span style={{ fontSize: 11, color: ORANGE, marginLeft: 8 }}>
                 ({Object.entries(importPreview).filter(([k, v]) => v !== settings[k as keyof FullSettings]).length} รายการเปลี่ยน)
               </span>
@@ -1567,7 +1516,7 @@ function SettingsTab() {
               <button onClick={confirmImport} disabled={importing || saving} style={{ ...btnStyleSm(GOLD, BLACK), fontWeight: 700 }}>
                 {importing ? 'กำลังบันทึก...' : '✓ ยืนยันนำเข้า'}
               </button>
-              <button onClick={() => setImportPreview(null)} style={btnStyleSm('rgba(255,255,255,0.07)', 'rgba(255,255,255,0.4)')}>ยกเลิก</button>
+              <button onClick={() => setImportPreview(null)} style={btnStyleSm('rgba(255,255,255,0.07)', 'rgba(255,255,255,0.55)')}>ยกเลิก</button>
             </div>
           </div>
           <div style={{ maxHeight: 220, overflowY: 'auto', padding: '6px 0' }}>
@@ -1576,7 +1525,7 @@ function SettingsTab() {
               return (
                 <div key={k} style={{ display: 'grid', gridTemplateColumns: '220px 1fr 50px', gap: 8, padding: '5px 16px', borderBottom: `1px solid rgba(255,255,255,0.04)`, fontSize: 12 }}>
                   <span style={{ color: GOLD, fontFamily: 'monospace', fontSize: 11 }}>{k}</span>
-                  <span style={{ color: changed ? '#fff' : 'rgba(255,255,255,0.35)', wordBreak: 'break-all' }}>{v || '(ว่าง)'}</span>
+                  <span style={{ color: changed ? '#fff' : 'rgba(255,255,255,0.55)', wordBreak: 'break-all' }}>{v || '(ว่าง)'}</span>
                   {changed && <span style={{ color: ORANGE, fontSize: 10, fontWeight: 700, textAlign: 'right' }}>เปลี่ยน</span>}
                 </div>
               )
@@ -1597,7 +1546,7 @@ function SettingsTab() {
             <Field label="Line ID"><input value={settings.shop_line} onChange={set('shop_line')} style={inputStyle} placeholder="@alancoffee" /></Field>
           </div>
           <Field label="Facebook"><input value={settings.shop_facebook} onChange={set('shop_facebook')} style={inputStyle} placeholder="AlanCoffeeTravel" /></Field>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', lineHeight: 1.5 }}>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', lineHeight: 1.5 }}>
             ถ้าไม่ได้ตั้ง QR ชำระเงิน ใบเสร็จจะพิมพ์ QR ของ Line หรือ Facebook แทน
           </div>
         </div>
@@ -1614,7 +1563,7 @@ function SettingsTab() {
               <input value={settings.vat_percent} onChange={set('vat_percent')} type="number" min="0" max="100" step="0.1" style={inputStyle} placeholder="0 = ไม่มี VAT" />
             </Field>
           </div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', lineHeight: 1.5 }}>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', lineHeight: 1.5 }}>
             VAT คิดรวมอยู่ในราคาแล้ว (ใบเสร็จแสดงยอด VAT แยกให้ดู ไม่บวกเพิ่ม)
           </div>
           <Field label="บิลที่มีส่วนลด: ปัดยอดสุทธิลงเป็นหลัก">
@@ -1642,7 +1591,7 @@ function SettingsTab() {
             <input type="range" min={1} max={10} value={parseInt(settings.receipt_blank_lines, 10) || 4}
               onChange={set('receipt_blank_lines')} style={{ width: '100%', maxWidth: 320, accentColor: GOLD }} />
           </Field>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', lineHeight: 1.5 }}>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', lineHeight: 1.5 }}>
             เครื่อง POS แต่ละเครื่องจะใช้รูปแบบใหม่เมื่อเปิดหน้าขายครั้งถัดไป (ต้องต่ออินเทอร์เน็ต) / ดูตัวอย่างใบเสร็จ เครื่องพิมพ์ ขนาดกระดาษ และพิมพ์อัตโนมัติ ตั้งแยกที่แต่ละเครื่อง: หน้าขาย → ⚙️
           </div>
         </div>
@@ -1652,7 +1601,7 @@ function SettingsTab() {
       <SettingSection icon="👑" title="ส่วนลด VIP">
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, justifyContent: 'space-between' }}>
           <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)', lineHeight: 1.6 }}>ส่วนลดที่ลูกค้า Silver / Gold / Platinum ได้อัตโนมัติตอนคิดเงิน (แก้ได้เฉพาะเจ้าของร้าน)</div>
-          <Link href="/shop/settings/loyalty" style={{ padding: '10px 18px', borderRadius: 10, border: `1px solid ${GOLD}55`, backgroundColor: `${GOLD}14`, color: GOLD, fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>ตั้งส่วนลด VIP →</Link>
+          <Link className="cafe-tap" href="/shop/settings/loyalty" style={{ padding: '10px 18px', borderRadius: 10, border: `1px solid ${GOLD}55`, backgroundColor: `${GOLD}14`, color: GOLD, fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>ตั้งส่วนลด VIP →</Link>
         </div>
       </SettingSection>
 
@@ -1682,7 +1631,7 @@ function SettingsTab() {
             <Field label="เวลาเปิด"><input type="time" value={settings.open_time}  onChange={set('open_time')}  style={inputStyle} /></Field>
             <Field label="เวลาปิด"> <input type="time" value={settings.close_time} onChange={set('close_time')} style={inputStyle} /></Field>
             <div>
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginBottom: 6, letterSpacing: '1px', textTransform: 'uppercase' }}>วันที่เปิด</div>
+              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 6, letterSpacing: '1px', textTransform: 'uppercase' }}>วันที่เปิด</div>
               <div style={{ display: 'flex', gap: 5 }}>
                 {DAYS_OF_WEEK.map(d => {
                   const on = openDays.includes(d.key)
@@ -1690,7 +1639,7 @@ function SettingsTab() {
                     <button key={d.key} type="button" onClick={() => toggleDay(d.key)} style={{
                       width: 36, height: 36, borderRadius: 8, border: `1px solid ${on ? GOLD : 'rgba(255,255,255,0.12)'}`,
                       backgroundColor: on ? GOLD + '22' : 'transparent',
-                      color: on ? GOLD : 'rgba(255,255,255,0.3)', fontSize: 12, fontWeight: on ? 700 : 400, cursor: 'pointer',
+                      color: on ? GOLD : 'rgba(255,255,255,0.55)', fontSize: 12, fontWeight: on ? 700 : 400, cursor: 'pointer',
                     }}>{d.label}</button>
                   )
                 })}
@@ -1748,7 +1697,7 @@ function SettingsTab() {
       {/* ── 4. แจ้งเตือน ── */}
       <SettingSection icon="🔔" title="ตั้งค่าแจ้งเตือน (Line)">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ padding: '10px 12px', backgroundColor: CARD2, borderRadius: 8, fontSize: 11, color: 'rgba(255,255,255,0.35)', lineHeight: 1.7 }}>
+          <div style={{ padding: '10px 12px', backgroundColor: CARD2, borderRadius: 8, fontSize: 11, color: 'rgba(255,255,255,0.55)', lineHeight: 1.7 }}>
             ใช้ Line Notify Token จาก <span style={{ color: GOLD }}>notify-bot.line.me</span> เพื่อรับแจ้งเตือนใน Line
           </div>
           <div>
@@ -1779,7 +1728,7 @@ function SettingsTab() {
       {/* ── 5. Telegram ── */}
       <SettingSection icon="✈️" title="แจ้งเตือน Telegram">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ padding: '10px 12px', backgroundColor: CARD2, borderRadius: 8, fontSize: 11, color: 'rgba(255,255,255,0.35)', lineHeight: 1.7 }}>
+          <div style={{ padding: '10px 12px', backgroundColor: CARD2, borderRadius: 8, fontSize: 11, color: 'rgba(255,255,255,0.55)', lineHeight: 1.7 }}>
             สร้าง Bot ที่ <span style={{ color: GOLD }}>@BotFather</span> → คัดลอก Token → หา Chat ID ด้วย <span style={{ color: GOLD }}>@userinfobot</span>
           </div>
 
@@ -1799,7 +1748,7 @@ function SettingsTab() {
           </div>
 
           <div style={{ borderTop: `1px solid ${BORDER}`, paddingTop: 14 }}>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 10 }}>เลือกการแจ้งเตือน</div>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 10 }}>เลือกการแจ้งเตือน</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <SettingsToggle
                 value={isOn('telegram_notify_low_stock')}
@@ -1866,7 +1815,7 @@ function SettingsTab() {
       </>)}
 
       <SettingSection icon="📱" title="QR รับเงินในหน้า POS">
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginBottom: 12, lineHeight: 1.6 }}>
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 12, lineHeight: 1.6 }}>
           POS จะทำ QR จากเลขนี้ตรงๆ ไม่ใช่ QR ที่ธนาคารออกให้ แอปธนาคารบางแอปอาจสแกนจ่ายไม่ได้ ลองสแกนด้วยมือถือก่อนใช้จริง ถ้าไม่ได้ให้เว้นว่าง แล้วใช้ป้าย QR ของธนาคาร
         </div>
         <div className="settings-grid-2">
@@ -1876,7 +1825,7 @@ function SettingsTab() {
       </SettingSection>
 
       <SettingSection icon="💳" title="วิธีชำระเงิน / ธนาคารรับโอน">
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginBottom: 12, lineHeight: 1.6 }}>
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 12, lineHeight: 1.6 }}>
           ธนาคารที่เพิ่มจะแสดงเป็นปุ่มให้เลือกในหน้า POS เมื่อลูกค้าโอนเงิน
         </div>
         <PaymentBankEditor banks={payBanks} onUpdate={updateBanks} />
@@ -1926,7 +1875,7 @@ function SettingsTab() {
               />
             </div>
           )}
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', lineHeight: 1.6 }}>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', lineHeight: 1.6 }}>
             พิกัดนี้จะใช้คำนวณระยะห่างเมื่อพนักงาน clock-in ถ้าห่างเกิน 200 เมตรจะแจ้งเตือน
           </div>
         </div>
@@ -1962,9 +1911,9 @@ function SettingsTab() {
           <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', backgroundColor: CARD2, border: '1px solid rgba(255,255,255,0.07)', borderRadius: 8, textDecoration: 'none', marginBottom: 8 }}>
             <div>
               <div style={{ fontSize: 14, color: GOLD, fontWeight: 600 }}>{link.label}</div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>{link.sub}</div>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>{link.sub}</div>
             </div>
-            <span style={{ color: 'rgba(255,255,255,0.2)', fontSize: 16 }}>→</span>
+            <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 16 }}>→</span>
           </a>
         ))}
       </div>
@@ -2085,7 +2034,7 @@ function AlertsSection() {
   const shown  = showAll ? alerts : alerts.filter(a => a.status === 'active')
 
   if (noTable) return (
-    <div style={{ padding: '30px 20px', textAlign: 'center', backgroundColor: CARD, borderRadius: 14, border: `1px solid ${BORDER}`, color: 'rgba(255,255,255,0.3)', fontSize: 13 }}>
+    <div style={{ padding: '30px 20px', textAlign: 'center', backgroundColor: CARD, borderRadius: 14, border: `1px solid ${BORDER}`, color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>
       🚨 ยังไม่มีตาราง alerts — กรุณา run SQL migration ก่อน
     </div>
   )
@@ -2100,7 +2049,7 @@ function AlertsSection() {
           )}
         </div>
         <button onClick={() => setShowAll(v => !v)}
-          style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', background: 'none', border: 'none', cursor: 'pointer' }}>
+          style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', background: 'none', border: 'none', cursor: 'pointer' }}>
           {showAll ? 'ซ่อนที่รับทราบแล้ว' : 'ดูทั้งหมด'}
         </button>
       </div>
@@ -2110,7 +2059,7 @@ function AlertsSection() {
       ) : shown.length === 0 ? (
         <div style={{ padding: '30px 20px', textAlign: 'center', backgroundColor: CARD, borderRadius: 12, border: `1px solid ${BORDER}` }}>
           <div style={{ fontSize: 28, marginBottom: 8 }}>✅</div>
-          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.3)' }}>ไม่มีการแจ้งเตือนที่รอดำเนินการ</div>
+          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>ไม่มีการแจ้งเตือนที่รอดำเนินการ</div>
         </div>
       ) : (
         shown.map(alert => {
@@ -2124,15 +2073,15 @@ function AlertsSection() {
                 </span>
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, color: acked ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.85)', lineHeight: 1.6, marginBottom: 4 }}>{alert.message}</div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.25)' }}>
+                <div style={{ fontSize: 13, color: acked ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.85)', lineHeight: 1.6, marginBottom: 4 }}>{alert.message}</div>
+                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>
                   {new Date(alert.created_at).toLocaleString('th-TH', { timeZone: 'Asia/Vientiane', dateStyle: 'short', timeStyle: 'short' })}
                   {acked && <span style={{ marginLeft: 8 }}>· รับทราบแล้ว</span>}
                 </div>
               </div>
               {!acked && (
                 <button onClick={() => void acknowledge(alert.id)}
-                  style={{ flexShrink: 0, padding: '6px 12px', borderRadius: 7, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.4)', fontSize: 11, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                  style={{ flexShrink: 0, padding: '6px 12px', borderRadius: 7, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.55)', fontSize: 11, cursor: 'pointer', whiteSpace: 'nowrap' }}>
                   รับทราบ ✓
                 </button>
               )}
@@ -2236,7 +2185,7 @@ function QuestsSection() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
         <div>
           <div style={{ fontSize: 14, fontWeight: 700, color: 'rgba(255,255,255,0.85)' }}>เควสวันนี้ — Alan AI</div>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>ภารกิจที่ทำได้จริง วัดผลได้ อิงข้อมูลร้านจริง</div>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>ภารกิจที่ทำได้จริง วัดผลได้ อิงข้อมูลร้านจริง</div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {genMsg && <span style={{ fontSize: 12, color: genMsg.startsWith('✓') ? GREEN : RED }}>{genMsg}</span>}
@@ -2265,7 +2214,7 @@ function QuestsSection() {
       <div style={{ display: 'flex', gap: 6 }}>
         {(['all', 'daily', 'weekly'] as const).map(t => (
           <button key={t} onClick={() => setTypeFilter(t)}
-            style={{ padding: '6px 14px', borderRadius: 8, border: `1px solid ${typeFilter === t ? GOLD : BORDER}`, backgroundColor: typeFilter === t ? `${GOLD}18` : 'transparent', color: typeFilter === t ? GOLD : 'rgba(255,255,255,0.4)', fontSize: 12, cursor: 'pointer' }}>
+            style={{ padding: '6px 14px', borderRadius: 8, border: `1px solid ${typeFilter === t ? GOLD : BORDER}`, backgroundColor: typeFilter === t ? `${GOLD}18` : 'transparent', color: typeFilter === t ? GOLD : 'rgba(255,255,255,0.55)', fontSize: 12, cursor: 'pointer' }}>
             {t === 'all' ? 'ทั้งหมด' : t === 'daily' ? 'วันนี้' : 'สัปดาห์นี้'}
           </button>
         ))}
@@ -2275,7 +2224,7 @@ function QuestsSection() {
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {CATS.map(c => (
           <button key={c} onClick={() => setCatFilter(c)}
-            style={{ padding: '5px 12px', borderRadius: 7, border: `1px solid ${catFilter === c ? GOLD : BORDER}`, backgroundColor: catFilter === c ? `${GOLD}18` : 'transparent', color: catFilter === c ? GOLD : 'rgba(255,255,255,0.38)', fontSize: 11, cursor: 'pointer' }}>
+            style={{ padding: '5px 12px', borderRadius: 7, border: `1px solid ${catFilter === c ? GOLD : BORDER}`, backgroundColor: catFilter === c ? `${GOLD}18` : 'transparent', color: catFilter === c ? GOLD : 'rgba(255,255,255,0.55)', fontSize: 11, cursor: 'pointer' }}>
             {c === 'all' ? 'ทั้งหมด' : `${QUEST_CATEGORY_ICON[c]} ${QUEST_CATEGORY_LABEL[c]}`}
           </button>
         ))}
@@ -2287,8 +2236,8 @@ function QuestsSection() {
       ) : visible.length === 0 ? (
         <div style={{ padding: '50px 20px', textAlign: 'center', backgroundColor: CARD, borderRadius: 14, border: `1px solid ${BORDER}` }}>
           <div style={{ fontSize: 40, marginBottom: 10 }}>🎯</div>
-          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)', marginBottom: 6 }}>ยังไม่มีเควส</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.25)' }}>กด &quot;สร้างเควส&quot; เพื่อให้ Alan วิเคราะห์และสร้างภารกิจวันนี้</div>
+          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)', marginBottom: 6 }}>ยังไม่มีเควส</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>กด &quot;สร้างเควส&quot; เพื่อให้ Alan วิเคราะห์และสร้างภารกิจวันนี้</div>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -2324,7 +2273,7 @@ function QuestsSection() {
                     <span style={{ fontSize: 11, fontWeight: 700, color: diffColor, backgroundColor: `${diffColor}18`, padding: '2px 10px', borderRadius: 99, letterSpacing: '0.5px' }}>
                       {QUEST_DIFF_LABEL[q.difficulty] ?? q.difficulty}
                     </span>
-                    <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', backgroundColor: '#1a1a1a', padding: '2px 8px', borderRadius: 6 }}>
+                    <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', backgroundColor: '#1a1a1a', padding: '2px 8px', borderRadius: 6 }}>
                       {q.type === 'weekly' ? '📅 สัปดาห์' : '⚡ วันนี้'}
                     </span>
                     {isDone && <span style={{ fontSize: 11, color: GREEN, fontWeight: 700 }}>✓ เสร็จแล้ว</span>}
@@ -2346,7 +2295,7 @@ function QuestsSection() {
 
                 {/* Estimated outcome */}
                 {q.estimated_outcome && (
-                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginBottom: 12, fontStyle: 'italic' }}>
+                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 12, fontStyle: 'italic' }}>
                     📈 {q.estimated_outcome}
                   </div>
                 )}
@@ -2367,19 +2316,19 @@ function QuestsSection() {
                 {/* Complete form */}
                 {isCompleting && (
                   <div style={{ marginBottom: 12, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <input
+                    <input aria-label="กำไรจริง (LAK)"
                       type="number"
                       placeholder="กำไรจริง (LAK)"
                       value={actualInput}
                       onChange={e => setActualInput(e.target.value)}
-                      style={{ padding: '8px 12px', borderRadius: 8, border: `1px solid ${GOLD}44`, backgroundColor: '#1a1a1a', color: '#fff', fontSize: 13, width: 180 }}
+                      style={{ padding: '8px 12px', borderRadius: 8, border: `1px solid ${INPUT_BORDER}`, backgroundColor: '#1a1a1a', color: '#fff', fontSize: 13, width: 180 }}
                     />
                     <button onClick={() => void completeQuest(q.id, Number(actualInput) || 0)}
                       style={{ padding: '8px 16px', borderRadius: 8, border: 'none', backgroundColor: GREEN, color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
                       ยืนยัน ✓
                     </button>
                     <button onClick={() => { setCompleting(null); setActualInput('') }}
-                      style={{ padding: '8px 12px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.4)', fontSize: 12, cursor: 'pointer' }}>
+                      style={{ padding: '8px 12px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.55)', fontSize: 12, cursor: 'pointer' }}>
                       ยกเลิก
                     </button>
                   </div>
@@ -2401,7 +2350,7 @@ function QuestsSection() {
                   )}
                   {steps.length > 0 && (
                     <button onClick={() => setExpanded(isExp ? null : q.id)}
-                      style={{ padding: '7px 14px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.45)', fontSize: 12, cursor: 'pointer' }}>
+                      style={{ padding: '7px 14px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.55)', fontSize: 12, cursor: 'pointer' }}>
                       {isExp ? 'ซ่อน ▲' : 'ดูขั้นตอน ▾'}
                     </button>
                   )}
@@ -2474,7 +2423,7 @@ function InsightsSection() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
         <div>
           <div style={{ fontSize: 14, fontWeight: 700, color: 'rgba(255,255,255,0.85)' }}>Insights วันนี้ — {todayVN}</div>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>วิเคราะห์โดย Alan AI — constraint-aware (เงินสด / งบ / สต็อก)</div>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>วิเคราะห์โดย Alan AI — constraint-aware (เงินสด / งบ / สต็อก)</div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {genMsg && <span style={{ fontSize: 12, color: genMsg.startsWith('✓') ? GREEN : RED }}>{genMsg}</span>}
@@ -2490,8 +2439,8 @@ function InsightsSection() {
       ) : active.length === 0 ? (
         <div style={{ padding: '50px 20px', textAlign: 'center', backgroundColor: CARD, borderRadius: 14, border: `1px solid ${BORDER}` }}>
           <div style={{ fontSize: 36, marginBottom: 10 }}>🤖</div>
-          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)', marginBottom: 6 }}>ยังไม่มี Insights วันนี้</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.25)' }}>กด &quot;สร้างใหม่&quot; เพื่อให้ Alan วิเคราะห์ข้อมูลล่าสุด</div>
+          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)', marginBottom: 6 }}>ยังไม่มี Insights วันนี้</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>กด &quot;สร้างใหม่&quot; เพื่อให้ Alan วิเคราะห์ข้อมูลล่าสุด</div>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -2521,7 +2470,7 @@ function InsightsSection() {
                   <span style={{ color: GREEN, fontWeight: 600 }}>💡 แนะนำ: </span>{ins.recommendation}
                 </div>
                 {ins.expected_outcome && (
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.38)', marginBottom: 12, fontStyle: 'italic' }}>
+                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 12, fontStyle: 'italic' }}>
                     📈 {ins.expected_outcome}
                   </div>
                 )}
@@ -2550,7 +2499,7 @@ function InsightsSection() {
                   )}
                   {steps.length > 0 && (
                     <button onClick={() => setExpanded(isExp ? null : ins.id)}
-                      style={{ padding: '7px 14px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.45)', fontSize: 12, cursor: 'pointer' }}>
+                      style={{ padding: '7px 14px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.55)', fontSize: 12, cursor: 'pointer' }}>
                       {isExp ? 'ซ่อน ▲' : 'ดูรายละเอียด ▾'}
                     </button>
                   )}
@@ -2567,7 +2516,7 @@ function InsightsSection() {
         </div>
       )}
       {rejCount > 0 && (
-        <div style={{ textAlign: 'center', fontSize: 11, color: 'rgba(255,255,255,0.2)' }}>
+        <div style={{ textAlign: 'center', fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>
           {rejCount} insight ถูกซ่อน (ไม่สนใจ)
         </div>
       )}
@@ -2590,23 +2539,23 @@ function ActionLogSection() {
       .then(({ data }) => { setLogs((data as AlanInsight[] | null) ?? []); setLoading(false) })
   }, [])
 
-  const STATUS_C: Record<string, string> = { accepted: ORANGE, completed: GREEN, rejected: 'rgba(255,255,255,0.2)' }
+  const STATUS_C: Record<string, string> = { accepted: ORANGE, completed: GREEN, rejected: 'rgba(255,255,255,0.55)' }
   const STATUS_L: Record<string, string> = { accepted: 'รับแล้ว', completed: 'เสร็จแล้ว', rejected: 'ไม่สนใจ', new: 'ใหม่', viewed: 'เปิดดู' }
   const TICON: Record<string, string>    = { sales: '💰', stock: '📦', cash: '💵', margin: '📊', marketing: '📣', staff: '👥', general: '🔍' }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>ประวัติ Insights ที่ดำเนินการแล้ว (60 รายการล่าสุด)</div>
+      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>ประวัติ Insights ที่ดำเนินการแล้ว (60 รายการล่าสุด)</div>
       <div style={{ padding: 22, borderRadius: 14, backgroundColor: CARD, border: `1px solid ${BORDER}` }}>
         {loading ? (
           <div style={{ height: 80, borderRadius: 10, backgroundColor: '#0f0f0f', animation: 'pulse 1.5s infinite' }} />
         ) : logs.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.2)' }}>ยังไม่มีประวัติการดำเนินการ</div>
+          <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.55)' }}>ยังไม่มีประวัติการดำเนินการ</div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, minWidth: 500 }}>
               <thead>
-                <tr style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                <tr style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px' }}>
                   {['วันที่', '', 'คำแนะนำ', 'ลงทุน (₭)', 'สถานะ'].map((h, i) => (
                     <th key={i} style={{ padding: '7px 10px', textAlign: 'left', fontWeight: 500, borderBottom: `1px solid ${BORDER}` }}>{h}</th>
                   ))}
@@ -2615,12 +2564,12 @@ function ActionLogSection() {
               <tbody>
                 {logs.map(ins => (
                   <tr key={ins.id} style={{ borderBottom: `1px solid ${BORDER}22` }}>
-                    <td style={{ padding: '8px 10px', color: 'rgba(255,255,255,0.4)', fontSize: 11, whiteSpace: 'nowrap' }}>{ins.date}</td>
+                    <td style={{ padding: '8px 10px', color: 'rgba(255,255,255,0.55)', fontSize: 11, whiteSpace: 'nowrap' }}>{ins.date}</td>
                     <td style={{ padding: '8px 10px', fontSize: 16 }}>{TICON[ins.type] ?? '🔍'}</td>
                     <td style={{ padding: '8px 10px', color: 'rgba(255,255,255,0.65)', maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ins.recommendation}</td>
                     <td style={{ padding: '8px 10px', color: ORANGE, fontVariantNumeric: 'tabular-nums' }}>{ins.required_investment > 0 ? ins.required_investment.toLocaleString() : '—'}</td>
                     <td style={{ padding: '8px 10px' }}>
-                      <span style={{ fontSize: 11, fontWeight: 600, color: STATUS_C[ins.status] ?? 'rgba(255,255,255,0.3)' }}>
+                      <span style={{ fontSize: 11, fontWeight: 600, color: STATUS_C[ins.status] ?? 'rgba(255,255,255,0.55)' }}>
                         {STATUS_L[ins.status] ?? ins.status}
                       </span>
                     </td>
@@ -2648,7 +2597,7 @@ function AISettingsSection() {
   // The anon table policy doesn't expose this key, so read it through get_site_settings
   useEffect(() => {
     supabase.rpc('get_site_settings').then(({ data, error }) => {
-      if (error || !data) { setToggleError(`โหลดค่าไม่สำเร็จ${error ? ` (${error.message})` : ''}`); return }
+      if (error || !data) { setToggleError(`โหลดค่าไม่สำเร็จ${error ? ` (${dbErrorText(error)})` : ''}`); return }
       setEnabled((data as Record<string, string | null>).alan_insights_enabled === 'true')
     }, () => setToggleError('โหลดค่าไม่สำเร็จ — เชื่อมต่อไม่ได้'))
   }, [])
@@ -2658,7 +2607,7 @@ function AISettingsSection() {
     setSaving(true); setToggleError('')
     try {
       const { error } = await authClient.rpc('update_site_setting', { p_key: 'alan_insights_enabled', p_value: v ? 'true' : 'false' })
-      if (error) setToggleError(`บันทึกไม่สำเร็จ (${error.message})`)
+      if (error) setToggleError(`บันทึกไม่สำเร็จ (${dbErrorText(error)})`)
       else setEnabled(v)
     } catch {
       setToggleError('บันทึกไม่สำเร็จ — เชื่อมต่อไม่ได้')
@@ -2708,7 +2657,7 @@ function AISettingsSection() {
           />
         )}
         {toggleError && <div style={{ marginTop: 8, fontSize: 12, color: RED }}>{toggleError}</div>}
-        <div style={{ marginTop: 20, padding: '12px 16px', backgroundColor: '#1a1a1a', borderRadius: 10, fontSize: 12, color: 'rgba(255,255,255,0.35)', lineHeight: 1.8 }}>
+        <div style={{ marginTop: 20, padding: '12px 16px', backgroundColor: '#1a1a1a', borderRadius: 10, fontSize: 12, color: 'rgba(255,255,255,0.55)', lineHeight: 1.8 }}>
           Alan AI วิเคราะห์โดยคำนึงถึง:<br />
           • เงินสดในมือ (real-time)<br />
           • งบประมาณคงเหลือในแต่ละหมวด<br />
@@ -2968,14 +2917,14 @@ ${context}`
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 14px', borderRadius: 9, backgroundColor: CARD, border: `1px solid ${BORDER}` }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div style={{ width: 7, height: 7, borderRadius: '50%', backgroundColor: ctxLoading ? ORANGE : GREEN, flexShrink: 0, boxShadow: `0 0 5px ${ctxLoading ? ORANGE : GREEN}` }} />
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>
+          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>
             {ctxLoading ? 'กำลังโหลดข้อมูลธุรกิจ...' : 'Alan AI พร้อม — ข้อมูล real-time 7 แหล่งโหลดแล้ว'}
           </span>
         </div>
         {messages.length > 0 && (
           <button
             onClick={() => { setMessages([]); briefingSent.current = false }}
-            style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 8px' }}
+            style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 8px' }}
           >
             ล้างประวัติ ✕
           </button>
@@ -3011,10 +2960,10 @@ ${context}`
             <div style={{ maxWidth: '78%' }}>
               {/* Name + timestamp */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexDirection: m.role === 'user' ? 'row-reverse' : 'row' }}>
-                <span style={{ fontSize: 11, fontWeight: 600, color: m.role === 'user' ? GOLD : 'rgba(255,255,255,0.5)' }}>
+                <span style={{ fontSize: 11, fontWeight: 600, color: m.role === 'user' ? GOLD : 'rgba(255,255,255,0.55)' }}>
                   {m.role === 'user' ? 'คุณ' : 'Alan AI'}
                 </span>
-                <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.22)' }}>{fmtTime(m.ts)}</span>
+                <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)' }}>{fmtTime(m.ts)}</span>
               </div>
               {/* Bubble */}
               <div style={{ padding: '11px 15px', borderRadius: m.role === 'user' ? '14px 4px 14px 14px' : '4px 14px 14px 14px', backgroundColor: m.role === 'user' ? `${GOLD}14` : CARD, border: `1px solid ${m.role === 'user' ? GOLD + '33' : BORDER}`, fontSize: 13, lineHeight: 1.8, color: m.role === 'user' ? GOLD : 'rgba(255,255,255,0.85)' }}>
@@ -3024,7 +2973,7 @@ ${context}`
               {m.role === 'assistant' && (
                 <button
                   onClick={() => copyMsg(m.content, i)}
-                  style={{ marginTop: 4, fontSize: 10, color: 'rgba(255,255,255,0.25)', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px' }}
+                  style={{ marginTop: 4, fontSize: 10, color: 'rgba(255,255,255,0.55)', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px' }}
                 >
                   {copied === i ? '✓ คัดลอกแล้ว' : '📋 คัดลอก'}
                 </button>
@@ -3038,12 +2987,12 @@ ${context}`
           <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
             <div style={{ width: 30, height: 30, borderRadius: '50%', backgroundColor: '#1a1a1a', border: `1px solid ${BORDER}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, flexShrink: 0 }}>🤖</div>
             <div>
-              <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.5)', marginBottom: 4 }}>Alan AI</div>
+              <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.55)', marginBottom: 4 }}>Alan AI</div>
               <div style={{ padding: '12px 16px', borderRadius: '4px 14px 14px 14px', backgroundColor: CARD, border: `1px solid ${BORDER}`, display: 'flex', gap: 6, alignItems: 'center' }}>
                 {[0, 1, 2].map(j => (
                   <div key={j} style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: GOLD, animation: `pulse 1.2s ease-in-out ${j * 0.2}s infinite` }} />
                 ))}
-                <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginLeft: 4 }}>Alan กำลังคิด...</span>
+                <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginLeft: 4 }}>Alan กำลังคิด...</span>
               </div>
             </div>
           </div>
@@ -3053,13 +3002,13 @@ ${context}`
 
       {/* Input row */}
       <div style={{ display: 'flex', gap: 10 }}>
-        <input
+        <input data-filter aria-label="คำถามถึง Alan"
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void ask(input) } }}
           placeholder={ctxLoading ? 'กำลังโหลดข้อมูลธุรกิจ...' : 'ถาม Alan เกี่ยวกับธุรกิจร้านคุณ...'}
           disabled={loading || ctxLoading}
-          style={{ flex: 1, padding: '12px 16px', borderRadius: 10, border: `1px solid ${GOLD}44`, backgroundColor: CARD, color: '#fff', fontSize: 14, outline: 'none' }}
+          style={{ flex: 1, padding: '12px 16px', borderRadius: 10, border: `1px solid ${INPUT_BORDER}`, backgroundColor: CARD, color: '#fff', fontSize: 14 }}
         />
         <button
           onClick={() => void ask(input)}
@@ -3088,7 +3037,7 @@ function AITab() {
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {SUB_TABS.map(t => (
           <button key={t.key} onClick={() => setSubTab(t.key)}
-            style={{ padding: '8px 16px', borderRadius: 9, border: `1px solid ${subTab === t.key ? GOLD : BORDER}`, backgroundColor: subTab === t.key ? `${GOLD}18` : 'transparent', color: subTab === t.key ? GOLD : 'rgba(255,255,255,0.45)', fontWeight: subTab === t.key ? 700 : 400, fontSize: 13, cursor: 'pointer' }}>
+            style={{ padding: '8px 16px', borderRadius: 9, border: `1px solid ${subTab === t.key ? GOLD : BORDER}`, backgroundColor: subTab === t.key ? `${GOLD}18` : 'transparent', color: subTab === t.key ? GOLD : 'rgba(255,255,255,0.55)', fontWeight: subTab === t.key ? 700 : 400, fontSize: 13, cursor: 'pointer' }}>
             {t.label}
           </button>
         ))}
@@ -3150,7 +3099,7 @@ function AuditTab() {
     a === 'insert' || a === 'insert_many' ? GREEN
     : a === 'update' || a === 'upsert'    ? GOLD
     : a === 'delete' || a === 'delete_match' ? RED
-    : 'rgba(255,255,255,0.4)'
+    : 'rgba(255,255,255,0.55)'
 
   function exportCSV() {
     const rows = [
@@ -3183,13 +3132,13 @@ function AuditTab() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {/* Filters row 1 */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} placeholder="จากวันที่"
-          style={{ padding: '8px 12px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: CARD, color: '#fff', fontSize: 13 }} />
-        <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13 }}>→</span>
-        <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} placeholder="ถึงวันที่"
-          style={{ padding: '8px 12px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: CARD, color: '#fff', fontSize: 13 }} />
-        <select value={actionFilter} onChange={e => { setActionFilter(e.target.value); setPage(0) }}
-          style={{ padding: '8px 12px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: CARD, color: '#fff', fontSize: 13, cursor: 'pointer' }}>
+        <input data-filter aria-label="จากวันที่" type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} placeholder="จากวันที่"
+          style={{ padding: '8px 12px', borderRadius: 8, border: `1px solid ${INPUT_BORDER}`, backgroundColor: CARD, color: '#fff', fontSize: 13 }} />
+        <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>→</span>
+        <input data-filter aria-label="ถึงวันที่" type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} placeholder="ถึงวันที่"
+          style={{ padding: '8px 12px', borderRadius: 8, border: `1px solid ${INPUT_BORDER}`, backgroundColor: CARD, color: '#fff', fontSize: 13 }} />
+        <select aria-label="กรองตามการกระทำ" value={actionFilter} onChange={e => { setActionFilter(e.target.value); setPage(0) }}
+          style={{ padding: '8px 12px', borderRadius: 8, border: `1px solid ${INPUT_BORDER}`, backgroundColor: CARD, color: '#fff', fontSize: 13, cursor: 'pointer' }}>
           <option value="all">ทุก Action</option>
           {['insert', 'update', 'delete', 'upsert', 'set_guide_places', 'insert_many', 'delete_match'].map(a => (
             <option key={a} value={a}>{a}</option>
@@ -3198,17 +3147,17 @@ function AuditTab() {
       </div>
       {/* Filters row 2 */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <input value={search} onChange={e => { setSearch(e.target.value); setPage(0) }} placeholder="🔍 ค้นหา..."
-          style={{ padding: '8px 12px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: CARD, color: '#fff', fontSize: 13, minWidth: 200 }} />
-        <input value={staffFilter} onChange={e => { setStaffFilter(e.target.value); setPage(0) }} placeholder="กรอง พนักงาน"
-          style={{ padding: '8px 12px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: CARD, color: '#fff', fontSize: 13, minWidth: 160 }} />
+        <input data-filter aria-label="ค้นหาบันทึก" value={search} onChange={e => { setSearch(e.target.value); setPage(0) }} placeholder="🔍 ค้นหา..."
+          style={{ padding: '8px 12px', borderRadius: 8, border: `1px solid ${INPUT_BORDER}`, backgroundColor: CARD, color: '#fff', fontSize: 13, minWidth: 200 }} />
+        <input data-filter aria-label="กรองตามพนักงาน" value={staffFilter} onChange={e => { setStaffFilter(e.target.value); setPage(0) }} placeholder="กรอง พนักงาน"
+          style={{ padding: '8px 12px', borderRadius: 8, border: `1px solid ${INPUT_BORDER}`, backgroundColor: CARD, color: '#fff', fontSize: 13, minWidth: 160 }} />
         {(dateFrom || dateTo || actionFilter !== 'all' || search || staffFilter) && (
           <button onClick={() => { setDateFrom(''); setDateTo(''); setActionFilter('all'); setSearch(''); setStaffFilter(''); setPage(0) }}
-            style={{ padding: '8px 14px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: 13 }}>
+            style={{ padding: '8px 14px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 13 }}>
             ล้างทั้งหมด
           </button>
         )}
-        <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', marginLeft: 4 }}>{filtered.length.toLocaleString()} รายการ</span>
+        <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginLeft: 4 }}>{filtered.length.toLocaleString()} รายการ</span>
         <button onClick={exportCSV}
           style={{ marginLeft: 'auto', padding: '8px 16px', borderRadius: 8, border: `1px solid ${GOLD}44`, backgroundColor: `${GOLD}12`, color: GOLD, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
           ⬇ CSV
@@ -3216,7 +3165,7 @@ function AuditTab() {
       </div>
 
       {loading ? <LoadingSpinner /> : pageRows.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: 60, color: 'rgba(255,255,255,0.2)' }}>ไม่พบรายการ</div>
+        <div style={{ textAlign: 'center', padding: 60, color: 'rgba(255,255,255,0.55)' }}>ไม่พบรายการ</div>
       ) : (
         <>
           <div style={{ overflowX: 'auto' }}>
@@ -3224,14 +3173,14 @@ function AuditTab() {
               <thead>
                 <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
                   {['เวลา', 'พนักงาน', 'Action', 'ตาราง', 'Record ID', 'รายละเอียด'].map(h => (
-                    <th key={h} style={{ padding: '8px 12px', textAlign: 'left', fontSize: 11, color: 'rgba(255,255,255,0.35)', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>{h}</th>
+                    <th key={h} style={{ padding: '8px 12px', textAlign: 'left', fontSize: 11, color: 'rgba(255,255,255,0.55)', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {pageRows.map(log => (
                   <tr key={log.id} style={{ borderBottom: `1px solid rgba(255,255,255,0.04)` }}>
-                    <td style={{ padding: '9px 12px', color: 'rgba(255,255,255,0.4)', fontSize: 12, whiteSpace: 'nowrap' }}>
+                    <td style={{ padding: '9px 12px', color: 'rgba(255,255,255,0.55)', fontSize: 12, whiteSpace: 'nowrap' }}>
                       {new Date(log.created_at).toLocaleString('th-TH', { timeZone: 'Asia/Vientiane', dateStyle: 'short', timeStyle: 'short' })}
                     </td>
                     <td style={{ padding: '9px 12px', color: 'rgba(255,255,255,0.6)', fontSize: 12 }}>{log.staff_name ?? '—'}</td>
@@ -3241,8 +3190,8 @@ function AuditTab() {
                       </span>
                     </td>
                     <td style={{ padding: '9px 12px', color: 'rgba(255,255,255,0.65)' }}>{log.table_name}</td>
-                    <td style={{ padding: '9px 12px', color: 'rgba(255,255,255,0.3)', fontFamily: 'monospace', fontSize: 11 }}>{log.record_id ? log.record_id.slice(0, 8) + '…' : '—'}</td>
-                    <td style={{ padding: '9px 12px', color: 'rgba(255,255,255,0.28)', fontFamily: 'monospace', fontSize: 11, maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <td style={{ padding: '9px 12px', color: 'rgba(255,255,255,0.55)', fontFamily: 'monospace', fontSize: 11 }}>{log.record_id ? log.record_id.slice(0, 8) + '…' : '—'}</td>
+                    <td style={{ padding: '9px 12px', color: 'rgba(255,255,255,0.55)', fontFamily: 'monospace', fontSize: 11, maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {JSON.stringify(log.payload)}
                     </td>
                   </tr>
@@ -3254,12 +3203,12 @@ function AuditTab() {
           {totalPages > 1 && (
             <div style={{ display: 'flex', justifyContent: 'center', gap: 8, alignItems: 'center' }}>
               <button onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0}
-                style={{ padding: '6px 14px', borderRadius: 7, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: page === 0 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.6)', cursor: page === 0 ? 'default' : 'pointer', fontSize: 13 }}>
+                style={{ padding: '6px 14px', borderRadius: 7, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: page === 0 ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.6)', cursor: page === 0 ? 'default' : 'pointer', fontSize: 13 }}>
                 ←
               </button>
-              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>หน้า {page + 1} / {totalPages}</span>
+              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>หน้า {page + 1} / {totalPages}</span>
               <button onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1}
-                style={{ padding: '6px 14px', borderRadius: 7, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: page >= totalPages - 1 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.6)', cursor: page >= totalPages - 1 ? 'default' : 'pointer', fontSize: 13 }}>
+                style={{ padding: '6px 14px', borderRadius: 7, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: page >= totalPages - 1 ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.6)', cursor: page >= totalPages - 1 ? 'default' : 'pointer', fontSize: 13 }}>
                 →
               </button>
             </div>
@@ -3282,17 +3231,30 @@ export default function CafeClient() {
   const { solo, override }    = useSoloMode()
   const [navOpen, setNavOpen] = useState(false)
 
-  function switchTab(t: Tab) {
+  // a tab that was opened stays mounted (hidden), so going back and forth keeps what was typed in it
+  function showTab(t: Tab) {
     setTab(t)
     setNavOpen(false)
     setVisited(prev => { const next = new Set(prev); next.add(t); return next })
-    try { window.history.replaceState(null, '', t === 'dashboard' ? '/cafe' : `/cafe?tab=${t}`) } catch { /* ignore */ }
+  }
+
+  // each tab is a step in the browser's history, so Back returns to the one before
+  function switchTab(t: Tab) {
+    if (t !== tab) window.history.pushState(null, '', t === 'dashboard' ? '/cafe' : `/cafe?tab=${t}`)
+    showTab(t)
   }
 
   useEffect(() => {
-    const t = new URLSearchParams(window.location.search).get('tab')
-    if (t && t !== 'dashboard' && CAFE_TABS.includes(t)) switchTab(t as Tab)
-    else if (t) window.history.replaceState(null, '', '/cafe')
+    const fromAddress = (): Tab => {
+      const t = new URLSearchParams(window.location.search).get('tab')
+      return t && CAFE_TABS.includes(t) ? t as Tab : 'dashboard'
+    }
+    const first = fromAddress()
+    showTab(first)
+    if (first === 'dashboard' && window.location.search.includes('tab=')) window.history.replaceState(null, '', '/cafe')
+    const back = () => showTab(fromAddress())
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
   }, [])
 
   // One page for every tab, so the browser tab name has to follow the open one. Next puts the page's own
@@ -3315,20 +3277,23 @@ export default function CafeClient() {
   return (
     <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: BLACK, color: '#fff', fontFamily: 'var(--font-body, Inter, sans-serif)' }}>
       <style>{`
-        .cafe-menu-btn, .cafe-nav-backdrop { display: none; }
+        .cafe-menu-btn, .cafe-nav-backdrop, .cafe-bottom-strip { display: none; }
+        /* room after the last card for the round button */
+        .cafe-content-pad { padding-bottom: 104px !important; }
         /* wide enough on a computer that an amount and its sign stay on one line; a phone keeps two cards in a row */
         @media (min-width: 768px) { .cafe-kpis { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) !important; } }
         @media (max-width: 767px) {
           .cafe-sidebar { position: fixed !important; left: 0; top: 0; height: 100dvh !important; z-index: 210; transform: translateX(-100%); visibility: hidden; transition: transform 0.2s, visibility 0s 0.2s; }
           .cafe-sidebar.open { transform: none; visibility: visible; transition: transform 0.2s; box-shadow: 0 0 40px rgba(0,0,0,0.6); }
           .cafe-nav-backdrop.open { display: block; position: fixed; inset: 0; z-index: 205; background: rgba(0,0,0,0.6); }
-          .cafe-menu-btn { display: inline-flex; position: fixed; left: 16px; bottom: 16px; z-index: 190; box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
-          .cafe-content-pad { padding: 20px 16px 84px !important; }
+          .cafe-menu-btn { display: inline-flex; position: fixed; left: 16px; bottom: 14px; z-index: 190; }
+          .cafe-bottom-strip { display: block; position: fixed; left: 0; right: 0; bottom: 0; height: 72px; z-index: 180; background: ${DARK}; border-top: 1px solid ${BORDER}; }
+          .cafe-content-pad { padding: 20px 16px 96px !important; }
+          .cafe-quick { bottom: 10px !important; right: 16px !important; }
           .cafe-stock-row { flex-wrap: wrap; }
           .cafe-stock-name { flex-basis: 45% !important; }
           .cafe-stock-actions { flex-direction: row !important; flex-wrap: wrap; width: 100%; }
           .cafe-stock-cost { width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; padding-left: 36px; }
-          .cafe-stock-actions button { min-height: 40px; }
         }
       `}</style>
       <div className={`cafe-nav-backdrop${navOpen ? ' open' : ''}`} onClick={() => setNavOpen(false)} />
@@ -3378,9 +3343,10 @@ export default function CafeClient() {
           backgroundColor: DARK, border: `1px solid ${BORDER}`, borderRadius: 10,
           color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
         }}>☰ ไปหน้าอื่น</button>
+        <div className="cafe-bottom-strip" />
         <div style={{ marginBottom: 32 }}>
           <div style={{ fontSize: 22, fontWeight: 800, color: '#fff', lineHeight: 1 }}>{cafeTabLabel(tab)}</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.22)', marginTop: 6 }}>Alan Cafe OS — Admin</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 6 }}>Alan Cafe OS — Admin</div>
         </div>
         {tabWrap('dashboard',   <DashboardTab />)}
         {tabWrap('menu',        <Suspense fallback={<LoadingSpinner />}><LazyMenuTab onSwitchToRecipeCost={() => switchTab('recipe-cost')} /></Suspense>)}
