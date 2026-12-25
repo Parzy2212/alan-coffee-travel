@@ -122,7 +122,7 @@ export function NewCashDrawer({ shopId, held, onClose }: { shopId: string | null
   } else if (view === 'count') {
     title = w('countTitle')
     body = (<>
-      <HeldAtClose {...held} />
+      <HeldAtClose key="count" {...held} busy={busy} />
       <div>{w('countAll')}</div>
       {box('amount', w('countedTotal'), amount)}
       {card(<>{note(w('cashExpected'))}{note(w('hiddenUntil'))}</>)}
@@ -145,7 +145,7 @@ export function NewCashDrawer({ shopId, held, onClose }: { shopId: string | null
     const before = cashBeforeOpen(session.opening_cash, result)
     const count = (kind: 'paid_out' | 'paid_in') => moves.filter(m => m.kind === kind).length
     body = (<>
-      <HeldAtClose {...held} />
+      <HeldAtClose key="confirm" {...held} busy={busy} />
       {card(<>
         {line(w('openingCash'), fmt(session.opening_cash))}
         {!!before && line(w('cashBeforeOpen'), sign(-before))}

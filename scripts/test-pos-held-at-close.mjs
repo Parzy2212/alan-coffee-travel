@@ -35,10 +35,12 @@ await Promise.all(['new', 'classic'].map(async look => {
   await run('two tables have not paid', look, 'th', TWO(), async (p, u, x) => {
     await u.open(); await u.toCount(); await u.exact.waitFor(); check(`${look}: said before the count, the practice bill is left out`, true); await shot(p, 'count')
     await u.type('5000'); await p.getByRole('button', { name: /PIN/ }).last().click(); await u.type('1234')
-    await p.getByRole('button', { name: /^ยืนยันยอดที่นับ/ }).click(); await p.waitForFunction(() => !/ซ่อนไว้/.test(document.body.innerText)); await u.exact.waitFor()
-    check(`${look}: said again on the confirm step`, x.state.session.status === 'counted'); await shot(p, 'confirm')
+    let go; x.state.hold.cash_session_count = new Promise(ok => { go = ok }); await p.getByRole('button', { name: /^ยืนยันยอดที่นับ/ }).click(); await p.waitForTimeout(300)
+    check(`${look}: while the count is being saved the list cannot be opened over it`, await p.getByRole('button', { name: u.w.show, exact: true }).isDisabled())
+    x.state.held = [held(1, 28000)]; go(); await p.waitForFunction(() => !/ซ่อนไว้/.test(document.body.innerText)); await p.getByText('ยังมีบิลที่พักไว้ 1 บิล รวม 28,000').waitFor()
+    check(`${look}: said again on the confirm step, without the bill another tablet sold meanwhile`, x.state.session.status === 'counted'); await shot(p, 'confirm')
     await p.getByRole('button', { name: /ปิดกะโดยไม่มีคนตรวจ/ }).first().click(); await p.waitForTimeout(800)
-    check(`${look}: the shift closes all the same`, x.state.rpc.some(r => r.fn === 'cash_session_close') && x.state.session === null && x.state.held.length === 3)
+    check(`${look}: the shift closes all the same`, x.state.rpc.some(r => r.fn === 'cash_session_close') && x.state.session === null && x.state.held.length === 1)
     const args = x.state.rpc.filter(r => /cash_session_(count|close)/.test(r.fn)).map(r => Object.keys(r.args).sort().join()); check(`${look}: nothing new is sent to the database`, args.join('|') === 'p_counted,p_pin,p_shop_id|p_diff_reason,p_manager_pin,p_pin,p_shop_id', args.join('|'))
   })
   await run('the button', look, 'th', TWO(), async (p, u) => {

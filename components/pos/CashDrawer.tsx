@@ -173,7 +173,7 @@ export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; h
     title = 'นับเงินสด (ไม่เห็นยอดก่อน)'
     body = (
       <>
-        <HeldAtClose {...held} />
+        <HeldAtClose key="count" {...held} busy={busy} />
         <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)' }}>นับเงินในลิ้นชักให้ครบ แล้วใส่ยอดที่นับได้</div>
         <div>{label('ยอดที่นับได้')}{box('amount', amount, '0')}</div>
         {card(<>
@@ -206,7 +206,7 @@ export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; h
     title = 'ผลการนับ และยืนยัน 2 คน'
     body = (
       <>
-        <HeldAtClose {...held} />
+        <HeldAtClose key="confirm" {...held} busy={busy} />
         {card(<>
           {line('เงินเปิดกะ', fmt(session.opening_cash))}
           {!!before && line('หักเงินสดก่อนเปิดกะ (รวมในเงินเปิดกะแล้ว)', sign(-before))}

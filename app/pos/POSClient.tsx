@@ -660,6 +660,7 @@ export default function POSClient() {
       .from('held_orders')
       .select('*') // also past expires_at: a table that has not paid must not drop off the list
       .order('created_at', { ascending: false })
+      .abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
     const listed = (rows: HeldOrder[]) => [...unsureHeld().filter(b => !rows.some(r => r.id === b.id)), ...rows]
     if (error) { setHeldLoadErr(`โหลดรายการบิลพักไม่ได้: ${heldErrText(error)}`); setHeldOrders(listed); return }
     const rows = (data as HeldOrder[]) ?? []
@@ -800,7 +801,7 @@ export default function POSClient() {
 
   useEffect(() => { fetchTodayQueue(); loadTodayOrders(); loadHeldOrders() }, [fetchTodayQueue, loadTodayOrders, loadHeldOrders])
   // another tablet may have held or brought back a bill since
-  useEffect(() => { if (showHeldModal || showShiftClose) loadHeldOrders() }, [showHeldModal, showShiftClose, loadHeldOrders])
+  useEffect(() => { if (showHeldModal) loadHeldOrders() }, [showHeldModal, loadHeldOrders])
 
   useEffect(() => {
     const ch = authClient
@@ -1020,7 +1021,7 @@ export default function POSClient() {
         />
       )}
       {showShiftClose && <Look.Shift shopId={shopId} onClose={closeShiftWindow}
-        held={{ bills: heldOrders, unread: !!heldLoadErr, onShow: () => { closeShiftWindow(); setShowHeldModal(true) } }} />}
+        held={{ bills: heldOrders, unread: !!heldLoadErr, reload: loadHeldOrders, onShow: () => { closeShiftWindow(); setShowHeldModal(true) } }} />}
       {showShortcuts && <Look.Shortcuts onClose={() => setShowShortcuts(false)} />}
       {showTestPin && <Look.TestPin onStart={startTestMode} onClose={() => setShowTestPin(false)} />}
       </div>
