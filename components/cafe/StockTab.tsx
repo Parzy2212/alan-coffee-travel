@@ -852,7 +852,7 @@ export default function StockTab() {
           <InventoryFormFields data={newData} onChange={setNewData} />
           <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
             <button onClick={createItem} disabled={saving} style={btnStyle(GOLD)}>{saving ? 'กำลังบันทึก...' : 'บันทึก'}</button>
-            <button onClick={() => setShowForm(false)} style={btnStyle('rgba(255,255,255,0.08)')}>ยกเลิก</button>
+            <button onClick={() => { setShowForm(false); setNewData(emptyInventoryForm()) }} style={btnStyle('rgba(255,255,255,0.08)')}>ยกเลิก</button>
           </div>
         </div>
       )}

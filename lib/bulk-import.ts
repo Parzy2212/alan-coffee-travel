@@ -1,5 +1,5 @@
 import { authClient } from './supabase-auth'
-import { asksDrinkOptions } from './menu-kind'
+import { asksDrinkOptions, type KindCategory } from './menu-kind'
 
 export type ImportRow = {
   product_name: string
@@ -88,18 +88,20 @@ async function getShopId(): Promise<string> {
 }
 
 // ── Category lookup cache ──────────────────────────────────────────────────────
-let _catCache: { id: string; name: string }[] | null = null
+let _catCache: KindCategory[] | null = null
 async function getCategories() {
   if (_catCache) return _catCache
-  const { data } = await authClient.from('categories').select('id, name').eq('is_active', true)
-  _catCache = (data ?? []) as { id: string; name: string }[]
+  const { data, error } = await authClient.from('categories').select('id, name, name_th, name_lo, parent_id').eq('is_active', true)
+  // without the categories every row would come in with none, and food as a drink
+  if (error) throw new Error(`โหลดหมวดหมู่ไม่ได้: ${error.message}`)
+  _catCache = data as KindCategory[]
   return _catCache
 }
 
-function matchCategory(cats: { id: string; name: string }[], hint: string): string | null {
+function matchCategory(cats: KindCategory[], hint: string): string | null {
   if (!hint.trim()) return null
-  const lower = hint.toLowerCase()
-  const match = cats.find(c => c.name.toLowerCase().includes(lower) || lower.includes(c.name.toLowerCase()))
+  const lower = hint.trim().toLowerCase()
+  const match = cats.find(c => [c.name, c.name_th, c.name_lo].some(n => n && (n.toLowerCase().includes(lower) || lower.includes(n.toLowerCase()))))
   return match?.id ?? null
 }
 

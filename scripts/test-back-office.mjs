@@ -183,12 +183,34 @@ async function stockKeepsForm() {
   await page.goto(APP + PAGES.stock); const open = page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }); await open.click()
   const field = page.locator('input:not([aria-label="ค้นหาวัตถุดิบ"]):not([type=checkbox]):not([type=file])').first(); await field.fill('พิมพ์ค้างไว้')
   await page.getByRole('button', { name: /ค้นหาของเดิม/ }).click(); await open.click()
-  check('new ingredient: what was typed is still there after looking for the old one', await field.inputValue() === 'พิมพ์ค้างไว้', await field.inputValue()); await x.context.close()
+  check('new ingredient: what was typed is still there after looking for the old one', await field.inputValue() === 'พิมพ์ค้างไว้', await field.inputValue())
+  await page.getByRole('button', { name: 'ยกเลิก', exact: true }).click(); await open.click()
+  check('new ingredient: cancelled text does not come back on the next one', await field.inputValue() === '', await field.inputValue()); await x.context.close()
+}
+// price and "food" are two commands: when only the price got through, the next edit must start from the new price
+async function menuHalfSaved() {
+  let price = 30000
+  const x = await openContext(browser, { ...session, size: { width: 390, height: 844 }, intercept: (u, q) => {
+    const t = u.pathname.replace('/rest/v1/', ''), one = u.searchParams.get('id')?.startsWith('eq.')
+    if (t === 'rpc/get_menu_with_stats') return { status: 200, body: [{ id: id('d9'), product_name: 'Test Cake', product_name_th: 'เค้กทดสอบ', product_name_lo: null, price_lak: price, is_active: true, is_archived: false, is_seasonal: false, allergens: [], cost_per_cup_lak: 12000 }] }
+    if (t === 'rpc/get_menu_costs') return { status: 200, body: [{ recipe_id: id('d9'), variant_id: id('da'), kind: 'default', price_lak: price, is_active: true, line_count: 1, cost_less: 12000, cost_normal: 12000, cost_more: 12000, cost_none: 12000 }] }
+    if (t === 'rpc/update_recipe_full') { price = q.postDataJSON().p_price; return { status: 200, body: null } }
+    if (t === 'recipes' && q.method() === 'PATCH') return { status: 500, body: { message: 'made-up failure' } }
+    if (t === 'recipes') return { status: 200, body: one ? { cost_per_cup_lak: 12000 } : [{ id: id('d9'), requires_customization: true }] }
+    return intercept(u, q) } }), { page } = x
+  await page.goto(APP + PAGES.menu); const edit = page.getByRole('button', { name: /แก้ไข/ }).first(); await edit.click()
+  await page.getByRole('button', { name: /^อาหาร ขนม/ }).click(); await page.getByRole('button', { name: /ถัดไป/ }).click()
+  const field = page.getByPlaceholder('0', { exact: true }), save = page.getByRole('button', { name: '✓ บันทึก', exact: true })
+  await field.fill('18000'); const at = (await save.boundingBox()).y; await field.blur(); await page.waitForTimeout(400)
+  check('low profit: said, and the save button stays under the finger', await page.getByText(/ต่ำกว่า 40%/).count() === 1 && (await save.boundingBox()).y === at, `${at} -> ${(await save.boundingBox()).y}`)
+  await save.click(); await page.getByText(/ยกเว้นข้อ/).first().waitFor({ timeout: 5000 }); await page.waitForTimeout(500)
+  await page.getByRole('button', { name: 'ยกเลิก', exact: true }).first().click(); await edit.click(); await page.getByRole('button', { name: /ถัดไป/ }).click()
+  check('half saved: the next edit starts from the saved price', (await field.inputValue()).replace(/\D/g, '') === '18000', await field.inputValue()); await x.context.close()
 }
 const run = f => () => f().catch(e => check(f.name, false, String(e).slice(0, 300)))
 const jobs = Object.keys(PAGES).flatMap(n => [[n, 390], [n, 1440]])
 const more = [
-  run(menuKind), run(stockKeepsForm), run(baseUnread), run(baseInUse), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), () => fails('dashboard', 'ทำเลย'),
+  run(menuKind), run(menuHalfSaved), run(stockKeepsForm), run(baseUnread), run(baseInUse), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), () => fails('dashboard', 'ทำเลย'),
   () => fails('categories', 'ยังไม่มีหมวดหมู่'), () => fails('menu', 'ไม่พบเมนู'), () => fails('recipecost', 'ยังไม่มีวัตถุดิบ'), () => fails('stock', 'ยังไม่มีวัตถุดิบ'), () => fails('health', 'ยังไม่ได้ตั้งชื่อร้าน'),
   () => form('stock', /วัตถุดิบชนิดใหม่/), () => form('stock', /รับของ/), () => form('categories', /เพิ่มหมวดหมู่/), () => form('recipecost', 'ราคาและกำไร'), () => form('recipecost', 'ต้นทุนร้าน'), () => form('menu', /เพิ่มเมนู/), () => form('employees', /เพิ่มพนักงาน/), () => form('team', /เชิญสมาชิก/),
 ]

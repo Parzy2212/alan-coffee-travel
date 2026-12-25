@@ -387,27 +387,21 @@ function MenuWizard({
               {/* Margin indicator: here before a price too. If it came in when the price field is left, the save button would move away from the finger */}
               <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)' }}>กำไรขั้นต้น</span>
+                  {/* in place of the label, not below it: a line that comes in would move the save button */}
+                  <span style={{ fontSize: 13, color: margin !== null && margin < 40 ? RED : 'rgba(255,255,255,0.4)' }}>{margin !== null && margin < 40 ? 'กำไรต่ำกว่า 40% อาจไม่คุ้ม' : 'กำไรขั้นต้น'}</span>
                   <span style={{ fontSize: 18, fontWeight: 800, color: marginColor }}>
                     {margin !== null ? `${margin}%` : '—'}
                   </span>
                 </div>
-                {margin !== null && (
-                  <div style={{ height: 6, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 3, overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${Math.min(100, Math.max(0, margin))}%`, backgroundColor: marginColor, borderRadius: 3, transition: 'width .3s' }} />
-                  </div>
-                )}
+                <div style={{ height: 6, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 3, overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${Math.min(100, Math.max(0, margin ?? 0))}%`, backgroundColor: marginColor, borderRadius: 3, transition: 'width .3s' }} />
+                </div>
                 {suggested && (
                   <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>
                     ราคาแนะนำ (กำไร 50-70%):&nbsp;
                     <span style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>
                       {suggested.lo.toLocaleString()} – {suggested.hi.toLocaleString()} ₭
                     </span>
-                  </div>
-                )}
-                {margin !== null && margin < 40 && price > 0 && (
-                  <div style={{ padding: '8px 12px', backgroundColor: RED + '18', borderRadius: 8, border: `1px solid ${RED}33`, fontSize: 12, color: RED, fontWeight: 600 }}>
-                    ⚠️ กำไรต่ำกว่า 40% — อาจไม่คุ้มต้นทุน
                   </div>
                 )}
               </div>
@@ -560,8 +554,12 @@ function RecipeCard({
     const asks = editData.asks_options ?? asksDrinkOptions(editData.category_id, categories)
     const kindErr = !error && asks !== (r.requires_customization ?? true) ? await saveAsksOptions(r.id, asks) : null
     if (error) showMsg('Error: ' + error.message)
-    else if (kindErr) showMsg('บันทึกแล้ว ยกเว้นข้อ "ตอนขาย พอแตะเมนูนี้": ' + kindErr)
-    else { showMsg('บันทึกสำเร็จ'); setEditing(false); onReload() }
+    else {
+      // the first part is saved: without a reload the next edit would start from the old price and write it back
+      onReload()
+      if (kindErr) showMsg('เกิดข้อผิดพลาด: บันทึกแล้ว ยกเว้นข้อ "ตอนขาย พอแตะเมนูนี้": ' + kindErr)
+      else { showMsg('บันทึกสำเร็จ'); setEditing(false) }
+    }
     setSaving(false)
   }
 
@@ -947,10 +945,10 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
       // a new row starts as a drink (column default)
       const asks = newData.asks_options ?? asksDrinkOptions(newData.category_id, categories)
       const kindErr = asks ? null : await saveAsksOptions(newId as string, false)
-      showMsg(kindErr ? `เพิ่มเมนูแล้ว แต่ยังตั้งเป็นอาหารไม่ได้ กดแก้ไขเมนูนี้แล้วลองอีกครั้ง: ${kindErr}` : 'เพิ่มเมนูสำเร็จ')
       setShowForm(false)
       setNewData(emptyEdit())
       await load()
+      showMsg(kindErr ? `เกิดข้อผิดพลาด: เพิ่มเมนูแล้ว แต่ยังตั้งเป็นอาหารไม่ได้ กดแก้ไขเมนูนี้แล้วลองอีกครั้ง: ${kindErr}` : 'เพิ่มเมนูสำเร็จ')
     } else {
       showMsg('Error: ' + error.message)
     }
