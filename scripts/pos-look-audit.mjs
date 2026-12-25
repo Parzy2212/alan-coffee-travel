@@ -28,8 +28,10 @@ export function audit() {
     if (el.tagName === 'BUTTON' && el.textContent.trim()) {
       const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-        const words = document.createRange(); words.selectNodeContents(n); const w = words.getBoundingClientRect(), box = n.parentElement
-        if (!w.width || getComputedStyle(box).textOverflow === 'ellipsis') continue // hidden, or cut with "..." on purpose
+        const words = document.createRange(); words.selectNodeContents(n); const box = n.parentElement
+        // words cut with "..." on purpose end where their box ends
+        const w = (getComputedStyle(box).textOverflow === 'ellipsis' ? box : words).getBoundingClientRect()
+        if (!w.width) continue
         if (w.left < r.left - 1 || w.right > r.right + 1 || w.top < r.top - 1 || w.bottom > r.bottom + 1) out.spill.push(`${n.data.slice(0, 30)} ${Math.round(w.width)}x${Math.round(w.height)} in ${Math.round(r.width)}x${Math.round(r.height)}`)
       }
     }

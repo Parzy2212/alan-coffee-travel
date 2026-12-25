@@ -1173,7 +1173,7 @@ function StaffProfileView({
             ถ่ายรูปหน้า
           </button>
           <div style={{ width: '100%', fontSize: 12, color: 'rgba(255,255,255,0.5)', lineHeight: 1.6 }}>
-            ชื่อ PIN และการเปิด/ปิดใช้งาน แก้ที่ <a href={EMPLOYEES_PAGE} style={{ color: GOLD, fontWeight: 700, textDecoration: 'none' }}>รายชื่อพนักงาน →</a> (PIN เดียวใช้ทั้งหน้าขายและลงเวลา)
+            ชื่อ PIN และการเปิด/ปิดใช้งาน แก้ที่ <a href={EMPLOYEES_PAGE} style={{ color: GOLD, fontWeight: 700, textDecoration: 'none' }}>พนักงานและ PIN →</a> (PIN เดียวใช้ทั้งหน้าขายและลงเวลา)
           </div>
         </div>
       )}
