@@ -5,6 +5,7 @@
 import { useRef } from 'react'
 import { isAutoPrintOn } from '@/lib/thermal-printer'
 import { say } from '@/lib/pos-i18n'
+import { HeldAtClose, type HeldForClose } from '@/components/pos/HeldAtClose'
 import { DRAWER_KEYS, IN_CATEGORIES, OUT_CATEGORIES, useCashDrawer, type Field } from '@/components/pos/terminal/useCashDrawer'
 import { METHOD_LABEL, cashBeforeOpen, dateTime, fmt, sign, time } from '@/lib/print/shift-summary'
 
@@ -18,7 +19,7 @@ const MUTED = 'rgba(255,255,255,0.45)'
 const PANEL = '#1a1a1a'
 const LINE  = 'rgba(255,255,255,0.08)'
 
-export function CashDrawer({ shopId, onClose }: { shopId: string | null; onClose: () => void }) {
+export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; held: HeldForClose; onClose: () => void }) {
   const {
     st, load, loadErr, view, amount, pin, mgrPin, reason, setReason, note, setNote, category, setCategory, kind, setKind,
     cancelId, setCancelId, field, setField, busy, err, summary, printMsg, counterPin, resetInputs, press, openDrawer, saveMovement,
@@ -172,6 +173,7 @@ export function CashDrawer({ shopId, onClose }: { shopId: string | null; onClose
     title = 'นับเงินสด (ไม่เห็นยอดก่อน)'
     body = (
       <>
+        <HeldAtClose {...held} />
         <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)' }}>นับเงินในลิ้นชักให้ครบ แล้วใส่ยอดที่นับได้</div>
         <div>{label('ยอดที่นับได้')}{box('amount', amount, '0')}</div>
         {card(<>
@@ -204,6 +206,7 @@ export function CashDrawer({ shopId, onClose }: { shopId: string | null; onClose
     title = 'ผลการนับ และยืนยัน 2 คน'
     body = (
       <>
+        <HeldAtClose {...held} />
         {card(<>
           {line('เงินเปิดกะ', fmt(session.opening_cash))}
           {!!before && line('หักเงินสดก่อนเปิดกะ (รวมในเงินเปิดกะแล้ว)', sign(-before))}

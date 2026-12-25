@@ -776,6 +776,11 @@ export default function POSClient() {
     }
   }
 
+  function closeShiftWindow() {
+    setShowShiftClose(false)
+    void refreshOvernight()
+  }
+
   // not while a bill is on its way back: it would land on whatever was rung up in the meantime
   function closeHeld() {
     if (resumingRef.current) return
@@ -795,7 +800,7 @@ export default function POSClient() {
 
   useEffect(() => { fetchTodayQueue(); loadTodayOrders(); loadHeldOrders() }, [fetchTodayQueue, loadTodayOrders, loadHeldOrders])
   // another tablet may have held or brought back a bill since
-  useEffect(() => { if (showHeldModal) loadHeldOrders() }, [showHeldModal, loadHeldOrders])
+  useEffect(() => { if (showHeldModal || showShiftClose) loadHeldOrders() }, [showHeldModal, showShiftClose, loadHeldOrders])
 
   useEffect(() => {
     const ch = authClient
@@ -1014,7 +1019,8 @@ export default function POSClient() {
           onClose={() => setShowCustomerSelector(false)}
         />
       )}
-      {showShiftClose && <Look.Shift shopId={shopId} onClose={() => { setShowShiftClose(false); void refreshOvernight() }} />}
+      {showShiftClose && <Look.Shift shopId={shopId} onClose={closeShiftWindow}
+        held={{ bills: heldOrders, unread: !!heldLoadErr, onShow: () => { closeShiftWindow(); setShowHeldModal(true) } }} />}
       {showShortcuts && <Look.Shortcuts onClose={() => setShowShortcuts(false)} />}
       {showTestPin && <Look.TestPin onStart={startTestMode} onClose={() => setShowTestPin(false)} />}
       </div>

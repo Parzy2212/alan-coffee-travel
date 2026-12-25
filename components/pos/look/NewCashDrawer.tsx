@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useLang } from '@/contexts/LanguageContext'
 import { say, t, type PosWord } from '@/lib/pos-i18n'
 import { isAutoPrintOn } from '@/lib/thermal-printer'
+import { HeldAtClose, type HeldForClose } from '@/components/pos/HeldAtClose'
 import { DRAWER_KEYS, IN_CATEGORIES, OUT_CATEGORIES, useCashDrawer, type Field } from '@/components/pos/terminal/useCashDrawer'
 import { cashBeforeOpen, dateTime, fmt, sign, time } from '@/lib/print/shift-summary'
 import { Dialog } from '@/components/pos/look/Dialog'
@@ -13,7 +14,7 @@ import css from '@/app/pos/look.module.css'
 const CATEGORY_WORD: Record<string, PosWord> = { 'ซื้อน้ำแข็ง': 'cIce', 'ซื้อนม/วัตถุดิบ': 'cSupplies', 'ค่าส่งของ': 'cDelivery', 'เติมเงินทอน': 'cChange', 'อื่นๆ': 'cOther' }
 const METHOD_WORD: Record<string, PosWord> = { cash: 'cash', transfer: 'transferShort', qr: 'qr', card: 'mCard', split: 'mSplitOld' }
 
-export function NewCashDrawer({ shopId, onClose }: { shopId: string | null; onClose: () => void }) {
+export function NewCashDrawer({ shopId, held, onClose }: { shopId: string | null; held: HeldForClose; onClose: () => void }) {
   const { lang } = useLang()
   const d = useCashDrawer(shopId)
   const { st, view, amount, pin, mgrPin, reason, setReason, kind, field, busy, err, summary, printMsg, session, carried, differs, result, sales, moves } = d
@@ -121,6 +122,7 @@ export function NewCashDrawer({ shopId, onClose }: { shopId: string | null; onCl
   } else if (view === 'count') {
     title = w('countTitle')
     body = (<>
+      <HeldAtClose {...held} />
       <div>{w('countAll')}</div>
       {box('amount', w('countedTotal'), amount)}
       {card(<>{note(w('cashExpected'))}{note(w('hiddenUntil'))}</>)}
@@ -143,6 +145,7 @@ export function NewCashDrawer({ shopId, onClose }: { shopId: string | null; onCl
     const before = cashBeforeOpen(session.opening_cash, result)
     const count = (kind: 'paid_out' | 'paid_in') => moves.filter(m => m.kind === kind).length
     body = (<>
+      <HeldAtClose {...held} />
       {card(<>
         {line(w('openingCash'), fmt(session.opening_cash))}
         {!!before && line(w('cashBeforeOpen'), sign(-before))}
