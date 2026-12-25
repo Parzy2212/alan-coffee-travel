@@ -138,6 +138,20 @@ async function knownCustomer(look) {
   check(`${look}: a chosen tag is saved`, JSON.stringify((await add('นักท่องเที่ยว')).tags) === '["นักท่องเที่ยว"]', JSON.stringify(state.rpc.at(-1)))
   await x.context.close()
 }
+// the cursor stays in the form that was opened last: the search box behind it once took it back and got the phone number
+async function cursorStays(look) {
+  const { page: p, context } = await openPos(browser, APP, { look })
+  const at = await p.evaluate(async () => {
+    const real = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...rest) => real(f, (ms ?? 0) + 200, ...rest) // a busy tablet: timers come late
+    const button = re => [...document.querySelectorAll('button')].find(b => re.test(b.innerText.trim())), until = async f => { while (!f()) await new Promise(requestAnimationFrame); return f() }
+    button(/^(👤 ?)?(เลือก)?ลูกค้า/).click(); (await until(() => button(/เพิ่มลูกค้าใหม่/))).click()
+    const phone = await until(() => [...document.querySelectorAll('input[type=tel]')].at(-1)); phone.focus()
+    await new Promise(r => real(r, 500)); return document.activeElement === phone ? 'phone' : document.activeElement.placeholder || document.activeElement.tagName
+  })
+  check(`${look}: the cursor stays on the new customer's phone`, at === 'phone', at)
+  await context.close()
+}
+for (const look of ['new', 'classic']) await cursorStays(look).catch(e => check(`${look} cursor finished`, false, String(e.stack).slice(0, 600)))
 for (const look of ['new', 'classic']) await knownCustomer(look).catch(e => check(`${look} known customer finished`, false, String(e.stack).slice(0, 900)))
 
 const [classic, fresh] = [await drawerRun('classic').catch(e => (check('classic drawer finished', false, String(e.stack).slice(0, 900)), null)), await drawerRun('new').catch(e => (check('new drawer finished', false, String(e.stack).slice(0, 900)), null))]

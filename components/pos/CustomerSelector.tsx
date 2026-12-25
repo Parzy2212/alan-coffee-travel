@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useCustomerSearch, type CustomerSelectorProps } from '@/components/pos/terminal/useCustomers'
 import { say } from '@/lib/pos-i18n'
 import { VipBadge } from '@/components/customers/VipBadge'
@@ -12,12 +12,8 @@ const RED    = '#ff6b6b'
 
 export function CustomerSelector({ shopId, onSelect, onClose }: CustomerSelectorProps) {
   const overlayRef = useRef<HTMLDivElement>(null)
-  const inputRef   = useRef<HTMLInputElement>(null)
   const { q, customers, loading, searched, err, doSearch, handleInput } = useCustomerSearch()
   const [showAdd,   setShowAdd]   = useState(false)
-
-  // Auto-focus search
-  useEffect(() => { setTimeout(() => inputRef.current?.focus(), 80) }, [])
 
   return (
     <>
@@ -45,7 +41,7 @@ export function CustomerSelector({ shopId, onSelect, onClose }: CustomerSelector
             </div>
             <form onSubmit={e => { e.preventDefault(); void doSearch() }} style={{ display: 'flex', gap: 8 }}>
               <input
-                ref={inputRef}
+                autoFocus
                 value={q}
                 onChange={e => handleInput(e.target.value)}
                 inputMode="tel"
