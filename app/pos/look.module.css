@@ -290,6 +290,10 @@ textarea.field { height: auto; padding: 10px 14px; resize: none; }
   .top.top { gap: 5px; padding: 10px 6px; }
   .top .search { min-width: 72px; }
 }
+@media (max-width: 339px) {
+  .top.top { gap: 3px; padding: 10px 4px; }
+  .top .search { min-width: 44px; }
+}
 /* phone layout: phones either way up, and narrow tablets held upright */
 @media (max-width: 699px), (max-width: 899px) and (orientation: portrait), (max-width: 899px) and (max-height: 499px) {
   .phoneOnly { display: flex !important; }

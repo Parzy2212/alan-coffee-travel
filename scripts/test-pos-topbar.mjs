@@ -8,7 +8,7 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 let bad = 0
 const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); if (!ok) bad++ }
 const browser = await launch()
-for (const [width, height] of [[1920, 1080], [1366, 768], [1300, 800], [1280, 800], [1100, 700], [1024, 768], [1000, 700], [900, 600], [800, 600], [700, 520], [390, 844], [360, 740]]) for (const lang of ['th', 'en', 'lo']) {
+for (const [width, height] of [[1920, 1080], [1366, 768], [1300, 800], [1280, 800], [1100, 700], [1024, 768], [1000, 700], [900, 600], [800, 600], [700, 520], [390, 844], [360, 740], [320, 640]]) for (const lang of ['th', 'en', 'lo']) {
   const x = await openPos(browser, APP, { look: 'new', lang, size: { width, height } })
   await x.page.locator('header button').first().waitFor()
   // a busy hour: many cups, many held bills and somebody with a long name

@@ -103,12 +103,30 @@ async function newDay() {
 async function overPayment() {
   const x = await openPos(browser, APP, { look: 'new', size: PC }), { page: p, state } = x
   await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click(); await p.locator('aside').getByRole('button', { name: 'รับเงิน', exact: true }).click()
-  const pay = p.locator('[class*=payRight]'); await pay.waitFor(); const before = await pay.innerText()
+  const pay = p.getByRole('dialog').filter({ has: p.locator('[class*=payRight]') }); await pay.waitFor()
+  await p.keyboard.press('3'); await pay.getByText('22,000').first().waitFor(); const before = await pay.innerText() // 50,000 typed for 28,000: one Enter away from sold
   await p.getByRole('dialog').locator('[data-help-ui]').first().click(); await p.locator('[class*=helpBar] button').first().click()
   const note = p.locator('textarea'); await note.click(); await p.keyboard.type('50000 broken 123'); await p.keyboard.press('Enter')
   check('over payment: digits stay in the report', (await note.inputValue()).startsWith('50000 broken 123'))
+  await note.evaluate(e => e.blur()); for (const k of ['Enter', '1', '2']) await p.keyboard.press(k)
   await p.keyboard.press('Escape'); await note.waitFor({ state: 'detached' })
   check('over payment: Escape closes the report only, the payment is as it was, nothing sold', await pay.isVisible() && await pay.innerText() === before && !state.orders.length)
+  await x.context.close()
+}
+// two quick taps close the report once: the second must not press what lies behind it
+async function doubleTap(label, size, spot) {
+  const x = await openPos(browser, APP, { look: 'new', size, touch: false }), { page: p, state } = x
+  await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click()
+  await p.getByRole('button', { name: /^รับเงิน/ }).locator('visible=true').first().click()
+  const pay = p.locator('[class*=payRight]'); await pay.waitFor(); await p.keyboard.press('3')
+  const twice = async (px, py) => { await p.mouse.click(px, py, { clickCount: 1 }); await p.mouse.click(px, py, { clickCount: 2 }) }
+  const middle = async l => { const b = await l.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2] }
+  await p.getByRole('dialog').locator('[data-help-ui]').first().click()
+  await twice(...await middle(p.locator('[class*=helpBar] button').first())); const note = p.locator('textarea'); await p.waitForTimeout(600)
+  check(`${label}: two taps on "report a problem" leave it open`, await note.isVisible())
+  if (!await note.isVisible()) { await p.getByRole('dialog').locator('[data-help-ui]').first().click(); await p.locator('[class*=helpBar] button').first().click(); await note.waitFor(); await p.waitForTimeout(600) }
+  await twice(...await spot(p, middle)); await p.waitForTimeout(600)
+  check(`${label}: two taps close the report only: not sold, payment and amount still there`, !await note.count() && await pay.isVisible() && !state.rpc.some(r => r.fn === 'checkout_order') && (await p.locator('body').innerText()).includes('22,000'), `sold ${state.rpc.filter(r => r.fn === 'checkout_order').length}, payment open ${await pay.isVisible()}`)
   await x.context.close()
 }
 // somebody who meets a broken screen looks here first: the strip leads to the report, on every screen size without spilling
@@ -122,6 +140,8 @@ async function toReport(label, size, lang) {
 }
 await Promise.all([
   ...[[PC, 'pc'], [PHONE, 'phone'], [{ width: 320, height: 640 }, 'small phone']].flatMap(([size, n]) => ['th', 'en', 'lo'].map(l => toReport(`report ${n} ${l}`, size, l).catch(e => check(`report ${n} ${l}`, false, String(e).slice(0, 300))))),
+  ...[['double tap pc, beside the window', PC, async () => [20, 400]], ['double tap tablet, on the money button', { width: 820, height: 1180 }, async (p, middle) => middle(p.getByRole('button', { name: /^รับเงินแล้ว/ }).first())],
+    ['double tap pc, on the close button', PC, async (p, middle) => middle(p.getByRole('dialog').last().getByRole('button', { name: 'ปิด', exact: true }))]].map(([l, s, spot]) => doubleTap(l, s, spot).catch(e => check(`${l} finished`, false, String(e).slice(0, 400)))),
   overPayment().catch(e => check('over payment finished', false, String(e.stack).slice(0, 500))),
   newDay().catch(e => check('new day finished', false, String(e.stack).slice(0, 500))),
   ...[

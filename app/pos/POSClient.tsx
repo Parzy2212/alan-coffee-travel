@@ -60,6 +60,7 @@ import { NewShortcuts } from '@/components/pos/look/NewShortcuts'
 import { NewSettingsPopup } from '@/components/pos/look/NewSettingsPopup'
 import { printErrorText } from '@/lib/print/print-error'
 import { ReportProblem } from '@/components/pos/look/ReportProblem'
+import { useOneTap } from '@/components/pos/look/use-one-tap'
 import { sendWaitingReports } from '@/lib/pos-report'
 import { t } from '@/lib/pos-i18n'
 import { NewStuckBills } from '@/components/pos/look/NewStuckBills'
@@ -164,6 +165,7 @@ export default function POSClient() {
   const practiceNow = useRef(false)
   useEffect(() => { practiceNow.current = testMode }, [testMode])
   const [showReport, setShowReport] = useState(false)
+  useOneTap(showReport)
   const { lang } = useLang()
   const [pwaPrompt,         setPwaPrompt]         = useState<BeforeInstallPromptEvent | null>(null)
   const [printFallbackLang, setPrintFallbackLang] = useState<'lo' | 'th' | null>(null)
