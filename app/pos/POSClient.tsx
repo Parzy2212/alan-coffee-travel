@@ -790,7 +790,7 @@ export default function POSClient() {
     fetchTodayQueue()
   }
 
-  const { mustClose, unsure, overnight, letPass, refresh: refreshOvernight } = useOvernight(shopId, online)
+  const { mustClose, unsure, noShift, overnight, letPass, refresh: refreshOvernight } = useOvernight(shopId, online)
   // the warning can outlive the bill it stopped, so every way into the payment window checks the cart
   const openPayment = useCallback(() => { if (cart.length > 0) setShowCharge(true) }, [cart.length])
   // what the POS knew may be out of date: ask as the warning opens
@@ -1190,6 +1190,12 @@ export default function POSClient() {
       <div {...explained('notice')} style={{ flexShrink: 0 }}>
         {testMode && <Look.Practice until={testUntil} onDisable={stopTestMode} />}
         {unsure && !testMode && <div role="status" className={`${lookCss.tokens} ${lookCss.warn}`}>{t('onOffline', lang)}</div>}
+        {noShift && !testMode && (
+          <div role="status" className={`${lookCss.tokens} ${lookCss.warn}`}>
+            <span className={lookCss.grow}>{t('noShiftStrip', lang)}</span>
+            <button className={lookCss.warnBtn} onClick={() => setShowShiftClose(true)}>{t('noShiftOpen', lang)}</button>
+          </div>
+        )}
         <Look.Stuck shopId={shopId} />
       </div>
 

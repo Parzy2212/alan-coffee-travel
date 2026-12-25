@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { AuthGuard } from '@/components/AuthGuard'
 import { OfflineIndicator } from '@/components/OfflineIndicator'
+import { OneTab } from '@/components/pos/OneTab'
 import POSClient from './POSClient'
 
 export const metadata: Metadata = {
@@ -12,7 +13,9 @@ export default function POSPage() {
   return (
     <>
       <AuthGuard>
-        <POSClient />
+        <OneTab>
+          <POSClient />
+        </OneTab>
       </AuthGuard>
       <OfflineIndicator />
     </>

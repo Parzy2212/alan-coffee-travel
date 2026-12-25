@@ -15,6 +15,8 @@ export function useOvernight(shopId: string | null, online: boolean) {
   const [overnight, setOvernight] = useState<Overnight | null>(null)
   // Wi-Fi up with the internet gone leaves `online` true: a question that never arrives says so
   const [unreachable, setUnreachable] = useState(false)
+  // only after an answer: an old one may be out of date
+  const [noShift, setNoShift] = useState(false)
 
   const keep = useCallback((found: Overnight | null) => {
     if (!shopId) return
@@ -32,7 +34,9 @@ export function useOvernight(shopId: string | null, online: boolean) {
     setUnreachable(!!error && serverNotReached(status))
     // no answer: what was known stays, and the database still checks every bill
     if (error) { console.warn('overnight shift: could not ask the server', error.message); return }
-    keep((data as { overnight?: Overnight | null }).overnight ?? null)
+    const state = data as { overnight?: Overnight | null; session: { id: string } | null }
+    setNoShift(!state.session)
+    keep(state.overnight ?? null)
   }, [shopId, keep])
 
   // a POS opened without internet still knows about a shift it saw left open
@@ -61,5 +65,5 @@ export function useOvernight(shopId: string | null, online: boolean) {
   // Offline or with the server out of reach, what this device remembers may be out of date (closed on another device) and the database takes
   // offline bills anyway: the POS only says so then, and stops the sale when it can ask again
   const known = mustCloseShift(overnight), reachable = online && !unreachable
-  return { letPass, mustClose: reachable && known, unsure: !reachable && known, overnight, refresh }
+  return { letPass, noShift: reachable && noShift, mustClose: reachable && known, unsure: !reachable && known, overnight, refresh }
 }
