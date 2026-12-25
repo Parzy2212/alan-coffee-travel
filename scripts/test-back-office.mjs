@@ -177,6 +177,13 @@ async function menuKind() {
   await add('new cake', 'เบเกอรี่', null, false); await add('new coffee', 'กาแฟ', null, true); await add('bakery item the owner calls a drink', 'เบเกอรี่', /^เครื่องดื่ม/, true)
   await add('new cake, setting refused', 'เบเกอรี่', null, false, true)
 }
+// the categories do not load: said, and the button works again
+async function importNoCategories() {
+  const x = await openContext(browser, { ...session, size: { width: 1440, height: 900 }, intercept: (u, q) => u.pathname === '/rest/v1/categories' ? { status: 500, body: { message: 'made-up failure' } } : intercept(u, q) }), { page } = x
+  await page.goto(APP + PAGES.import); await page.locator('[data-cell="0-0"]').fill('Test Cake'); await page.locator('[data-cell="0-1"]').fill('20000')
+  const send = page.getByRole('button', { name: /นำเข้า.*รายการ|นำเข้า 1/ }).last(); await send.click(); await page.waitForTimeout(800)
+  check('import, categories fail: said, can press again', (await page.locator('body').innerText()).includes('โหลดหมวดหมู่ไม่ได้') && await send.isEnabled(), (await page.locator('body').innerText()).slice(-300)); await x.context.close()
+}
 // looking for the ingredient first must not throw away what was typed
 async function stockKeepsForm() {
   const x = await openContext(browser, { ...session, size: { width: 390, height: 844 }, intercept }), { page } = x
@@ -187,7 +194,7 @@ async function stockKeepsForm() {
   await page.getByRole('button', { name: 'ยกเลิก', exact: true }).click(); await open.click()
   check('new ingredient: cancelled text does not come back on the next one', await field.inputValue() === '', await field.inputValue()); await x.context.close()
 }
-// price and "food" are two commands: when only the price got through, the next edit must start from the new price
+// price and "food" are two commands: when "food" is refused the price must not be saved either, and nothing typed is lost
 async function menuHalfSaved() {
   let price = 30000
   const x = await openContext(browser, { ...session, size: { width: 390, height: 844 }, intercept: (u, q) => {
@@ -203,14 +210,13 @@ async function menuHalfSaved() {
   const field = page.getByPlaceholder('0', { exact: true }), save = page.getByRole('button', { name: '✓ บันทึก', exact: true })
   await field.fill('18000'); const at = (await save.boundingBox()).y; await field.blur(); await page.waitForTimeout(400)
   check('low profit: said, and the save button stays under the finger', await page.getByText(/ต่ำกว่า 40%/).count() === 1 && (await save.boundingBox()).y === at, `${at} -> ${(await save.boundingBox()).y}`)
-  await save.click(); await page.getByText(/ยกเว้นข้อ/).first().waitFor({ timeout: 5000 }); await page.waitForTimeout(500)
-  await page.getByRole('button', { name: 'ยกเลิก', exact: true }).first().click(); await edit.click(); await page.getByRole('button', { name: /ถัดไป/ }).click()
-  check('half saved: the next edit starts from the saved price', (await field.inputValue()).replace(/\D/g, '') === '18000', await field.inputValue()); await x.context.close()
+  await save.click(); await page.getByText(/ยังไม่ได้บันทึก/).first().waitFor({ timeout: 5000 }); await page.waitForTimeout(500)
+  check('"food" refused: the price is not saved alone, and stays in the form', price === 30000 && (await field.inputValue()).replace(/\D/g, '') === '18000', `${price} ${await field.inputValue()}`); await x.context.close()
 }
 const run = f => () => f().catch(e => check(f.name, false, String(e).slice(0, 300)))
 const jobs = Object.keys(PAGES).flatMap(n => [[n, 390], [n, 1440]])
 const more = [
-  run(menuKind), run(menuHalfSaved), run(stockKeepsForm), run(baseUnread), run(baseInUse), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), () => fails('dashboard', 'ทำเลย'),
+  run(menuKind), run(menuHalfSaved), run(importNoCategories), run(stockKeepsForm), run(baseUnread), run(baseInUse), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), () => fails('dashboard', 'ทำเลย'),
   () => fails('categories', 'ยังไม่มีหมวดหมู่'), () => fails('menu', 'ไม่พบเมนู'), () => fails('recipecost', 'ยังไม่มีวัตถุดิบ'), () => fails('stock', 'ยังไม่มีวัตถุดิบ'), () => fails('health', 'ยังไม่ได้ตั้งชื่อร้าน'),
   () => form('stock', /วัตถุดิบชนิดใหม่/), () => form('stock', /รับของ/), () => form('categories', /เพิ่มหมวดหมู่/), () => form('recipecost', 'ราคาและกำไร'), () => form('recipecost', 'ต้นทุนร้าน'), () => form('menu', /เพิ่มเมนู/), () => form('employees', /เพิ่มพนักงาน/), () => form('team', /เชิญสมาชิก/),
 ]

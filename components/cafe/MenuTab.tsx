@@ -533,6 +533,9 @@ function RecipeCard({
     // read now, not the one loaded with this tab (the recipe page may have changed it since)
     const cur = await authClient.from('recipes').select('cost_per_cup_lak').eq('id', r.id).single()
     if (cur.error) { showMsg('โหลดต้นทุนล่าสุดไม่ได้: ' + dbErrorText(cur.error)); setSaving(false); return }
+    // first, and nothing else if it fails: with the price saved and this not, the card could keep the old price and write it back later
+    const kindErr = await saveAsksOptions(r.id, editData.asks_options ?? asksDrinkOptions(editData.category_id, categories))
+    if (kindErr) { showMsg('เกิดข้อผิดพลาด: ยังไม่ได้บันทึก ลองอีกครั้ง: ' + kindErr); setSaving(false); return }
     const { error } = await authClient.rpc('update_recipe_full', {
       p_recipe_id:      r.id,
       p_product_name:   editData.product_name || editData.product_name_th,
@@ -551,15 +554,8 @@ function RecipeCard({
       p_seasonal_note:  editData.seasonal_note,
       p_image_url:      editData.image_url,
     })
-    const asks = editData.asks_options ?? asksDrinkOptions(editData.category_id, categories)
-    const kindErr = !error && asks !== (r.requires_customization ?? true) ? await saveAsksOptions(r.id, asks) : null
     if (error) showMsg('Error: ' + error.message)
-    else {
-      // the first part is saved: without a reload the next edit would start from the old price and write it back
-      onReload()
-      if (kindErr) showMsg('เกิดข้อผิดพลาด: บันทึกแล้ว ยกเว้นข้อ "ตอนขาย พอแตะเมนูนี้": ' + kindErr)
-      else { showMsg('บันทึกสำเร็จ'); setEditing(false) }
-    }
+    else { showMsg('บันทึกสำเร็จ'); setEditing(false); onReload() }
     setSaving(false)
   }
 

@@ -1,5 +1,5 @@
 import { authClient } from './supabase-auth'
-import { asksDrinkOptions, type KindCategory } from './menu-kind'
+import { asksDrinkOptions, matchCategory, type KindCategory } from './menu-kind'
 
 export type ImportRow = {
   product_name: string
@@ -96,13 +96,6 @@ async function getCategories() {
   if (error) throw new Error(`โหลดหมวดหมู่ไม่ได้: ${error.message}`)
   _catCache = data as KindCategory[]
   return _catCache
-}
-
-function matchCategory(cats: KindCategory[], hint: string): string | null {
-  if (!hint.trim()) return null
-  const lower = hint.trim().toLowerCase()
-  const match = cats.find(c => [c.name, c.name_th, c.name_lo].some(n => n && (n.toLowerCase().includes(lower) || lower.includes(n.toLowerCase()))))
-  return match?.id ?? null
 }
 
 export async function bulkInsertMenuItems(rows: ImportRow[]): Promise<{ created: number; errors: string[] }> {

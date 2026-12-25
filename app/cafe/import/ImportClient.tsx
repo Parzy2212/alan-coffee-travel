@@ -109,16 +109,22 @@ export function ImportClient() {
 
   async function handleSubmit() {
     setSubmitting(true); setSubmitResult(null)
+    try { await sendRows() }
+    catch (e) { setSubmitResult({ created: 0, errors: [e instanceof Error ? e.message : String(e)] }) }
+    finally { setSubmitting(false) }
+  }
+
+  async function sendRows() {
     let res: { created: number; errors: string[] }
     if (mode === 'menu') {
       const validated = validateMenuRows(menuRows.filter(r => r.product_name.trim()))
       setMenuRows(prev => prev.map(r => r.product_name.trim() ? (validated.find(v => v.product_name === r.product_name) ?? r) : r))
-      if (validated.some(r => r._error)) { setSubmitting(false); return }
+      if (validated.some(r => r._error)) return
       res = await bulkInsertMenuItems(validated)
     } else {
       const validated = validateInventoryRows(invRows.filter(r => r.name.trim()))
       setInvRows(prev => prev.map(r => r.name.trim() ? (validated.find(v => v.name === r.name) ?? r) : r))
-      if (validated.some(r => r._error)) { setSubmitting(false); return }
+      if (validated.some(r => r._error)) return
       res = await bulkInsertInventory(validated)
     }
     setSubmitResult(res)
@@ -126,7 +132,6 @@ export function ImportClient() {
       if (mode === 'menu') { setMenuRows([EMPTY_MENU_ROW()]); localStorage.removeItem(LS_MENU_DRAFT) }
       else { setInvRows([EMPTY_INV_ROW()]); localStorage.removeItem(LS_INV_DRAFT) }
     }
-    setSubmitting(false)
   }
 
   const validRows = mode === 'menu'
