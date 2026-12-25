@@ -15,12 +15,18 @@ export function thisVisit() {
 // that is done, so the bill is never in both places or in neither. The browser frees this lock too when a tab is gone.
 const BILL_LOCK = 'alan-pos-bill'
 const LONGEST_WAIT_MS = NETWORK_TIMEOUT_MS + 2000
-// `work` gets a question to ask before it writes to the device: may this tab still do that? Not when the POS is elsewhere
-// and that tab stopped waiting, because this one hung. The clock tells; the news of a stolen lock can come after the answer.
-export async function whileBillMoves(work: (mayWrite: () => boolean) => Promise<void>) {
-  const stillHere = thisVisit(), from = Date.now()
-  const run = () => work(() => stillHere() || Date.now() - from < LONGEST_WAIT_MS)
-  if (!navigator.locks) return run()
+async function billLockHolder() {
+  const { held } = await navigator.locks.query()
+  return held?.find(l => l.name === BILL_LOCK)?.clientId
+}
+// `work` gets a question to ask before it writes to the device: may this tab still do that? Not when it hung and another tab
+// took the lock. The browser is asked, because the news of a stolen lock can come after the answer from the server.
+export async function whileBillMoves(work: (mayWrite: () => Promise<boolean>) => Promise<void>) {
+  if (!navigator.locks) return work(async () => true)
+  const run = () => {
+    const me = billLockHolder() // asked while this tab holds it
+    return work(async () => { const id = await me; return !!id && id === await billLockHolder() })
+  }
   try { await navigator.locks.request(BILL_LOCK, run) }
   catch (e) {
     if (!(e instanceof DOMException && e.name === 'AbortError')) throw e

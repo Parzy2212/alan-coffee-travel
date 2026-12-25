@@ -120,6 +120,19 @@ await Promise.all(['new', 'classic'].map(async look => {
     check(`${look}: ${what}, wakes up later: the bill of the tab that sells is left alone`, await q.evaluate(() => localStorage.getItem('pos_cart')) === mine)
     if (what === 'brings back') check(`${look}: and the bill it took off the list is still kept on this device`, await q.evaluate(() => JSON.parse(localStorage.getItem('pos_held_unsure') ?? '[]').length) === 1)
   })
+  // the worst order: the hung tab gets its answer before the news that another tab took over. A page blocked for real got
+  // the news first every time it was tried, so here the news is held back by hand (late: the first tab only)
+  const lateNews = () => { const locks = navigator.locks, real = locks.request.bind(locks); locks.request = (...a) => real(...a).catch(async e => { if (window.late) await new Promise(r => setTimeout(r, 30000)); throw e }) }
+  for (const what of ['holds', 'brings back']) await run(`the first tab ${what} a bill and hears too late that it lost the POS`, look, async (p, u, x, until) => {
+    await u.item(p).click(); await u.inBill(p).waitFor(); if (what === 'brings back') { await u.hold(p); await until(() => x.state.held.length === 1); await until(async () => await cart(p) === 0) }
+    const q = await u.second(); await u.elsewhere(q).waitFor(); await p.evaluate(() => { window.late = true; AbortSignal.timeout = () => new AbortController().signal }); const w = await waits(x, what === 'holds' ? 'POST' : 'DELETE')
+    if (what === 'holds') await u.hold(p); else { await u.list(p); await p.locator('button', { hasText: 'เรียกคืน' }).click() }
+    await w.sent; const taken = x.state.held; if (what === 'brings back') x.state.held = []
+    await u.here(q).click(); await u.ready(q); if (await cart(q) === 0) await u.item(q).click(); await u.inBill(q).waitFor()
+    const mine = await q.evaluate(() => localStorage.getItem('pos_cart')); x.state.held = taken; w.go(); await until(() => x.state.writes.some(r => what === 'holds' ? r.insert : r.delete)); await p.waitForTimeout(800)
+    check(`${look}: ${what}, late news: the bill of the tab that sells is left alone`, await q.evaluate(() => localStorage.getItem('pos_cart')) === mine)
+    if (what === 'brings back') check(`${look}: late news: the bill it took off the list is still kept on this device`, await q.evaluate(() => JSON.parse(localStorage.getItem('pos_held_unsure') ?? '[]').length) === 1)
+  }, { init: lateNews })
   await run('there and back while a payment waits', look, async (p, u, x, until) => {
     await u.item(p).click(); await u.inBill(p).waitFor(); const q = await u.second(); await u.elsewhere(q).waitFor()
     let go; x.state.hold.checkout_order = new Promise(r => { go = r }); await u.press(p); await until(() => u.bills().length === 1)
