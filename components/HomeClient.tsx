@@ -54,7 +54,7 @@ export default function HomeClient({ data }: { data: HomeData }) {
 
         <section id="history" className={s.section}>
           <div className={`${site.wrap} ${s.history}`}>
-            <div><h2>{tr('home_history_title', lang)}</h2><p>{tr('home_history_sub', lang)}</p></div>
+            <div><h2>{tr('home_history_title', lang)}</h2><p>{tr('home_history_sub', lang)}</p><a href="/history">{tr('home_history_more', lang)}</a></div>
             <div>
               {(['stupa', 'trail', 'rivers'] as const).map(k => (
                 <article key={k}>

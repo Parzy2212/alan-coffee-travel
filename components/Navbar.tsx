@@ -10,7 +10,8 @@ import s from './site/site.module.css'
 const LANGUAGES: { code: Lang; label: string }[] = [{ code: 'th', label: 'ไทย' }, { code: 'lo', label: 'ລາວ' }, { code: 'en', label: 'EN' }]
 const LINKS = [
   { href: '/destinations', label: 'nav_destinations' },
-  { href: '/#history', label: 'nav_history' },
+  { href: '/history', label: 'nav_history' },
+  { href: '/food', label: 'nav_food' },
   ...(GUIDES_OPEN ? [{ href: '/#guide', label: 'nav_guides' }] as const : []),
   { href: '/map', label: 'nav_map' },
 ] as const

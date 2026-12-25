@@ -21,6 +21,8 @@ const strings = {
   home_place_how: { en: 'How to get there', lo: 'ເບິ່ງວິທີໄປ', th: 'ดูวิธีไป' },
   home_who_title: { en: 'Ask someone who has been there', lo: 'ຖາມຄົນທີ່ເຄີຍໄປມາແລ້ວ', th: 'ถามคนที่ไปมาแล้วจริง' },
   home_who_text: { en: 'Alan answers the messages in person, speaks Thai and Lao, and is learning English. Write in any language.', lo: 'Alan ຕອບຂໍ້ຄວາມເອງ ເວົ້າໄທ ແລະ ລາວໄດ້ ພາສາອັງກິດກຳລັງຮຽນ ພິມມາໄດ້ທຸກພາສາ', th: 'Alan ตอบข้อความเอง พูดไทยและลาวได้ ภาษาอังกฤษกำลังเรียน พิมพ์มาได้ทุกภาษา' },
+  nav_food: { en: 'Food', lo: 'ອາຫານ', th: 'อาหาร' },
+  home_history_more: { en: 'Read the history of Attapeu', lo: 'ອ່ານປະຫວັດສາດອັດຕະປື', th: 'อ่านประวัติศาสตร์อัตตะปือ' },
   nav_history: { en: 'History', lo: 'ປະຫວັດສາດ', th: 'ประวัติศาสตร์' },
   home_title: { en: 'Get to know Attapeu\nbefore you go', lo: 'ຮູ້ຈັກອັດຕະປື\nກ່ອນອອກເດີນທາງ', th: 'รู้จักอัตตะปือ\nก่อนออกเดินทาง' },
   home_sub: { en: 'Places to visit and stories from a province in southern Laos', lo: 'ບ່ອນທ່ຽວ ແລະ ເລື່ອງເລົ່າຂອງແຂວງທາງໃຕ້ຂອງລາວ', th: 'ที่เที่ยวและเรื่องเล่าของแขวงทางใต้ของลาว' },

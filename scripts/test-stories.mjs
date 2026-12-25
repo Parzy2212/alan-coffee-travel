@@ -39,7 +39,7 @@ for (const path of ['/history', '/food']) {
         links: list.filter(l => !l.querySelector('a[href^="https://"]')).length, unchecked: /ต้องเช็ค|\[|undefined/.test(document.querySelector('main').innerText) }
     })
     check(`${path} ${lang}: every section leads to its source, nothing unchecked`, !s.without.length && !s.wrong.length && !s.links && !s.plain && s.numbered && !s.unchecked, JSON.stringify(s))
-    check(`${path} ${lang}: hidden from search engines, no page errors`, await page.locator('meta[name=robots]').getAttribute('content') === 'noindex' && !errors.length, errors.join())
+    check(`${path} ${lang}: may be found by search engines, no page errors`, !(await page.locator('meta[name=robots]').getAttribute('content')).includes('noindex') && !errors.length, errors.join())
     check(`${path} ${lang}: only Lao readers see that the translation is unchecked`, (await page.getByText('ຍັງບໍ່ທັນມີຄົນລາວກວດ').count() === 1) === (lang === 'lo'))
     await context.close()
   }
