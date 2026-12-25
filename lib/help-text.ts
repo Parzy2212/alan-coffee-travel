@@ -178,7 +178,7 @@ export type HelpId = keyof typeof HELP
 
 // Words of explain mode itself
 export const HELP_UI = {
-  th: { button: 'อธิบายหน้านี้', on: 'โหมดอธิบาย: แตะปุ่มไหนก็ได้เพื่ออ่านว่ามันทำอะไร จะไม่มีอะไรถูกบันทึก', close: 'ปิด', what: 'ทำอะไร', when: 'ใช้เมื่อไร', undo: 'แก้คืนได้ไหม' },
-  lo: { button: 'ອະທິບາຍໜ້ານີ້', on: 'ໂໝດອະທິບາຍ: ແຕະປຸ່ມໃດກໍໄດ້ເພື່ອອ່ານວ່າມັນເຮັດຫຍັງ ຈະບໍ່ມີຫຍັງຖືກບັນທຶກ', close: 'ປິດ', what: 'ເຮັດຫຍັງ', when: 'ໃຊ້ເມື່ອໃດ', undo: 'ແກ້ຄືນໄດ້ບໍ' },
-  en: { button: 'Explain this page', on: 'Explain mode: tap any button to read what it does. Nothing is saved', close: 'Close', what: 'What it does', when: 'When to use it', undo: 'Can it be undone' },
+  th: { button: 'อธิบายหน้านี้', onShort: 'แตะปุ่มไหนก็ได้เพื่ออ่าน', on: 'โหมดอธิบาย: แตะปุ่มไหนก็ได้เพื่ออ่านว่ามันทำอะไร จะไม่มีอะไรถูกบันทึก', close: 'ปิด', what: 'ทำอะไร', when: 'ใช้เมื่อไร', undo: 'แก้คืนได้ไหม' },
+  lo: { button: 'ອະທິບາຍໜ້ານີ້', onShort: 'ແຕະປຸ່ມໃດກໍໄດ້ເພື່ອອ່ານ', on: 'ໂໝດອະທິບາຍ: ແຕະປຸ່ມໃດກໍໄດ້ເພື່ອອ່ານວ່າມັນເຮັດຫຍັງ ຈະບໍ່ມີຫຍັງຖືກບັນທຶກ', close: 'ປິດ', what: 'ເຮັດຫຍັງ', when: 'ໃຊ້ເມື່ອໃດ', undo: 'ແກ້ຄືນໄດ້ບໍ' },
+  en: { button: 'Explain this page', onShort: 'Tap any button to read', on: 'Explain mode: tap any button to read what it does. Nothing is saved', close: 'Close', what: 'What it does', when: 'When to use it', undo: 'Can it be undone' },
 } satisfies Record<Lang, Record<string, string>>

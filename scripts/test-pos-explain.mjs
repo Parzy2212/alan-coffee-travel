@@ -67,7 +67,7 @@ async function run(label, { size, touch, lang = 'th', prepare, least }) {
   }
   check(`${label}: no request, no bill change, nothing saved, no window opened`, !changed.length, changed.join(' | '))
   if (SHOTS) { await p.locator('aside [data-help=holdBill], [data-help=viewBill]').locator('visible=true').first().dispatchEvent('click'); await p.waitForTimeout(100); await p.screenshot({ path: `${SHOTS}/${label}.png` }) }
-  if (touch) await p.locator('[class*=helpClose]').tap(); else { await p.evaluate(() => document.activeElement?.blur()); await p.keyboard.press('Escape') }
+  if (touch) await p.locator('[class*=helpClose]').last().tap(); else { await p.evaluate(() => document.activeElement?.blur()); await p.keyboard.press('Escape') }
   check(`${label}: mode closes`, !await p.locator('[class*=helpBar]').count())
   const pay = p.locator('[data-help=takeMoney]').locator('visible=true').first()
   if (await pay.isEnabled()) { await (touch ? pay.tap() : pay.click()); check(`${label}: buttons work again afterwards`, await p.getByRole('dialog').count() === 1)
@@ -99,7 +99,30 @@ async function newDay() {
   check('new day: the next person can sell at once', !await p.locator('[class*=helpBar]').count() && (await p.locator('aside').innerText()).includes('1 รายการ'))
   await x.context.close()
 }
+// the report opens over the payment window: what is typed or closed there must not reach the money behind it
+async function overPayment() {
+  const x = await openPos(browser, APP, { look: 'new', size: PC }), { page: p, state } = x
+  await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click(); await p.locator('aside').getByRole('button', { name: 'รับเงิน', exact: true }).click()
+  const pay = p.locator('[class*=payRight]'); await pay.waitFor(); const before = await pay.innerText()
+  await p.getByRole('dialog').locator('[data-help-ui]').first().click(); await p.locator('[class*=helpBar] button').first().click()
+  const note = p.locator('textarea'); await note.click(); await p.keyboard.type('50000 broken 123'); await p.keyboard.press('Enter')
+  check('over payment: digits stay in the report', (await note.inputValue()).startsWith('50000 broken 123'))
+  await p.keyboard.press('Escape'); await note.waitFor({ state: 'detached' })
+  check('over payment: Escape closes the report only, the payment is as it was, nothing sold', await pay.isVisible() && await pay.innerText() === before && !state.orders.length)
+  await x.context.close()
+}
+// somebody who meets a broken screen looks here first: the strip leads to the report, on every screen size without spilling
+async function toReport(label, size, lang) {
+  const x = await openPos(browser, APP, { look: 'new', size, lang }), { page: p, state } = x
+  await p.locator('header button[aria-pressed]').click(); const bar = p.locator('[class*=helpBar]'); await bar.waitFor()
+  check(`${label}: the strip holds its words`, await bar.evaluate(e => { const r = e.getBoundingClientRect(); return e.scrollWidth <= e.clientWidth && [...e.children].every(c => { const b = c.getBoundingClientRect(); return !b.width || (b.top >= r.top && b.bottom <= r.bottom && b.right <= r.right) }) }))
+  await bar.getByRole('button').first().click(); await p.getByRole('dialog').waitFor()
+  check(`${label}: opens the report and leaves explain mode, nothing sent`, await bar.count() === 0 && !state.rpc.some(r => /report/.test(r.fn)))
+  await x.context.close()
+}
 await Promise.all([
+  ...[[PC, 'pc'], [PHONE, 'phone'], [{ width: 320, height: 640 }, 'small phone']].flatMap(([size, n]) => ['th', 'en', 'lo'].map(l => toReport(`report ${n} ${l}`, size, l).catch(e => check(`report ${n} ${l}`, false, String(e).slice(0, 300))))),
+  overPayment().catch(e => check('over payment finished', false, String(e.stack).slice(0, 500))),
   newDay().catch(e => check('new day finished', false, String(e.stack).slice(0, 500))),
   ...[
   ['explain-pc-full-bill', { size: PC, prepare: fullBill }],

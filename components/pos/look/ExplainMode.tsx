@@ -3,6 +3,7 @@
 import { createContext, useEffect, useState } from 'react'
 import { useLang } from '@/contexts/LanguageContext'
 import { HELP, HELP_UI, type HelpId } from '@/lib/help-text'
+import { t } from '@/lib/pos-i18n'
 import css from '@/app/pos/look.module.css'
 
 // Marks a control with its explanation: <button {...explained('holdBill')}>
@@ -21,7 +22,7 @@ const BLOCKED = ['click', 'dblclick', 'auxclick', 'contextmenu', 'mousedown', 'm
 const POS_CTRL_KEYS = ['p', 'h', 'l']
 
 // While mounted, a tap explains a control and never runs it.
-export function ExplainMode({ onClose }: { onClose: () => void }) {
+export function ExplainMode({ onClose, onReport }: { onClose: () => void; onReport: () => void }) {
   const { lang } = useLang()
   const ui = HELP_UI[lang]
   const [shown, setShown] = useState<{ id: HelpId; box: DOMRect } | null>(null)
@@ -71,7 +72,9 @@ export function ExplainMode({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div className={css.helpBar} {...EXPLAIN_UI}>
-        <span>{ui.on}</span>
+        <span className={css.wideOnly}>{ui.on}</span><span className={css.phoneOnly}>{ui.onShort}</span>
+        {/* whoever meets a broken screen looks for help here first, not behind the three dots */}
+        <button className={css.helpClose} onClick={() => { onClose(); onReport() }}>{t('rpTitle', lang)}</button>
         <button className={css.helpClose} onClick={onClose}>{ui.close}</button>
       </div>
       {shown && <div className={css.helpRing} style={{ left: shown.box.left, top: shown.box.top, width: shown.box.width, height: shown.box.height }} />}

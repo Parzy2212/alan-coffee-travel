@@ -1215,7 +1215,7 @@ export default function POSClient() {
       )}
 
       {/* ── TEST MODE BANNER */}
-      {explaining && <ExplainMode onClose={stopExplaining} />}
+      {explaining && <ExplainMode onClose={stopExplaining} onReport={() => setShowReport(true)} />}
       <div {...explained('notice')} style={{ flexShrink: 0 }}>
         {testMode && <Look.Practice until={testUntil} onDisable={stopTestMode} />}
         {unsure && !testMode && <div role="status" className={`${lookCss.tokens} ${lookCss.warn}`}>{t('onOffline', lang)}</div>}
