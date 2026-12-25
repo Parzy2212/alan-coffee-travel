@@ -78,12 +78,15 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   // cash handed over (cash bill, or the cash part of a split bill) and the transfer part of a split bill
   const cashIn        = method === 'cash' ? receivedNum : method === 'split' ? splitCashNum : 0
   const xferIn        = method === 'split' ? splitXferNum : 0
+  // The server refused the prices of this window. It keeps them until it is closed, so the same press can only be refused
+  // again, or, when the internet is gone by then, be kept on this device and refused later with the money already taken.
+  const [pricesRefused, setPricesRefused] = useState(false)
   const paidInto = banks.find(b => b.id === selectedBank)
-  const cashOk =
+  const cashOk = !pricesRefused && (
     (method === 'cash' && received !== '' && receivedNum >= finalTotal) ||
     (method === 'qr') ||
     (method === 'transfer' && selectedBank !== null) ||
-    (method === 'split' && splitTotal >= finalTotal && splitXferNum <= finalTotal)
+    (method === 'split' && splitTotal >= finalTotal && splitXferNum <= finalTotal))
 
   // Keyboard shortcuts inside ChargePopup. No dependency list on purpose: the handler is
   // re-attached after every render so Enter always confirms with what is on screen now
@@ -262,7 +265,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
     if (error) {
       if (error.message.includes('TEST_MODE_OFF')) onTestModeOff?.()
       if (error.message.includes('SHIFT_OVERNIGHT')) onOvernight?.()
-      if (error.message.includes('PRICE_CHANGED')) onPriceChanged?.()
+      if (error.message.includes('PRICE_CHANGED')) { setPricesRefused(true); onPriceChanged?.() }
       if (error.message.includes('DISCOUNT_NEEDS_PIN')) { setServerWantsPin(true); approvedDiscount.current = 0 }
       setErrMsg(translateError(error.message)); setLoading(false); return
     }
@@ -275,7 +278,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   return {
     method, setMethod, receiptLang, setReceiptLang, received, setReceived, selectedBank, setSelectedBank,
     banks, banksLoaded, banksFailed: !banksLoaded && (banksFailed || !online), qrNumber, qrName, showExtra, setShowExtra, customer, setCustomer, phone,
-    setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg, setErrMsg, splitCash, setSplitCash,
+    setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg: pricesRefused ? translateError('PRICE_CHANGED') : errMsg, setErrMsg, splitCash, setSplitCash,
     splitTransfer, setSplitTransfer, slipRef, setSlipRef, mgrPin, setMgrPin, approvedDiscount, discountAmt,
     needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk,
     pressKey, confirm,

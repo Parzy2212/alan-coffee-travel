@@ -29,7 +29,7 @@ export function ChargePopup(props: ChargeProps) {
   // "invalid" states keep a red outline instead, "not started" stays neutral outline.
   const confirmInvalid = (method === 'cash' && received !== '' && receivedNum < finalTotal)
     || (method === 'split' && splitTotal > 0 && splitTotal < finalTotal)
-  const confirmEmpty = (method === 'cash' && received === '') || (method === 'transfer' && !selectedBank)
+  const confirmEmpty = !cashOk && !confirmInvalid
   const btnBorder = loading ? BORDER_GOLD : confirmInvalid ? `${RED}59` : confirmEmpty ? BORDER_DEFAULT : GOLD
   const btnBg     = loading ? 'rgba(201,168,76,0.10)' : confirmInvalid ? `${RED}18` : confirmEmpty ? 'transparent' : STATE_SELECTED_BG
   const btnColor  = loading ? GOLD : confirmInvalid ? RED : confirmEmpty ? TEXT_4 : GOLD
