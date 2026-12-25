@@ -11,7 +11,7 @@ import { BAD_MANAGER_PIN } from '@/lib/employee-pin'
 import { t } from '@/lib/pos-i18n'
 import type { Sweetness, PaymentMethod, PaymentBank } from '@/components/pos/terminal/types'
 import { forgetSending, rememberSending } from '@/components/pos/terminal/sending'
-import { posIsHere } from '@/components/pos/terminal/useOneTab'
+import { thisVisit } from '@/components/pos/terminal/useOneTab'
 import { NETWORK_TIMEOUT_MS, serverNotReached, translateError, UUID_RE, nextOfflineQueueNumber } from '@/components/pos/terminal/helpers'
 
 export const QUICK_AMTS = [20000, 50000, 100000, 200000]
@@ -145,17 +145,18 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   async function confirm() {
     if (busy.current) return
     busy.current = true
+    const stillHere = thisVisit()
     try {
-      await submitCheckout()
+      await submitCheckout(stillHere)
     } catch (e) {
       console.error('[POS] payment failed:', e)
-      if (!posIsHere()) return
+      if (!stillHere()) return
       forgetSending()
       setErrMsg('เกิดข้อผิดพลาด ยังไม่ได้บันทึกบิล ลองใหม่อีกครั้ง'); setLoading(false)
     } finally { busy.current = false }
   }
 
-  async function submitCheckout() {
+  async function submitCheckout(stillHere: () => boolean) {
     if (!cashOk) { setErrMsg('เงินที่รับมาไม่เพียงพอ'); return }
     setLoading(true); setErrMsg('')
     const pressedAt = new Date().toISOString()
@@ -204,7 +205,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
     }
 
     // the POS moved to another tab while the PIN was checked: that tab sells now
-    if (!posIsHere()) return
+    if (!stillHere()) return
     const waitingBill = () => ({
       fn: 'checkout_order', args: { ...args, p_created_at: pressedAt },
       // shown to the cashier if the server later refuses the bill (the RPC never sees this)
@@ -241,14 +242,14 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
         p_phone: phone.trim(),
         p_name:  customer.trim(),
       }).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
-      if (!posIsHere()) return
+      if (!stillHere()) return
       if (custData?.id) { customerId = custData.id as string; args.p_customer_id = customerId }
     }
 
     const { data, error, status } = await authClient.rpc('checkout_order', args).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
     if (args.p_is_test && !onScreen.current) return
     // the tab that sells now has sent this bill itself; an answer here must not empty the bill it is working on
-    if (!posIsHere()) return
+    if (!stillHere()) return
     if (error && serverNotReached(status)) { await saveOffline(); return }
     if (!args.p_is_test) forgetSending()
     if (error) {

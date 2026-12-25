@@ -82,7 +82,7 @@ for (const [name, run] of Object.entries({
   },
   login: async () => {
     // a signed-in cashier who opens /login is moved on to /pos inside the app: the browser never asks for /pos itself
-    const x = await open({ size: PC, role: 'cashier' }), p = await x.context.newPage()
+    const x = await open({ size: PC, role: 'cashier' }), p = await x.context.newPage(); await x.page.close() // one tab sells at a time
     await p.goto(`${APP}/login`); await p.waitForURL('**/pos', { timeout: 20000 }); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 20000 })
     const direct = await p.evaluate(() => performance.getEntriesByType('navigation')[0].name)
     check('reached from /login: the browser itself asked only for /login', direct.endsWith('/login'), direct)

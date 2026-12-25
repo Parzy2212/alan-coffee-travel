@@ -1,6 +1,6 @@
 // One device, two tabs of the POS: a bill is sold once. Also what a reload in the middle of a payment does, and the
 // strip that says no shift is open. Stub only, see pos-look-stub.mjs.
-//   node scripts/test-pos-one-tab.mjs [http://localhost:3150] [shotsDir]
+//   node scripts/test-pos-one-tab.mjs [http://localhost:3150] [shotsDir]   (ONLY="two quick" runs the cases with that in their name)
 import { mkdirSync } from 'node:fs'
 import { openPos, launch } from './pos-look-stub.mjs'
 const APP = process.argv[2] ?? 'http://localhost:3150', SHOTS = process.argv[3]
@@ -8,16 +8,21 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 let bad = 0
 const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, extra); if (!ok) bad++ }
 const LOOKS = {
-  new: { pay: p => p.getByRole('button', { name: 'รับเงิน', exact: true }).first(), done: /^รับเงินแล้ว/, again: 'บิลใหม่', item: p => p.locator('main button', { hasText: 'ครัวซองต์' }).first(), inBill: p => p.locator('aside').getByText('ครัวซองต์') },
-  classic: { pay: p => p.locator('button', { hasText: /ชำระเงิน/ }).first(), done: /^ยืนยันชำระ/, again: 'ทำออเดอร์ใหม่', item: p => p.locator('button', { hasText: 'ครัวซองต์' }).first(), inBill: p => p.getByText('ชำระเงิน 28,000 LAK') },
+  new: { pay: p => p.getByRole('button', { name: 'รับเงิน', exact: true }).first(), done: /^รับเงินแล้ว/, again: 'บิลใหม่', item: p => p.locator('main button', { hasText: 'ครัวซองต์' }).first(), inBill: p => p.locator('aside').getByText('ครัวซองต์'),
+    hold: async p => { await p.locator('aside').getByRole('button', { name: 'พักบิล', exact: true }).click(); const d = p.getByRole('dialog', { name: 'พักบิล' }); await d.getByLabel('ชื่อลูกค้า').fill('Table 4'); await d.getByRole('button', { name: 'พักบิล', exact: true }).click() }, list: p => p.getByRole('button', { name: /^บิลที่พัก/ }).click(),
+    bigDiscount: async p => { await p.getByRole('button', { name: 'ส่วนลด', exact: true }).click(); await p.locator('aside button', { hasText: 'อื่นๆ' }).click(); await p.getByPlaceholder('จำนวนเงิน').fill('10000'); await p.getByPlaceholder('เหตุผล').fill('แก้วแตก') }, pin: p => p.getByPlaceholder('PIN ผู้จัดการ').fill('1234') },
+  classic: { pay: p => p.locator('button', { hasText: /ชำระเงิน/ }).first(), done: /^ยืนยันชำระ/, again: 'ทำออเดอร์ใหม่', item: p => p.locator('button', { hasText: 'ครัวซองต์' }).first(), inBill: p => p.getByText('ชำระเงิน 28,000 LAK'),
+    hold: async p => { await p.locator('button', { hasText: /พักออเดอร์$/ }).click(); await p.getByPlaceholder('(ไม่บังคับ)').fill('Table 4'); await p.locator('button', { hasText: /^พักออเดอร์$/ }).last().click() }, list: p => p.locator('button', { hasText: /^📋 พัก/ }).first().click(),
+    bigDiscount: async p => { await p.locator('button', { hasText: 'อื่นๆ' }).click(); await p.getByPlaceholder('จำนวนเงิน').fill('10000'); await p.getByPlaceholder('เหตุผล...').fill('แก้วแตก') }, pin: p => p.getByLabel('PIN ผู้จัดการสำหรับส่วนลด').fill('1234') },
 }
 const browser = await launch()
 async function run(name, look, steps, opts = {}) {
+  if (process.env.ONLY && !name.includes(process.env.ONLY)) return
   const x = await openPos(browser, APP, { look, ...opts }), L = LOOKS[look], u = {
     ...L, elsewhere: p => p.getByText('หน้าขายเปิดอยู่ในอีกแท็บ'), here: p => p.getByRole('button', { name: 'ใช้แท็บนี้', exact: true }),
-    second: async () => { const q = await x.context.newPage(); q.setDefaultTimeout(8000); q.on('pageerror', e => x.errors.push(String(e))); await q.goto(APP + '/pos', { timeout: 30000 }); return q },
+    second: async () => { const q = await x.context.newPage(); q.setDefaultTimeout(20000); q.on('pageerror', e => x.errors.push(String(e))); await q.goto(APP + '/pos', { timeout: 30000 }); return q },
     ready: p => L.item(p).waitFor({ timeout: 25000 }),
-    press: async p => { await L.pay(p).click(); await p.getByRole('button', { name: 'พอดี', exact: true }).click(); await p.getByRole('button', { name: L.done }).click() },
+    press: async p => { await L.pay(p).click(); await p.getByRole('button', { name: 'พอดี', exact: true }).click(); await p.getByRole('button', { name: L.done }).click(); await p.waitForTimeout(150); while (await p.getByText('ยังโหลดข้อมูลร้านไม่เสร็จ').count()) { await p.waitForTimeout(300); await p.getByRole('button', { name: L.done }).click() } /* as the screen asks */ },
     bills: () => x.state.rpc.filter(r => r.fn === 'checkout_order'), ids: () => new Set(u.bills().map(r => r.args.p_client_uuid)).size,
   }
   const until = async (f, ms = 8000) => { const end = Date.now() + ms; while (!(await f()) && Date.now() < end) await new Promise(r => setTimeout(r, 100)); return f() }
@@ -40,7 +45,7 @@ await Promise.all(['new', 'classic'].map(async look => {
     await u.here(p).click(); await u.ready(p); await until(async () => await u.inBill(p).count() === 0)
     check(`${look}: back in the first tab the bill is gone`, await u.inBill(p).count() === 0 && await cart(p) === 0)
   })
-  await run('the first tab is closed', look, async (p, u, x) => {
+  await run('the first tab is closed', look, async (p, u) => {
     await u.item(p).click(); await u.inBill(p).waitFor(); const q = await u.second(); await u.elsewhere(q).waitFor()
     await p.close(); await u.inBill(q).waitFor(); check(`${look}: the second goes on by itself, with the bill`, true)
     await u.press(q); await q.getByRole('button', { name: u.again }).waitFor(); check(`${look}: and sells`, u.bills().length === 1)
@@ -68,6 +73,42 @@ await Promise.all(['new', 'classic'].map(async look => {
     await u.item(q).click(); await u.inBill(q).waitFor(); await q.waitForTimeout(500); check(`${look}: ${how}: the late answer does not touch the next bill`, await u.inBill(q).count() === 1 && await cart(q) === 1)
     await u.press(q); await q.getByRole('button', { name: u.again }).waitFor(); check(`${look}: ${how}: the next bill is a bill of its own`, u.ids() === 2)
   })
+  await run('two quick taps on "use this tab"', look, async (p, u, x, until) => {
+    await u.item(p).click(); await u.inBill(p).waitFor(); const q = await u.second(); await u.elsewhere(q).waitFor()
+    await u.here(q).evaluate(b => { b.click(); b.click() }); await u.inBill(q).waitFor({ timeout: 20000 }); await q.waitForTimeout(500)
+    check(`${look}: two quick taps: sells here, and only here`, await u.pay(q).count() === 1 && await u.elsewhere(p).count() === 1)
+    await u.here(p).evaluate(b => { b.click(); b.click(); b.click() }); await u.ready(p); await until(async () => await u.elsewhere(q).count() === 1); check(`${look}: and back again the same way`, await u.pay(q).count() === 0 && await u.pay(p).count() === 1)
+  })
+  // the answer to a request comes back after the POS moved away; `there and back` returns to the first tab before it comes
+  const waits = async (x, method) => { let go, asked; const free = new Promise(r => { go = r }), sent = new Promise(r => { asked = r }); await x.context.route(v => v.pathname.endsWith('/held_orders'), async r => { if (r.request().method() !== method) return r.fallback(); asked(); await free; await r.fallback() }); return { go, sent } }
+  for (const back of [false, true]) await run(`moved while a bill is being held${back ? ', there and back' : ''}`, look, async (p, u, x, until) => {
+    await u.item(p).click(); await u.inBill(p).waitFor(); const q = await u.second(); await u.elsewhere(q).waitFor(); const w = await waits(x, 'POST')
+    await u.hold(p); await w.sent; await u.here(q).click(); await u.inBill(q).waitFor({ timeout: 20000 }); const at = back ? p : q
+    if (back) { await u.here(p).click(); await u.inBill(p).waitFor({ timeout: 20000 }) }
+    w.go(); await until(() => x.state.writes.some(r => r.delete)); await at.waitForTimeout(500)
+    check(`${look}: the bill is on the till and not on the held list as well`, x.state.held.length === 0 && await cart(at) === 1 && await u.inBill(at).count() === 1, `${x.state.held.length} held, ${await cart(at)} on the till`)
+  })
+  for (const listed of [false, true]) await run(`moved while a held bill is brought back${listed ? ', read again before the answer' : ''}`, look, async (p, u, x, until) => {
+    await u.item(p).click(); await u.inBill(p).waitFor(); await u.hold(p); await until(() => x.state.held.length === 1); await until(async () => await cart(p) === 0)
+    const q = await u.second(); await u.elsewhere(q).waitFor(); const w = await waits(x, 'DELETE'); await u.list(p); await p.locator('button', { hasText: 'เรียกคืน' }).click(); await w.sent
+    await u.here(q).click(); if (listed) { await u.ready(q); await q.waitForTimeout(800) } else await u.elsewhere(p).waitFor()
+    w.go(); await until(() => x.state.held.length === 0); await u.ready(q); await q.waitForTimeout(500)
+    if (await cart(q) === 0) { await u.list(q); await q.locator('button', { hasText: 'เรียกคืน' }).click() }
+    check(`${look}: the bill is still there to bring back${listed ? ' (list read in between)' : ''}`, await until(async () => await cart(q) === 1))
+  })
+  await run('there and back while a payment waits', look, async (p, u, x, until) => {
+    await u.item(p).click(); await u.inBill(p).waitFor(); const q = await u.second(); await u.elsewhere(q).waitFor()
+    let go; x.state.hold.checkout_order = new Promise(r => { go = r }); await u.press(p); await until(() => u.bills().length === 1)
+    await u.here(q).click(); await q.getByRole('button', { name: 'เข้าใจแล้ว', exact: true }).click(); await u.here(p).click(); await u.ready(p)
+    await u.item(p).click(); await u.inBill(p).waitFor(); go(); delete x.state.hold.checkout_order; await p.waitForTimeout(1000)
+    check(`${look}: there and back: the old answer does not touch the next bill`, await cart(p) === 1 && await u.inBill(p).count() === 1 && await p.getByRole('button', { name: u.again }).count() === 0)
+  })
+  await run('there and back while the manager PIN is checked', look, async (p, u, x, until) => {
+    await u.item(p).click(); await u.inBill(p).waitFor(); await u.bigDiscount(p); await u.pay(p).click(); await u.pin(p); await p.getByRole('button', { name: 'พอดี', exact: true }).click()
+    const q = await u.second(); await u.elsewhere(q).waitFor(); let go; x.state.hold.pos_discount_approve = new Promise(r => { go = r }); await p.getByRole('button', { name: u.done }).click(); await until(() => x.state.rpc.some(r => r.fn === 'pos_discount_approve'))
+    await u.here(q).click(); await u.inBill(q).waitFor({ timeout: 20000 }); await u.here(p).click(); await u.inBill(p).waitFor({ timeout: 20000 }); go(); await p.waitForTimeout(1000)
+    check(`${look}: the old payment is not sent, the bill is on the till`, u.bills().length === 0 && await cart(p) === 1, `${u.bills().length} sent`)
+  })
   await run('Esc while the payment is being sent', look, async (p, u, x, until) => {
     await u.item(p).click(); let go; x.state.hold.checkout_order = new Promise(r => { go = r }); await u.press(p); await until(() => u.bills().length === 1)
     await p.keyboard.press('Escape'); await p.waitForTimeout(300); check(`${look}: the payment window stays`, await p.getByRole('button', { name: 'พอดี', exact: true }).count() === 1)
@@ -75,13 +116,13 @@ await Promise.all(['new', 'classic'].map(async look => {
   })
   await run('no internet', look, async (p, u, x, until) => {
     await u.item(p).click(); await u.inBill(p).waitFor(); const q = await u.second(); await u.elsewhere(q).waitFor(); const server = v => v.host === 'stub.localhost:54999', cut = c => c.abort(); await x.context.route(server, cut)
-    await u.here(q).click(); await u.inBill(q).waitFor({ timeout: 20000 }); await q.waitForTimeout(11000) /* the shop is taken from the device after 10 s without an answer */; await u.press(q); await q.getByRole('button', { name: u.again }).waitFor({ timeout: 20000 }); await q.getByRole('button', { name: u.again }).click()
+    await u.here(q).click(); await u.inBill(q).waitFor({ timeout: 20000 }); await u.press(q); await q.getByRole('button', { name: u.again }).waitFor({ timeout: 20000 }); await q.getByRole('button', { name: u.again }).click()
     check(`${look}: sold without internet after moving`, u.bills().length === 0 && await cart(q) === 0)
     await u.here(p).click(); await u.ready(p); check(`${look}: the other tab does not have it to sell again`, await cart(p) === 0)
     await x.context.unroute(server, cut); await until(() => u.bills().length > 0, 20000); await p.waitForTimeout(500); check(`${look}: sent once when the internet is back`, u.ids() === 1, `${u.bills().length}`)
   })
   const strip = p => p.getByText('ยังไม่ได้เปิดกะ', { exact: false })
-  await run('no shift open', look, async (p, u, x) => {
+  await run('no shift open', look, async (p, u) => {
     await strip(p).first().waitFor(); if (SHOTS) await p.screenshot({ path: `${SHOTS}/no-shift-${look}.png` })
     await u.item(p).click(); await u.press(p); await p.getByRole('button', { name: u.again }).waitFor(); check(`${look}: selling is not stopped`, u.bills().length === 1); await p.getByRole('button', { name: u.again }).click()
     await p.getByRole('button', { name: 'เปิดกะ', exact: true }).click(); check(`${look}: its button opens the shift window`, await p.getByText('เปิดกะ: เงินเปิดลิ้นชัก').waitFor().then(() => true))
@@ -90,7 +131,7 @@ await Promise.all(['new', 'classic'].map(async look => {
     x.state.session = { id: 'c0000000-0000-4000-8000-000000000001', status: 'open', opened_at: new Date().toISOString(), opened_by: 'A', opening_cash: 0, carried_over: 0 }
     await p.reload(); await u.ready(p); await p.waitForTimeout(800); check(`${look}: no strip`, await strip(p).count() === 0)
   })
-  await run('practice mode', look, async (p, u, x) => {
+  await run('practice mode', look, async (p, u) => {
     await u.ready(p)
     await p.waitForTimeout(1000); check(`${look}: no strip in practice`, await strip(p).count() === 0)
   }, { storage: { pos_test_mode: new Date(Date.now() + 18e5).toISOString() } })

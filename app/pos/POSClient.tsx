@@ -65,7 +65,8 @@ import { t } from '@/lib/pos-i18n'
 import { NewStuckBills } from '@/components/pos/look/NewStuckBills'
 import { OvernightDialog } from '@/components/pos/look/OvernightDialog'
 import { PracticeEnded } from '@/components/pos/look/PracticeEnded'
-import { forgetHeld, rememberHeld, unsureHeld } from '@/components/pos/terminal/lost-held'
+import { forgetHeld, mayStillLand, rememberHeld, unsureHeld } from '@/components/pos/terminal/lost-held'
+import { thisVisit } from '@/components/pos/terminal/useOneTab'
 import { useOvernight } from '@/components/pos/terminal/useOvernight'
 import { NewCashDrawer } from '@/components/pos/look/NewCashDrawer'
 import { NewCustomerSelector } from '@/components/pos/look/NewCustomerSelector'
@@ -654,7 +655,7 @@ export default function POSClient() {
 
   // held bills need the shop account signed in on this device (076), not the public key
   const loadHeldOrders = useCallback(async () => {
-    const unsureBefore = resumingRef.current ? [] : unsureHeld().map(b => b.id)
+    const unsureBefore = resumingRef.current ? [] : unsureHeld().filter(b => !mayStillLand(b)).map(b => b.id)
     const { data, error } = await authClient
       .from('held_orders')
       .select('*') // also past expires_at: a table that has not paid must not drop off the list
@@ -683,8 +684,10 @@ export default function POSClient() {
     }
     const bill = JSON.stringify([testMode, cart.map(i => [i.cartKey, i.qty]), extras])
     if (holdTry.current?.bill !== bill) holdTry.current = { bill, id: crypto.randomUUID() }
+    const stillHere = thisVisit()
+    const id = holdTry.current.id
     const { error, status } = await authClient.from('held_orders').insert({
-      id:            holdTry.current.id,
+      id,
       table_number:  tableName  || null,
       customer_name: customerName || null,
       cart_items:    cart,
@@ -692,6 +695,12 @@ export default function POSClient() {
       total_lak:     finalTotal,
       note:          testMode ? HELD_PRACTICE : null,
     }).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
+    // the POS moved to another tab and took the bill along: it must not be on the held list as well
+    if (!stillHere()) {
+      const undo = await authClient.from('held_orders').delete().eq('id', id)
+      if (undo.error) console.error('[POS] the bill moved to another tab and is on the held list too', undo.error)
+      return
+    }
     setHoldSaving(false)
     // the id is there already: the try before this one was saved, only its answer got lost
     const saved = !error || error.code === '23505'
@@ -717,6 +726,7 @@ export default function POSClient() {
     setResumingId(held.id)
     setHeldErr(null)
     const unsure = unsureHeld().some(b => b.id === held.id)
+    const stillHere = thisVisit()
     try {
       // before the bill is taken off the list: without the member's level it would come back at another price
       let member: PosCustomer | null = null
@@ -727,6 +737,7 @@ export default function POSClient() {
         // no longer a customer: said first, and the second press takes the bill without the member's discount
         if (!member && toldNoMember.current !== held.id) { toldNoMember.current = held.id; setHeldErr(t('heldNoMember', lang)); return false }
       }
+      if (!stillHere()) return false
       rememberHeld(held)
       const { data, error, status } = await authClient.from('held_orders').delete().eq('id', held.id).select('id')
         .abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
@@ -734,6 +745,8 @@ export default function POSClient() {
         if (!unsure && !serverNotReached(status)) forgetHeld([held.id])
         setHeldErr(`เรียกคืนบิลไม่สำเร็จ: ${heldErrText(error)}`); return false
       }
+      // the POS moved to another tab: that one has the kept copy on its held list
+      if (!stillHere() && (data?.length || unsure)) return false
       forgetHeld([held.id])
       loadHeldOrders()
       // RLS refuses a delete by removing 0 rows (a viewer account), not with an error
