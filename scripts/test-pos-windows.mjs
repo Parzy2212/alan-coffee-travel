@@ -143,7 +143,7 @@ async function cursorStays(look) {
   const { page: p, context } = await openPos(browser, APP, { look })
   const at = await p.evaluate(async () => {
     const real = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...rest) => real(f, (ms ?? 0) + 200, ...rest) // a busy tablet: timers come late
-    const button = re => [...document.querySelectorAll('button')].find(b => re.test(b.innerText.trim())), until = async f => { while (!f()) await new Promise(requestAnimationFrame); return f() }
+    const button = re => [...document.querySelectorAll('button')].find(b => re.test(b.innerText.trim())), until = async f => { const end = Date.now() + 8000; while (!f()) { if (Date.now() > end) throw new Error('not shown: ' + f); await new Promise(requestAnimationFrame) } return f() }
     button(/^(👤 ?)?(เลือก)?ลูกค้า/).click(); (await until(() => button(/เพิ่มลูกค้าใหม่/))).click()
     const phone = await until(() => [...document.querySelectorAll('input[type=tel]')].at(-1)); phone.focus()
     await new Promise(r => real(r, 500)); return document.activeElement === phone ? 'phone' : document.activeElement.placeholder || document.activeElement.tagName
