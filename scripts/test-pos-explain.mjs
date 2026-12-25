@@ -114,12 +114,12 @@ async function overPayment() {
   await x.context.close()
 }
 // two quick taps close the report once: the second must not press what lies behind it
-async function doubleTap(label, size, spot) {
-  const x = await openPos(browser, APP, { look: 'new', size, touch: false }), { page: p, state } = x
+async function doubleTap(label, size, spot, touch = false) {
+  const x = await openPos(browser, APP, { look: 'new', size, touch }), { page: p, state } = x
   await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click()
   await p.getByRole('button', { name: /^รับเงิน/ }).locator('visible=true').first().click()
   const pay = p.locator('[class*=payRight]'); await pay.waitFor(); await p.keyboard.press('3')
-  const twice = async (px, py) => { await p.mouse.click(px, py, { clickCount: 1 }); await p.mouse.click(px, py, { clickCount: 2 }) }
+  const twice = async (px, py) => { if (!touch) return p.mouse.dblclick(px, py); await p.touchscreen.tap(px, py); await p.touchscreen.tap(px, py) }
   const middle = async l => { const b = await l.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2] }
   await p.getByRole('dialog').locator('[data-help-ui]').first().click()
   await twice(...await middle(p.locator('[class*=helpBar] button').first())); const note = p.locator('textarea'); await p.waitForTimeout(600)
@@ -140,8 +140,8 @@ async function toReport(label, size, lang) {
 }
 await Promise.all([
   ...[[PC, 'pc'], [PHONE, 'phone'], [{ width: 320, height: 640 }, 'small phone']].flatMap(([size, n]) => ['th', 'en', 'lo'].map(l => toReport(`report ${n} ${l}`, size, l).catch(e => check(`report ${n} ${l}`, false, String(e).slice(0, 300))))),
-  ...[['double tap pc, beside the window', PC, async () => [20, 400]], ['double tap tablet, on the money button', { width: 820, height: 1180 }, async (p, middle) => middle(p.getByRole('button', { name: /^รับเงินแล้ว/ }).first())],
-    ['double tap pc, on the close button', PC, async (p, middle) => middle(p.getByRole('dialog').last().getByRole('button', { name: 'ปิด', exact: true }))]].map(([l, s, spot]) => doubleTap(l, s, spot).catch(e => check(`${l} finished`, false, String(e).slice(0, 400)))),
+  ...[['double tap pc, beside the window', PC, async () => [20, 400]], ['double tap tablet, on the money button', { width: 820, height: 1180 }, async (p, middle) => middle(p.getByRole('button', { name: /^รับเงินแล้ว/ }).first()), true],
+    ['double tap pc, on the close button', PC, async (p, middle) => middle(p.getByRole('dialog').last().getByRole('button', { name: 'ปิด', exact: true }))]].map(([l, s, spot, touch]) => doubleTap(l, s, spot, touch).catch(e => check(`${l} finished`, false, String(e).slice(0, 400)))),
   overPayment().catch(e => check('over payment finished', false, String(e.stack).slice(0, 500))),
   newDay().catch(e => check('new day finished', false, String(e.stack).slice(0, 500))),
   ...[

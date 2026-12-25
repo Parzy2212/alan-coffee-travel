@@ -2,8 +2,8 @@
 
 import { useEffect, useRef } from 'react'
 
-// two taps closer than this, in time and place, are one double tap
-const DOUBLE_TAP_MS = 400
+// two taps closer than this, in time and place, are one double tap (500 ms is the Windows default)
+const DOUBLE_TAP_MS = 500
 const DOUBLE_TAP_PX = 30
 
 // A window that opens or closes on the first of two quick taps would let the second one press whatever is at that place
