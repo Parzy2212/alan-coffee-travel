@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs'
 import { launch, openPos } from './pos-look-stub.mjs'
 const APP = process.argv[2] ?? 'http://localhost:3160', SHOTS = process.argv[3]
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
+const MEMBER = 'e0000000-0000-4000-8000-000000000001' // the stub's customer
 let bad = 0
 const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); if (!ok) bad++ }
 const practice = () => ({ storage: { pos_test_mode: new Date(Date.now() + 18e5).toISOString() } })
@@ -182,6 +183,7 @@ await Promise.all(['new', 'classic'].map(async look => {
     await ui.add(p); await p.waitForTimeout(300); check(`${look}: ${what} does not stay for the next guest`, await toPay(p) === '28,000'); await ui.empty(p)
     await ui.list(p); await back(p).click(); await ui.inBill(p).or(p.locator('button', { hasText: /ชำระเงิน/ })).first().waitFor(); await p.waitForTimeout(400)
     check(`${look}: ${what} is back with the bill, same total`, await toPay(p) === total.toLocaleString('en-US'), `held ${total}, back as ${await toPay(p)}`)
+    if (what === 'a member') check(`${look}: only the member's number is kept with the bill`, JSON.stringify(s.writes.find(w => w.insert).insert.bill) === JSON.stringify({ discount: null, customer_id: MEMBER }), JSON.stringify(s.writes.find(w => w.insert).insert.bill))
     if (what === 'a member') check(`${look}: and the member is on the bill again`, (await shown(p)).includes('Test Customer'))
     if (reason) check(`${look}: with its reason`, await p.locator('input').evaluateAll((l, r) => l.some(i => i.value === r), reason))
     await shot(p, `held-${what.replace(/\W+/g, '-')}`)
@@ -189,6 +191,29 @@ await Promise.all(['new', 'classic'].map(async look => {
   await run('a discount given after a hold without an answer', look, {}, async (p, s, x) => {
     await ui.add(p); await holdUnanswered(p, s, x); await discount(p, /โปรโมชัน|โปรโมชั่น/); await ui.hold(p); await ui.save(p, 'First guest'); await p.waitForTimeout(300)
     check(`${look}: the bill with the discount is held, not taken for the one before`, s.held.some(h => h.total_lak < 28000), s.held.map(h => h.total_lak).join())
+  })
+  // the member is read again when the bill comes back
+  const lookup = u => u.pathname.endsWith('/rpc/pos_customer_by_id')
+  const answer = (x, status, body) => x.context.route(lookup, r => r.fulfill({ status, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: JSON.stringify(body) }))
+  const holdMember = async (p, x, status, body) => { await ui.add(p); await member(p); await p.waitForTimeout(300); await ui.hold(p); await ui.save(p, 'Member bill'); await answer(x, status, body); await ui.list(p); await back(p).click() }
+  await run('a member whose level changed meanwhile', look, {}, async (p, s, x) => {
+    await holdMember(p, x, 200, { id: MEMBER, name: 'Renamed Member', vip_tier: 'regular', loyalty_points: 5 }); await ui.inBill(p).waitFor(); await p.waitForTimeout(300)
+    check(`${look}: the bill has the member and level of now`, (await shown(p)).includes('Renamed Member') && await toPay(p) === '28,000', await toPay(p))
+  })
+  await run('the member cannot be read', look, {}, async (p, s, x) => {
+    await holdMember(p, x, 500, { message: 'boom' }); await p.getByText('อ่านข้อมูลสมาชิกไม่ได้').waitFor()
+    check(`${look}: the bill stays on hold`, s.held.length === 1 && !s.writes.some(w => w.delete))
+    await x.context.unroute(lookup); await back(p).click(); await p.waitForTimeout(700); check(`${look}: and comes back with the member on the next try`, s.held.length === 0 && await toPay(p) === '26,000', await toPay(p))
+  })
+  await run('the member was deleted', look, {}, async (p, s, x) => {
+    await holdMember(p, x, 200, null); await p.getByText('สมาชิกของบิลนี้ไม่อยู่ในระบบแล้ว').waitFor()
+    check(`${look}: said first, the bill stays on hold`, s.held.length === 1 && !s.writes.some(w => w.delete)); await shot(p, 'held-no-member')
+    await back(p).click(); await ui.inBill(p).waitFor(); check(`${look}: pressed again, it is back without the member`, s.held.length === 0 && await toPay(p) === '28,000', await toPay(p))
+  })
+  for (const old of [false, true]) await run(`a member picked on the empty till${old ? ', bill held before 134' : ''}`, look, {}, async (p, s) => {
+    await holdOne(p, ui, 'No member'); await p.waitForTimeout(300); if (old) delete s.held[0].bill
+    await member(p); await p.waitForTimeout(300); await ui.list(p); await back(p).click(); await ui.inBill(p).waitFor(); await p.waitForTimeout(300)
+    check(`${look}: another guest's bill does not get that member${old ? ' (old bill)' : ''}`, await toPay(p) === '28,000' && !(await shown(p)).includes('Test Customer'), await toPay(p))
   })
   await run('a bill held before discounts were kept', look, {}, async (p, s) => {
     await holdOne(p, ui, 'Old bill'); delete s.held[0].bill; await ui.list(p); await back(p).click(); await ui.inBill(p).waitFor(); await p.waitForTimeout(300)

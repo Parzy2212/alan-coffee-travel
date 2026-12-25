@@ -13,7 +13,7 @@ import { CustomerSelector } from '@/components/pos/CustomerSelector'
 import { SelectedCustomerChip } from '@/components/pos/SelectedCustomerChip'
 import { SyncStatus } from '@/components/SyncStatus'
 import { TestModeBanner, TestModePinDialog } from '@/components/pos/TestModeBanner'
-import { type LoyaltySettings, type PosCustomer, getLoyaltySettings } from '@/lib/customers'
+import { type LoyaltySettings, type PosCustomer, findCustomerById, getLoyaltySettings } from '@/lib/customers'
 import { computeVipDiscount, getVipDiscountPct, TIER_META } from '@/lib/loyalty'
 import { DEFAULT_DISCOUNT_ROUND_STEP, parseDiscountRoundStep, roundedDiscount, discountCap } from '@/lib/discount-rounding'
 import { replayQueue } from '@/lib/offline-queue'
@@ -678,9 +678,9 @@ export default function POSClient() {
     setHeldErr(null)
     const extras: HeldBill = {
       discount: discountPreset ? { preset: discountPreset, amount: discountOtherAmt, reason: discountOtherReason } : null,
-      customer: selectedCustomer,
+      customer_id: selectedCustomer?.id ?? null,
     }
-    const bill = JSON.stringify([testMode, cart.map(i => [i.cartKey, i.qty]), extras.discount, extras.customer?.id])
+    const bill = JSON.stringify([testMode, cart.map(i => [i.cartKey, i.qty]), extras])
     if (holdTry.current?.bill !== bill) holdTry.current = { bill, id: crypto.randomUUID() }
     const { error, status } = await authClient.from('held_orders').insert({
       id:            holdTry.current.id,
@@ -703,6 +703,7 @@ export default function POSClient() {
     loadHeldOrders()
   }
 
+  const toldNoMember = useRef('')
   // Delete first and fill the cart only after, so two tablets can't both resume (and sell) one bill.
   // A ref, not state: a second tap before the first finishes must see the lock at once.
   async function resumeHeld(held: HeldOrder): Promise<boolean> {
@@ -714,8 +715,17 @@ export default function POSClient() {
     resumingRef.current = true
     setHeldErr(null)
     const unsure = unsureHeld().some(b => b.id === held.id)
-    rememberHeld(held)
     try {
+      // before the bill is taken off the list: without the member's level it would come back at another price
+      let member: PosCustomer | null = null
+      const memberId = held.bill?.customer_id
+      if (memberId) {
+        try { member = await findCustomerById(memberId, AbortSignal.timeout(NETWORK_TIMEOUT_MS)) }
+        catch (e) { setHeldErr(`เรียกคืนบิลไม่สำเร็จ อ่านข้อมูลสมาชิกไม่ได้: ${heldErrText(e as Error)}`); return false }
+        // no longer a customer: said first, and the second press takes the bill without the member's discount
+        if (!member && toldNoMember.current !== held.id) { toldNoMember.current = held.id; setHeldErr(t('heldNoMember', lang)); return false }
+      }
+      rememberHeld(held)
       const { data, error, status } = await authClient.from('held_orders').delete().eq('id', held.id).select('id')
         .abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
       if (error) {
@@ -727,12 +737,11 @@ export default function POSClient() {
       // RLS refuses a delete by removing 0 rows (a viewer account), not with an error
       if (!data?.length && !unsure) { setHeldErr('เรียกคืนไม่ได้: บิลนี้ถูกเรียกคืน/ลบไปแล้ว หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์'); return false }
       setCart(held.cart_items)
-      if (held.bill) {
-        setDiscountPreset(held.bill.discount?.preset ?? '')
-        setDiscountOtherAmt(held.bill.discount?.amount ?? '')
-        setDiscountOtherReason(held.bill.discount?.reason ?? '')
-        if (held.bill.customer) setSelectedCustomer(held.bill.customer)
-      }
+      // also when the held bill had none: what was picked on the empty till belongs to another guest
+      setDiscountPreset(held.bill?.discount?.preset ?? '')
+      setDiscountOtherAmt(held.bill?.discount?.amount ?? '')
+      setDiscountOtherReason(held.bill?.discount?.reason ?? '')
+      setSelectedCustomer(member)
       if (practice && !practiceNow.current) practiceOver() // ended while waiting: ask about these items too
       // most likely taken by our own lost request, but another tablet could have: the list stays open to say so
       if (!data?.length) { setHeldErr(t('heldUnsure', lang)); return false }

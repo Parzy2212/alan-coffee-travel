@@ -59,6 +59,7 @@ export async function openPos(browser, app, opts = {}) {
     cash_overnight_skip: a => { if (a.p_manager_pin !== '1234') return { ok: false, error: 'invalid_pin' }; state.overnight = { ...state.overnight, skipped_by: 'Manager' }; return { ok: true, by: 'Manager' } },
     upsert_customer: () => ({ id: CUSTOMER.id }),
     pos_find_customer: () => CUSTOMER,
+    pos_customer_by_id: a => a.p_id === CUSTOMER.id ? CUSTOMER : null,
     // the phone number is known already: tags = COALESCE(p_tags, tags), as migration 065 does
     crm_upsert_customer: a => ({ ...CUSTOMER, name: a.p_name, tags: a.p_tags ?? ['VIP'] }),
     crm_list_customers: () => [CUSTOMER],

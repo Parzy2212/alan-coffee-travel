@@ -81,6 +81,13 @@ export async function findCustomerByPhone(phone: string): Promise<PosCustomer | 
   return (data ?? null) as PosCustomer | null
 }
 
+// POS: the member of a held bill, as they are now (134); null when they are no longer a customer.
+export async function findCustomerById(id: string, signal: AbortSignal): Promise<PosCustomer | null> {
+  const { data, error } = await authClient.rpc('pos_customer_by_id', { p_id: id }).abortSignal(signal)
+  if (error) throw customerError(error)
+  return (data ?? null) as PosCustomer | null
+}
+
 export async function getCustomerOrders(customerId: string, limit = 10) {
   const { data, error } = await authClient
     .from('orders')
