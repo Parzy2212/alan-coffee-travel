@@ -87,6 +87,7 @@ export type SuccessData = {
   receiptLang: Lang
   isTest: boolean
   stockWarnings: StockWarning[]
+  waitsHere: boolean
 }
 
 export type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }

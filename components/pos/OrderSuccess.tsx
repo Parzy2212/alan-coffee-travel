@@ -50,6 +50,7 @@ export interface OrderSuccessProps {
   printError?: string
   onRetryPrint?: () => void
   stockWarnings?: StockWarning[]
+  waitsHere?: boolean // sold without internet: the bill is on this device only (new look)
 }
 
 // Counts down to the next bill, shared by both looks

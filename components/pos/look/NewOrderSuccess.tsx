@@ -2,15 +2,13 @@
 
 import { useLang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
-import { useSyncStatus } from '@/components/SyncStatus'
 import { useSuccessCountdown, type OrderSuccessProps } from '@/components/pos/OrderSuccess'
 import { fmtQueue } from '@/components/pos/terminal/helpers'
 import { kip, num } from '@/components/pos/look/words'
 import css from '@/app/pos/look.module.css'
 
-export function NewOrderSuccess({ queue, total, change = 0, splitParts, onDismiss, printStatus = 'off', printError, onRetryPrint, stockWarnings = [] }: OrderSuccessProps) {
+export function NewOrderSuccess({ queue, total, change = 0, splitParts, onDismiss, printStatus = 'off', printError, onRetryPrint, stockWarnings = [], waitsHere }: OrderSuccessProps) {
   const { lang } = useLang()
-  const { pending } = useSyncStatus()
   const { count, paused } = useSuccessCountdown({ onDismiss, printStatus, stockWarnings })
   return (
     <div role="alertdialog" aria-live="polite" aria-label={t('soldOk', lang)} className={css.done}>
@@ -25,7 +23,7 @@ export function NewOrderSuccess({ queue, total, change = 0, splitParts, onDismis
         {change > 0 && <div><div>{t('change', lang)}</div><div className={css.doneChange}>{kip(change, lang)}</div></div>}
         {printStatus !== 'error' && <div className={css.payNote}>{t(printStatus === 'printing' ? 'printing' : printStatus === 'sent' ? 'printSent' : 'printOff', lang)}</div>}
 
-        {pending > 0 && <div role="status" className={css.doneBox}>{t('soldWaits', lang, { n: pending })}</div>}
+        {waitsHere && <div role="status" className={css.doneBox}>{t('soldWaits', lang)}</div>}
 
         {stockWarnings.length > 0 && (
           <div role="status" className={css.doneBox}>

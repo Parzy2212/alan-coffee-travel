@@ -555,7 +555,7 @@ export default function POSClient() {
   function handleChargeSuccess(
     queueNum: number, receipt: string, change: number, method: PaymentMethod,
     customer: string, table: string, discAmt: number, received: number, discReason: string,
-    receiptLang: Lang = 'en', splitTransfer = 0, stockWarnings: StockWarning[] = [],
+    receiptLang: Lang = 'en', splitTransfer = 0, stockWarnings: StockWarning[] = [], waitsHere = false,
   ) {
     const cartSnapshot = [...cart]
     const data: SuccessData = {
@@ -570,6 +570,7 @@ export default function POSClient() {
       receiptLang,
       isTest: testMode,
       stockWarnings,
+      waitsHere,
     }
     setSuccessData(data)
     emptyBill()
@@ -1106,6 +1107,7 @@ export default function POSClient() {
           printError={printError}
           onRetryPrint={runPrint}
           stockWarnings={successData.stockWarnings}
+          waitsHere={successData.waitsHere}
         />
       )}
 

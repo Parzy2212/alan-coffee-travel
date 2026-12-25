@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { authClient } from '@/lib/supabase-auth'
 import type { StockWarning } from '@/components/pos/OrderSuccess'
@@ -11,6 +11,7 @@ import { BAD_MANAGER_PIN } from '@/lib/employee-pin'
 import { t } from '@/lib/pos-i18n'
 import type { Sweetness, PaymentMethod, PaymentBank } from '@/components/pos/terminal/types'
 import { forgetSending, rememberSending } from '@/components/pos/terminal/sending'
+import { useRetryWhile } from '@/components/pos/terminal/useRetryWhile'
 import { thisVisit } from '@/components/pos/terminal/useOneTab'
 import { NETWORK_TIMEOUT_MS, serverNotReached, translateError, UUID_RE, nextOfflineQueueNumber } from '@/components/pos/terminal/helpers'
 
@@ -32,7 +33,7 @@ export type ChargeProps = {
   discountCapLak: number
   vipPct: number
   defaultLang?: Lang
-  onSuccess: (queueNum: number, receipt: string, change: number, method: PaymentMethod, customer: string, table: string, discountAmt: number, received: number, discountReason: string, receiptLang: Lang, splitTransfer: number, stockWarnings: StockWarning[]) => void
+  onSuccess: (queueNum: number, receipt: string, change: number, method: PaymentMethod, customer: string, table: string, discountAmt: number, received: number, discountReason: string, receiptLang: Lang, splitTransfer: number, stockWarnings: StockWarning[], waitsHere: boolean) => void
   onClose: () => void
 }
 
@@ -120,24 +121,22 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
     return () => window.removeEventListener('keydown', stop, true)
   }, [loading])
 
-  // Load settings when QR or transfer tab is first opened, and again when the internet is back.
   // A failed answer is not "the shop has no account"
-  useEffect(() => {
-    if ((method !== 'transfer' && method !== 'qr') || banksLoaded) return
-    let latest = true
-    supabase.rpc('get_site_settings').then(({ data, error }) => {
-      if (!latest) return
-      setBanksFailed(!!error)
-      if (error) return
-      if (data?.payment_banks) {
-        try { setBanks(JSON.parse(data.payment_banks)) } catch { setBanks([]) }
-      }
-      setQrNumber((data?.qr_payment_number as string) ?? '')
-      setQrName((data?.qr_payment_name as string) ?? '')
-      setBanksLoaded(true)
-    })
-    return () => { latest = false }
-  }, [method, banksLoaded, online])
+  const loadBanks = useCallback(async () => {
+    const { data, error } = await supabase.rpc('get_site_settings')
+    setBanksFailed(!!error)
+    if (error) return
+    if (data?.payment_banks) {
+      try { setBanks(JSON.parse(data.payment_banks)) } catch { setBanks([]) }
+    }
+    setQrNumber((data?.qr_payment_number as string) ?? '')
+    setQrName((data?.qr_payment_name as string) ?? '')
+    setBanksLoaded(true)
+  }, [])
+  // when the QR or transfer tab is first opened, at once when the internet is back, and until it works
+  const wantsBanks = (method === 'transfer' || method === 'qr') && !banksLoaded
+  useEffect(() => { if (wantsBanks) void loadBanks() }, [wantsBanks, online, loadBanks])
+  useRetryWhile(wantsBanks && banksFailed, loadBanks)
 
   function pressKey(key: string) {
     if (key === '⌫') { setReceived(p => p.slice(0, -1)); return }
@@ -236,7 +235,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
         setErrMsg(`บันทึกบิลในเครื่องไม่สำเร็จ ห้ามรับเงิน ลองใหม่อีกครั้ง (${e instanceof Error ? e.message : String(e)})`); setLoading(false); return
       }
       window.dispatchEvent(new Event('alan:queue-changed'))
-      onSuccess(offlineQueue, String(offlineQueue).padStart(3, '0'), Math.max(changeAmt, 0), method, customerName, table, sentDiscount, cashIn, discountReason, receiptLang, xferIn, [])
+      onSuccess(offlineQueue, String(offlineQueue).padStart(3, '0'), Math.max(changeAmt, 0), method, customerName, table, sentDiscount, cashIn, discountReason, receiptLang, xferIn, [], true)
       setLoading(false)
     }
 
@@ -269,7 +268,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
     }
 
     const result = data as { queue_number: number; change_lak: number | null; discount_lak: number; stock_warnings?: StockWarning[] }
-    onSuccess(result.queue_number, String(result.queue_number).padStart(3, '0'), Math.max(result.change_lak ?? 0, 0), method, customerName, table, Number(result.discount_lak) || 0, cashIn, discountReason, receiptLang, xferIn, result.stock_warnings ?? [])
+    onSuccess(result.queue_number, String(result.queue_number).padStart(3, '0'), Math.max(result.change_lak ?? 0, 0), method, customerName, table, Number(result.discount_lak) || 0, cashIn, discountReason, receiptLang, xferIn, result.stock_warnings ?? [], false)
     setLoading(false)
   }
 
