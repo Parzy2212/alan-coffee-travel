@@ -107,6 +107,19 @@ await Promise.all(['new', 'classic'].map(async look => {
     await u.item(p).click(); await u.inBill(p).waitFor(); const q = await u.second(); await u.elsewhere(q).waitFor(); const w = await waits(x, 'POST'); await u.hold(p); await w.sent
     p.evaluate(() => { const end = Date.now() + 25000; while (Date.now() < end); }).catch(() => {}); await q.waitForTimeout(300); const from = Date.now(); await u.here(q).click(); await u.ready(q); check(`${look}: the other tab sells after a short wait`, Date.now() - from < 20000, `${Date.now() - from} ms`); w.go()
   })
+  // the hung tab wakes up after the other one stopped waiting for it, and only then sees the answer the server gave long ago
+  for (const what of ['holds', 'brings back']) await run(`the first tab hangs while it ${what} a bill, and wakes up later`, look, async (p, u, x, until) => {
+    await u.item(p).click(); await u.inBill(p).waitFor(); if (what === 'brings back') { await u.hold(p); await until(() => x.state.held.length === 1); await until(async () => await cart(p) === 0) }
+    const q = await u.second(); await u.elsewhere(q).waitFor()
+    // the answer is ready but is handed to the page only after it wakes: its own 10 s limit must not hide the case
+    await p.evaluate(() => { AbortSignal.timeout = () => new AbortController().signal }); const w = await waits(x, what === 'holds' ? 'POST' : 'DELETE')
+    if (what === 'holds') await u.hold(p); else { await u.list(p); await p.locator('button', { hasText: 'เรียกคืน' }).click() }
+    await w.sent; const taken = x.state.held; if (what === 'brings back') x.state.held = [] /* the server did it at once, only the answer is late */
+    await u.here(q).click(); await u.ready(q); if (await cart(q) === 0) await u.item(q).click(); await u.inBill(q).waitFor()
+    const mine = await q.evaluate(() => localStorage.getItem('pos_cart')); x.state.held = taken; w.go(); await until(() => x.state.writes.some(r => what === 'holds' ? r.insert : r.delete)); await p.waitForTimeout(800)
+    check(`${look}: ${what}, wakes up later: the bill of the tab that sells is left alone`, await q.evaluate(() => localStorage.getItem('pos_cart')) === mine)
+    if (what === 'brings back') check(`${look}: and the bill it took off the list is still kept on this device`, await q.evaluate(() => JSON.parse(localStorage.getItem('pos_held_unsure') ?? '[]').length) === 1)
+  })
   await run('there and back while a payment waits', look, async (p, u, x, until) => {
     await u.item(p).click(); await u.inBill(p).waitFor(); const q = await u.second(); await u.elsewhere(q).waitFor()
     let go; x.state.hold.checkout_order = new Promise(r => { go = r }); await u.press(p); await until(() => u.bills().length === 1)

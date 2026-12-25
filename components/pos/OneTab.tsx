@@ -18,7 +18,7 @@ export function OneTab({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (where !== 'here') return
     let on = true
-    void billHasMoved().then(recoverSending).then(result => { if (on) { setFound(result); setReady(true) } })
+    void billHasMoved().then(() => on ? recoverSending() : 'none').then(result => { if (on) { setFound(result); setReady(true) } })
     return () => { on = false; setReady(false) }
   }, [where])
 

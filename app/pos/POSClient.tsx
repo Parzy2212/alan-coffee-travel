@@ -679,9 +679,9 @@ export default function POSClient() {
   async function holdCart(tableName: string, customerName: string) {
     if (cart.length === 0 || holdingRef.current) return
     holdingRef.current = true
-    try { await whileBillMoves(() => holdNow(tableName, customerName)) } finally { holdingRef.current = false }
+    try { await whileBillMoves(mayWrite => holdNow(tableName, customerName, mayWrite)) } finally { holdingRef.current = false }
   }
-  async function holdNow(tableName: string, customerName: string) {
+  async function holdNow(tableName: string, customerName: string, mayWrite: () => boolean) {
     setHoldSaving(true)
     setHeldErr(null)
     const extras: HeldBill = {
@@ -699,6 +699,7 @@ export default function POSClient() {
       total_lak:     finalTotal,
       note:          testMode ? HELD_PRACTICE : null,
     }).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
+    if (!mayWrite()) return
     setHoldSaving(false)
     // the id is there already: the try before this one was saved, only its answer got lost
     const saved = !error || error.code === '23505'
@@ -717,10 +718,10 @@ export default function POSClient() {
     if (resumingRef.current) return false
     resumingRef.current = true
     let onTill = false
-    try { await whileBillMoves(async () => { onTill = await resumeNow(held) }) } finally { resumingRef.current = false }
+    try { await whileBillMoves(async mayWrite => { onTill = await resumeNow(held, mayWrite) }) } finally { resumingRef.current = false }
     return onTill
   }
-  async function resumeNow(held: HeldOrder): Promise<boolean> {
+  async function resumeNow(held: HeldOrder, mayWrite: () => boolean): Promise<boolean> {
     if (cart.length > 0) { setHeldErr('ตะกร้ายังมีรายการ พักหรือคิดเงินบิลปัจจุบันก่อน แล้วค่อยเรียกคืน'); return false }
     // practice and real bills do not change into each other by being held
     const practice = held.note === HELD_PRACTICE
@@ -743,6 +744,7 @@ export default function POSClient() {
       rememberHeld(held)
       const { data, error, status } = await authClient.from('held_orders').delete().eq('id', held.id).select('id')
         .abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
+      if (!mayWrite()) return false // the kept copy stays
       if (error) {
         if (!unsure && !serverNotReached(status)) forgetHeld([held.id])
         setHeldErr(`เรียกคืนบิลไม่สำเร็จ: ${heldErrText(error)}`); return false

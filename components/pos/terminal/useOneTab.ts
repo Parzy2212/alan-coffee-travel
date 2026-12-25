@@ -14,12 +14,22 @@ export function thisVisit() {
 // Holding a bill and bringing it back change the bill on the server and on this device. A tab that takes over waits until
 // that is done, so the bill is never in both places or in neither. The browser frees this lock too when a tab is gone.
 const BILL_LOCK = 'alan-pos-bill'
-export async function whileBillMoves(work: () => Promise<void>) {
-  await (navigator.locks ? navigator.locks.request(BILL_LOCK, work) : work())
+const LONGEST_WAIT_MS = NETWORK_TIMEOUT_MS + 2000
+// `work` gets a question to ask before it writes to the device: may this tab still do that? Not when the POS is elsewhere
+// and that tab stopped waiting, because this one hung. The clock tells; the news of a stolen lock can come after the answer.
+export async function whileBillMoves(work: (mayWrite: () => boolean) => Promise<void>) {
+  const stillHere = thisVisit(), from = Date.now()
+  const run = () => work(() => stillHere() || Date.now() - from < LONGEST_WAIT_MS)
+  if (!navigator.locks) return run()
+  try { await navigator.locks.request(BILL_LOCK, run) }
+  catch (e) {
+    if (!(e instanceof DOMException && e.name === 'AbortError')) throw e
+    console.warn('[POS] this tab hung, another one sells now', e)
+  }
 }
 export async function billHasMoved() {
   if (!navigator.locks) return
-  try { await navigator.locks.request(BILL_LOCK, { signal: AbortSignal.timeout(NETWORK_TIMEOUT_MS + 2000) }, () => {}) }
+  try { await navigator.locks.request(BILL_LOCK, { signal: AbortSignal.timeout(LONGEST_WAIT_MS) }, () => {}) }
   catch (e) {
     // longer than any request may take: that tab hangs, and must not stop the shop from selling
     console.warn('[POS] the other tab did not finish with its bill', e)
