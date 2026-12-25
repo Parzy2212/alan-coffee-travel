@@ -159,6 +159,7 @@ export type RecipeIngredient = {
 }
 
 export type RecipeFull = {
+  requires_customization?: boolean // read beside get_menu_with_stats, which does not return it
   id: string; product_name: string; product_name_th: string | null; product_name_lo: string | null
   price_lak: number; is_active: boolean; is_seasonal: boolean; seasonal_note: string | null
   is_archived: boolean
@@ -171,6 +172,7 @@ export type RecipeFull = {
 }
 
 export type RecipeFullEdit = {
+  asks_options: boolean | null // null = as the category says
   product_name: string; product_name_th: string; product_name_lo: string
   description_en: string; description_th: string; description_lo: string
   price_str: string; cost_str: string; prep_str: string; cal_str: string
@@ -378,6 +380,7 @@ export function emptyEditCat(): CatEdit {
 
 export function toEdit(r: RecipeFull): RecipeFullEdit {
   return {
+    asks_options: r.requires_customization ?? true,
     product_name: r.product_name, product_name_th: r.product_name_th ?? '',
     product_name_lo: r.product_name_lo ?? '',
     description_en: r.description_en ?? '', description_th: r.description_th ?? '',
@@ -391,6 +394,7 @@ export function toEdit(r: RecipeFull): RecipeFullEdit {
 
 export function emptyEdit(): RecipeFullEdit {
   return {
+    asks_options: null,
     product_name: '', product_name_th: '', product_name_lo: '',
     description_en: '', description_th: '', description_lo: '',
     price_str: '', cost_str: '', prep_str: '', cal_str: '',

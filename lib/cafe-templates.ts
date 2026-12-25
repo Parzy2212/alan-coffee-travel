@@ -254,6 +254,7 @@ export async function applyTemplate(template: CafeTemplate): Promise<ApplyResult
         product_name_lo: item.product_name_lo,
         price_lak:       item.price_lak,
         category_id:     item.category_id,
+        requires_customization: item.category_id !== CAT_BAKERY,
         is_active:       true,
         shop_id:         shopId,
       }))

@@ -151,10 +151,44 @@ async function templateConfirm() {
   await page.goto(APP + PAGES.templates); await page.getByRole('button', { name: /ใช้ชุดนี้/ }).first().click(); await page.waitForTimeout(500)
   const t = await page.locator('body').innerText(); check('quick set-up, confirm window: Thai only', !ENGLISH.test(t) && t.includes('ยืนยันการใช้ชุดนี้'), t.slice(-300)); await x.context.close()
 }
+// a new cake goes on the bill in one tap, a new coffee asks hot or iced, and the owner can say otherwise
+async function menuKind() {
+  const kinds = [cat('d1', 'Coffee', { name_th: 'กาแฟ' }), cat('d2', 'Bakery', { name_th: 'เบเกอรี่' })]
+  const add = async (label, category, choose, want, refuse) => {
+    const sent = [], x = await openContext(browser, { ...session, size: { width: 390, height: 844 }, intercept: (u, q) => {
+      const t = u.pathname.replace('/rest/v1/', '')
+      if (t === 'categories') return { status: 200, body: kinds }
+      if (t === 'rpc/create_recipe_full') return { status: 200, body: id('d9') }
+      if (t === 'recipes' && q.method() === 'PATCH') { sent.push([u.searchParams.get('id'), q.postDataJSON()]); return refuse ? { status: 500, body: { message: 'made-up failure' } } : { status: 200, body: [{ id: id('d9') }] } }
+      return intercept(u, q) } }), { page } = x
+    await page.goto(APP + PAGES.menu); await page.getByRole('button', { name: /เพิ่มเมนู/ }).first().click()
+    await page.getByPlaceholder('เช่น กาแฟลาเต้...').fill('เมนูทดสอบ'); await page.getByRole('button', { name: category, exact: true }).click()
+    if (choose) await page.getByRole('button', { name: choose }).click()
+    check(`${label}: the form shows what will happen`, await page.getByRole('button', { name: want ? /^เครื่องดื่ม/ : /^อาหาร ขนม/ }).getAttribute('aria-pressed') === 'true')
+    if (SHOTS && !choose) await page.screenshot({ path: `${SHOTS}/menu-kind-${want}.png`, fullPage: true })
+    await page.getByRole('button', { name: /ถัดไป/ }).click(); await page.getByPlaceholder('0', { exact: true }).fill('20000')
+    check(`${label}: price step, nothing cut off`, !(await page.evaluate(cutOff)).length, JSON.stringify(await page.evaluate(cutOff)))
+    const saveBox = await page.getByRole('button', { name: '✓ บันทึก', exact: true }).boundingBox(); check(`${label}: the save button is inside the screen`, saveBox.x >= 0 && saveBox.x + saveBox.width <= 375, JSON.stringify(saveBox))
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/menu-price.png`, fullPage: true })
+    await page.getByRole('button', { name: '✓ บันทึก', exact: true }).click()
+    const said = page.getByText(refuse ? /ยังตั้งเป็นอาหารไม่ได้/ : 'เพิ่มเมนูสำเร็จ'); await said.waitFor({ timeout: 5000 })
+    check(`${label}: saved like that`, JSON.stringify(sent) === JSON.stringify(want ? [] : [[`eq.${id('d9')}`, { requires_customization: false }]]), JSON.stringify(sent)); await x.context.close()
+  }
+  await add('new cake', 'เบเกอรี่', null, false); await add('new coffee', 'กาแฟ', null, true); await add('bakery item the owner calls a drink', 'เบเกอรี่', /^เครื่องดื่ม/, true)
+  await add('new cake, setting refused', 'เบเกอรี่', null, false, true)
+}
+// looking for the ingredient first must not throw away what was typed
+async function stockKeepsForm() {
+  const x = await openContext(browser, { ...session, size: { width: 390, height: 844 }, intercept }), { page } = x
+  await page.goto(APP + PAGES.stock); const open = page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }); await open.click()
+  const field = page.locator('input:not([aria-label="ค้นหาวัตถุดิบ"]):not([type=checkbox]):not([type=file])').first(); await field.fill('พิมพ์ค้างไว้')
+  await page.getByRole('button', { name: /ค้นหาของเดิม/ }).click(); await open.click()
+  check('new ingredient: what was typed is still there after looking for the old one', await field.inputValue() === 'พิมพ์ค้างไว้', await field.inputValue()); await x.context.close()
+}
 const run = f => () => f().catch(e => check(f.name, false, String(e).slice(0, 300)))
 const jobs = Object.keys(PAGES).flatMap(n => [[n, 390], [n, 1440]])
 const more = [
-  run(baseUnread), run(baseInUse), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), () => fails('dashboard', 'ทำเลย'),
+  run(menuKind), run(stockKeepsForm), run(baseUnread), run(baseInUse), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), () => fails('dashboard', 'ทำเลย'),
   () => fails('categories', 'ยังไม่มีหมวดหมู่'), () => fails('menu', 'ไม่พบเมนู'), () => fails('recipecost', 'ยังไม่มีวัตถุดิบ'), () => fails('stock', 'ยังไม่มีวัตถุดิบ'), () => fails('health', 'ยังไม่ได้ตั้งชื่อร้าน'),
   () => form('stock', /วัตถุดิบชนิดใหม่/), () => form('stock', /รับของ/), () => form('categories', /เพิ่มหมวดหมู่/), () => form('recipecost', 'ราคาและกำไร'), () => form('recipecost', 'ต้นทุนร้าน'), () => form('menu', /เพิ่มเมนู/), () => form('employees', /เพิ่มพนักงาน/), () => form('team', /เชิญสมาชิก/),
 ]

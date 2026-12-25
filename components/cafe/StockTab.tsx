@@ -817,7 +817,7 @@ export default function StockTab() {
           <input ref={searchRef} value={search} onChange={e => setSearch(e.target.value)} aria-label="ค้นหาวัตถุดิบ" placeholder="ค้นหา..." style={{ ...inputStyle, width: 160, padding: '6px 12px' }} />
           <button onClick={() => setCountMode(countMode === 'count' ? null : 'count')} disabled={items.length === 0} style={btnStyle('rgba(255,255,255,0.08)')}>นับสต็อก</button>
           <button onClick={() => setCountMode(countMode === 'opening' ? null : 'opening')} disabled={items.length === 0} style={btnStyle('rgba(255,255,255,0.08)')}>ยอดตั้งต้น (เจ้าของ)</button>
-          <button onClick={() => { setShowForm(!showForm); setNewData(emptyInventoryForm()) }} style={btnStyle(GOLD)}>
+          <button onClick={() => { if (showForm) setNewData(emptyInventoryForm()); setShowForm(!showForm) }} style={btnStyle(GOLD)}>
             {showForm ? '✕ ปิด' : '+ วัตถุดิบชนิดใหม่'}
           </button>
         </div>

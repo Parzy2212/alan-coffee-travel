@@ -1,4 +1,5 @@
 import { authClient } from './supabase-auth'
+import { asksDrinkOptions } from './menu-kind'
 
 export type ImportRow = {
   product_name: string
@@ -117,6 +118,7 @@ export async function bulkInsertMenuItems(rows: ImportRow[]): Promise<{ created:
       product_name_lo: row.product_name_lo.trim() || null,
       price_lak:       parseInt(row.price_lak, 10) || 0,
       category_id:     categoryId,
+      requires_customization: asksDrinkOptions(categoryId, cats),
       is_active:       true,
       shop_id:         shopId,
     })

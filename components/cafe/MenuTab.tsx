@@ -18,6 +18,7 @@ import {
   LoadError,
 } from '@/components/cafe/shared'
 import { useShop } from '@/lib/use-shop'
+import { asksDrinkOptions } from '@/lib/menu-kind'
 import { BAD_PICTURE_TH, BadPicture, cleanPicture } from '@/lib/clean-picture'
 import { ExtraShotSettings, VariantPriceLine, VariantPricesEditor, priceInMenuFormLocked, type MenuVariantRow } from '@/components/cafe/MenuVariants'
 import type { MenuCostRow } from '@/components/cafe/RecipeCostTab'
@@ -95,6 +96,12 @@ function costSummary(costs: MenuCostRow[]) {
 const marginColorOf = (m: number | null) => m === null ? 'rgba(255,255,255,0.3)' : m >= 60 ? GREEN : m >= 40 ? GOLD : RED
 
 // ─── MenuWizard ───────────────────────────────────────────────────────────────
+
+// null = saved, else what went wrong
+async function saveAsksOptions(id: string, asks: boolean): Promise<string | null> {
+  const { data, error } = await authClient.from('recipes').update({ requires_customization: asks }).eq('id', id).select('id')
+  return error ? dbErrorText(error) : data?.length ? null : 'แก้ได้เฉพาะบัญชีเจ้าของร้าน'
+}
 
 function MenuWizard({
   data, onChange, categories, saving, onSave, onCancel, costPerCup, onSwitchToRecipeCost, priceLocked,
@@ -253,6 +260,24 @@ function MenuWizard({
               </div>
             </div>
 
+            {/* What the POS does when this item is tapped */}
+            <div style={cardStyle}>
+              <div style={{ fontSize: 14, color: '#fff', marginBottom: 12 }}>ตอนขาย พอแตะเมนูนี้</div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {([[true, 'เครื่องดื่ม: ถามร้อนหรือเย็น และความหวาน'], [false, 'อาหาร ขนม: ลงบิลเลย ไม่ถาม']] as const).map(([asks, label]) => {
+                  const on = (data.asks_options ?? asksDrinkOptions(data.category_id, categories)) === asks
+                  return (
+                    <button key={label} type="button" aria-pressed={on} onClick={() => onChange(d => ({ ...d, asks_options: asks }))} style={{
+                      flex: '1 1 220px', minHeight: 48, padding: '8px 14px', borderRadius: 10, fontSize: 14, cursor: 'pointer',
+                      border: `1px solid ${on ? GOLD : 'rgba(255,255,255,0.4)'}`,
+                      backgroundColor: on ? GOLD + '22' : 'transparent',
+                      color: on ? GOLD : '#fff',
+                    }}>{label}</button>
+                  )
+                })}
+              </div>
+            </div>
+
             {/* Photo upload */}
             <div style={cardStyle}>
               <div style={sectionLabel}>รูปภาพเมนู</div>
@@ -359,35 +384,33 @@ function MenuWizard({
                 <span style={{ fontSize: 18, color: GOLD, fontWeight: 700, flexShrink: 0 }}>₭</span>
               </div>
 
-              {/* Margin indicator */}
-              {price > 0 && (
-                <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)' }}>กำไรขั้นต้น</span>
-                    <span style={{ fontSize: 18, fontWeight: 800, color: marginColor }}>
-                      {margin !== null ? `${margin}%` : '—'}
+              {/* Margin indicator: here before a price too. If it came in when the price field is left, the save button would move away from the finger */}
+              <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)' }}>กำไรขั้นต้น</span>
+                  <span style={{ fontSize: 18, fontWeight: 800, color: marginColor }}>
+                    {margin !== null ? `${margin}%` : '—'}
+                  </span>
+                </div>
+                {margin !== null && (
+                  <div style={{ height: 6, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 3, overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${Math.min(100, Math.max(0, margin))}%`, backgroundColor: marginColor, borderRadius: 3, transition: 'width .3s' }} />
+                  </div>
+                )}
+                {suggested && (
+                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>
+                    ราคาแนะนำ (กำไร 50-70%):&nbsp;
+                    <span style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>
+                      {suggested.lo.toLocaleString()} – {suggested.hi.toLocaleString()} ₭
                     </span>
                   </div>
-                  {margin !== null && (
-                    <div style={{ height: 6, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 3, overflow: 'hidden' }}>
-                      <div style={{ height: '100%', width: `${Math.min(100, Math.max(0, margin))}%`, backgroundColor: marginColor, borderRadius: 3, transition: 'width .3s' }} />
-                    </div>
-                  )}
-                  {suggested && (
-                    <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>
-                      ราคาแนะนำ (กำไร 50-70%):&nbsp;
-                      <span style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>
-                        {suggested.lo.toLocaleString()} – {suggested.hi.toLocaleString()} ₭
-                      </span>
-                    </div>
-                  )}
-                  {margin !== null && margin < 40 && price > 0 && (
-                    <div style={{ padding: '8px 12px', backgroundColor: RED + '18', borderRadius: 8, border: `1px solid ${RED}33`, fontSize: 12, color: RED, fontWeight: 600 }}>
-                      ⚠️ กำไรต่ำกว่า 40% — อาจไม่คุ้มต้นทุน
-                    </div>
-                  )}
-                </div>
-              )}
+                )}
+                {margin !== null && margin < 40 && price > 0 && (
+                  <div style={{ padding: '8px 12px', backgroundColor: RED + '18', borderRadius: 8, border: `1px solid ${RED}33`, fontSize: 12, color: RED, fontWeight: 600 }}>
+                    ⚠️ กำไรต่ำกว่า 40% — อาจไม่คุ้มต้นทุน
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Prep time + Calories */}
@@ -437,7 +460,7 @@ function MenuWizard({
       </div>
 
       {/* ── Bottom action bar ── */}
-      <div style={{ padding: '16px 24px', borderTop: `1px solid ${BORDER}`, display: 'flex', gap: 10, alignItems: 'center', backgroundColor: '#0a0a0a' }}>
+      <div style={{ padding: '16px 24px', borderTop: `1px solid ${BORDER}`, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', backgroundColor: '#0a0a0a' }}>
         {step > 1 && (
           <button onClick={() => setStep(s => s - 1)} style={btnStyle('rgba(255,255,255,0.08)')}>
             ← ย้อนกลับ
@@ -534,8 +557,11 @@ function RecipeCard({
       p_seasonal_note:  editData.seasonal_note,
       p_image_url:      editData.image_url,
     })
-    if (!error) { showMsg('บันทึกสำเร็จ'); setEditing(false); onReload() }
-    else showMsg('Error: ' + error.message)
+    const asks = editData.asks_options ?? asksDrinkOptions(editData.category_id, categories)
+    const kindErr = !error && asks !== (r.requires_customization ?? true) ? await saveAsksOptions(r.id, asks) : null
+    if (error) showMsg('Error: ' + error.message)
+    else if (kindErr) showMsg('บันทึกแล้ว ยกเว้นข้อ "ตอนขาย พอแตะเมนูนี้": ' + kindErr)
+    else { showMsg('บันทึกสำเร็จ'); setEditing(false); onReload() }
     setSaving(false)
   }
 
@@ -870,18 +896,22 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
 
   // the spinner only on the first load: a reload after a save must keep the open cards open
   const load = useCallback(async () => {
-    const [rRes, cRes, vRes, mcRes] = await Promise.all([
+    const [rRes, cRes, vRes, mcRes, kRes] = await Promise.all([
       authClient.rpc('get_menu_with_stats'),
       supabase.from('categories').select('id, name, name_th, name_lo, parent_id').eq('is_active', true).order('sort_order'),
       authClient.from('menu_variants').select('id, recipe_id, kind, price_lak, is_active'),
       authClient.rpc('get_menu_costs'),
+      authClient.from('recipes').select('id, requires_customization'),
     ])
     // owner / manager only (42501 for anyone else: they see "—"); any other failure is shown
     setCosts(mcRes.error ? null : (mcRes.data as MenuCostRow[]) ?? [])
     setCostsErr(mcRes.error && mcRes.error.code !== '42501' ? dbErrorText(mcRes.error) : null)
-    const listErr = rRes.error ?? cRes.error
+    const listErr = rRes.error ?? cRes.error ?? kRes.error
     setLoadErr(listErr ? dbErrorText(listErr) : '')
-    if (!rRes.error) setRecipes((rRes.data as RecipeFull[]) ?? [])
+    if (!rRes.error && !kRes.error) {
+      const asks = new Map((kRes.data ?? []).map(k => [k.id as string, k.requires_customization !== false]))
+      setRecipes(((rRes.data as RecipeFull[]) ?? []).map(m => ({ ...m, requires_customization: asks.get(m.id) ?? true })))
+    }
     setVariants((vRes.data as MenuVariantRow[]) ?? [])
     setVariantsErr(vRes.error ? dbErrorText(vRes.error) : null)
     setCategories((cRes.data as Category[]) ?? [])
@@ -896,7 +926,7 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
     const price = parseFloat(newData.price_str)
     if (isNaN(price) || price <= 0) { showMsg('ราคาต้องมากกว่า 0 ₭'); return }
     setSaving(true)
-    const { error } = await authClient.rpc('create_recipe_full', {
+    const { data: newId, error } = await authClient.rpc('create_recipe_full', {
       p_product_name:   name,
       p_name_th:        newData.product_name_th,
       p_name_lo:        newData.product_name_lo,
@@ -914,7 +944,10 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
       p_image_url:      newData.image_url,
     })
     if (!error) {
-      showMsg('เพิ่มเมนูสำเร็จ')
+      // a new row starts as a drink (column default)
+      const asks = newData.asks_options ?? asksDrinkOptions(newData.category_id, categories)
+      const kindErr = asks ? null : await saveAsksOptions(newId as string, false)
+      showMsg(kindErr ? `เพิ่มเมนูแล้ว แต่ยังตั้งเป็นอาหารไม่ได้ กดแก้ไขเมนูนี้แล้วลองอีกครั้ง: ${kindErr}` : 'เพิ่มเมนูสำเร็จ')
       setShowForm(false)
       setNewData(emptyEdit())
       await load()

@@ -18,6 +18,7 @@ export const NOTE_CHIPS = ['ไม่ใส่น้ำแข็ง', 'ห่อ
 
 // a drink whose own name says iced starts as iced: "hot" on it is a wrong cup for everybody who does not look
 const ICED_NAME = /เย็น|ເຢັນ|\biced\b/i
+const HOT_NAME  = /ร้อน|ຮ້ອນ|\bhot\b/i
 
 const SHOT_RE = /^extra shot( x\d+)?$/
 
@@ -41,7 +42,8 @@ export function useCustomPopup({ recipe, shotPrice, onConfirm, onClose, initialC
   // hot/iced with their own prices once the owner sets them; until then hot/iced is only a note
   const tempVariants = recipe.variants.filter(v => v.kind !== 'default')
   const isNew        = initialCustomization === undefined
-  const namedIced    = isNew && [recipe.product_name, recipe.product_name_th, recipe.product_name_lo].some(n => n && ICED_NAME.test(n))
+  const names        = [recipe.product_name, recipe.product_name_th, recipe.product_name_lo].filter(n => !!n).join(' ')
+  const namedIced    = isNew && ICED_NAME.test(names) && !HOT_NAME.test(names)
   const startTemp    = namedIced ? 'เย็น' : 'ร้อน'
   const isKnownPart  = (p: string) => SWEETNESS_OPTIONS.some(s => s.value === p) || TEMP_OPTIONS.some(t => t.value === p) || SHOT_RE.test(p)
 
