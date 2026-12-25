@@ -145,8 +145,10 @@ export default function DestinationMap({
           if (!dest.location_lat || !dest.location_lng) return
           const pinIcon = L.divIcon({
             className: '',
-            html: `<div style="background:#0f3b36;width:18px;height:18px;border-radius:999px;border:2px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.6);cursor:pointer"></div>`,
-            iconAnchor: [11, 11],
+            html: `<div style="width:100%;height:100%;display:grid;place-items:center;cursor:pointer"><div style="background:#0f3b36;width:18px;height:18px;border-radius:999px;border:2px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.6)"></div></div>`,
+            // The dot stays small; the area a finger can hit is 44 px, centred on the place.
+            iconSize: [44, 44],
+            iconAnchor: [22, 22],
           })
           const markerLabel = dest.region ? `${dest.title_en} — ${dest.region}` : dest.title_en
           const marker = L.marker([dest.location_lat, dest.location_lng], { icon: pinIcon, alt: markerLabel })
