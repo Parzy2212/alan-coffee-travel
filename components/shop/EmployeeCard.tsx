@@ -86,7 +86,7 @@ export function EmployeeCard({ employee, activeShift, canManage, onEdit, onChang
             <div style={{ color: 'white', fontSize: 15, fontWeight: 700, marginBottom: 3 }}>{employee.name}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{ fontSize: 12 }}>{roleIcon}</span>
-              <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: 12 }}>{roleLabel}</span>
+              <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12 }}>{roleLabel}</span>
             </div>
           </div>
         </div>
@@ -129,7 +129,7 @@ export function EmployeeCard({ employee, activeShift, canManage, onEdit, onChang
                 >
                   <span>{a.icon}</span>
                   <span>{a.label}</span>
-                  {a.disabled && <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.2)', marginLeft: 'auto' }}>ทำงานอยู่</span>}
+                  {a.disabled && <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', marginLeft: 'auto' }}>ทำงานอยู่</span>}
                 </button>
               ))}
             </div>
@@ -139,7 +139,7 @@ export function EmployeeCard({ employee, activeShift, canManage, onEdit, onChang
 
       {/* PIN dots */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-        <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 11, fontWeight: 600 }}>PIN</span>
+        <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, fontWeight: 600 }}>PIN</span>
         <div style={{ display: 'flex', gap: 5 }}>
           {[0,1,2,3].map(i => (
             <div key={i} style={{ width: 7, height: 7, borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.2)' }} />

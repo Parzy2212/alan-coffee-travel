@@ -62,7 +62,7 @@ export function ShopLayout({ children }: { children: ReactNode }) {
     return (
       <div className="shop-root" style={{ alignItems: 'center', justifyContent: 'center' }}>
         <style>{STYLES}</style>
-        <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 14 }}>กำลังโหลด...</div>
+        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>กำลังโหลด...</div>
       </div>
     )
   }
@@ -79,9 +79,9 @@ export function ShopLayout({ children }: { children: ReactNode }) {
       <div className="shop-topbar">
         <a
           href="/cafe"
-          style={{ color: 'rgba(255,255,255,0.35)', fontSize: 13, textDecoration: 'none', transition: 'color 0.15s' }}
+          style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14, textDecoration: 'none', transition: 'color 0.15s', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}
           onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.7)')}
-          onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.35)')}
+          onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.55)')}
         >
           &larr; ภาพรวมวันนี้
         </a>
@@ -89,7 +89,7 @@ export function ShopLayout({ children }: { children: ReactNode }) {
           ☰ ไปหน้าอื่น
         </button>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span className="shop-email" style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13, maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span className="shop-email" style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13, maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {email}
           </span>
           <div style={{

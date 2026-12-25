@@ -67,18 +67,18 @@ function HeroCard({ stats }: { stats: TodayStats | null }) {
       <div style={{ display: 'flex', gap: 24, marginTop: 8 }}>
         <div>
           <div style={{ fontSize: 24, fontWeight: 800, color: '#fff' }}>{stats?.orderCount ?? '—'}</div>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>บิล</div>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>บิล</div>
         </div>
         {(stats?.cupsServed ?? 0) > 0 && (
           <div>
             <div style={{ fontSize: 24, fontWeight: 800, color: '#fff' }}>{stats?.cupsServed}</div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>รายการที่ขาย</div>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>รายการที่ขาย</div>
           </div>
         )}
         {(stats?.avgOrderValue ?? 0) > 0 && (
           <div>
             <div style={{ fontSize: 24, fontWeight: 800, color: '#fff' }}>{fmtLakShort(stats!.avgOrderValue)}</div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>เฉลี่ยต่อบิล</div>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>เฉลี่ยต่อบิล</div>
           </div>
         )}
       </div>
@@ -138,7 +138,7 @@ function LiveFeed({ items }: { items: FeedItem[] }) {
                 <div style={{ fontSize: 13, color: '#fff', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   ☕ {preview || 'บิล'}
                 </div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>
+                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>
                   {fmtTimeAgo(order.created_at_vt)}
                 </div>
               </div>
@@ -166,10 +166,10 @@ function Highlights({ stats }: { stats: TodayStats }) {
     <Section title="เด่นวันนี้" icon="✨">
       {items.map(it => (
         <div key={it.label} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)' }}>{it.label}</span>
+          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>{it.label}</span>
           <div style={{ textAlign: 'right' }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>{it.value}</div>
-            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)' }}>{it.sub}</div>
+            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)' }}>{it.sub}</div>
           </div>
         </div>
       ))}
@@ -219,7 +219,7 @@ function StockWarnings({ alerts }: { alerts: StockAlert[] }) {
         }}>
           <div>
             <div style={{ fontSize: 13, color: '#fff', fontWeight: 500 }}>{a.name}</div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>
               เหลือ {a.qty} {a.unit}
             </div>
           </div>
@@ -362,7 +362,7 @@ export function OwnerClient() {
           <div style={{ fontSize: 10, color: GOLD, letterSpacing: '3px', textTransform: 'uppercase' }}>เจ้าของร้าน</div>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <a href="/cafe" style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', textDecoration: 'none' }}>ภาพรวมวันนี้</a>
+          <a href="/cafe" style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', textDecoration: 'none' }}>ภาพรวมวันนี้</a>
           <a href="/pos"  style={{ fontSize: 12, color: GOLD, fontWeight: 700, textDecoration: 'none' }}>หน้าขาย →</a>
         </div>
       </div>
@@ -402,9 +402,9 @@ export function OwnerClient() {
 
         {/* Footer links */}
         <div style={{ textAlign: 'center', padding: '20px 0', display: 'flex', justifyContent: 'center', gap: 20 }}>
-          <a href="/cafe"  style={{ fontSize: 12, color: 'rgba(255,255,255,0.2)', textDecoration: 'none' }}>ภาพรวมวันนี้</a>
-          <a href="/pos"   style={{ fontSize: 12, color: 'rgba(255,255,255,0.2)', textDecoration: 'none' }}>หน้าขาย</a>
-          <a href="/queue" style={{ fontSize: 12, color: 'rgba(255,255,255,0.2)', textDecoration: 'none' }}>จอคิว TV</a>
+          <a href="/cafe"  style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', textDecoration: 'none' }}>ภาพรวมวันนี้</a>
+          <a href="/pos"   style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', textDecoration: 'none' }}>หน้าขาย</a>
+          <a href="/queue" style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', textDecoration: 'none' }}>จอคิว TV</a>
         </div>
       </div>
     </div>

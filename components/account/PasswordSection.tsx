@@ -15,12 +15,11 @@ const CARD: React.CSSProperties = {
 const INP: React.CSSProperties = {
   width: '100%',
   backgroundColor: 'rgba(255,255,255,0.05)',
-  border: '1px solid rgba(255,255,255,0.1)',
+  border: '1px solid rgba(255,255,255,0.38)',
   borderRadius: 8,
   padding: '12px 44px 12px 14px',
   color: 'white',
   fontSize: 14,
-  outline: 'none',
   boxSizing: 'border-box',
   fontFamily: 'inherit',
   transition: 'border-color 0.15s',
@@ -107,7 +106,7 @@ export function PasswordSection() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: 600, marginBottom: 4 }}>รหัสผ่าน</div>
-          <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 13 }}>
+          <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>
             {saved
               ? <span style={{ color: '#4cba7f' }}>เปลี่ยนรหัสผ่านสำเร็จ ✓</span>
               : lastChanged
@@ -142,6 +141,7 @@ export function PasswordSection() {
             <div style={{ position: 'relative' }}>
               <input
                 type={showPw ? 'text' : 'password'}
+                aria-label="รหัสผ่านใหม่"
                 placeholder="อย่างน้อย 8 ตัวอักษร"
                 value={pw}
                 onChange={e => setPw(e.target.value)}
@@ -152,7 +152,7 @@ export function PasswordSection() {
               <button
                 type="button"
                 onClick={() => setShowPw(v => !v)}
-                style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.3)', fontSize: 12, fontFamily: 'inherit', padding: '2px 4px' }}
+                style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.55)', fontSize: 12, fontFamily: 'inherit', padding: '2px 4px' }}
               >
                 {showPw ? 'ซ่อน' : 'แสดง'}
               </button>
@@ -166,7 +166,7 @@ export function PasswordSection() {
                 </div>
                 <div style={{ fontSize: 11, color: STRENGTH[strength].color }}>
                   {STRENGTH[strength].label}
-                  {strength === 'weak' && <span style={{ color: 'rgba(255,255,255,0.3)', marginLeft: 6 }}>— ต้องอย่างน้อย 8 ตัวอักษร</span>}
+                  {strength === 'weak' && <span style={{ color: 'rgba(255,255,255,0.55)', marginLeft: 6 }}>— ต้องอย่างน้อย 8 ตัวอักษร</span>}
                 </div>
               </div>
             )}
@@ -180,16 +180,17 @@ export function PasswordSection() {
             <div style={{ position: 'relative' }}>
               <input
                 type={showCf ? 'text' : 'password'}
+                aria-label="ยืนยันรหัสผ่านใหม่"
                 placeholder="ใส่รหัสผ่านอีกครั้ง"
                 value={confirm}
                 onChange={e => setConfirm(e.target.value)}
                 autoComplete="new-password"
-                style={{ ...INP, borderColor: mismatch ? 'rgba(255,77,77,0.5)' : 'rgba(255,255,255,0.1)' }}
+                style={{ ...INP, borderColor: mismatch ? 'rgba(255,77,77,0.5)' : 'rgba(255,255,255,0.38)' }}
               />
               <button
                 type="button"
                 onClick={() => setShowCf(v => !v)}
-                style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.3)', fontSize: 12, fontFamily: 'inherit', padding: '2px 4px' }}
+                style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.55)', fontSize: 12, fontFamily: 'inherit', padding: '2px 4px' }}
               >
                 {showCf ? 'ซ่อน' : 'แสดง'}
               </button>

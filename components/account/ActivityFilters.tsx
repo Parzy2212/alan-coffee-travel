@@ -82,13 +82,13 @@ export function ActivityFilters({ dateRange, selectedTypes, onDateRange, onToggl
 
       {/* Status bar */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12 }}>
+        <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12 }}>
           {total.toLocaleString()} รายการ
         </span>
         {hasFilter && (
           <button
             onClick={onClear}
-            style={{ color: 'rgba(255,255,255,0.35)', fontSize: 12, background: 'none', border: 'none', cursor: 'pointer', padding: 0, textDecoration: 'underline', fontFamily: 'inherit' }}
+            style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, background: 'none', border: 'none', cursor: 'pointer', padding: 0, textDecoration: 'underline', fontFamily: 'inherit' }}
           >
             ล้างตัวกรอง
           </button>

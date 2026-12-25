@@ -114,25 +114,25 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, can
         <div style={{ padding: '20px 24px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
           <div>
             <div style={{ fontSize: 16, fontWeight: 700, color: 'white' }}>{employeeName}</div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginTop: 2 }}>ประวัติเวลาทำงาน — 30 วันล่าสุด</div>
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>ประวัติเวลาทำงาน — 30 วันล่าสุด</div>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.35)', fontSize: 20, cursor: 'pointer', lineHeight: 1, padding: 4 }}>×</button>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', fontSize: 20, cursor: 'pointer', lineHeight: 1, padding: 4 }}>×</button>
         </div>
 
         {/* Summary */}
         {!loading && !loadErr && (
           <div style={{ padding: '14px 24px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', gap: 24, flexShrink: 0 }}>
             <div>
-              <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>ครั้งที่รู้เวลา</div>
+              <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>ครั้งที่รู้เวลา</div>
               <div style={{ color: 'white', fontSize: 20, fontWeight: 700 }}>{done}</div>
             </div>
             <div>
-              <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>ชั่วโมงรวม</div>
+              <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>ชั่วโมงรวม</div>
               <div style={{ color: 'white', fontSize: 20, fontWeight: 700 }}>{totalMinutes > 0 ? fmtHours(totalMinutes) : '—'}</div>
             </div>
             {totalEarnings !== null && (
               <div>
-                <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>รายได้</div>
+                <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>รายได้</div>
                 <div style={{ color: '#c9a84c', fontSize: 20, fontWeight: 700 }}>{totalEarnings.toLocaleString()} ₭</div>
               </div>
             )}
@@ -154,7 +154,7 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, can
           ) : loadErr ? (
             <div role="alert" style={{ margin: 24, padding: '10px 14px', borderRadius: 9, border: '1px solid rgba(255,77,77,0.3)', backgroundColor: 'rgba(255,77,77,0.08)', color: '#ff8080', fontSize: 13 }}>{loadErr}</div>
           ) : shifts.length === 0 ? (
-            <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.3)', fontSize: 14 }}>
+            <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>
               ยังไม่มีประวัติเวลาทำงาน
             </div>
           ) : (
@@ -163,7 +163,7 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, can
                 <div key={s.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)' }}>
                   <div>
                     <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: 600 }}>{fmtDate(s.clocked_in)}</div>
-                    <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 12, marginTop: 2 }}>
+                    <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, marginTop: 2 }}>
                       {fmtTime(s.clocked_in)} — {forgotToClockOut(s) ? <span style={{ color: '#f5b04a' }}>ลืมลงเวลาออก</span> : s.clocked_out ? fmtTime(s.clocked_out) : lost ? <span style={{ color: '#f5b04a' }}>อาจลืมลงเวลาออก</span> : <span style={{ color: '#4cba7f' }}>ยังทำงานอยู่</span>}
                     </div>
                   </div>

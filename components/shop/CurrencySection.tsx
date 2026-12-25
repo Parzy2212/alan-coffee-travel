@@ -55,7 +55,7 @@ export function CurrencySection({ rates, display, onRates, onDisplay }: {
                   style={{
                     width: 100, padding: '6px 10px', borderRadius: RADIUS.md,
                     border: `1px solid ${BORDER_DEFAULT}`, backgroundColor: BG_VOID,
-                    color: TEXT_1, fontSize: 14, fontWeight: 600, fontFamily: FONT_MONO, textAlign: 'right', outline: 'none',
+                    color: TEXT_1, fontSize: 14, fontWeight: 600, fontFamily: FONT_MONO, textAlign: 'right',
                   }}
                 />
                 <span style={{ fontSize: 12, color: TEXT_2 }}>LAK</span>

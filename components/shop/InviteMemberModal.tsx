@@ -18,7 +18,7 @@ const CARD: React.CSSProperties = {
   fontFamily: 'var(--font-body, Inter, sans-serif)',
 }
 const LABEL: React.CSSProperties = { color: 'rgba(255,255,255,0.5)', fontSize: 12, fontWeight: 600, letterSpacing: '0.4px', display: 'block', marginBottom: 6 }
-const INP: React.CSSProperties = { width: '100%', backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '11px 14px', color: 'white', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit' }
+const INP: React.CSSProperties = { width: '100%', backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.38)', borderRadius: 8, padding: '11px 14px', color: 'white', fontSize: 14, boxSizing: 'border-box', fontFamily: 'inherit' }
 
 const ROLES: { value: InvitationRole; icon: string; title: string; sub: string }[] = [
   { value: 'manager', icon: '🔧', title: 'ผู้จัดการ',  sub: 'จัดการเมนู สต็อก พนักงาน ดูรายงาน' },
@@ -120,7 +120,7 @@ export function InviteMemberModal({ shopId, userId, existingEmails, roles, onSav
           <div style={{ fontSize: 17, fontWeight: 700, color: 'white' }}>
             {step === 'form' ? 'เชิญสมาชิกใหม่' : 'ลิงก์คำเชิญ'}
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.35)', fontSize: 20, cursor: 'pointer', lineHeight: 1, padding: 4 }}>×</button>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', fontSize: 20, cursor: 'pointer', lineHeight: 1, padding: 4 }}>×</button>
         </div>
 
         {step === 'form' ? (
@@ -128,7 +128,7 @@ export function InviteMemberModal({ shopId, userId, existingEmails, roles, onSav
             <div>
               <label style={LABEL}>อีเมล <span style={{ color: '#ff6b6b' }}>*</span></label>
               <input
-                type="email" value={email} onChange={e => { setEmail(e.target.value); setError('') }}
+                type="email" aria-label="อีเมล" value={email} onChange={e => { setEmail(e.target.value); setError('') }}
                 placeholder="colleague@example.com" style={INP} autoFocus
               />
             </div>
@@ -147,7 +147,7 @@ export function InviteMemberModal({ shopId, userId, existingEmails, roles, onSav
                     <span style={{ fontSize: 18, flexShrink: 0 }}>{r.icon}</span>
                     <div style={{ flex: 1 }}>
                       <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: 600, marginBottom: 2 }}>{r.title}</div>
-                      <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 12 }}>{r.sub}</div>
+                      <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12 }}>{r.sub}</div>
                     </div>
                     <div style={{ width: 18, height: 18, borderRadius: '50%', border: `2px solid ${role === r.value ? GOLD : 'rgba(255,255,255,0.15)'}`, backgroundColor: role === r.value ? GOLD : 'transparent', flexShrink: 0, transition: 'all 0.15s' }} />
                   </button>
@@ -156,9 +156,9 @@ export function InviteMemberModal({ shopId, userId, existingEmails, roles, onSav
             </div>
 
             <div>
-              <label style={LABEL}>ข้อความส่วนตัว <span style={{ color: 'rgba(255,255,255,0.25)', fontWeight: 400 }}>(ไม่บังคับ)</span></label>
-              <textarea value={message} onChange={e => setMessage(e.target.value)} rows={2} placeholder="ยินดีต้อนรับเข้าทีมนะครับ!" style={{ ...INP, resize: 'vertical', lineHeight: 1.6 }} />
-              <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 11, marginTop: 4 }}>จะแสดงในหน้าตอบรับคำเชิญ</div>
+              <label style={LABEL}>ข้อความส่วนตัว <span style={{ color: 'rgba(255,255,255,0.55)', fontWeight: 400 }}>(ไม่บังคับ)</span></label>
+              <textarea aria-label="ข้อความส่วนตัว" value={message} onChange={e => setMessage(e.target.value)} rows={2} placeholder="ยินดีต้อนรับเข้าทีมนะครับ!" style={{ ...INP, resize: 'vertical', lineHeight: 1.6 }} />
+              <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, marginTop: 4 }}>จะแสดงในหน้าตอบรับคำเชิญ</div>
             </div>
 
             {error && <div style={{ backgroundColor: 'rgba(255,77,77,0.08)', border: '1px solid rgba(255,77,77,0.2)', borderRadius: 8, padding: '10px 14px', color: '#ff6b6b', fontSize: 13 }}>{error}</div>}
@@ -184,7 +184,7 @@ export function InviteMemberModal({ shopId, userId, existingEmails, roles, onSav
               <span style={{ fontSize: 20 }}>✓</span>
               <div>
                 <div style={{ color: '#4cba7f', fontSize: 13, fontWeight: 600 }}>สร้างคำเชิญสำเร็จ</div>
-                <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 12, marginTop: 2 }}>
+                <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, marginTop: 2 }}>
                   <RoleBadge role={role} size="sm" /> · {email} · หมดอายุใน 7 วัน
                 </div>
               </div>
@@ -209,7 +209,7 @@ export function InviteMemberModal({ shopId, userId, existingEmails, roles, onSav
                   {copied ? 'คัดลอกแล้ว ✓' : 'คัดลอก'}
                 </button>
               </div>
-              <div style={{ color: 'rgba(255,255,255,0.25)', fontSize: 11, marginTop: 8, lineHeight: 1.6 }}>
+              <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, marginTop: 8, lineHeight: 1.6 }}>
                 ส่งลิงก์นี้ให้ {email} ผ่าน LINE / WhatsApp / อีเมล<br />
                 เมื่อคลิกลิงก์ {roleLabel(role)}คนนี้จะเข้าร่วมทีมโดยอัตโนมัติ
               </div>

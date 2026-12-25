@@ -99,7 +99,7 @@ export function DangerZone() {
                   backgroundColor: 'rgba(255,255,255,0.05)',
                   border: `1px solid ${confirmed ? 'rgba(255,77,77,0.5)' : 'rgba(255,255,255,0.1)'}`,
                   borderRadius: 8, padding: '12px 14px',
-                  color: 'white', fontSize: 14, outline: 'none',
+                  color: 'white', fontSize: 14,
                   boxSizing: 'border-box', fontFamily: 'inherit',
                 }}
               />

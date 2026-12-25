@@ -134,7 +134,7 @@ export default function EmployeesPage() {
         }}>
           <div style={{ fontSize: 40, marginBottom: 14 }}>⚠️</div>
           <div style={{ fontSize: 17, fontWeight: 700, color: 'white', marginBottom: 8 }}>ไม่พบร้านที่คุณเป็นเจ้าของหรือผู้จัดการ</div>
-          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.45)', maxWidth: 360, lineHeight: 1.7 }}>
+          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)', maxWidth: 360, lineHeight: 1.7 }}>
             {shopError || <>บัญชีนี้ ({user?.email}) ไม่ได้เป็นเจ้าของหรือผู้จัดการของร้านใดในระบบ หรือถูกระงับอยู่ — ลองออกจากระบบแล้วเข้าใหม่
             ถ้ายังเจอปัญหานี้อยู่ ติดต่อเจ้าของร้าน</>}
           </div>
@@ -159,8 +159,8 @@ export default function EmployeesPage() {
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 32, flexWrap: 'wrap', gap: 16 }}>
         <div>
           <div style={{ fontSize: 22, fontWeight: 700, color: 'white', marginBottom: 6 }}>พนักงานและ PIN</div>
-          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)' }}>
-            {totalActive} คน{totalWorking > 0 ? ` • ${totalWorking} กำลังทำงาน` : ''}
+          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)' }}>
+            {listFailed ? 'ยังไม่ทราบจำนวน' : `${totalActive} คน${totalWorking > 0 ? ` • ${totalWorking} กำลังทำงาน` : ''}`}
           </div>
           {/* lateness is worked out on the attendance tab; people look for it here first */}
           {!solo && (
@@ -199,7 +199,7 @@ export default function EmployeesPage() {
         }}>
           <div style={{ fontSize: 52, marginBottom: 16 }}>🏷️</div>
           <div style={{ fontSize: 20, fontWeight: 700, color: 'white', marginBottom: 8 }}>ยังไม่มีพนักงาน</div>
-          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)', maxWidth: 320, lineHeight: 1.7, marginBottom: 24 }}>
+          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)', maxWidth: 320, lineHeight: 1.7, marginBottom: 24 }}>
             เพิ่มพนักงานเพื่อให้แต่ละคนเข้าใช้งาน POS ด้วย PIN ของตัวเอง
           </div>
           <button
@@ -208,7 +208,7 @@ export default function EmployeesPage() {
           >
             + เพิ่มพนักงานคนแรก
           </button>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.25)', marginTop: 14 }}>พนักงานใช้ PIN 4 หลักเดียวกันทั้งหน้าขายและลงเวลา</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 14 }}>พนักงานใช้ PIN 4 หลักเดียวกันทั้งหน้าขายและลงเวลา</div>
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>

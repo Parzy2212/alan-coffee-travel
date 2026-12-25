@@ -13,7 +13,7 @@ export default function SecurityPage() {
         <h1 style={{ color: 'white', fontWeight: 800, fontSize: 22, fontFamily: 'var(--font-heading)', marginBottom: 4 }}>
           ความปลอดภัย
         </h1>
-        <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: 14 }}>จัดการรหัสผ่าน เซสชัน และความปลอดภัยของบัญชี</p>
+        <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>จัดการรหัสผ่าน เซสชัน และความปลอดภัยของบัญชี</p>
       </div>
 
       <PasswordSection />

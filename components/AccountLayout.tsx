@@ -100,7 +100,7 @@ export function AccountLayout({ children }: Props) {
     return (
       <div className="acct-root" style={{ alignItems: 'center', justifyContent: 'center' }}>
         <style>{STYLES}</style>
-        <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 14 }}>กำลังโหลด...</div>
+        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>กำลังโหลด...</div>
       </div>
     )
   }
@@ -117,14 +117,14 @@ export function AccountLayout({ children }: Props) {
       <div className="acct-topbar">
         <a
           href="/cafe"
-          style={{ color: 'rgba(255,255,255,0.35)', fontSize: 13, textDecoration: 'none', transition: 'color 0.15s' }}
+          style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14, textDecoration: 'none', transition: 'color 0.15s', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}
           onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.7)')}
-          onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.35)')}
+          onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.55)')}
         >
           &larr; ภาพรวมวันนี้
         </a>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13, maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13, maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {email}
           </span>
           <div style={{

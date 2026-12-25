@@ -50,17 +50,17 @@ function StatsPopover({ stats, onClose }: { stats: TodayStats; onClose: () => vo
       </div>
       {rows.map(r => (
         <div key={r.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '5px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)' }}>{r.label}</span>
+          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>{r.label}</span>
           <span style={{ fontSize: 13, fontWeight: 700, color: '#fff', textAlign: 'right' }}>
             {r.value}
-            {r.sub && <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)', display: 'block', fontWeight: 400 }}>{r.sub}</span>}
+            {r.sub && <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', display: 'block', fontWeight: 400 }}>{r.sub}</span>}
           </span>
         </div>
       ))}
       <button
         onClick={onClose}
         style={{
-          marginTop: 10, fontSize: 11, color: 'rgba(255,255,255,0.25)',
+          marginTop: 10, fontSize: 11, color: 'rgba(255,255,255,0.55)',
           background: 'none', border: 'none', cursor: 'pointer', padding: 0,
         }}
       >
@@ -158,7 +158,7 @@ export function TodayStatsBar() {
         display: 'flex', alignItems: 'center', gap: 8,
       }}>
         <span style={{ fontSize: 13 }}>🏪</span>
-        <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.22)', fontStyle: 'italic' }}>
+        <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', fontStyle: 'italic' }}>
           วันนี้ยังไม่มีบิล
         </span>
       </div>
@@ -173,6 +173,7 @@ export function TodayStatsBar() {
         onClick={() => setOpen(v => !v)}
         style={{
           width: '100%',
+          minHeight: 44,
           backgroundColor: '#0e0e0e',
           borderBottom: `1px solid ${open ? 'rgba(201,168,76,0.3)' : BORDER}`,
           borderTop: 'none', borderLeft: 'none', borderRight: 'none',
@@ -185,7 +186,7 @@ export function TodayStatsBar() {
         onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#0e0e0e')}
       >
         {/* Left: branding */}
-        <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}>
+        <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}>
           วันนี้
         </span>
         {loadErr && (
@@ -216,7 +217,7 @@ export function TodayStatsBar() {
         </div>
 
         {/* Right: last sale */}
-        <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.28)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+        <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', whiteSpace: 'nowrap', flexShrink: 0 }}>
           {fmtTimeAgo(stats.lastOrderAt)}
         </span>
         <span style={{ fontSize: 10, color: `${GOLD}55`, flexShrink: 0 }}>

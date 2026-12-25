@@ -56,7 +56,7 @@ export function MenuPanel(p: MenuPanelProps) {
           </div>
         )}
         {!p.loading && p.recipes.length === 0
-          ? <div className={css.empty}>{p.searchQuery ? t('notFound', lang, { q: p.searchQuery }) : t('noItems', lang)}</div>
+          ? <div className={css.empty}>{p.searchQuery ? t('notFound', lang, { q: p.searchQuery }) : t(p.activeL1 === 'All' && !p.notes.length ? 'noMenu' : 'noItems', lang)}</div>
           : (
             <div className={css.grid}>
               {p.loading

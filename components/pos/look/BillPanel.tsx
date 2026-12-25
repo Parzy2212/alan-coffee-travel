@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useLang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
 import { getMenuName } from '@/lib/menu-i18n'
@@ -14,6 +14,7 @@ import { explained, EXPLAIN_UI } from '@/components/pos/look/ExplainMode'
 import { HELP_UI } from '@/lib/help-text'
 import { Icon } from '@/components/pos/look/icons'
 import { DISCOUNT_WORD, kip, noteText, num } from '@/components/pos/look/words'
+import { useDialog } from '@/components/pos/look/use-dialog'
 import css from '@/app/pos/look.module.css'
 
 export type BillPanelProps = {
@@ -56,6 +57,8 @@ export function BillPanel(p: BillPanelProps) {
   const { lang } = useLang()
   // phones only: the bill covers the menu when opened from the bottom bar
   const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLElement>(null)
+  useDialog(ref, open)
   const [showDiscount, setShowDiscount] = useState(false)
   const empty = p.cart.length === 0
   const secondary = empty ? '' : formatSecondary(p.finalTotal)
@@ -65,7 +68,7 @@ export function BillPanel(p: BillPanelProps) {
 
   return (
     <>
-      <aside className={`${css.bill} ${open ? css.billOpen : ''}`} aria-label={t('thisBill', lang)}>
+      <aside ref={ref} tabIndex={-1} className={`${css.bill} ${open ? css.billOpen : ''}`} aria-label={t('thisBill', lang)}>
         <div className={css.billHead} {...(p.canClear ? explained('clearBill') : {})}>
           <button className={`${css.icon} ${css.phoneOnly}`} style={{ alignItems: 'center', justifyContent: 'center' }} onClick={() => setOpen(false)} aria-label={t('back', lang)}><Icon name="back" /></button>
           <span className={css.billTitle}>{p.confirmClear && p.canClear ? t('clearAsk', lang) : <>{t('thisBill', lang)} {!empty && items}</>}</span>

@@ -68,7 +68,7 @@ export function PinInput({ value, onChange, visible = false, disabled, error }: 
             width: 56, height: 62, textAlign: 'center', fontSize: 22, fontWeight: 700,
             backgroundColor: d ? bgFilled : 'rgba(255,255,255,0.04)',
             border: `2px solid ${d ? borderColor : 'rgba(255,255,255,0.1)'}`,
-            borderRadius: 10, color: 'white', outline: 'none',
+            borderRadius: 10, color: 'white',
             fontFamily: 'inherit', transition: 'all 0.15s', boxSizing: 'border-box',
             cursor: disabled ? 'not-allowed' : 'text',
           }}

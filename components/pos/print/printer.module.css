@@ -4,7 +4,7 @@
 .dark { --ink: #fff; --sub: rgba(255,255,255,0.66); --line: rgba(255,255,255,0.18); --fill: #1f1f1f; --on: #c9a84c; --on-ink: #111; --bad: #ff8a80; --ok: #6fd39a; }
 .label { font-weight: 700; }
 .hint { font-size: 12px; color: var(--sub); line-height: 1.5; }
-.steps { font-size: 12px; color: var(--sub); line-height: 1.6; margin: 0; padding-left: 18px; list-style: decimal; }
+.steps { font-size: 14px; color: var(--sub); line-height: 1.6; margin: 0; padding-left: 18px; list-style: decimal; }
 .options { display: flex; flex-wrap: wrap; gap: 8px; }
 .btn, .on, .main { min-height: 44px; min-width: 44px; padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; border: 1px solid var(--line); background: var(--fill); color: var(--ink); }
 .options > * { flex: 1 1 130px; }

@@ -24,12 +24,11 @@ const LABEL: React.CSSProperties = {
 const INP: React.CSSProperties = {
   width: '100%',
   backgroundColor: 'rgba(255,255,255,0.05)',
-  border: '1px solid rgba(255,255,255,0.1)',
+  border: '1px solid rgba(255,255,255,0.38)',
   borderRadius: 8,
   padding: '12px 14px',
   color: 'white',
   fontSize: 14,
-  outline: 'none',
   boxSizing: 'border-box',
   fontFamily: 'inherit',
   transition: 'border-color 0.15s',
@@ -108,7 +107,7 @@ export function ProfileSection() {
       {/* Page header */}
       <div style={{ marginBottom: 28 }}>
         <h1 style={{ color: 'white', fontWeight: 800, fontSize: 22, fontFamily: 'var(--font-heading)', marginBottom: 4 }}>โปรไฟล์</h1>
-        <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: 14 }}>ข้อมูลส่วนตัวและการตั้งค่าบัญชี</p>
+        <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>ข้อมูลส่วนตัวและการตั้งค่าบัญชี</p>
       </div>
 
       {/* Avatar */}
@@ -144,12 +143,13 @@ export function ProfileSection() {
               <label style={LABEL}>ชื่อแสดงผล</label>
               <input
                 type="text"
+                aria-label="ชื่อแสดงผล"
                 placeholder="ใส่ชื่อที่ต้องการแสดง"
                 value={form.displayName}
                 onChange={e => setForm(f => ({ ...f, displayName: e.target.value }))}
                 style={INP}
               />
-              <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12, marginTop: 5 }}>
+              <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, marginTop: 5 }}>
                 ชื่อนี้แสดงในรายชื่อทีมงาน (ไม่ได้พิมพ์ลงใบเสร็จ — ชื่อบนใบเสร็จตั้งที่ ตั้งค่าร้าน)
               </div>
             </div>
@@ -157,10 +157,11 @@ export function ProfileSection() {
             {/* Phone */}
             <div>
               <label style={LABEL}>
-                เบอร์โทรศัพท์ <span style={{ color: 'rgba(255,255,255,0.25)', fontWeight: 400 }}>(ไม่บังคับ)</span>
+                เบอร์โทรศัพท์ <span style={{ color: 'rgba(255,255,255,0.55)', fontWeight: 400 }}>(ไม่บังคับ)</span>
               </label>
               <input
                 type="tel"
+                aria-label="เบอร์โทรศัพท์"
                 placeholder="020-xxx-xxxx"
                 value={form.phone}
                 onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
@@ -202,7 +203,7 @@ export function ProfileSection() {
         <div style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.7)', marginBottom: 16 }}>อีเมล</div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
           <div>
-            <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 12, marginBottom: 4 }}>อีเมลปัจจุบัน</div>
+            <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, marginBottom: 4 }}>อีเมลปัจจุบัน</div>
             <div style={{ color: 'white', fontSize: 15, fontWeight: 500 }}>{email}</div>
           </div>
         </div>

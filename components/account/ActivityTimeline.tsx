@@ -69,7 +69,7 @@ export function ActivityTimeline({ events, page, pageSize }: Props) {
       <div style={{ textAlign: 'center', padding: '60px 0' }}>
         <div style={{ fontSize: 40, marginBottom: 16 }}>📋</div>
         <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 15, fontWeight: 600, marginBottom: 6 }}>ไม่พบกิจกรรมในช่วงนี้</div>
-        <div style={{ color: 'rgba(255,255,255,0.25)', fontSize: 13 }}>ลองเปลี่ยนช่วงเวลาหรือประเภทกิจกรรม</div>
+        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>ลองเปลี่ยนช่วงเวลาหรือประเภทกิจกรรม</div>
       </div>
     )
   }
@@ -89,7 +89,7 @@ export function ActivityTimeline({ events, page, pageSize }: Props) {
         <div key={g.key} style={{ marginBottom: 24 }}>
           {/* Date header */}
           <div style={{
-            fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,0.3)',
+            fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,0.55)',
             letterSpacing: '0.6px', textTransform: 'uppercase', marginBottom: 8,
             paddingBottom: 6, borderBottom: '1px solid rgba(255,255,255,0.05)',
           }}>
@@ -122,20 +122,20 @@ export function ActivityTimeline({ events, page, pageSize }: Props) {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
                       <span style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13, fontWeight: 500 }}>{cfg.label}</span>
-                      {device && <span style={{ color: 'rgba(255,255,255,0.25)', fontSize: 11 }}>{device}</span>}
+                      {device && <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11 }}>{device}</span>}
                     </div>
                     {ev.description && (
-                      <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 12, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {ev.description}
                       </div>
                     )}
                     {ev.ip_address && (
-                      <div style={{ color: 'rgba(255,255,255,0.2)', fontSize: 11, marginTop: 2, fontFamily: 'monospace' }}>
+                      <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, marginTop: 2, fontFamily: 'monospace' }}>
                         {ev.ip_address}
                       </div>
                     )}
                   </div>
-                  <div style={{ color: 'rgba(255,255,255,0.25)', fontSize: 12, flexShrink: 0, paddingTop: 1 }}>
+                  <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, flexShrink: 0, paddingTop: 1 }}>
                     {formatTime(ev.created_at)}
                   </div>
                 </div>

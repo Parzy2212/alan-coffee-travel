@@ -5,6 +5,7 @@ import { AccountLayout } from '@/components/AccountLayout'
 import { ActivityFilters, type DateRange } from '@/components/account/ActivityFilters'
 import { ActivityTimeline, type AccountEvent } from '@/components/account/ActivityTimeline'
 import { ActivityExportButton } from '@/components/account/ActivityExport'
+import { LoadFailed } from '@/components/account/LoadFailed'
 import { useAuth } from '@/contexts/AuthContext'
 
 const PAGE_SIZE = 50
@@ -25,6 +26,7 @@ export default function ActivityPage() {
   const [dateRange, setDateRange]     = useState<DateRange>('30d')
   const [selectedTypes, setSelected]  = useState<string[]>([])
   const [page, setPage]               = useState(0)
+  const [failed, setFailed]           = useState(false)
 
   const load = useCallback(async () => {
     if (!user) return
@@ -39,7 +41,8 @@ export default function ActivityPage() {
     const start = dateRangeStart(dateRange)
     if (start) q = q.gte('created_at', start)
     if (selectedTypes.length > 0) q = q.in('event_type', selectedTypes)
-    const { data } = await q
+    const { data, error } = await q
+    setFailed(!!error)
     setEvents((data as AccountEvent[]) ?? [])
     setPage(0)
     setLoading(false)
@@ -61,7 +64,7 @@ export default function ActivityPage() {
         <h1 style={{ color: 'white', fontWeight: 800, fontSize: 22, fontFamily: 'var(--font-heading)', marginBottom: 4 }}>
           กิจกรรม
         </h1>
-        <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: 14 }}>
+        <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>
           บันทึกการใช้งานและเหตุการณ์ทั้งหมดในบัญชีของคุณ
         </p>
       </div>
@@ -73,7 +76,7 @@ export default function ActivityPage() {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
           <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: 600 }}>บันทึกกิจกรรม</div>
-          <ActivityExportButton events={events} disabled={loading} />
+          <ActivityExportButton events={events} disabled={loading || failed} />
         </div>
 
         <ActivityFilters
@@ -92,6 +95,8 @@ export default function ActivityPage() {
             ))}
             <style>{`@keyframes pulse{0%,100%{opacity:.4}50%{opacity:.7}}`}</style>
           </div>
+        ) : failed ? (
+          <LoadFailed what="กิจกรรม" onRetry={() => void load()} />
         ) : (
           <ActivityTimeline events={events} page={page} pageSize={PAGE_SIZE} />
         )}
@@ -105,7 +110,7 @@ export default function ActivityPage() {
             >
               ← ก่อนหน้า
             </button>
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>หน้า {page + 1} / {totalPages}</span>
+            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>หน้า {page + 1} / {totalPages}</span>
             <button
               onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
               disabled={page >= totalPages - 1}

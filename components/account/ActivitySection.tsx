@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
+import { LoadFailed } from '@/components/account/LoadFailed'
 
 const CARD: React.CSSProperties = {
   backgroundColor: 'rgba(255,255,255,0.04)',
@@ -44,29 +45,32 @@ export function ActivitySection() {
   const { user } = useAuth()
   const [events, setEvents] = useState<AccountEvent[]>([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!user) return
     async function load() {
       const { authClient } = await import('@/lib/supabase-auth')
-      const { data } = await authClient
+      const { data, error } = await authClient
         .from('account_events')
         .select('id, event_type, description, created_at')
         .eq('user_id', user!.id)
         .order('created_at', { ascending: false })
         .limit(10)
+      setFailed(!!error)
       setEvents(data ?? [])
       setLoading(false)
     }
     load()
-  }, [user])
+  }, [user, attempt])
 
   return (
     <div style={CARD}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <div>
           <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: 600, marginBottom: 4 }}>กิจกรรมล่าสุด</div>
-          <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 13 }}>10 รายการล่าสุด</div>
+          <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>10 รายการล่าสุด</div>
         </div>
         <a href="/account/activity" style={{ color: '#c9a84c', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>
           ดูทั้งหมด →
@@ -80,8 +84,10 @@ export function ActivitySection() {
           ))}
           <style>{`@keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:.7} }`}</style>
         </div>
+      ) : failed ? (
+        <LoadFailed what="กิจกรรม" onRetry={() => { setLoading(true); setAttempt(n => n + 1) }} />
       ) : events.length === 0 ? (
-        <div style={{ color: 'rgba(255,255,255,0.25)', fontSize: 14, textAlign: 'center', padding: '20px 0' }}>
+        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14, textAlign: 'center', padding: '20px 0' }}>
           ยังไม่มีกิจกรรม
         </div>
       ) : (
@@ -101,12 +107,12 @@ export function ActivitySection() {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13, fontWeight: 500 }}>{cfg.label}</div>
                   {ev.description && (
-                    <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {ev.description}
                     </div>
                   )}
                 </div>
-                <div style={{ color: 'rgba(255,255,255,0.25)', fontSize: 12, flexShrink: 0 }}>{timeAgo(ev.created_at)}</div>
+                <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, flexShrink: 0 }}>{timeAgo(ev.created_at)}</div>
               </div>
             )
           })}

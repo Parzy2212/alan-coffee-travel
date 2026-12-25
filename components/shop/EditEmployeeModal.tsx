@@ -17,7 +17,7 @@ const CARD: React.CSSProperties = {
   fontFamily: 'var(--font-body, Inter, sans-serif)',
 }
 const LABEL: React.CSSProperties = { color: 'rgba(255,255,255,0.5)', fontSize: 12, fontWeight: 600, letterSpacing: '0.4px', display: 'block', marginBottom: 6 }
-const INP: React.CSSProperties = { width: '100%', backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '11px 14px', color: 'white', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit' }
+const INP: React.CSSProperties = { width: '100%', backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.38)', borderRadius: 8, padding: '11px 14px', color: 'white', fontSize: 14, boxSizing: 'border-box', fontFamily: 'inherit' }
 
 const WEAK_PINS = new Set(['0000','1111','2222','3333','4444','5555','6666','7777','8888','9999','1234','4321','1230','0123'])
 
@@ -139,7 +139,7 @@ export function EditEmployeeModal({ employee, hourlyRate: rate, roles, onSaved, 
       <div style={CARD}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
           <div style={{ fontSize: 17, fontWeight: 700, color: 'white' }}>แก้ไขพนักงาน</div>
-          <button onClick={close} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.35)', fontSize: 20, cursor: 'pointer', lineHeight: 1, padding: 4 }}>×</button>
+          <button onClick={close} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', fontSize: 20, cursor: 'pointer', lineHeight: 1, padding: 4 }}>×</button>
         </div>
 
         {/* Tab bar */}
@@ -162,7 +162,7 @@ export function EditEmployeeModal({ employee, hourlyRate: rate, roles, onSaved, 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <div>
               <label style={LABEL}>ชื่อ <span style={{ color: '#ff6b6b' }}>*</span></label>
-              <input type="text" value={name} onChange={e => setName(e.target.value)} style={INP} autoFocus />
+              <input aria-label="ชื่อ" type="text" value={name} onChange={e => setName(e.target.value)} style={INP} autoFocus />
             </div>
             <div>
               <label style={{ ...LABEL, marginBottom: 10 }}>บทบาท</label>
@@ -183,12 +183,12 @@ export function EditEmployeeModal({ employee, hourlyRate: rate, roles, onSaved, 
             {rate && (
               <div>
                 <label style={LABEL}>ค่าจ้างต่อชั่วโมง (LAK)</label>
-                <input type="number" min="0" value={hourlyRate} onChange={e => setHourlyRate(e.target.value)} placeholder="25000" style={INP} />
+                <input aria-label="ค่าจ้างต่อชั่วโมง (LAK)" type="number" min="0" value={hourlyRate} onChange={e => setHourlyRate(e.target.value)} placeholder="25000" style={INP} />
               </div>
             )}
             <div>
               <label style={LABEL}>หมายเหตุ</label>
-              <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} style={{ ...INP, resize: 'vertical', lineHeight: 1.6 }} />
+              <textarea aria-label="หมายเหตุ" value={notes} onChange={e => setNotes(e.target.value)} rows={2} style={{ ...INP, resize: 'vertical', lineHeight: 1.6 }} />
             </div>
             {error && <div style={{ backgroundColor: 'rgba(255,77,77,0.08)', border: '1px solid rgba(255,77,77,0.2)', borderRadius: 8, padding: '10px 14px', color: '#ff6b6b', fontSize: 13 }}>{error}</div>}
             <div style={{ display: 'flex', gap: 10 }}>
@@ -200,13 +200,13 @@ export function EditEmployeeModal({ employee, hourlyRate: rate, roles, onSaved, 
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <div style={{ padding: '12px 14px', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 8, border: '1px solid rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.4)', fontSize: 13, lineHeight: 1.6 }}>
+            <div style={{ padding: '12px 14px', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 8, border: '1px solid rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.55)', fontSize: 13, lineHeight: 1.6 }}>
               PIN ปัจจุบันจะถูกยกเลิก PIN ใหม่จะมีผลทันที
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                 <label style={{ ...LABEL, marginBottom: 0 }}>PIN ใหม่ 4 หลัก</label>
-                <button onClick={() => setPinVisible(v => !v)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>
+                <button onClick={() => setPinVisible(v => !v)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>
                   {pinVisible ? 'ซ่อน' : 'แสดง'}
                 </button>
               </div>

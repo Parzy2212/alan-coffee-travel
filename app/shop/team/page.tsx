@@ -131,7 +131,7 @@ export default function TeamPage() {
         }}>
           <div style={{ fontSize: 40, marginBottom: 14 }}>⚠️</div>
           <div style={{ fontSize: 17, fontWeight: 700, color: 'white', marginBottom: 8 }}>ไม่พบร้านที่คุณเป็นเจ้าของหรือผู้จัดการ</div>
-          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.45)', maxWidth: 360, lineHeight: 1.7 }}>
+          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)', maxWidth: 360, lineHeight: 1.7 }}>
             {shopError || <>บัญชีนี้ ({user?.email}) ไม่ได้เป็นเจ้าของหรือผู้จัดการของร้านใดในระบบ หรือถูกระงับอยู่ — ลองออกจากระบบแล้วเข้าใหม่
             ถ้ายังเจอปัญหานี้อยู่ ติดต่อเจ้าของร้าน</>}
           </div>
@@ -171,7 +171,7 @@ export default function TeamPage() {
 
       <div style={{ marginBottom: 32 }}>
         <div style={{ fontSize: 22, fontWeight: 700, color: 'white', marginBottom: 6 }}>ทีมงาน</div>
-        <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)' }}>จัดการผู้ใช้งานหลังบ้าน</div>
+        <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)' }}>จัดการผู้ใช้งานหลังบ้าน</div>
       </div>
 
       {err && (

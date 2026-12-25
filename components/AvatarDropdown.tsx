@@ -95,13 +95,13 @@ export function AvatarDropdown({ solo = false }: { solo?: boolean }) {
               {displayName}
             </div>
           )}
-          <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.2, marginTop: displayName ? 2 : 0 }}>
+          <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.2, marginTop: displayName ? 2 : 0 }}>
             {email}
           </div>
         </div>
         {/* Chevron */}
         <span style={{
-          color: 'rgba(255,255,255,0.25)', fontSize: 10, flexShrink: 0,
+          color: 'rgba(255,255,255,0.55)', fontSize: 10, flexShrink: 0,
           transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
           transition: 'transform 0.18s',
         }}>▲</span>
@@ -131,7 +131,7 @@ export function AvatarDropdown({ solo = false }: { solo?: boolean }) {
               {displayName || email}
             </div>
             {displayName && (
-              <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 11, marginTop: 2 }}>{email}</div>
+              <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, marginTop: 2 }}>{email}</div>
             )}
           </div>
 

@@ -81,9 +81,9 @@ function MemberRow({ member, currentUserId, currentRole, onRoleChange, onSuspend
       <div style={{ flex: '1 1 160px', minWidth: 0 }}>
         <div style={{ color: 'white', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {displayName}
-          {isSelf && <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 11, fontWeight: 400, marginLeft: 6 }}>(คุณ)</span>}
+          {isSelf && <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, fontWeight: 400, marginLeft: 6 }}>(คุณ)</span>}
         </div>
-        <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 12, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{member.email}</div>
+        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{member.email}</div>
       </div>
 
       {/* Role */}
@@ -91,7 +91,7 @@ function MemberRow({ member, currentUserId, currentRole, onRoleChange, onSuspend
 
       {/* Last seen */}
       <div style={{ flexShrink: 0, minWidth: 100, textAlign: 'right' }}>
-        <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 11 }}>{timeAgo(member.last_seen_at)}</div>
+        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11 }}>{timeAgo(member.last_seen_at)}</div>
         {!member.active && <div style={{ color: '#ff6b6b', fontSize: 11, marginTop: 1 }}>ถูกระงับ</div>}
       </div>
 
@@ -100,7 +100,7 @@ function MemberRow({ member, currentUserId, currentRole, onRoleChange, onSuspend
         {canAct && <button
           onClick={() => setMenuOpen(v => !v)}
           aria-label="จัดการสมาชิก"
-          style={{ width: 30, height: 30, borderRadius: 6, border: '1px solid rgba(255,255,255,0.07)', backgroundColor: menuOpen ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)', color: 'rgba(255,255,255,0.35)', cursor: 'pointer', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: 30, height: 30, borderRadius: 6, border: '1px solid rgba(255,255,255,0.07)', backgroundColor: menuOpen ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >⋮</button>}
         {menuOpen && (
           <div style={{ position: 'absolute', right: 0, top: '100%', marginTop: 4, zIndex: 100, backgroundColor: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, padding: '4px 0', minWidth: 170, boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}>
@@ -136,7 +136,8 @@ export function MembersList({ members, currentUserId, currentRole, onRoleChange,
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
         <div>
           <div style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>สมาชิกในทีม</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginTop: 2 }}>{activeCount} คนใช้งานระบบ</div>
+          {/* the signed-in user is always a member, so an empty list means it was not read, not zero people */}
+          {members.length > 0 && <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>{activeCount} คนใช้งานระบบ</div>}
         </div>
         {currentRole === 'owner' || currentRole === 'manager' ? (
           <button onClick={onInvite} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', borderRadius: 8, border: 'none', backgroundColor: GOLD, color: '#000', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>

@@ -57,7 +57,7 @@ function InvitationRow({ inv, onRevoke, onResend }: { inv: Invitation; onRevoke:
         <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: 14, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.email}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 3 }}>
           <RoleBadge role={inv.role} size="sm" />
-          <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 11 }}>ส่งเมื่อ {daysSince(inv.created_at)}</span>
+          <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11 }}>ส่งเมื่อ {daysSince(inv.created_at)}</span>
           <span style={{ color: urgent ? '#ffb700' : 'rgba(255,255,255,0.25)', fontSize: 11 }}>
             {left > 0 ? `หมดอายุใน ${left} วัน` : 'หมดอายุแล้ว'}
           </span>
@@ -76,7 +76,7 @@ function InvitationRow({ inv, onRevoke, onResend }: { inv: Invitation; onRevoke:
       <div ref={menuRef} style={{ position: 'relative', flexShrink: 0 }}>
         <button
           onClick={() => setMenuOpen(v => !v)}
-          style={{ width: 30, height: 30, borderRadius: 6, border: '1px solid rgba(255,255,255,0.07)', backgroundColor: menuOpen ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)', color: 'rgba(255,255,255,0.35)', cursor: 'pointer', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: 30, height: 30, borderRadius: 6, border: '1px solid rgba(255,255,255,0.07)', backgroundColor: menuOpen ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >⋮</button>
         {menuOpen && (
           <div style={{ position: 'absolute', right: 0, top: '100%', marginTop: 4, zIndex: 100, backgroundColor: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, padding: '4px 0', minWidth: 140, boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}>
@@ -102,7 +102,7 @@ export function PendingInvitations({ invitations, onRevoke, onResend }: PendingI
     return (
       <div style={CARD}>
         <div style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.8)', marginBottom: 16 }}>คำเชิญที่รอตอบรับ</div>
-        <div style={{ color: 'rgba(255,255,255,0.25)', fontSize: 13, padding: '12px 0' }}>ไม่มีคำเชิญที่รอตอบรับ</div>
+        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13, padding: '12px 0' }}>ไม่มีคำเชิญที่รอตอบรับ</div>
       </div>
     )
   }
@@ -111,7 +111,7 @@ export function PendingInvitations({ invitations, onRevoke, onResend }: PendingI
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <div>
           <div style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>คำเชิญที่รอตอบรับ</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginTop: 2 }}>{invitations.length} คำเชิญรอผู้รับ</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>{invitations.length} คำเชิญรอผู้รับ</div>
         </div>
       </div>
       <div>

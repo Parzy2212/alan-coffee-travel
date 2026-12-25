@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useLang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
 import { usePinPad, PIN_LENGTH, type PinPadProps } from '@/components/pos/terminal/usePinPad'
 import { LanguageButtons } from '@/components/pos/look/LanguageButtons'
 import { Dialog } from '@/components/pos/look/Dialog'
+import { useDialog } from '@/components/pos/look/use-dialog'
 import { NewSyncStatus } from '@/components/pos/look/Strips'
 import cat from '@/components/pos/cat.png'
 import css from '@/app/pos/look.module.css'
@@ -17,9 +18,11 @@ export function NewPinPad(props: PinPadProps) {
   const { pin, status, employeeName, shake, problem, handleKey } = usePinPad(props)
   const [forgotOpen, setForgotOpen] = useState(false)
   const busy = status === 'checking' || status === 'success'
+  const ref = useRef<HTMLDivElement>(null)
+  useDialog(ref)
   const filled = status === 'error' ? css.wrong : css.full
   return (
-    <div className={css.pin}>
+    <div ref={ref} tabIndex={-1} className={css.pin}>
       <div className={css.pinIn}>
         <LanguageButtons className={css.pinLang} />
         <img src={cat.src} alt="Alan" className={css.pinCat} />

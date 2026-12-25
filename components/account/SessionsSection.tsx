@@ -66,7 +66,7 @@ export function SessionsSection() {
       <div style={CARD}>
         <div style={{ marginBottom: 16 }}>
           <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: 600, marginBottom: 4 }}>เซสชันที่ใช้งานอยู่</div>
-          <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 13 }}>อุปกรณ์ที่ลงชื่อเข้าใช้บัญชีของคุณ</div>
+          <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>อุปกรณ์ที่ลงชื่อเข้าใช้บัญชีของคุณ</div>
         </div>
 
         {/* Current session row */}
@@ -76,7 +76,7 @@ export function SessionsSection() {
             <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 14, fontWeight: 600, marginBottom: 2 }}>
               {parsed ? `${parsed.browser} บน ${parsed.os}` : 'อุปกรณ์ปัจจุบัน'}
             </div>
-            <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 12 }}>
+            <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12 }}>
               {lastSeen ? `ใช้งานล่าสุด ${timeAgo(lastSeen)}` : 'กำลังใช้งาน'}
             </div>
           </div>
@@ -112,7 +112,7 @@ export function SessionsSection() {
           <div style={{ backgroundColor: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 16, padding: '28px 28px', maxWidth: 380, width: '100%' }}>
             <div style={{ fontSize: 24, marginBottom: 12 }}>⚠️</div>
             <div style={{ color: 'white', fontWeight: 700, fontSize: 17, marginBottom: 8 }}>ออกจากระบบทุกอุปกรณ์?</div>
-            <div style={{ color: 'rgba(255,255,255,0.45)', fontSize: 14, lineHeight: 1.6, marginBottom: 24 }}>
+            <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14, lineHeight: 1.6, marginBottom: 24 }}>
               คุณจะถูกออกจากระบบจากทุกอุปกรณ์ รวมถึงอุปกรณ์นี้ด้วย
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
