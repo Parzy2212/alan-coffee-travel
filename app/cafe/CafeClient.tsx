@@ -531,7 +531,7 @@ function DashboardTab() {
       {/* ── Pre-Launch Toolkit ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
         {[
-          { href: '/cafe/templates',    icon: '⚡', title: 'ตั้งร้านด่วน',  sub: 'สร้างเมนูและสต็อกจากชุดสำเร็จ' },
+          { href: '/cafe/templates',    icon: '⚡', title: 'เมนูสำเร็จรูป (ร้านใหม่)',  sub: 'สร้างเมนูและสต็อกจากชุดสำเร็จ' },
           { href: '/cafe/import',       icon: '📋', title: 'นำเข้าหลายรายการ', sub: 'เพิ่มเมนูหรือวัตถุดิบพร้อมกัน' },
           { href: '/cafe/health-check', icon: '🏥', title: 'ตรวจสอบความพร้อม',   sub: 'เช็คก่อนเปิดร้านจริง' },
         ].map(({ href, icon, title, sub }) => (

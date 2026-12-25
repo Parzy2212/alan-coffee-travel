@@ -12,7 +12,7 @@ const browser = await launch(), x = await openContext(browser, { signedIn: OWNER
 const text = async () => (await page.locator('body').innerText()).replace(/\s+/g, ' ')
 const shot = n => SHOTS && page.screenshot({ path: `${SHOTS}/${PRE}${n}.png` })
 const banner = (p = page) => p.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = async () => {}; e.userChoice = Promise.resolve({ outcome: 'dismissed' }); window.dispatchEvent(e) })
-for (const [path, title] of [['/cafe', 'ภาพรวมวันนี้'], ['/cafe?tab=menu', 'เมนู'], ['/cafe?tab=stock', 'วัตถุดิบ'], ['/cafe?tab=settings', 'ตั้งค่าร้าน']]) {
+for (const [path, title] of [['/cafe', 'ภาพรวมวันนี้'], ['/cafe?tab=menu', 'เมนูและราคา'], ['/cafe?tab=stock', 'วัตถุดิบ'], ['/cafe?tab=settings', 'ตั้งค่าร้าน']]) {
   await page.goto(APP + path); await page.waitForTimeout(2500); const t = await page.title(); check(`30 ${path} tab name`, t === `${title} — Alan Cafe OS`, t) }
 await page.getByRole('button', { name: /หมวดหมู่/ }).or(page.getByRole('link', { name: /หมวดหมู่/ })).first().click(); await page.waitForTimeout(800); check('30 name follows a click in the menu', (await page.title()).startsWith('หมวดหมู่'), await page.title())
 await page.goto(APP + '/cafe?tab=menu'); await page.getByText('บันทึก extra shot').waitFor(); await page.waitForTimeout(1000); await banner(); await page.waitForTimeout(500)

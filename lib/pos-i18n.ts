@@ -250,7 +250,7 @@ const LOOK = {
   wrongPin:       ['Wrong PIN', 'PIN ไม่ถูกต้อง', 'PIN ບໍ່ຖືກຕ້ອງ'],
   checking:       ['Checking', 'กำลังตรวจสอบ', 'ກຳລັງກວດສອບ'],
   forgotPin:      ['Forgot your PIN?', 'ลืม PIN?', 'ລືມ PIN?'],
-  forgotHelp:     ['The owner can set a new PIN for anyone, a manager only for cashiers. Back office: Team, Staff list.', 'เจ้าของร้านตั้ง PIN ใหม่ให้ได้ทุกคน ผู้จัดการตั้งให้ได้เฉพาะพนักงานขาย ที่หลังบ้าน: ทีมงาน > รายชื่อพนักงาน', 'ເຈົ້າຂອງຮ້ານຕັ້ງ PIN ໃໝ່ໃຫ້ໄດ້ທຸກຄົນ ຜູ້ຈັດການຕັ້ງໃຫ້ໄດ້ສະເພາະພະນັກງານຂາຍ ທີ່ຫຼັງບ້ານ: ທີມງານ > ລາຍຊື່ພະນັກງານ'],
+  forgotHelp:     ['The owner can set a new PIN for anyone, a manager only for cashiers. In the back office (in Thai): ทีมงาน > พนักงานและ PIN.', 'เจ้าของร้านตั้ง PIN ใหม่ให้ได้ทุกคน ผู้จัดการตั้งให้ได้เฉพาะพนักงานขาย ที่หลังบ้าน: ทีมงาน > พนักงานและ PIN', 'ເຈົ້າຂອງຮ້ານຕັ້ງ PIN ໃໝ່ໃຫ້ໄດ້ທຸກຄົນ ຜູ້ຈັດການຕັ້ງໃຫ້ໄດ້ສະເພາະພະນັກງານຂາຍ ທີ່ຫຼັງບ້ານ: ທີມງານ (ทีมงาน) > ພະນັກງານ ແລະ PIN (พนักงานและ PIN)'],
   understood:     ['Got it', 'เข้าใจแล้ว', 'ເຂົ້າໃຈແລ້ວ'],
   heldHint:       ['Bring a bill back to the till', 'กดเรียกคืนเพื่อดึงบิลกลับมา', 'ກົດເອີ້ນຄືນເພື່ອດຶງບິນກັບມາ'],
   holdUnsure:     ['No answer, so this bill may or may not be held. Press "Hold this bill" again: it will not be held twice. To take payment instead, check "Bring back a bill" first.', 'ไม่มีคำตอบ ยังไม่รู้ว่าพักบิลแล้วหรือยัง กดพักอีกครั้งได้ ไม่ซ้ำ ถ้าจะรับเงินแทน ให้ดูที่ "เรียกบิลที่พักไว้" ก่อน', 'ບໍ່ມີຄຳຕອບ ຍັງບໍ່ຮູ້ວ່າພັກບິນແລ້ວຫຼືຍັງ ກົດພັກອີກຄັ້ງໄດ້ ບໍ່ຊ້ຳ ຖ້າຈະຮັບເງິນແທນ ໃຫ້ເບິ່ງທີ່ "ເອີ້ນບິນທີ່ພັກໄວ້" ກ່ອນ'],

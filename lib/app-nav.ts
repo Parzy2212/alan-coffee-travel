@@ -20,7 +20,7 @@ export const APP_NAV: AppNavGroup[] = [
     { href: '/owner',              label: 'ภาพรวม (มือถือ)', icon: '📱' },
   ]},
   { label: 'เมนู', items: [
-    { href: '/cafe?tab=menu',       label: 'เมนู',     icon: '🍽️' },
+    { href: '/cafe?tab=menu',       label: 'เมนูและราคา', icon: '🍽️' },
     { href: '/cafe?tab=categories', label: 'หมวดหมู่', icon: '🗂️' },
   ]},
   { label: 'สต็อก', items: [
@@ -28,7 +28,7 @@ export const APP_NAV: AppNavGroup[] = [
   ]},
   { label: 'ทีมงาน', items: [
     { href: '/shop/team',           label: 'บัญชีและสิทธิ์', icon: '👥', soloHidden: true },
-    { href: '/shop/team/employees', label: 'รายชื่อพนักงาน',  icon: '🏷️' },
+    { href: '/shop/team/employees', label: 'พนักงานและ PIN',  icon: '🏷️' },
   ]},
   { label: 'ตั้งค่า', items: [
     { href: '/cafe?tab=settings', label: 'ตั้งค่าร้าน',  icon: '⚙️' },
@@ -36,12 +36,12 @@ export const APP_NAV: AppNavGroup[] = [
   ]},
   { label: 'โมดูลเสริม', module: true, items: [
     { href: '/queue',                label: 'จอคิว TV',          icon: '📺' },
-    { href: '/cafe?tab=staff',       label: 'พนักงาน & ลงเวลา', icon: '⏱️', soloHidden: true },
+    { href: '/cafe?tab=staff',       label: 'เวลาเข้างาน', icon: '⏱️', soloHidden: true },
     { href: '/cafe?tab=schedule',    label: 'ตารางงาน',         icon: '📅', soloHidden: true },
     { href: '/staff',                label: 'จอลงเวลา', icon: '🪪', soloHidden: true },
     { href: '/cafe?tab=recipe-cost', label: 'ต้นทุนเมนู',       icon: '🧮' },
-    { href: '/cafe/templates',       label: 'ตั้งร้านด่วน',      icon: '⚡' },
-    { href: '/cafe/health-check',    label: 'ตรวจความพร้อม',    icon: '✅' },
+    { href: '/cafe/templates',       label: 'เมนูสำเร็จรูป (ร้านใหม่)',      icon: '⚡' },
+    { href: '/cafe/health-check',    label: 'ตรวจความพร้อมก่อนเปิดร้าน',    icon: '✅' },
   ]},
 ]
 

@@ -83,7 +83,7 @@ export default function InquiryForm({ kind, about, guideId, experienceId, onSave
             {row(optional(tr('inq_group', lang)), <input type="number" inputMode="numeric" min={1} max={100} step={1} {...field('group')} />)}
           </div>
         )}
-        {row(applying ? optional(tr('inq_message', lang)) : tr('inq_message', lang), <textarea required={!applying} rows={4} maxLength={2500} {...field('message')} />)}
+        {row(applying ? optional(tr('inq_about_you', lang)) : tr('inq_message', lang), <textarea required={!applying} rows={4} maxLength={2500} {...field('message')} />)}
       </fieldset>
       {problem && (
         <div ref={alert} className={s.problem} role="alert">

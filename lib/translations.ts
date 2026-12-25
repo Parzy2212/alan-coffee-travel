@@ -88,6 +88,7 @@ const strings = {
   inq_group: { en: 'People', lo: 'ຈຳນວນຄົນ', th: 'จำนวนคน' },
   inq_province: { en: 'Province', lo: 'ແຂວງ', th: 'แขวง' },
   inq_specialties: { en: 'Places or trips you know well', lo: 'ບ່ອນ ຫຼື ເສັ້ນທາງທີ່ຊຳນານ', th: 'ที่หรือเส้นทางที่ชำนาญ' },
+  inq_about_you: { en: 'Languages you speak, and anything else', lo: 'ພາສາທີ່ເວົ້າໄດ້ ແລະ ເລື່ອງອື່ນໆ', th: 'ภาษาที่พูดได้ และเรื่องอื่นๆ' },
   inq_message: { en: 'Message', lo: 'ຂໍ້ຄວາມ', th: 'ข้อความ' },
   inq_submit: { en: 'Send', lo: 'ສົ່ງ', th: 'ส่ง' },
   inq_sending: { en: 'Sending', lo: 'ກຳລັງສົ່ງ', th: 'กำลังส่ง' },

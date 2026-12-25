@@ -188,7 +188,7 @@ export function PinPad(props: PinPadProps) {
             <div style={{ fontSize: 16, fontWeight: 700, color: 'white', marginBottom: 10 }}>ลืม PIN?</div>
             <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', marginBottom: 20, lineHeight: 1.7 }}>
               ให้เจ้าของร้านหรือผู้จัดการตั้ง PIN ใหม่ให้ที่หลังบ้าน<br />
-              <strong style={{ color: GOLD }}>ทีมงาน &gt; รายชื่อพนักงาน</strong> แล้วกดเปลี่ยน PIN ของคุณ
+              <strong style={{ color: GOLD }}>ทีมงาน &gt; พนักงานและ PIN</strong> แล้วกดเปลี่ยน PIN ของคุณ
             </div>
             <button onClick={() => setForgotOpen(false)} style={{ width: '100%', padding: '13px 0', borderRadius: 9, border: 'none', backgroundColor: GOLD, color: '#000', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>เข้าใจแล้ว</button>
           </div>

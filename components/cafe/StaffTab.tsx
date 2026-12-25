@@ -183,7 +183,7 @@ function StaffPerfView() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginBottom: 4 }}>ประสิทธิภาพ 30 วันล่าสุด</div>
+      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginBottom: 4 }}>ตรงเวลาและชั่วโมงงาน 30 วันล่าสุด</div>
       {rows.map((r, i) => (
         <div key={r.staff_id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px',
           backgroundColor: CARD, borderRadius: 12, border: `1px solid ${BORDER}` }}>
@@ -841,7 +841,7 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
           color: GOLD, fontWeight: 600, fontSize: 14,
         }}
       >
-        + เพิ่มพนักงาน / เปลี่ยน PIN (รายชื่อพนักงาน) →
+        + เพิ่มพนักงาน / เปลี่ยน PIN →
       </a>
     </div>
   )
@@ -1111,7 +1111,7 @@ function StaffProfileView({
         <div style={{ backgroundColor: CARD, borderRadius: 14, padding: '18px 16px', border: `1px solid ${GOLD}44` }}>
           <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 14 }}>แก้ไขข้อมูลพนักงาน</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <div><div style={labelSt}>ชื่อ (แก้ที่รายชื่อพนักงาน)</div><input value={staff.name} readOnly disabled style={{ ...fieldStyle, opacity: 0.6 }} /></div>
+            <div><div style={labelSt}>ชื่อ (แก้ที่ พนักงานและ PIN)</div><input value={staff.name} readOnly disabled style={{ ...fieldStyle, opacity: 0.6 }} /></div>
             <div><div style={labelSt}>ชื่อ (ภาษาไทย)</div><input value={form.name_th} onChange={fld('name_th')} style={fieldStyle} /></div>
             <div><div style={labelSt}>เบอร์โทร</div><input value={form.phone} onChange={fld('phone')} style={fieldStyle} /></div>
             <div>
@@ -1195,8 +1195,8 @@ export default function StaffTab() {
 
   const subNavTabs: { id: 'list' | 'today' | 'perf' | 'leaves'; label: string }[] = [
     { id: 'list',   label: '📋 รายชื่อ' },
-    { id: 'today',  label: '📅 วันนี้' },
-    { id: 'perf',   label: '📈 ประสิทธิภาพ' },
+    { id: 'today',  label: '📅 ใครมาวันนี้' },
+    { id: 'perf',   label: '📈 มาสายและชั่วโมงงาน' },
     { id: 'leaves', label: '🌿 คำขอลา' },
   ]
 

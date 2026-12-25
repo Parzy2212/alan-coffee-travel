@@ -162,7 +162,7 @@ export function PlaceForm({ place, list, onClose, onDone }: { place: Place | nul
             <h2>ให้คนเห็นบนเว็บไหม</h2>
             <div className={s.seg}>
               <button type="button" aria-pressed={form.status === 'active'} onClick={() => set({ status: 'active' })}>แสดงบนเว็บ</button>
-              <button type="button" aria-pressed={form.status !== 'active'} onClick={() => set({ status: 'draft' })}>เก็บเป็นฉบับร่าง</button>
+              <button type="button" aria-pressed={form.status !== 'active'} onClick={() => set({ status: 'draft' })}>ซ่อนไว้ก่อน (ฉบับร่าง)</button>
             </div>
           </section>
         </div>
@@ -178,7 +178,7 @@ export function PlaceForm({ place, list, onClose, onDone }: { place: Place | nul
             </Field>
             {!slugOpen && <button type="button" className={s.bt} onClick={() => setSlugOpen(true)}>แก้ที่อยู่หน้าเว็บ</button>}
           </Fold>
-          {place && <button type="button" className={`${s.bt} ${s.dg}`} onClick={() => setDeleting(true)}>ลบสถานที่นี้</button>}
+          {place && <button type="button" className={`${s.bt} ${s.dg}`} onClick={() => setDeleting(true)}>ลบสถานที่นี้ถาวร</button>}
         </div>
       </div>
 

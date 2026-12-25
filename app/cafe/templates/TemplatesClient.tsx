@@ -41,7 +41,7 @@ export function TemplatesClient() {
           ← ภาพรวมวันนี้
         </a>
         <div style={{ width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.1)' }} />
-        <span style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>ตั้งร้านด่วน</span>
+        <span style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>เมนูสำเร็จรูป (ร้านใหม่)</span>
       </header>
 
       <div style={{ maxWidth: 900, margin: '0 auto', padding: '32px 20px' }}>

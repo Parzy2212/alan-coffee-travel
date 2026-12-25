@@ -156,7 +156,7 @@ export default function EmployeesPage() {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 32, flexWrap: 'wrap', gap: 16 }}>
         <div>
-          <div style={{ fontSize: 22, fontWeight: 700, color: 'white', marginBottom: 6 }}>รายชื่อพนักงาน</div>
+          <div style={{ fontSize: 22, fontWeight: 700, color: 'white', marginBottom: 6 }}>พนักงานและ PIN</div>
           <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)' }}>
             {totalActive} คน{totalWorking > 0 ? ` • ${totalWorking} กำลังทำงาน` : ''}
           </div>
