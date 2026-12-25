@@ -5,11 +5,12 @@ import type { HeldOrder } from '@/components/pos/terminal/types'
 import { GOLD, HELD_PRACTICE, RED, fmtLak } from '@/components/pos/terminal/helpers'
 import { useHeldList, heldLong, heldWhen, type HeldSort } from '@/components/pos/terminal/useHeldList'
 
-export function HeldOrdersModal({ heldOrders, onResume, onDelete, onClose, error, loadError }: {
+export function HeldOrdersModal({ heldOrders, onResume, onDelete, onClose, resumingId, error, loadError }: {
   heldOrders: HeldOrder[]
   onResume: (held: HeldOrder) => Promise<boolean>
   onDelete: (id: string) => Promise<void>
   onClose: () => void
+  resumingId: string | null
   error: string | null
   loadError: string | null
 }) {
@@ -104,14 +105,16 @@ export function HeldOrdersModal({ heldOrders, onResume, onDelete, onClose, error
                   <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
                     <button
                       onClick={async () => { if (await onResume(held)) onClose() }}
+                      disabled={resumingId !== null}
                       style={{ height: 48, padding: '0 18px', borderRadius: 10, border: `1px solid ${GOLD}55`, backgroundColor: `${GOLD}14`, color: GOLD, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', transition: 'all 0.15s' }}
                       onMouseEnter={e => { e.currentTarget.style.backgroundColor = `${GOLD}24` }}
                       onMouseLeave={e => { e.currentTarget.style.backgroundColor = `${GOLD}14` }}
                     >
-                      ↩️ เรียกคืน
+                      {resumingId === held.id ? 'กำลังเรียกคืน…' : '↩️ เรียกคืน'}
                     </button>
                     <button
                       onClick={() => onDelete(held.id)}
+                      disabled={resumingId !== null}
                       style={{ width: 48, height: 48, borderRadius: 10, border: '1px solid rgba(220,80,80,0.25)', backgroundColor: 'rgba(220,80,80,0.08)', color: '#e07070', fontSize: 17, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s' }}
                       onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'rgba(220,80,80,0.15)' }}
                       onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'rgba(220,80,80,0.08)' }}

@@ -268,6 +268,8 @@ const LOOK = {
   heldLong:       ['Held long', 'ค้างนาน', 'ຄ້າງດົນ'],
   heldPractice:   ['This bill was held in test mode. Turn on test mode to bring it back, or delete it', 'บิลนี้พักไว้ตอนฝึก เปิดโหมดทดสอบก่อนเรียกคืน หรือลบทิ้ง', 'ບິນນີ້ພັກໄວ້ຕອນຝຶກ ເປີດໂໝດທົດສອບກ່ອນເອີ້ນຄືນ ຫຼື ລຶບຖິ້ມ'],
   heldUnsure:     ['The bill is on the till again. The internet dropped last time: check that another device has not taken this bill, then close this window', 'เอาบิลกลับมาให้แล้ว แต่ครั้งก่อนเน็ตหลุด ดูก่อนว่าเครื่องอื่นไม่ได้เรียกบิลนี้ไปแล้ว แล้วปิดหน้าต่างนี้', 'ເອົາບິນກັບມາໃຫ້ແລ້ວ ແຕ່ຄັ້ງກ່ອນເນັດຫຼຸດ ເບິ່ງກ່ອນວ່າເຄື່ອງອື່ນບໍ່ໄດ້ເອີ້ນບິນນີ້ໄປແລ້ວ ແລ້ວປິດໜ້າຕ່າງນີ້'],
+  resuming:       ['Bringing back…', 'กำลังเรียกคืน…', 'ກຳລັງເອີ້ນຄືນ…'],
+  heldMemberErr:  ['Could not read the member on this bill. The bill is still on hold, try again', 'อ่านข้อมูลสมาชิกไม่ได้ บิลยังพักอยู่ ลองเรียกคืนอีกครั้ง', 'ອ່ານຂໍ້ມູນສະມາຊິກບໍ່ໄດ້ ບິນຍັງພັກຢູ່ ລອງເອີ້ນຄືນອີກຄັ້ງ'],
   heldNoMember:   ['The member on this bill is no longer a customer here. Press Bring back again to take the bill without the member discount', 'สมาชิกของบิลนี้ไม่อยู่ในระบบแล้ว กดเรียกคืนอีกครั้ง บิลจะกลับมาโดยไม่มีส่วนลดสมาชิก', 'ສະມາຊິກຂອງບິນນີ້ບໍ່ຢູ່ໃນລະບົບແລ້ວ ກົດເອີ້ນຄືນອີກຄັ້ງ ບິນຈະກັບມາໂດຍບໍ່ມີສ່ວນຫຼຸດສະມາຊິກ'],
   heldReal:       ['This is a real bill. Turn off test mode before bringing it back', 'บิลนี้เป็นบิลจริง ปิดโหมดทดสอบก่อนเรียกคืน', 'ບິນນີ້ເປັນບິນຈິງ ປິດໂໝດທົດສອບກ່ອນເອີ້ນຄືນ'],
   resume:         ['Bring back', 'เรียกคืน', 'ເອີ້ນຄືນ'],

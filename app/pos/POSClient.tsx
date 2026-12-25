@@ -148,6 +148,7 @@ export default function POSClient() {
   const [showHoldModal,       setShowHoldModal]        = useState(false)
   const [showDrawer,          setShowDrawer]           = useState(false)
   const [showHeldModal,       setShowHeldModal]        = useState(false)
+  const [resumingId,          setResumingId]           = useState<string | null>(null)
   const [showShortcuts,       setShowShortcuts]        = useState(false)
   const [showOrderSuccess,    setShowOrderSuccess]     = useState(false)
   const [printStatus,         setPrintStatus]          = useState<PrintStatus>('off')
@@ -713,6 +714,7 @@ export default function POSClient() {
     const practice = held.note === HELD_PRACTICE
     if (practice !== testMode) { setHeldErr(t(practice ? 'heldPractice' : 'heldReal', lang)); return false }
     resumingRef.current = true
+    setResumingId(held.id)
     setHeldErr(null)
     const unsure = unsureHeld().some(b => b.id === held.id)
     try {
@@ -721,7 +723,7 @@ export default function POSClient() {
       const memberId = held.bill?.customer_id
       if (memberId) {
         try { member = await findCustomerById(memberId, AbortSignal.timeout(NETWORK_TIMEOUT_MS)) }
-        catch (e) { setHeldErr(`เรียกคืนบิลไม่สำเร็จ อ่านข้อมูลสมาชิกไม่ได้: ${heldErrText(e as Error)}`); return false }
+        catch (e) { setHeldErr(`${t('heldMemberErr', lang)} (${heldErrText(e as Error)})`); return false }
         // no longer a customer: said first, and the second press takes the bill without the member's discount
         if (!member && toldNoMember.current !== held.id) { toldNoMember.current = held.id; setHeldErr(t('heldNoMember', lang)); return false }
       }
@@ -748,7 +750,15 @@ export default function POSClient() {
       return true
     } finally {
       resumingRef.current = false
+      setResumingId(null)
     }
+  }
+
+  // not while a bill is on its way back: it would land on whatever was rung up in the meantime
+  function closeHeld() {
+    if (resumingRef.current) return
+    setShowHeldModal(false)
+    setHeldErr(null)
   }
 
   async function deleteHeld(id: string) {
@@ -831,7 +841,7 @@ export default function POSClient() {
         if (showShortcuts)        { setShowShortcuts(false);        return }
         if (showCustomerSelector) { setShowCustomerSelector(false); return }
         if (showCharge)           { setShowCharge(false);           return }
-        if (showHeldModal)        { setShowHeldModal(false); setHeldErr(null); return }
+        if (showHeldModal)        { closeHeld(); return }
         if (showHoldModal)        { closeHold(); return }
         if (showSettings)         { setShowSettings(false);         return }
         if (showDrawer)           { setShowDrawer(false); setQueueErr(null); return }
@@ -1016,7 +1026,8 @@ export default function POSClient() {
           heldOrders={heldOrders}
           onResume={resumeHeld}
           onDelete={deleteHeld}
-          onClose={() => { setShowHeldModal(false); setHeldErr(null) }}
+          onClose={closeHeld}
+          resumingId={resumingId}
           error={heldErr}
           loadError={heldLoadErr}
         />

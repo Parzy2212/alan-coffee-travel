@@ -205,6 +205,26 @@ await Promise.all(['new', 'classic'].map(async look => {
     check(`${look}: the bill stays on hold`, s.held.length === 1 && !s.writes.some(w => w.delete))
     await x.context.unroute(lookup); await back(p).click(); await p.waitForTimeout(700); check(`${look}: and comes back with the member on the next try`, s.held.length === 0 && await toPay(p) === '26,000', await toPay(p))
   })
+  await run('the line drops while the member is read', look, {}, async (p, s, x) => {
+    await ui.add(p); await member(p); await p.waitForTimeout(300); await ui.hold(p); await ui.save(p, 'Member bill'); await x.context.route(lookup, r => r.abort()); await ui.list(p); await back(p).click()
+    await p.getByText('อ่านข้อมูลสมาชิกไม่ได้').waitFor(); check(`${look}: the bill stays on hold without a line`, s.held.length === 1 && !s.writes.some(w => w.delete))
+  })
+  await run('a slow bring back', look, {}, async (p, s, x) => {
+    await ui.add(p); await member(p); await p.waitForTimeout(300); await ui.hold(p); await ui.save(p, 'Member bill')
+    let asked = 0, go; const wait = new Promise(r => { go = r }); await x.context.route(lookup, async r => { asked++; await wait; await r.fallback() })
+    await ui.list(p); await back(p).dblclick(); await p.getByText('กำลังเรียกคืน…').waitFor(); await shot(p, 'held-coming-back')
+    await p.keyboard.press('Escape'); await p.mouse.click(5, 400); await p.locator('button', { hasText: /^×$/ }).or(p.getByRole('dialog').getByRole('button', { name: 'ปิด', exact: true })).first().click(); await p.waitForTimeout(300)
+    check(`${look}: the list cannot be closed over a bill that is on its way`, await p.getByText('กำลังเรียกคืน…').count() === 1)
+    go(); await p.getByText('Member bill').waitFor({ state: 'detached' }); await p.waitForTimeout(400)
+    check(`${look}: a double tap asks once, then the list closes by itself`, asked === 1 && s.held.length === 0 && await toPay(p) === '26,000' && await p.getByText('Member bill').count() === 0, `${asked} ${await toPay(p)}`)
+  })
+  await run('a member bill whose reply was lost', look, {}, async (p, s, x) => {
+    await ui.add(p); await member(p); await p.waitForTimeout(300); await discount(p, /โปรโมชัน|โปรโมชั่น/); await p.waitForTimeout(300); const total = await toPay(p); await ui.hold(p); await ui.save(p, 'Member bill'); await ui.list(p)
+    const cut = async r => { if (r.request().method() !== 'DELETE') return r.fallback(); s.held = []; await r.abort() }
+    await x.context.route(table, cut); await back(p).click(); await p.getByText('เรียกคืนบิลไม่สำเร็จ').waitFor(); await x.context.unroute(table, cut)
+    await reopen(p); await back(p).click(); await p.getByText('ดูก่อนว่าเครื่องอื่นไม่ได้เรียกบิลนี้ไปแล้ว').waitFor()
+    check(`${look}: the copy on this device still has the discount and the member`, await toPay(p) === total && (await shown(p)).includes('Test Customer'), `${total} ${await toPay(p)}`)
+  })
   await run('the member was deleted', look, {}, async (p, s, x) => {
     await holdMember(p, x, 200, null); await p.getByText('สมาชิกของบิลนี้ไม่อยู่ในระบบแล้ว').waitFor()
     check(`${look}: said first, the bill stays on hold`, s.held.length === 1 && !s.writes.some(w => w.delete)); await shot(p, 'held-no-member')

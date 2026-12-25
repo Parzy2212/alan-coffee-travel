@@ -13,7 +13,7 @@ import { Icon } from '@/components/pos/look/icons'
 import { kip } from '@/components/pos/look/words'
 import css from '@/app/pos/look.module.css'
 
-export function NewHeldOrdersModal({ heldOrders, onResume, onDelete, onClose, error, loadError }: ComponentProps<typeof HeldOrdersModal>) {
+export function NewHeldOrdersModal({ heldOrders, onResume, onDelete, onClose, resumingId, error, loadError }: ComponentProps<typeof HeldOrdersModal>) {
   const { lang } = useLang()
   const { search, setSearch, sort, setSort, filtered } = useHeldList(heldOrders)
   const [asked, setAsked] = useState<string | null>(null)
@@ -53,8 +53,8 @@ export function NewHeldOrdersModal({ heldOrders, onResume, onDelete, onClose, er
                 onClick={async () => { setDeleting(true); await onDelete(held.id); setDeleting(false); setAsked(null) }}>{t('deleteIt', lang)}</button>
               <button className={css.btn} disabled={deleting} onClick={() => setAsked(null)}>{t('keepIt', lang)}</button>
             </div> : <div className={css.row} style={{ marginTop: 8 }}>
-              <button className={`${css.btnMain} ${css.grow}`} onClick={async () => { if (await onResume(held)) onClose() }}>{t('resume', lang)}</button>
-              <button className={css.btn} onClick={() => setAsked(held.id)} aria-label={`${t('remove', lang)}: ${names || t('noName', lang)}`}><Icon name="trash" /></button>
+              <button className={`${css.btnMain} ${css.grow}`} disabled={resumingId !== null} onClick={async () => { if (await onResume(held)) onClose() }}>{t(resumingId === held.id ? 'resuming' : 'resume', lang)}</button>
+              <button className={css.btn} disabled={resumingId !== null} onClick={() => setAsked(held.id)} aria-label={`${t('remove', lang)}: ${names || t('noName', lang)}`}><Icon name="trash" /></button>
             </div>}
           </div>
         )
