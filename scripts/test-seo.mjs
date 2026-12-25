@@ -9,7 +9,7 @@ import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 
 const BASE = `http://localhost:${process.argv[2] ?? process.env.PORT ?? 3170}`, SITE = 'https://alancoffeetravel.com'
-const LISTED = ['/', '/destinations', '/guides', '/map', '/about', '/contact', '/experiences', '/become-a-guide', '/pos-product', '/pos-product/pricing', '/destinations/test-falls']
+const LISTED = ['/', '/destinations', '/map', '/about', '/contact', '/experiences', '/pos-product', '/pos-product/pricing', '/destinations/test-falls']
 const PRIVATE = ['/login', '/forgot-password', '/accept-invite', '/onboarding', '/signup', '/account/profile', '/account/activity', '/admin/login', '/dashboard', '/pos', '/cafe', '/cafe/import', '/owner', '/queue', '/staff', '/staff/verify/x', '/shop/billing', '/shop/settings', '/shop/team']
 const PLACE = { id: 'p1', slug: 'test-falls', title_en: 'Test Falls', excerpt_en: 'A test place.', region: 'Attapeu', status: 'active', image_urls: ['https://example.com/tall.jpg'] }
 
@@ -59,8 +59,17 @@ for (const path of PRIVATE) test(`not listed ${path}`, async () => {
   assert.deepEqual(p.meta('googlebot'), [])
 })
 
+test('guides are hidden: old links go home, for now only, and no page or the sitemap names them', async () => {
+  for (const path of ['/guides', '/guides/alan', '/become-a-guide']) {
+    const res = await fetch(BASE + path, { redirect: 'manual' })
+    assert.deepEqual([res.status, new URL(res.headers.get('location'), BASE).pathname], [307, '/'], path)
+  }
+  for (const path of LISTED) assert.ok(!/href="[^"]*(\/guides|become-a-guide|#guide)/.test((await read(path)).html), path)
+  assert.ok(!/guide/.test(await (await fetch(`${BASE}/sitemap.xml`)).text()))
+})
+
 test('unknown addresses are real 404s', async () => {
-  for (const path of ['/nope', '/destinations/nope', '/guides/nope', '/experiences/nope']) {
+  for (const path of ['/nope', '/destinations/nope', '/experiences/nope']) {
     const p = await read(path)
     assert.equal(p.status, 404, path)
     assert.ok(p.meta('robots').includes('noindex'), path)

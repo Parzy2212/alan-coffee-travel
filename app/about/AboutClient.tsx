@@ -2,6 +2,7 @@
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import { useLang } from '@/contexts/LanguageContext'
+import { GUIDES_OPEN } from '@/lib/guides-open'
 import { tr } from '@/lib/translations'
 import { whatsappUrl } from '@/lib/contact'
 import site from '@/components/site/site.module.css'
@@ -23,10 +24,10 @@ export default function AboutClient() {
               <p>{tr('about_places_text', lang)}</p>
               <a className={s.link} href="/destinations">{tr('about_places_link', lang)}</a>
             </li>
-            <li>
+            {GUIDES_OPEN && <li>
               <h2>{tr('about_guide', lang)}</h2>
               <p>{tr('about_guide_text', lang)}</p>
-            </li>
+            </li>}
             <li>
               <h2>{tr('about_cafe', lang)}</h2>
               <p>{tr('about_cafe_text', lang)}</p>

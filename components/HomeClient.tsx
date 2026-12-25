@@ -2,6 +2,7 @@
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import { useLang } from '@/contexts/LanguageContext'
+import { GUIDES_OPEN } from '@/lib/guides-open'
 import { tr } from '@/lib/translations'
 import { PLACE_SLUG, type HomeData } from '@/lib/home-data'
 import { SOURCES } from '@/content/stories'
@@ -77,7 +78,7 @@ export default function HomeClient({ data }: { data: HomeData }) {
               <p>{tr('home_who_text', lang)}</p>
               <div className={`${s.acts} ${s.guideActs}`}>
                 <a className={`${site.btn} ${site.light}`} href={whatsappUrl(tr('wa_hello', lang))} target="_blank" rel="noopener noreferrer"><Icon d={MESSAGE} />{tr('home_ask_whatsapp', lang)}</a>
-                <a className={s.more} href="/become-a-guide">{tr('footer_join', lang)}</a>
+                {GUIDES_OPEN && <a className={s.more} href="/become-a-guide">{tr('footer_join', lang)}</a>}
               </div>
             </div>
             <ul className={s.ways}>

@@ -1,7 +1,7 @@
 // Requests from visitors (/api/inquiry, the form on guide, trip and become-a-guide pages) and guides' hidden contact details,
 // against a LOCAL database copy that has migrations 091 and 092, with invented data. Never the real project.
 //   COPY_API=http://localhost:3213 COPY_JWT_SECRET=… node scripts/test-inquiry.mjs [http://localhost:3150] [shotsDir]
-// Build and start the app as scripts/test-admin.mjs says. The tables used here are emptied first.
+// Build and start the app as scripts/test-admin.mjs says, with NEXT_PUBLIC_GUIDES=open (lib/guides-open.ts). The tables used here are emptied first.
 import { createServer } from 'node:http'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'

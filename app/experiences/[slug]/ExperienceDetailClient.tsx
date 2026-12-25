@@ -5,6 +5,7 @@ import Footer from '@/components/Footer'
 import JsonLd from '@/components/JsonLd'
 import InquiryModal from '@/components/InquiryModal'
 import { useLang } from '@/contexts/LanguageContext'
+import { GUIDES_OPEN } from '@/lib/guides-open'
 import { tr } from '@/lib/translations'
 import { guideName, type Guide } from '@/lib/guide-text'
 import { LANGUAGES, wordIn } from '@/lib/guide-words'
@@ -72,7 +73,7 @@ export default function ExperienceDetailClient({ trip, guide, similar, tripJsonL
               {trip.difficulty && <li>{tr('exp_difficulty', lang)}: {trip.difficulty}</li>}
               {!!trip.languages?.length && <li>{tr('exp_lang', lang)}: {trip.languages.map(l => wordIn(LANGUAGES, l, lang)).join(', ')}</li>}
               {trip.meeting_point && <li>{tr('exp_meeting', lang)}: {trip.meeting_point}</li>}
-              {guide && <li>{tr('about_guide', lang)}: {guide.slug ? <a className={s.link} href={`/guides/${guide.slug}`}>{guideName(guide, lang)}</a> : guideName(guide, lang)}</li>}
+              {GUIDES_OPEN && guide && <li>{tr('about_guide', lang)}: {guide.slug ? <a className={s.link} href={`/guides/${guide.slug}`}>{guideName(guide, lang)}</a> : guideName(guide, lang)}</li>}
             </ul>
             <div className={s.buttons}><button type="button" className={`${site.btn} ${g.ask}`} onClick={() => setAsking(true)}>{tr('exp_book', lang)}</button></div>
           </div>
