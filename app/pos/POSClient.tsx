@@ -1058,6 +1058,7 @@ export default function POSClient() {
           onResume={resumeHeld}
           onDelete={deleteHeld}
           onClose={closeHeld}
+          onSold={() => { closeHeld(); setShowDrawer(true) }}
           resumingId={resumingId}
           error={heldErr}
           loadError={heldLoadErr}

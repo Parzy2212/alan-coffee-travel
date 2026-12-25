@@ -13,14 +13,18 @@ import { Icon } from '@/components/pos/look/icons'
 import { kip } from '@/components/pos/look/words'
 import css from '@/app/pos/look.module.css'
 
-export function NewHeldOrdersModal({ heldOrders, onResume, onDelete, onClose, resumingId, error, loadError }: ComponentProps<typeof HeldOrdersModal>) {
+export function NewHeldOrdersModal({ heldOrders, onResume, onDelete, onClose, onSold, resumingId, error, loadError }: ComponentProps<typeof HeldOrdersModal>) {
   const { lang } = useLang()
   const { search, setSearch, sort, setSort, filtered } = useHeldList(heldOrders)
   const [asked, setAsked] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
   return (
     <Dialog title={`${t('heldBills', lang)}${heldOrders.length > 0 ? ` ${heldOrders.length}` : ''}`} sub={t('heldHint', lang)} onClose={onClose}
-      foot={(error || loadError) && <div role="alert" className={css.alert}>{error ?? loadError}</div>}>
+      foot={<>
+        {(error || loadError) && <div role="alert" className={css.alert}>{error ?? loadError}</div>}
+        {/* many look for a paid bill in here first, so the way there starts here */}
+        <button className={css.btn} disabled={resumingId !== null} onClick={onSold}>{t('soldBills', lang)}</button>
+      </>}>
       {heldOrders.length > 0 && (
         <div className={css.row}>
           <input type="search" className={`${css.field} ${css.grow}`} value={search} onChange={e => setSearch(e.target.value)} placeholder={t('heldSearch', lang)} aria-label={t('heldSearch', lang)} />

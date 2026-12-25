@@ -71,7 +71,10 @@ export function TopBar(p: TopBarProps) {
       <button {...EXPLAIN_UI} className={`${css.topBtn} ${p.explaining ? css.topOn : ''}`} onClick={p.onExplain} aria-pressed={p.explaining} aria-label={HELP_UI[lang].button}>
         <span className={css.wideOnly}>{HELP_UI[lang].button}</span><span className={css.phoneOnly} aria-hidden="true">?</span>
       </button>
-      <button {...explained('more')} ref={p.moreBtnRef} className={css.topBtn} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-label={t('more', lang)}><Icon name="more" /></button>
+      <button {...explained('more')} ref={p.moreBtnRef} className={css.topBtn} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-label={t('more', lang)}>
+        {/* three dots alone told nobody that practising and reporting are in here */}
+        <span className={css.wideOnly}>{t('more', lang)}</span><span className={css.phoneOnly} aria-hidden="true"><Icon name="more" /></span>
+      </button>
 
       {open && (
         <div className={css.menuShade} onClick={e => { if (e.target === e.currentTarget) closeMenu() }}>

@@ -21,10 +21,21 @@ for (const [width, height] of [[1920, 1080], [1366, 768], [1300, 800], [1280, 80
     const a = await x.page.evaluate(audit)
     // the root hides what sticks out, so a button off the screen makes no sideways scroll
     const off = await x.page.evaluate(() => [...document.querySelectorAll('header button')].filter(b => b.getBoundingClientRect().right > innerWidth).map(b => `off the screen: ${b.ariaLabel ?? b.textContent}`))
-    const wrong = [...a.spill, ...a.small, ...off, ...(a.wide ? ['sideways scroll'] : [])]
+    const covered = await x.page.evaluate(() => [...document.querySelectorAll('header button')].filter(b => { const r = b.getBoundingClientRect(); return r.width > 0 && !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }).map(b => `covered: ${b.ariaLabel ?? b.textContent}`))
+    const wrong = [...a.spill, ...a.small, ...off, ...covered, ...(a.wide ? ['sideways scroll'] : [])]
     check(`${width}x${height} ${lang} ${net}: names inside, 44px, all on the screen`, !wrong.length, wrong.join(' | '))
   }
   if (SHOTS) await x.page.screenshot({ path: `${SHOTS}/top-${width}-${lang}.png` })
+  await x.context.close()
+}
+// Many look for a paid bill among the held ones: that window must lead to it, and the page that opens has the name of its button
+for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+  const x = await openPos(browser, APP, { look: 'new', size }), p = x.page, b = name => p.getByRole('button', { name, exact: true })
+  if (size.width < 700) await b('ฝึกขาย / แจ้งปัญหา').click()
+  await p.getByRole('button', { name: /^เรียกบิลที่พักไว้/ }).last().click()
+  await p.getByRole('dialog', { name: /^เรียกบิลที่พักไว้/ }).getByRole('button', { name: 'บิลที่จ่ายเงินแล้ว: พิมพ์ซ้ำหรือยกเลิก' }).click()
+  await p.getByRole('dialog', { name: 'คิว / ใบเสร็จ' }).waitFor()
+  check(`${size.width}: from the held bills to the paid ones, one window at a time`, await p.getByRole('dialog').count() === 1)
   await x.context.close()
 }
 await browser.close()

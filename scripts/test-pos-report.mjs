@@ -10,9 +10,9 @@ const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name
 const browser = await launch()
 const PHONE = { width: 390, height: 844 }, PC = { width: 1366, height: 768 }
 const W = {
-  th: { more: 'เพิ่มเติม', title: 'แจ้งปัญหา', kind: 'พิมพ์ไม่ออก', no: 'ขายต่อไม่ได้', send: 'ส่งเรื่อง', first: 'เลือกคำตอบทั้งสองข้อก่อน', back: 'กลับไปขาย', kept: /ยังไม่มีใครเห็นเรื่องนี้ ให้โทรบอกผู้จัดการ/ },
-  lo: { more: 'ເພີ່ມເຕີມ', title: 'ແຈ້ງບັນຫາ', kind: 'ພິມບໍ່ອອກ', no: 'ຂາຍຕໍ່ບໍ່ໄດ້', send: 'ສົ່ງເລື່ອງ', back: 'ກັບໄປຂາຍ' },
-  en: { more: 'More', title: 'Report a problem', kind: 'Does not print', no: 'No', send: 'Send', back: 'Back to selling' },
+  th: { more: 'ฝึกขาย / แจ้งปัญหา', title: 'แจ้งปัญหา', kind: 'พิมพ์ไม่ออก', no: 'ขายต่อไม่ได้', send: 'ส่งเรื่อง', first: 'เลือกคำตอบทั้งสองข้อก่อน', back: 'กลับไปขาย', kept: /ยังไม่มีใครเห็นเรื่องนี้ ให้โทรบอกผู้จัดการ/ },
+  lo: { more: 'ຝຶກຂາຍ / ແຈ້ງບັນຫາ', title: 'ແຈ້ງບັນຫາ', kind: 'ພິມບໍ່ອອກ', no: 'ຂາຍຕໍ່ບໍ່ໄດ້', send: 'ສົ່ງເລື່ອງ', back: 'ກັບໄປຂາຍ' },
+  en: { more: 'Practise / report', title: 'Report a problem', kind: 'Does not print', no: 'No', send: 'Send', back: 'Back to selling' },
 }
 const waiting = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('pos_report:')).length)
 const reports = state => state.rpc.filter(r => r.fn === 'pos_report_submit')

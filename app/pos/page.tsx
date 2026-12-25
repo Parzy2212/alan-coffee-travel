@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { AuthGuard } from '@/components/AuthGuard'
-import { OfflineIndicator } from '@/components/OfflineIndicator'
+import { PosOfflineBanner } from '@/components/pos/PosOfflineBanner'
 import { OneTab } from '@/components/pos/OneTab'
 import POSClient from './POSClient'
 
@@ -17,7 +17,7 @@ export default function POSPage() {
           <POSClient />
         </OneTab>
       </AuthGuard>
-      <OfflineIndicator />
+      <PosOfflineBanner />
     </>
   )
 }

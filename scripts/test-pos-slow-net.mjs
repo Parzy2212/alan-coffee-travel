@@ -25,7 +25,8 @@ const relay = port => new Promise(done => {
 })
 
 const browser = await launch()
-const strip = p => p.getByText("You're offline")
+// the label in the bar of the new POS, or the banner of the other shop pages
+const strip = p => p.locator('header [role=status]', { hasText: 'ไม่มีเน็ต' }).or(p.getByText("You're offline"))
 // seconds until the strip is (or is no longer) there, or null
 const wait = async (p, state, seconds) => { const t = Date.now(); return strip(p).waitFor({ state, timeout: seconds * 1000 }).then(() => (Date.now() - t) / 1000, () => null) }
 const sent = x => x.state.rpc.filter(r => r.fn === 'checkout_order' && r.args.p_created_at)

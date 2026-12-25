@@ -10,6 +10,7 @@ export function HeldOrdersModal({ heldOrders, onResume, onDelete, onClose, resum
   onResume: (held: HeldOrder) => Promise<boolean>
   onDelete: (id: string) => Promise<void>
   onClose: () => void
+  onSold: () => void // new look only: opens the paid bills
   resumingId: string | null
   error: string | null
   loadError: string | null

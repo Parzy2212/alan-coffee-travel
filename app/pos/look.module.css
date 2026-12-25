@@ -258,7 +258,7 @@ textarea.field { height: auto; padding: 10px 14px; resize: none; }
 .wrap { overflow-wrap: anywhere; }
 
 /* below this width the names do not fit on one line: two lines in the same 44 px, and never narrower than the longest word */
-@media (max-width: 1365px) {
+@media (max-width: 1439px) {
   .top .topBtn { white-space: normal; text-align: center; line-height: 1.3; font-size: 14px; min-width: min-content; flex: 0 1 auto; padding: 0 12px; gap: 6px; }
   .top .search { flex: 1 1 110px; min-width: 110px; }
   .top .topBtn .count { padding: 0 5px; }
@@ -266,7 +266,7 @@ textarea.field { height: auto; padding: 10px 14px; resize: none; }
   .topName { max-width: 80px; }
 }
 /* narrower still: no picture, and "?" for the explain button as on a phone */
-@media (max-width: 999px) {
+@media (max-width: 1099px) {
   .cat { display: none; }
   .top .search { min-width: 80px; }
   .top .topBtn { padding: 0 10px; }
@@ -282,7 +282,10 @@ textarea.field { height: auto; padding: 10px 14px; resize: none; }
   .sell { grid-template-columns: 88px minmax(0, 1fr) 300px; }
   .top { padding: 10px 8px; gap: 6px; }
   .cat { display: none; }
-  .topBtn { padding: 0 10px; }
+  .top .topBtn { padding: 0 6px; }
+  .top .topBtn:has(.phoneOnly) { min-width: 44px; }
+  /* a name with a number beside it needs the room more */
+  .top .topBtn:not(:has(.count)) { flex-shrink: 1.6; }
   .topName { display: none; }
 }
 /* the smallest phones: the "no internet" label must not push the last button off the screen */
@@ -292,6 +295,8 @@ textarea.field { height: auto; padding: 10px 14px; resize: none; }
 }
 @media (max-width: 339px) {
   .top.top { gap: 3px; padding: 10px 4px; }
+  .top .topBtn { padding: 0 6px; }
+  .top .topBtn:has(.phoneOnly) { min-width: 44px; }
   .top .search { min-width: 44px; }
 }
 /* phone layout: phones either way up, and narrow tablets held upright */

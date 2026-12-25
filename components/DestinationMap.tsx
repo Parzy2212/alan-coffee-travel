@@ -205,6 +205,7 @@ export default function DestinationMap({
     <>
       <style>{`
         .custom-popup .leaflet-popup-content-wrapper { background:transparent !important; border:none !important; box-shadow:none !important; padding:0 !important; }
+        .leaflet-container .leaflet-control-zoom a { width:44px; height:44px; line-height:44px; font-size:24px; }
         .custom-popup .leaflet-popup-content { margin:0 !important; }
         .custom-popup .leaflet-popup-tip-container { display:none !important; }
         .dest-popup { background:#fff; color:#14201d; border-radius:10px; padding:16px; min-width:220px; box-shadow:0 4px 20px rgba(20,32,29,.25); font-family:var(--font-site); font-size:14px; line-height:1.5; }

@@ -75,7 +75,7 @@ const fakeApp = () => {
 
 const b = (p, name) => p.getByRole('button', { name, exact: true })
 const PHONE = { width: 390, height: 844 }
-const openSettings = async p => { await b(p, 'เพิ่มเติม').click(); await p.getByRole('dialog').getByRole('button', { name: 'ตั้งค่าเครื่องนี้' }).click() }
+const openSettings = async p => { await b(p, 'ฝึกขาย / แจ้งปัญหา').click(); await p.getByRole('dialog').getByRole('button', { name: 'ตั้งค่าเครื่องนี้' }).click() }
 const closeSettings = p => p.getByRole('dialog').getByRole('button', { name: 'ปิด', exact: true }).click()
 const bleBytes = p => p.evaluate(() => window.__ble.bytes.splice(0))
 const sale = async (p, item = 'ครัวซองต์') => {
@@ -223,7 +223,7 @@ for (const [lang, dots] of [['th', 384], ['th', 576], ['th', 832], ['th', 448], 
 {
   const ipad = () => { Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1' }); Object.defineProperty(navigator, 'bluetooth', { value: undefined }) }
   const x = await openPos(browser, APP, { look: 'new', size: { width: 768, height: 1024 }, touch: true, init: ipad }), { page: p } = x
-  await openSettings(p).catch(async () => { await b(p, 'เพิ่มเติม').click() })
+  await openSettings(p).catch(async () => { await b(p, 'ฝึกขาย / แจ้งปัญหา').click() })
   check('iPad: no Bluetooth and no app choice, with the reason', await p.locator('[data-method="bluetooth"]').count() === 0 && await p.locator('[data-method="app"]').count() === 0 && await p.getByText(/AirPrint/).first().isVisible())
   await p.screenshot({ path: `${OUT}/setup-ipad.png` })
   await p.locator('[data-method="system"]').click()

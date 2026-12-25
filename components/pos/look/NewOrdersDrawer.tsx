@@ -21,9 +21,9 @@ export function NewOrdersDrawer(p: ComponentProps<typeof OrdersDrawer>) {
   return (
     <div hidden={!p.open}>
       <div className={css.drawerShade} onClick={p.onClose} />
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('queue', lang)} className={css.drawer}>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('queueShort', lang)} className={css.drawer}>
         <div className={css.dialogHead}>
-          <span className={`${css.dialogTitle} ${css.grow}`}>{t('queue', lang)}</span>
+          <span className={`${css.dialogTitle} ${css.grow}`}>{t('queueShort', lang)}</span>
           <button className={css.icon} onClick={p.onClose} aria-label={t('close', lang)}><Icon name="close" /></button>
         </div>
         {[p.queueError, ...p.loadErrors].map(msg => msg && <div key={msg} role="alert" className={css.alert} style={{ margin: 12 }}>{msg}</div>)}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { authClient, dbErrorText, isNetworkError } from '@/lib/supabase-auth'
 import { MoneyInput } from '@/components/MoneyInput'
 import {
@@ -698,6 +698,7 @@ export default function StockTab() {
   const [saving,       setSaving]       = useState(false)
   const [msg,          setMsg]          = useState<string | null>(null)
   const [search,       setSearch]       = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
   const [deleteTarget,      setDeleteTarget]      = useState<StockDetail | null>(null)
   const [deleting,          setDeleting]          = useState(false)
   const [deleteRecipeCount, setDeleteRecipeCount] = useState(0)
@@ -813,7 +814,7 @@ export default function StockTab() {
           วัตถุดิบ ({filtered.length} รายการ)
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="ค้นหา..." style={{ ...inputStyle, width: 160, padding: '6px 12px' }} />
+          <input ref={searchRef} value={search} onChange={e => setSearch(e.target.value)} aria-label="ค้นหาวัตถุดิบ" placeholder="ค้นหา..." style={{ ...inputStyle, width: 160, padding: '6px 12px' }} />
           <button onClick={() => setCountMode(countMode === 'count' ? null : 'count')} disabled={items.length === 0} style={btnStyle('rgba(255,255,255,0.08)')}>นับสต็อก</button>
           <button onClick={() => setCountMode(countMode === 'opening' ? null : 'opening')} disabled={items.length === 0} style={btnStyle('rgba(255,255,255,0.08)')}>ยอดตั้งต้น (เจ้าของ)</button>
           <button onClick={() => { setShowForm(!showForm); setNewData(emptyInventoryForm()) }} style={btnStyle(GOLD)}>
@@ -843,6 +844,10 @@ export default function StockTab() {
       {showForm && (
         <div style={{ marginBottom: 20, padding: 20, backgroundColor: '#0d0d0d', border: `1px solid ${GOLD}33`, borderRadius: 12 }}>
           <div style={{ fontSize: 12, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 16 }}>เพิ่มวัตถุดิบใหม่</div>
+          <div style={{ fontSize: 14, marginBottom: 12, lineHeight: 1.6 }}>
+            ของที่มีในรายการอยู่แล้วมาส่ง ไม่ต้องเพิ่มใหม่{' '}
+            <button onClick={() => { setShowForm(false); searchRef.current?.focus() }} style={btnStyle('rgba(255,255,255,0.12)')}>ค้นหาของเดิมเพื่อรับเข้า</button>
+          </div>
           <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginBottom: 12 }}>เพิ่มแล้วเริ่มที่ 0 — ใส่จำนวนที่มีด้วยปุ่ม “+ รับของเข้า” หรือ “ยอดตั้งต้น” เพื่อให้มีประวัติและลงรายจ่ายถูก</div>
           <InventoryFormFields data={newData} onChange={setNewData} />
           <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
