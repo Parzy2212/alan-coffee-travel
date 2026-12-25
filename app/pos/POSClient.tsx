@@ -120,6 +120,9 @@ export default function POSClient() {
   const [loading,      setLoading]      = useState(true)
   const [menuNote,     setMenuNote]     = useState<string | null>(null)
   const menuSeq = useRef(0)
+  // items of a bill the server refused for its prices, until the new menu is here. Without internet such a bill would be
+  // kept on this device and refused again after the customer paid.
+  const [refusedItems, setRefusedItems] = useState<string[]>([])
   const [cart,         setCart]         = useState<CartItem[]>([])
   const [pinnedIds,    setPinnedIds]    = useState<string[]>(() => getPinnedRecipes())
   const [confirmClear,  setConfirmClear]  = useState(false)
@@ -349,6 +352,7 @@ export default function POSClient() {
           .map(({ id, kind, price_lak, sort_order }) => ({ id, kind, price_lak, sort_order })),
       }))
       setRecipes(list)
+      setRefusedItems([])
       setMenuNote(null)
       setLoading(false)
       await setCache(MENU_CACHE_KEY, list)
@@ -1006,7 +1010,8 @@ export default function POSClient() {
           online={online}
           onTestModeOff={practiceOver}
           onOvernight={() => { void refreshOvernight(); setShowOvernight('refused') }}
-          onPriceChanged={() => { void loadMenu(); void loadExtraShotPrice() }}
+          onPriceChanged={() => { setRefusedItems(cart.map(i => i.recipe.id)); void loadMenu(); void loadExtraShotPrice() }}
+          pricesOutdated={cart.some(i => refusedItems.includes(i.recipe.id))}
           defaultLang={lang}
           onSuccess={handleChargeSuccess} onClose={() => setShowCharge(false)} />
       )}

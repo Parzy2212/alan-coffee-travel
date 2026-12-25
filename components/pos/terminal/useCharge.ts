@@ -30,6 +30,8 @@ export type ChargeProps = {
   onTestModeOff?: () => void
   onOvernight?: () => void
   onPriceChanged?: () => void
+  // an item of this bill was refused for its price before, and the new menu has not come yet
+  pricesOutdated?: boolean
   discountCapLak: number
   vipPct: number
   defaultLang?: Lang
@@ -39,7 +41,7 @@ export type ChargeProps = {
 
 // Everything the charge popup does: money, keyboard, manager PIN, checkout and offline save.
 // Both looks (ChargePopup and look/NewChargePopup) draw this same state, so they send the same bill.
-export function useCharge({ subtotal, cartPayload, discount, discountCapLak, discountReason, activeEmployeeId, shopId, selectedCustomer, isTestMode, online, onOvernight, onPriceChanged, onTestModeOff, defaultLang, onSuccess }: ChargeProps) {
+export function useCharge({ subtotal, cartPayload, discount, discountCapLak, discountReason, activeEmployeeId, shopId, selectedCustomer, isTestMode, online, onOvernight, onPriceChanged, pricesOutdated, onTestModeOff, defaultLang, onSuccess }: ChargeProps) {
   const { lang } = useLang()
   const [method,         setMethod]         = useState<PaymentMethod>('cash')
   const [receiptLang,    setReceiptLang]    = useState<Lang>(defaultLang ?? 'en')
@@ -80,7 +82,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   const xferIn        = method === 'split' ? splitXferNum : 0
   // The server refused the prices of this window. It keeps them until it is closed, so the same press can only be refused
   // again, or, when the internet is gone by then, be kept on this device and refused later with the money already taken.
-  const [pricesRefused, setPricesRefused] = useState(false)
+  const [pricesRefused, setPricesRefused] = useState(!!pricesOutdated)
   const paidInto = banks.find(b => b.id === selectedBank)
   const cashOk = !pricesRefused && (
     (method === 'cash' && received !== '' && receivedNum >= finalTotal) ||
@@ -96,6 +98,8 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
       const tag = (e.target as HTMLElement).tagName
       const isInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
       if (e.ctrlKey || e.metaKey || e.altKey) return
+      // left open until a new day: the PIN pad lies on top and the keys are a PIN
+      if (!activeEmployeeId) return
 
       // Enter → confirm if ready
       if (e.key === 'Enter' && !isInput && !loading && cashOk) {
@@ -278,7 +282,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   return {
     method, setMethod, receiptLang, setReceiptLang, received, setReceived, selectedBank, setSelectedBank,
     banks, banksLoaded, banksFailed: !banksLoaded && (banksFailed || !online), qrNumber, qrName, showExtra, setShowExtra, customer, setCustomer, phone,
-    setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg: pricesRefused ? translateError('PRICE_CHANGED') : errMsg, setErrMsg, splitCash, setSplitCash,
+    setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg: pricesRefused ? (online ? translateError('PRICE_CHANGED') : t('priceNoNet', lang)) : errMsg, setErrMsg, splitCash, setSplitCash,
     splitTransfer, setSplitTransfer, slipRef, setSlipRef, mgrPin, setMgrPin, approvedDiscount, discountAmt,
     needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk, pricesRefused,
     pressKey, confirm,

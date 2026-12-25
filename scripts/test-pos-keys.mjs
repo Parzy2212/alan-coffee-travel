@@ -62,5 +62,17 @@ async function beforeThePad(look) {
   check(`${look}: digits typed before the PIN pad is there add nothing and open nothing`, await bill(p) === '[]' && !open, `${await bill(p)} ${open} windows`)
   arrive(); await p.getByRole('button', { name: /ลืม PIN/ }).waitFor({ timeout: 12000 }); await x.context.close()
 }
+// a payment left open over midnight: the PIN of the next morning is typed over it
+async function newDay(look) {
+  // clocked in yesterday; the POS locks as soon as the server answers
+  const x = await openPos(browser, APP, { look, clockedInAt: new Date(Date.now() - 864e5).toISOString(), noShifts: true }), { page: p, state } = x
+  await p.locator(look === 'new' ? 'main button' : 'button', { hasText: 'ครัวซองต์' }).first().click(); await p.waitForTimeout(400)
+  await p.locator('button', { hasText: look === 'new' ? /^รับเงิน$/ : /^ชำระเงิน/ }).last().click(); await p.waitForTimeout(300)
+  state.noShifts = false; await p.getByRole('button', { name: /ลืม PIN/ }).waitFor({ timeout: 75000 })
+  state.hold.pos_shift_start = new Promise(() => {}); await press(p, ['1', '2', '3', '4', 'Enter']); await p.waitForTimeout(500)
+  check(`${look}: new day over an open payment: the PIN takes no money`, !state.orders.length && JSON.parse(await bill(p)).length === 1, `${state.orders.length} sold`)
+  await x.context.close()
+}
+await Promise.all(['classic', 'new'].map(l => newDay(l).catch(e => check(`${l}: new day finished`, false, String(e).slice(0, 400)))))
 for (const f of [() => beforeThePad('classic'), () => beforeThePad('new'), () => looks('classic'), () => looks('new'), defaults]) await f().catch(e => check('finished', false, String(e.stack).slice(0, 700)))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)
