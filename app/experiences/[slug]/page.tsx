@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { TRIP_CARD_COLUMNS } from '../TripList'
 import type { Guide } from '@/lib/guide-text'
+import { GUIDES_OPEN } from '@/lib/guides-open'
 import ExperienceDetailClient, { type Trip } from './ExperienceDetailClient'
 
 export const runtime = 'edge'
@@ -50,8 +51,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function ExperienceDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
 
-  const trip = await loadTrip(slug)
-  if (!trip) notFound()
+  const found = await loadTrip(slug)
+  if (!found) notFound()
+  const { guides: guide, ...trip } = found
 
   const { data: similar, error } = await supabase.from('experiences').select(TRIP_CARD_COLUMNS)
     .eq('status', 'active').neq('id', trip.id).eq('category', trip.category ?? '').limit(3)
@@ -72,6 +74,6 @@ export default async function ExperienceDetailPage({ params }: { params: Promise
   }
 
   return (
-    <ExperienceDetailClient trip={trip} guide={trip.guides} similar={similar ?? []} tripJsonLd={tripJsonLd} />
+    <ExperienceDetailClient trip={trip} guide={GUIDES_OPEN ? guide : null} guideId={guide?.id} similar={similar ?? []} tripJsonLd={tripJsonLd} />
   )
 }

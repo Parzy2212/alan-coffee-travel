@@ -12,11 +12,12 @@ const BASE = `http://localhost:${process.argv[2] ?? process.env.PORT ?? 3170}`, 
 const LISTED = ['/', '/destinations', '/map', '/about', '/contact', '/experiences', '/pos-product', '/pos-product/pricing', '/destinations/test-falls']
 const PRIVATE = ['/login', '/forgot-password', '/accept-invite', '/onboarding', '/signup', '/account/profile', '/account/activity', '/admin/login', '/dashboard', '/pos', '/cafe', '/cafe/import', '/owner', '/queue', '/staff', '/staff/verify/x', '/shop/billing', '/shop/settings', '/shop/team']
 const PLACE = { id: 'p1', slug: 'test-falls', title_en: 'Test Falls', excerpt_en: 'A test place.', region: 'Attapeu', status: 'active', image_urls: ['https://example.com/tall.jpg'] }
+const TRIP = { id: 'e1', slug: 'test-trip', title_en: 'Test Trip', status: 'active', guides: { id: 'g1', name: 'Hidden Name', slug: 'hidden-slug' } }
 
 let down = false
 const database = createServer((req, res) => {
   const url = new URL(req.url, 'http://x'), slug = url.searchParams.get('slug')
-  const rows = url.pathname.endsWith('/destinations') && (!slug || slug === `eq.${PLACE.slug}`) ? [PLACE] : []
+  const rows = url.pathname.endsWith('/destinations') && (!slug || slug === `eq.${PLACE.slug}`) ? [PLACE] : slug === `eq.${TRIP.slug}` ? [TRIP] : []
   const headers = { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
   if (down) return res.writeHead(400, headers).end('{"message":"down","code":"XX000"}')
   res.writeHead(200, headers).end(JSON.stringify(rows))
@@ -66,6 +67,9 @@ test('guides are hidden: old links go home, for now only, and no page or the sit
   }
   for (const path of LISTED) assert.ok(!/href="[^"]*(\/guides|become-a-guide|#guide)/.test((await read(path)).html), path)
   assert.ok(!/guide/.test(await (await fetch(`${BASE}/sitemap.xml`)).text()))
+  const trip = await read('/experiences/test-trip')
+  assert.equal(trip.status, 200)
+  assert.ok(!/Hidden Name|hidden-slug/.test(trip.html), 'the name of a trip\'s guide is in the page source')
 })
 
 test('unknown addresses are real 404s', async () => {
