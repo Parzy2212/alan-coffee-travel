@@ -81,20 +81,31 @@ await Promise.all(['new', 'classic'].map(async look => {
   })
   // the answer to a request comes back after the POS moved away; `there and back` returns to the first tab before it comes
   const waits = async (x, method) => { let go, asked; const free = new Promise(r => { go = r }), sent = new Promise(r => { asked = r }); await x.context.route(v => v.pathname.endsWith('/held_orders'), async r => { if (r.request().method() !== method) return r.fallback(); asked(); await free; await r.fallback() }); return { go, sent } }
-  for (const back of [false, true]) await run(`moved while a bill is being held${back ? ', there and back' : ''}`, look, async (p, u, x, until) => {
+  for (const back of [false, true]) await run(`moved while a bill is being held${back ? ', there and back' : ''}`, look, async (p, u, x) => {
     await u.item(p).click(); await u.inBill(p).waitFor(); const q = await u.second(); await u.elsewhere(q).waitFor(); const w = await waits(x, 'POST')
-    await u.hold(p); await w.sent; await u.here(q).click(); await u.inBill(q).waitFor({ timeout: 20000 }); const at = back ? p : q
-    if (back) { await u.here(p).click(); await u.inBill(p).waitFor({ timeout: 20000 }) }
-    w.go(); await until(() => x.state.writes.some(r => r.delete)); await at.waitForTimeout(500)
-    check(`${look}: the bill is on the till and not on the held list as well`, x.state.held.length === 0 && await cart(at) === 1 && await u.inBill(at).count() === 1, `${x.state.held.length} held, ${await cart(at)} on the till`)
+    await u.hold(p); await w.sent; await u.here(q).click(); await u.elsewhere(p).waitFor(); const at = back ? p : q
+    if (back) { await u.here(p).click(); await u.elsewhere(q).waitFor() }
+    await at.waitForTimeout(700); check(`${look}: nothing to sell until it is held`, await u.pay(at).count() === 0)
+    w.go(); await u.ready(at); await at.waitForTimeout(500)
+    check(`${look}: the bill is on the held list and not on the till as well`, x.state.held.length === 1 && await cart(at) === 0 && await u.inBill(at).count() === 0, `${x.state.held.length} held, ${await cart(at)} on the till`)
   })
-  for (const listed of [false, true]) await run(`moved while a held bill is brought back${listed ? ', read again before the answer' : ''}`, look, async (p, u, x, until) => {
+  for (const back of [false, true]) await run(`moved while a held bill is brought back${back ? ', there and back' : ''}`, look, async (p, u, x, until) => {
     await u.item(p).click(); await u.inBill(p).waitFor(); await u.hold(p); await until(() => x.state.held.length === 1); await until(async () => await cart(p) === 0)
     const q = await u.second(); await u.elsewhere(q).waitFor(); const w = await waits(x, 'DELETE'); await u.list(p); await p.locator('button', { hasText: 'เรียกคืน' }).click(); await w.sent
-    await u.here(q).click(); if (listed) { await u.ready(q); await q.waitForTimeout(800) } else await u.elsewhere(p).waitFor()
-    w.go(); await until(() => x.state.held.length === 0); await u.ready(q); await q.waitForTimeout(500)
-    if (await cart(q) === 0) { await u.list(q); await q.locator('button', { hasText: 'เรียกคืน' }).click() }
-    check(`${look}: the bill is still there to bring back${listed ? ' (list read in between)' : ''}`, await until(async () => await cart(q) === 1))
+    await u.here(q).click(); await u.elsewhere(p).waitFor(); const at = back ? p : q; if (back) { await u.here(p).click(); await u.elsewhere(q).waitFor() }
+    await at.waitForTimeout(700); w.go(); await u.inBill(at).waitFor({ timeout: 20000 }); await at.waitForTimeout(500)
+    check(`${look}: the bill is on the till, and only there`, x.state.held.length === 0 && await cart(at) === 1 && !await at.evaluate(() => localStorage.getItem('pos_held_unsure')))
+  })
+  await run('the line drops while moving with a bill that is brought back', look, async (p, u, x, until) => {
+    await u.item(p).click(); await u.inBill(p).waitFor(); await u.hold(p); await until(() => x.state.held.length === 1); await until(async () => await cart(p) === 0)
+    const q = await u.second(); await u.elsewhere(q).waitFor(); let go, asked; const free = new Promise(r => { go = r }), sent = new Promise(r => { asked = r })
+    await x.context.route(v => v.pathname.endsWith('/held_orders'), async r => { if (r.request().method() !== 'DELETE' || go.used) return r.fallback(); go.used = true; asked(); await free; x.state.held = []; await r.abort() })
+    await u.list(p); await p.locator('button', { hasText: 'เรียกคืน' }).click(); await sent; await u.here(q).click(); await u.elsewhere(p).waitFor(); go(); await u.ready(q)
+    await u.list(q); await q.locator('button', { hasText: 'เรียกคืน' }).click(); check(`${look}: taken by the lost request: still on the list, and comes back`, await until(async () => await cart(q) === 1))
+  })
+  await run('the first tab hangs while it holds a bill', look, async (p, u, x) => {
+    await u.item(p).click(); await u.inBill(p).waitFor(); const q = await u.second(); await u.elsewhere(q).waitFor(); const w = await waits(x, 'POST'); await u.hold(p); await w.sent
+    p.evaluate(() => { const end = Date.now() + 25000; while (Date.now() < end); }).catch(() => {}); await q.waitForTimeout(300); const from = Date.now(); await u.here(q).click(); await u.ready(q); check(`${look}: the other tab sells after a short wait`, Date.now() - from < 20000, `${Date.now() - from} ms`); w.go()
   })
   await run('there and back while a payment waits', look, async (p, u, x, until) => {
     await u.item(p).click(); await u.inBill(p).waitFor(); const q = await u.second(); await u.elsewhere(q).waitFor()

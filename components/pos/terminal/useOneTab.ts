@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { NETWORK_TIMEOUT_MS } from '@/lib/network-status'
 
 const LOCK = 'alan-pos'
 // Counts the times the POS came to this tab. A request that was sent before the POS moved away must not act on its answer,
@@ -8,6 +9,22 @@ let visit = 0
 export function thisVisit() {
   const mine = visit
   return () => here && visit === mine
+}
+
+// Holding a bill and bringing it back change the bill on the server and on this device. A tab that takes over waits until
+// that is done, so the bill is never in both places or in neither. The browser frees this lock too when a tab is gone.
+const BILL_LOCK = 'alan-pos-bill'
+export async function whileBillMoves(work: () => Promise<void>) {
+  await (navigator.locks ? navigator.locks.request(BILL_LOCK, work) : work())
+}
+export async function billHasMoved() {
+  if (!navigator.locks) return
+  try { await navigator.locks.request(BILL_LOCK, { signal: AbortSignal.timeout(NETWORK_TIMEOUT_MS + 2000) }, () => {}) }
+  catch (e) {
+    // longer than any request may take: that tab hangs, and must not stop the shop from selling
+    console.warn('[POS] the other tab did not finish with its bill', e)
+    await navigator.locks.request(BILL_LOCK, { steal: true }, () => {})
+  }
 }
 
 // All tabs of a device share one bill (localStorage), so only one tab may sell. The browser keeps the lock and frees it by

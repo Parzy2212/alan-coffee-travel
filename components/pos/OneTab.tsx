@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
-import { useOneTab } from '@/components/pos/terminal/useOneTab'
+import { billHasMoved, useOneTab } from '@/components/pos/terminal/useOneTab'
 import { recoverSending } from '@/components/pos/terminal/sending'
 import { Dialog } from '@/components/pos/look/Dialog'
 import css from '@/app/pos/look.module.css'
@@ -18,7 +18,7 @@ export function OneTab({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (where !== 'here') return
     let on = true
-    void recoverSending().then(result => { if (on) { setFound(result); setReady(true) } })
+    void billHasMoved().then(recoverSending).then(result => { if (on) { setFound(result); setReady(true) } })
     return () => { on = false; setReady(false) }
   }, [where])
 
@@ -31,7 +31,8 @@ export function OneTab({ children }: { children: ReactNode }) {
       </div>
     </div>
   )
-  if (where === 'asking' || !ready) return null
+  if (where === 'asking') return null
+  if (!ready) return <div className={`${css.tokens} ${css.root}`}><div className={css.oneTab} role="status">{t('loading', lang)}</div></div>
   return <>
     {children}
     {found !== 'none' && (

@@ -65,8 +65,8 @@ import { t } from '@/lib/pos-i18n'
 import { NewStuckBills } from '@/components/pos/look/NewStuckBills'
 import { OvernightDialog } from '@/components/pos/look/OvernightDialog'
 import { PracticeEnded } from '@/components/pos/look/PracticeEnded'
-import { forgetHeld, mayStillLand, rememberHeld, unsureHeld } from '@/components/pos/terminal/lost-held'
-import { thisVisit } from '@/components/pos/terminal/useOneTab'
+import { forgetHeld, rememberHeld, unsureHeld } from '@/components/pos/terminal/lost-held'
+import { thisVisit, whileBillMoves } from '@/components/pos/terminal/useOneTab'
 import { useOvernight } from '@/components/pos/terminal/useOvernight'
 import { NewCashDrawer } from '@/components/pos/look/NewCashDrawer'
 import { NewCustomerSelector } from '@/components/pos/look/NewCustomerSelector'
@@ -655,7 +655,7 @@ export default function POSClient() {
 
   // held bills need the shop account signed in on this device (076), not the public key
   const loadHeldOrders = useCallback(async () => {
-    const unsureBefore = resumingRef.current ? [] : unsureHeld().filter(b => !mayStillLand(b)).map(b => b.id)
+    const unsureBefore = resumingRef.current ? [] : unsureHeld().map(b => b.id)
     const { data, error } = await authClient
       .from('held_orders')
       .select('*') // also past expires_at: a table that has not paid must not drop off the list
@@ -674,8 +674,14 @@ export default function POSClient() {
   // and so is whatever comes after an empty bill.
   const holdTry = useRef<{ bill: string; id: string } | null>(null)
   useEffect(() => { if (cart.length === 0) holdTry.current = null }, [cart])
+  // refs, not state: a second tap must be dropped at once, not wait its turn and then do it again
+  const holdingRef = useRef(false)
   async function holdCart(tableName: string, customerName: string) {
-    if (cart.length === 0 || holdSaving) return
+    if (cart.length === 0 || holdingRef.current) return
+    holdingRef.current = true
+    try { await whileBillMoves(() => holdNow(tableName, customerName)) } finally { holdingRef.current = false }
+  }
+  async function holdNow(tableName: string, customerName: string) {
     setHoldSaving(true)
     setHeldErr(null)
     const extras: HeldBill = {
@@ -684,10 +690,8 @@ export default function POSClient() {
     }
     const bill = JSON.stringify([testMode, cart.map(i => [i.cartKey, i.qty]), extras])
     if (holdTry.current?.bill !== bill) holdTry.current = { bill, id: crypto.randomUUID() }
-    const stillHere = thisVisit()
-    const id = holdTry.current.id
     const { error, status } = await authClient.from('held_orders').insert({
-      id,
+      id:            holdTry.current.id,
       table_number:  tableName  || null,
       customer_name: customerName || null,
       cart_items:    cart,
@@ -695,12 +699,6 @@ export default function POSClient() {
       total_lak:     finalTotal,
       note:          testMode ? HELD_PRACTICE : null,
     }).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
-    // the POS moved to another tab and took the bill along: it must not be on the held list as well
-    if (!stillHere()) {
-      const undo = await authClient.from('held_orders').delete().eq('id', id)
-      if (undo.error) console.error('[POS] the bill moved to another tab and is on the held list too', undo.error)
-      return
-    }
     setHoldSaving(false)
     // the id is there already: the try before this one was saved, only its answer got lost
     const saved = !error || error.code === '23505'
@@ -715,14 +713,18 @@ export default function POSClient() {
 
   const toldNoMember = useRef('')
   // Delete first and fill the cart only after, so two tablets can't both resume (and sell) one bill.
-  // A ref, not state: a second tap before the first finishes must see the lock at once.
   async function resumeHeld(held: HeldOrder): Promise<boolean> {
     if (resumingRef.current) return false
+    resumingRef.current = true
+    let onTill = false
+    try { await whileBillMoves(async () => { onTill = await resumeNow(held) }) } finally { resumingRef.current = false }
+    return onTill
+  }
+  async function resumeNow(held: HeldOrder): Promise<boolean> {
     if (cart.length > 0) { setHeldErr('ตะกร้ายังมีรายการ พักหรือคิดเงินบิลปัจจุบันก่อน แล้วค่อยเรียกคืน'); return false }
     // practice and real bills do not change into each other by being held
     const practice = held.note === HELD_PRACTICE
     if (practice !== testMode) { setHeldErr(t(practice ? 'heldPractice' : 'heldReal', lang)); return false }
-    resumingRef.current = true
     setResumingId(held.id)
     setHeldErr(null)
     const unsure = unsureHeld().some(b => b.id === held.id)
@@ -745,8 +747,14 @@ export default function POSClient() {
         if (!unsure && !serverNotReached(status)) forgetHeld([held.id])
         setHeldErr(`เรียกคืนบิลไม่สำเร็จ: ${heldErrText(error)}`); return false
       }
-      // the POS moved to another tab: that one has the kept copy on its held list
-      if (!stillHere() && (data?.length || unsure)) return false
+      // the POS moved to another tab, which waits for this: the bill goes to it through the device, as every bill does.
+      // Not sure who took it: the kept copy stays on the held list there
+      if (!stillHere()) {
+        if (!data?.length) { if (!unsure) forgetHeld([held.id]); return false }
+        try { localStorage.setItem('pos_cart', JSON.stringify(held.cart_items)); forgetHeld([held.id]) }
+        catch (e) { console.error('[POS] the bill that came back stays on the held list', e) }
+        return false
+      }
       forgetHeld([held.id])
       loadHeldOrders()
       // RLS refuses a delete by removing 0 rows (a viewer account), not with an error
@@ -762,7 +770,6 @@ export default function POSClient() {
       if (!data?.length) { setHeldErr(t('heldUnsure', lang)); return false }
       return true
     } finally {
-      resumingRef.current = false
       setResumingId(null)
     }
   }
