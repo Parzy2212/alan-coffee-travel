@@ -20,8 +20,8 @@ const LOOKS = {
   classic: { add: /เพิ่มลงตะกร้า/, pay: /^ยืนยันชำระ/, hold: /พักออเดอร์$/, list: /^📋 พัก/, phone: p => p.getByPlaceholder(/เบอร์/).first(), promo: /โปรโมชัน|โปรโมชั่น/,
     save: async (p, name) => { const box = p.getByPlaceholder('(ไม่บังคับ)'); await box.fill(name); await p.locator('button', { hasText: /^พักออเดอร์$/ }).last().click(); await box.waitFor({ state: 'detached' }) },
     total: async p => amount(await p.locator('button', { hasText: /ชำระเงิน/ }).first().innerText()) },
-  new: { add: /เพิ่มลงบิล/, pay: /^รับเงินแล้ว/, hold: /^พักบิล$/, list: /^บิลที่พัก/, phone: p => p.getByLabel('เบอร์โทรลูกค้า'), promo: /โปรโมชัน|โปรโมชั่น/,
-    save: async (p, name) => { const d = p.getByRole('dialog', { name: 'พักบิล' }); await d.getByLabel('ชื่อลูกค้า').fill(name); await d.getByRole('button', { name: 'พักบิล', exact: true }).click(); await d.waitFor({ state: 'detached' }) },
+  new: { add: /เพิ่มลงบิล/, pay: /^รับเงินแล้ว/, hold: /^พักบิลนี้ไว้$/, list: /^เรียกบิลที่พักไว้/, phone: p => p.getByLabel('เบอร์โทรลูกค้า'), promo: /โปรโมชัน|โปรโมชั่น/,
+    save: async (p, name) => { const d = p.getByRole('dialog', { name: 'พักบิลนี้ไว้' }); await d.getByLabel('ชื่อลูกค้า').fill(name); await d.getByRole('button', { name: 'พักบิลนี้ไว้', exact: true }).click(); await d.waitFor({ state: 'detached' }) },
     total: async p => amount(await p.locator('aside b').last().innerText()) },
 }
 const browser = await launch()

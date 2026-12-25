@@ -19,5 +19,15 @@ const files = ['app/pos/POSClient.tsx', ...readdirSync('components/pos/look').ma
 const used = new Set(files.flatMap(f => [...readFileSync(f, 'utf8').matchAll(/explained\('(\w+)'\)/g)].map(m => m[1])))
 for (const id of used) if (!HELP[id]) problems.push(`control ${id}: no text`)
 for (const id of Object.keys(HELP)) if (!used.has(id)) problems.push(`text ${id}: no control uses it`)
+// a text that says "press X" helps nobody when the button is called something else, so the names must be the same words
+const words = readFileSync('lib/pos-i18n.ts', 'utf8'), ORDER = ['en', 'th', 'lo']
+const label = key => words.match(new RegExp(`^  ${key}:\\s+\\['([^']+)', '([^']+)', '([^']+)'\\]`, 'm'))?.slice(1)
+const BUTTONS = { queue: 'queueShort', heldBills: 'heldBills', shift: 'shift', holdBill: 'holdBill' }
+for (const [id, key] of Object.entries(BUTTONS)) ORDER.forEach((l, i) => {
+  if (label(key)?.[i] !== HELP[id][l].name) problems.push(`${id}.${l}: the text says "${HELP[id][l].name}", the button says "${label(key)?.[i]}"`)
+})
+for (const [key, button] of [['printSent', 'queueShort'], ['printOff', 'queueShort'], ['rpPrint2', 'queueShort'], ['rpPay1', 'queueShort'], ['holdUnsure', 'heldBills']]) ORDER.forEach((l, i) => {
+  if (!label(key)?.[i]?.includes(`"${label(button)[i]}"`)) problems.push(`${key}.${l}: does not name the button "${label(button)[i]}"`)
+})
 console.log(problems.length ? problems.join('\n') : `ALL PASS: ${Object.keys(HELP).length} controls x 3 languages`)
 process.exit(problems.length ? 1 : 0)

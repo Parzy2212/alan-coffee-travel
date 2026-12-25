@@ -78,7 +78,7 @@ async function run(label, { size, touch, lang = 'th', prepare, least }) {
 const fullBill = async p => {
   await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click(); await p.locator('main button', { hasText: 'ชาดำเย็น' }).first().click(); await p.locator('button', { hasText: 'เพิ่มลงบิล' }).click()
   await p.keyboard.press('@'); await p.getByLabel('เบอร์โทรลูกค้า').fill('02055550001'); await p.keyboard.press('Enter'); await p.locator('button', { hasText: 'Test Customer' }).last().click()
-  await p.getByRole('button', { name: 'ส่วนลด', exact: true }).click(); await p.locator('aside button', { hasText: 'อื่นๆ' }).click(); await p.getByPlaceholder('จำนวนเงิน').fill('5000')
+  await p.getByRole('button', { name: 'ส่วนลด', exact: true }).click(); await p.locator('aside button', { hasText: 'ใส่จำนวนเอง' }).click(); await p.getByPlaceholder('จำนวนเงิน').fill('5000')
   await p.locator('nav').getByRole('button', { name: 'Coffee' }).click(); await p.getByLabel('ค้นหาเมนู (กด /)').fill('a'); await p.getByRole('button', { name: 'ล้างบิล' }).click()
 }
 const PC = { width: 1366, height: 768 }, PHONE = { width: 390, height: 844 }

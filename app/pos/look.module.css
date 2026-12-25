@@ -98,6 +98,7 @@
 .search { position: relative; flex: 0 1 290px; min-width: 120px; margin-right: auto; }
 .search svg { position: absolute; left: 14px; top: 12px; color: var(--night-text); pointer-events: none; }
 .search input { width: 100%; height: 44px; padding: 0 44px 0 44px; border: 1px solid var(--night-line); border-radius: 10px; background: transparent; color: #fff; font-size: 16px; }
+.search input:placeholder-shown { padding-right: 8px; }
 .search input::placeholder { color: var(--night-text); opacity: 1; }
 .search button { position: absolute; right: 0; top: 0; width: 44px; height: 44px; display: grid; place-items: center; color: var(--night-text); }
 .search button svg { position: static; }
@@ -256,6 +257,11 @@ textarea.field { height: auto; padding: 10px 14px; resize: none; }
 .tag { font-size: 14px; padding: 1px 8px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); white-space: nowrap; }
 .wrap { overflow-wrap: anywhere; }
 
+/* below this width the names do not fit on one line: two lines in the same 44 px, and never narrower than the longest word */
+@media (min-width: 700px) and (max-width: 1299px) {
+  .top .topBtn { white-space: normal; text-align: center; line-height: 1.3; font-size: 14px; min-width: min-content; flex: 0 1 auto; padding: 0 12px; }
+  .top .search { flex: 1 1 120px; min-width: 110px; }
+}
 @media (max-width: 1099px) {
   .sell { grid-template-columns: 96px minmax(0, 1fr) 340px; }
 }

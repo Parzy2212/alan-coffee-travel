@@ -106,7 +106,7 @@ function StaffButton({ employee, onClockOut, className }: { employee: ActiveEmpl
   return (
     <>
       <button {...explained('staff')} className={className} onClick={() => setConfirming(true)} title={`${employee.name} · ${t('inSince', lang, { t: since })}`}>
-        <span className={css.row}><Icon name="user" /><span className={`${css.cut} ${css.topName}`}>{employee.name}</span></span>
+        <span className={css.row}><Icon name="user" /><span className={`${css.cut} ${css.topName}`}>{employee.name}</span>{t('clockOut', lang)}</span>
       </button>
       {confirming && (
         <Dialog narrow ownKeys title={t('leaveShift', lang)} sub={`${employee.name} · ${t('inSince', lang, { t: since })}`} onClose={close}

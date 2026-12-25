@@ -13,14 +13,14 @@ export const HELP = {
     en: help('Search menu', 'Finds an item by its name', 'The menu is long and you cannot spot the item', 'Yes. Press the cross to clear the search'),
   },
   queue: {
-    th: help('คิว', 'ดูแก้วที่ต้องทำ และบิลที่ขายวันนี้ พิมพ์ใบเสร็จซ้ำหรือยกเลิกบิลได้ในนี้', 'ทำเครื่องดื่มเสร็จ หรือลูกค้าขอใบเสร็จอีกครั้ง', 'เปิดดูไม่เปลี่ยนอะไร'),
-    lo: help('ຄິວ', 'ເບິ່ງຈອກທີ່ຕ້ອງເຮັດ ແລະ ບິນທີ່ຂາຍມື້ນີ້ ພິມໃບບິນຊ້ຳ ຫຼື ຍົກເລີກບິນໄດ້ຢູ່ໃນນີ້', 'ເຮັດເຄື່ອງດື່ມແລ້ວ ຫຼື ລູກຄ້າຂໍໃບບິນອີກຄັ້ງ', 'ເປີດເບິ່ງບໍ່ປ່ຽນຫຍັງ'),
-    en: help('Queue', 'Shows drinks to make and the bills of today. Print a receipt again or cancel a bill here', 'A drink is ready, or a customer wants the receipt again', 'Opening it changes nothing'),
+    th: help('คิว / ใบเสร็จ', 'ดูแก้วที่ต้องทำ และบิลที่ขายวันนี้ พิมพ์ใบเสร็จซ้ำหรือยกเลิกบิลได้ในนี้', 'ทำเครื่องดื่มเสร็จ หรือลูกค้าขอใบเสร็จอีกครั้ง', 'เปิดดูไม่เปลี่ยนอะไร'),
+    lo: help('ຄິວ / ໃບບິນ', 'ເບິ່ງຈອກທີ່ຕ້ອງເຮັດ ແລະ ບິນທີ່ຂາຍມື້ນີ້ ພິມໃບບິນຊ້ຳ ຫຼື ຍົກເລີກບິນໄດ້ຢູ່ໃນນີ້', 'ເຮັດເຄື່ອງດື່ມແລ້ວ ຫຼື ລູກຄ້າຂໍໃບບິນອີກຄັ້ງ', 'ເປີດເບິ່ງບໍ່ປ່ຽນຫຍັງ'),
+    en: help('Queue / receipts', 'Shows drinks to make and the bills of today. Print a receipt again or cancel a bill here', 'A drink is ready, or a customer wants the receipt again', 'Opening it changes nothing'),
   },
   heldBills: {
-    th: help('บิลที่พัก', 'เปิดรายการบิลที่พักไว้ เพื่อเรียกกลับมาขายต่อ', 'ลูกค้าที่พักบิลไว้กลับมาจ่าย', 'ได้ เรียกคืนแล้วพักใหม่ได้ แต่บิลที่ลบแล้วเอาคืนไม่ได้'),
-    lo: help('ບິນທີ່ພັກ', 'ເປີດລາຍການບິນທີ່ພັກໄວ້ ເພື່ອເອີ້ນກັບມາຂາຍຕໍ່', 'ລູກຄ້າທີ່ພັກບິນໄວ້ກັບມາຈ່າຍ', 'ໄດ້ ເອີ້ນຄືນແລ້ວພັກໃໝ່ໄດ້ ແຕ່ບິນທີ່ລຶບແລ້ວເອົາຄືນບໍ່ໄດ້'),
-    en: help('Held bills', 'Lists the bills you put aside, to bring one back', 'A customer whose bill you held is ready to pay', 'Yes, a bill you bring back can be held again. A deleted one cannot be restored'),
+    th: help('เรียกบิลที่พักไว้', 'เปิดรายการบิลที่พักไว้ เพื่อเรียกกลับมาขายต่อ', 'ลูกค้าที่พักบิลไว้กลับมาจ่าย', 'ได้ เรียกคืนแล้วพักใหม่ได้ แต่บิลที่ลบแล้วเอาคืนไม่ได้'),
+    lo: help('ເອີ້ນບິນທີ່ພັກໄວ້', 'ເປີດລາຍການບິນທີ່ພັກໄວ້ ເພື່ອເອີ້ນກັບມາຂາຍຕໍ່', 'ລູກຄ້າທີ່ພັກບິນໄວ້ກັບມາຈ່າຍ', 'ໄດ້ ເອີ້ນຄືນແລ້ວພັກໃໝ່ໄດ້ ແຕ່ບິນທີ່ລຶບແລ້ວເອົາຄືນບໍ່ໄດ້'),
+    en: help('Bring back a bill', 'Lists the bills you put aside, to bring one back', 'A customer whose bill you held is ready to pay', 'Yes, a bill you bring back can be held again. A deleted one cannot be restored'),
   },
   staff: {
     th: help('พนักงานที่เข้างานอยู่', 'บอกว่าใครกำลังขาย และใช้ลงเวลาเลิกงาน', 'เลิกงาน หรือเปลี่ยนคนขาย', 'ได้ ใส่ PIN เพื่อเข้างานใหม่ แต่เวลาออกถูกบันทึกแล้ว'),
@@ -28,9 +28,9 @@ export const HELP = {
     en: help('Who is at work', 'Shows who is selling, and is used to finish work', 'You finish work or someone else takes over', 'Yes, enter the PIN to start again, but the leaving time is already saved'),
   },
   shift: {
-    th: help('เปิด/ปิดกะ', 'นับเงินในลิ้นชักตอนเริ่มและตอนจบกะ', 'ก่อนขายบิลแรก และหลังขายบิลสุดท้าย', 'ไม่ได้ เมื่อยืนยันปิดกะแล้ว ให้นับเงินให้ครบก่อนยืนยัน'),
-    lo: help('ເປີດ/ປິດກະ', 'ນັບເງິນໃນລິ້ນຊັກຕອນເລີ່ມ ແລະ ຕອນຈົບກະ', 'ກ່ອນຂາຍບິນທຳອິດ ແລະ ຫຼັງຂາຍບິນສຸດທ້າຍ', 'ບໍ່ໄດ້ ເມື່ອຢືນຢັນປິດກະແລ້ວ ໃຫ້ນັບເງິນໃຫ້ຄົບກ່ອນຢືນຢັນ'),
-    en: help('Open/close shift', 'Counts the cash in the drawer at the start and the end of a shift', 'Before the first bill and after the last one', 'No, not after you confirm closing. Count all the cash first'),
+    th: help('นับเงิน เปิด/ปิดกะ', 'นับเงินในลิ้นชักตอนเริ่มและตอนจบกะ', 'ก่อนขายบิลแรก และหลังขายบิลสุดท้าย', 'ไม่ได้ เมื่อยืนยันปิดกะแล้ว ให้นับเงินให้ครบก่อนยืนยัน'),
+    lo: help('ນັບເງິນ ເປີດ/ປິດກະ', 'ນັບເງິນໃນລິ້ນຊັກຕອນເລີ່ມ ແລະ ຕອນຈົບກະ', 'ກ່ອນຂາຍບິນທຳອິດ ແລະ ຫຼັງຂາຍບິນສຸດທ້າຍ', 'ບໍ່ໄດ້ ເມື່ອຢືນຢັນປິດກະແລ້ວ ໃຫ້ນັບເງິນໃຫ້ຄົບກ່ອນຢືນຢັນ'),
+    en: help('Count cash, open/close shift', 'Counts the cash in the drawer at the start and the end of a shift', 'Before the first bill and after the last one', 'No, not after you confirm closing. Count all the cash first'),
   },
   more: {
     th: help('เพิ่มเติม', 'เปลี่ยนภาษา โหมดทดสอบ ตั้งค่าเครื่องนี้ และดูปุ่มลัด บนโทรศัพท์มีเลิกงาน บิลที่พัก และเปิด/ปิดกะด้วย', 'ต้องการสิ่งที่ไม่ได้ใช้ทุกบิล', 'เปิดดูไม่เปลี่ยนอะไร'),
@@ -93,9 +93,9 @@ export const HELP = {
     en: help('Discount', 'Lowers the whole bill. Above the limit of the shop, a manager PIN is asked at payment', 'The customer is entitled to a discount', 'Yes, press the same discount again before you take payment'),
   },
   holdBill: {
-    th: help('พักบิล', 'เก็บบิลนี้ไว้ก่อน แล้วรับลูกค้าคนถัดไป', 'ลูกค้ายังเลือกไม่เสร็จ หรือไปหยิบเงิน', 'ได้ กด "บิลที่พัก" เพื่อเปิดต่อ'),
-    lo: help('ພັກບິນ', 'ເກັບບິນນີ້ໄວ້ກ່ອນ ແລ້ວຮັບລູກຄ້າຄົນຕໍ່ໄປ', 'ລູກຄ້າຍັງເລືອກບໍ່ແລ້ວ ຫຼື ໄປເອົາເງິນ', 'ໄດ້ ກົດ "ບິນທີ່ພັກ" ເພື່ອເປີດຕໍ່'),
-    en: help('Hold', 'Puts this bill aside so you can serve the next customer', 'The customer is still choosing or went to get money', 'Yes. Press "Held bills" to go on with it'),
+    th: help('พักบิลนี้ไว้', 'เก็บบิลนี้ไว้ก่อน แล้วรับลูกค้าคนถัดไป', 'ลูกค้ายังเลือกไม่เสร็จ หรือไปหยิบเงิน', 'ได้ กด "เรียกบิลที่พักไว้" เพื่อเปิดต่อ'),
+    lo: help('ພັກບິນນີ້ໄວ້', 'ເກັບບິນນີ້ໄວ້ກ່ອນ ແລ້ວຮັບລູກຄ້າຄົນຕໍ່ໄປ', 'ລູກຄ້າຍັງເລືອກບໍ່ແລ້ວ ຫຼື ໄປເອົາເງິນ', 'ໄດ້ ກົດ "ເອີ້ນບິນທີ່ພັກໄວ້" ເພື່ອເປີດຕໍ່'),
+    en: help('Hold this bill', 'Puts this bill aside so you can serve the next customer', 'The customer is still choosing or went to get money', 'Yes. Press "Bring back a bill" to go on with it'),
   },
   takeMoney: {
     th: help('รับเงิน', 'เปิดหน้ารับเงิน เลือกเงินสด QR โอน หรือแยกจ่าย บิลบันทึกเมื่อกดยืนยันในหน้านั้น', 'ลูกค้าสั่งครบและพร้อมจ่าย', 'ได้ ก่อนยืนยันกดปิดได้ หลังยืนยันต้องยกเลิกบิลด้วย PIN ผู้จัดการ'),
@@ -138,9 +138,9 @@ export const HELP = {
     en: help('Receiving account', 'Chooses the account the customer sends to', 'The customer pays by transfer', 'Yes, press another account'),
   },
   paySplit: {
-    th: help('แยกจ่าย', 'ใส่ส่วนที่เป็นเงินสดและส่วนที่โอน', 'ลูกค้าจ่ายสองแบบรวมกัน', 'ได้ แก้ตัวเลขได้จนกว่าจะยืนยัน'),
-    lo: help('ແຍກຈ່າຍ', 'ໃສ່ສ່ວນທີ່ເປັນເງິນສົດ ແລະ ສ່ວນທີ່ໂອນ', 'ລູກຄ້າຈ່າຍສອງແບບລວມກັນ', 'ໄດ້ ແກ້ຕົວເລກໄດ້ຈົນກວ່າຈະຢືນຢັນ'),
-    en: help('Split payment', 'Enters the cash part and the transfer part', 'The customer pays both ways', 'Yes, change the numbers until you confirm'),
+    th: help('จ่ายสองแบบ', 'ใส่ส่วนที่เป็นเงินสดและส่วนที่โอน', 'ลูกค้าจ่ายสองแบบรวมกัน', 'ได้ แก้ตัวเลขได้จนกว่าจะยืนยัน'),
+    lo: help('ຈ່າຍສອງແບບ', 'ໃສ່ສ່ວນທີ່ເປັນເງິນສົດ ແລະ ສ່ວນທີ່ໂອນ', 'ລູກຄ້າຈ່າຍສອງແບບລວມກັນ', 'ໄດ້ ແກ້ຕົວເລກໄດ້ຈົນກວ່າຈະຢືນຢັນ'),
+    en: help('Pay in two ways', 'Enters the cash part and the transfer part', 'The customer pays both ways', 'Yes, change the numbers until you confirm'),
   },
   slipRef: {
     th: help('เลขอ้างอิงสลิป', 'จดเลขจากสลิปโอนไว้กับบิล ไม่ใส่ก็ได้', 'อยากตรวจสอบกับแอปธนาคารภายหลัง', 'ได้ แก้ได้จนกว่าจะยืนยัน'),

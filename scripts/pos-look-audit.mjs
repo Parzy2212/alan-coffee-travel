@@ -2,7 +2,7 @@
 export function audit() {
   const rgb = c => { const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; return m.length < 4 ? [...m, 1] : m }
   const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b) }
-  const out = { contrast: [], small: [], thai: [], wide: document.documentElement.scrollWidth > innerWidth + 1 }
+  const out = { contrast: [], small: [], thai: [], spill: [], wide: document.documentElement.scrollWidth > innerWidth + 1 }
   const top = el => { const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; const hit = document.elementFromPoint(x, y); return hit && (el.contains(hit) || hit.contains(el)) }
   // in the classic look only the windows shared with the new look are measured
   const root = document.querySelector('[class*="look_root"]') ?? document.querySelector('[class*="look_tokens"]')
@@ -24,6 +24,11 @@ export function audit() {
   for (const el of root.querySelectorAll('button, a, input, select, textarea')) {
     if (el.closest('[class*="look_night"]') || !el.checkVisibility() || !top(el)) continue
     const r = el.getBoundingClientRect()
+    // words that run out over the edge of their button, on top of the next one
+    if (el.tagName === 'BUTTON' && el.textContent.trim()) {
+      const words = document.createRange(); words.selectNodeContents(el); const w = words.getBoundingClientRect()
+      if (w.left < r.left - 1 || w.right > r.right + 1 || w.top < r.top - 1 || w.bottom > r.bottom + 1) out.spill.push(`${el.textContent.slice(0, 30)} ${Math.round(w.width)}x${Math.round(w.height)} in ${Math.round(r.width)}x${Math.round(r.height)}`)
+    }
     if (r.width < 43.5 || r.height < 43.5) out.small.push(`${el.ariaLabel ?? el.textContent.slice(0, 20)} ${Math.round(r.width)}x${Math.round(r.height)}`)
   }
   return out

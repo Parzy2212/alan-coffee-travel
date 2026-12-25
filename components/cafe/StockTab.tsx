@@ -366,7 +366,7 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
           </div>
 
           <div className="cafe-stock-actions" style={{ display: 'flex', flexDirection: 'column', gap: 5, flexShrink: 0 }}>
-            <button onClick={() => { openPanel('add'); setAddForm(emptyReceive(item.supplier)); setPriceOk(false); setRequestId(crypto.randomUUID()) }} disabled={saving} style={btnStyleSm(panel === 'add' ? GOLD + '33' : GOLD + '22', GOLD)}>+ รับของ</button>
+            <button onClick={() => { openPanel('add'); setAddForm(emptyReceive(item.supplier)); setPriceOk(false); setRequestId(crypto.randomUUID()) }} disabled={saving} style={btnStyleSm(panel === 'add' ? GOLD + '33' : GOLD + '22', GOLD)}>+ รับของเข้า</button>
             <button onClick={() => { openPanel('waste'); setWasteQty(''); setWasteReason(''); setRequestId(crypto.randomUUID()) }} disabled={saving} style={btnStyleSm(panel === 'waste' ? ORANGE + '33' : ORANGE + '14', ORANGE)}>ตัดของเสีย</button>
             <button onClick={() => openPanel('detail')} style={btnStyleSm('rgba(255,255,255,0.07)', 'rgba(255,255,255,0.55)')}>ประวัติ</button>
             <button onClick={() => openPanel('edit')} style={btnStyleSm('rgba(255,255,255,0.05)', 'rgba(255,255,255,0.4)')}>แก้ไข</button>
@@ -817,7 +817,7 @@ export default function StockTab() {
           <button onClick={() => setCountMode(countMode === 'count' ? null : 'count')} disabled={items.length === 0} style={btnStyle('rgba(255,255,255,0.08)')}>นับสต็อก</button>
           <button onClick={() => setCountMode(countMode === 'opening' ? null : 'opening')} disabled={items.length === 0} style={btnStyle('rgba(255,255,255,0.08)')}>ยอดตั้งต้น (เจ้าของ)</button>
           <button onClick={() => { setShowForm(!showForm); setNewData(emptyInventoryForm()) }} style={btnStyle(GOLD)}>
-            {showForm ? '✕ ปิด' : '+ เพิ่มวัตถุดิบ'}
+            {showForm ? '✕ ปิด' : '+ วัตถุดิบชนิดใหม่'}
           </button>
         </div>
       </div>

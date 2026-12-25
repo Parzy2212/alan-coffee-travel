@@ -42,8 +42,8 @@ await Promise.all(['new', 'classic'].map(async look => {
 }))
 await Promise.all(['new', 'classic'].map(async look => {
   const x = await openPos(browser, APP, { look }), { page: p, state } = x, is = look === 'new'
-  const holdWindow = is ? p.getByRole('dialog', { name: 'พักบิล' }) : p.getByPlaceholder('(ไม่บังคับ)'), payment = p.getByRole('button', { name: is ? 'QR โค้ด' : /QR/ })
-  const save = async () => { await (is ? holdWindow.getByLabel('ชื่อลูกค้า') : holdWindow).fill('Table 4'); await (is ? holdWindow.getByRole('button', { name: 'พักบิล', exact: true }) : p.locator('button', { hasText: /^พักออเดอร์$/ }).last()).click() }
+  const holdWindow = is ? p.getByRole('dialog', { name: 'พักบิลนี้ไว้' }) : p.getByPlaceholder('(ไม่บังคับ)'), payment = p.getByRole('button', { name: is ? 'QR โค้ด' : /QR/ })
+  const save = async () => { await (is ? holdWindow.getByLabel('ชื่อลูกค้า') : holdWindow).fill('Table 4'); await (is ? holdWindow.getByRole('button', { name: 'พักบิลนี้ไว้', exact: true }) : p.locator('button', { hasText: /^พักออเดอร์$/ }).last()).click() }
   const cart = () => p.evaluate(() => JSON.parse(localStorage.getItem('pos_cart') ?? '[]').length)
   try {
     await p.keyboard.press('3'); await p.keyboard.press('@'); await (is ? p.getByLabel('เบอร์โทรลูกค้า') : p.getByPlaceholder(/เบอร์/)).first().fill('02055550001'); await p.getByRole('button', { name: 'ค้นหา' }).click()

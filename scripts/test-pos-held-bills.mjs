@@ -13,9 +13,9 @@ const practice = () => ({ storage: { pos_test_mode: new Date(Date.now() + 18e5).
 const UI = {
   new: {
     add: p => p.locator('main button', { hasText: 'ครัวซองต์' }).first().click(),
-    hold: p => p.locator('aside').getByRole('button', { name: 'พักบิล', exact: true }).click(),
-    save: async (p, name) => { const d = p.getByRole('dialog', { name: 'พักบิล' }); await d.getByLabel('ชื่อลูกค้า').fill(name); await d.getByRole('button', { name: 'พักบิล', exact: true }).click(); await d.waitFor({ state: 'detached' }) },
-    list: p => p.getByRole('button', { name: /^บิลที่พัก/ }).click(),
+    hold: p => p.locator('aside').getByRole('button', { name: 'พักบิลนี้ไว้', exact: true }).click(),
+    save: async (p, name) => { const d = p.getByRole('dialog', { name: 'พักบิลนี้ไว้' }); await d.getByLabel('ชื่อลูกค้า').fill(name); await d.getByRole('button', { name: 'พักบิลนี้ไว้', exact: true }).click(); await d.waitFor({ state: 'detached' }) },
+    list: p => p.getByRole('button', { name: /^เรียกบิลที่พักไว้/ }).click(),
     empty: async p => { await p.getByRole('button', { name: 'ล้างบิล', exact: true }).click(); await p.getByRole('button', { name: 'ยืนยัน', exact: true }).click() },
     inBill: p => p.locator('aside').getByText('ครัวซองต์'),
   },
@@ -174,7 +174,7 @@ await Promise.all(['new', 'classic'].map(async look => {
   const shown = p => p.evaluate(() => document.body.innerText.replace(/\s+/g, ' '))
   for (const [what, give, reason] of [
     ['a 10% discount', p => discount(p, /โปรโมชัน|โปรโมชั่น/), null],
-    ['a typed discount', async p => { await discount(p, /^อื่น/); await p.getByPlaceholder('จำนวนเงิน').or(p.getByLabel('จำนวนเงิน')).first().fill('3000'); await p.getByPlaceholder(/เหตุผล/).or(p.getByLabel(/เหตุผล/)).first().fill('Late order') }, 'Late order'],
+    ['a typed discount', async p => { await discount(p, /^(อื่น|ใส่จำนวนเอง)/); await p.getByPlaceholder('จำนวนเงิน').or(p.getByLabel('จำนวนเงิน')).first().fill('3000'); await p.getByPlaceholder(/เหตุผล/).or(p.getByLabel(/เหตุผล/)).first().fill('Late order') }, 'Late order'],
     ['a member', member, null],
   ]) await run(`${what} on a held bill`, look, {}, async (p, s) => {
     await ui.add(p); await give(p); await p.waitForTimeout(300)

@@ -17,6 +17,7 @@ async function look(x, name, { shot = true, lang } = {}) {
   const a = await x.page.evaluate(audit)
   check(`${name}: contrast 4.5:1`, !a.contrast.length, a.contrast.join(' | '))
   check(`${name}: 44px targets`, !a.small.length, a.small.join(' | '))
+  check(`${name}: words stay inside their button`, !a.spill.length, a.spill.join(' | '))
   check(`${name}: no sideways scroll`, !a.wide)
   if (lang && lang !== 'th') check(`${name}: no Thai left`, !a.thai.length, a.thai.join(' | '))
 }
@@ -42,14 +43,14 @@ async function pc() {
   await b(p, 'ล้างคำค้น').click()
   await b(p, 'ปักหมุดไว้บนสุด: ชานมเย็น').click(); check('pin goes first', (await p.locator('main [class*=itemMain]').first().innerText()).includes('ชานมเย็น')); await b(p, 'เลิกปักหมุด: ชานมเย็น').click()
   // discount, customer
-  await b(p, 'ส่วนลด').click(); await p.locator('aside button', { hasText: 'อื่นๆ' }).click(); await p.getByPlaceholder('จำนวนเงิน').fill('30000'); await p.getByPlaceholder('เหตุผล').fill('ทดสอบ')
+  await b(p, 'ส่วนลด').click(); await p.locator('aside button', { hasText: 'ใส่จำนวนเอง' }).click(); await p.getByPlaceholder('จำนวนเงิน').fill('30000'); await p.getByPlaceholder('เหตุผล').fill('ทดสอบ')
   await look(x, 'pc-3-discount'); check('discount over the cap warns', await p.getByText(/เกินเพดาน/).isVisible())
   await p.locator('aside').getByRole('button', { name: 'รับเงิน', exact: true }).click(); await b(p, 'พอดี').click()
   await look(x, 'pc-4-cash'); check('manager PIN field', await p.getByPlaceholder('PIN ผู้จัดการ').isVisible())
   await p.getByPlaceholder('PIN ผู้จัดการ').fill('9999'); await p.locator('button', { hasText: /^รับเงินแล้ว/ }).click(); await p.getByText('PIN ผู้จัดการไม่ถูกต้อง').waitFor(); check('wrong manager PIN: no bill', !state.rpc.some(r => r.fn === 'checkout_order'))
   await b(p, 'QR โค้ด').click(); await p.getByText('ไม่มี QR ของร้านให้แสดง').waitFor(); await look(x, 'pc-5-qr-empty')
   await p.getByRole('dialog').getByRole('button', { name: 'โอน', exact: true }).click(); await look(x, 'pc-6-transfer', { shot: false })
-  await b(p, 'แยกจ่าย').click(); await b(p, 'แบ่งครึ่ง').click(); await b(p, 'ชื่อ เบอร์โทร โต๊ะ หมายเหตุ').click(); await look(x, 'pc-7-split')
+  await b(p, 'จ่ายสองแบบ').click(); await b(p, 'แบ่งครึ่ง').click(); await b(p, 'ชื่อ เบอร์โทร โต๊ะ หมายเหตุ').click(); await look(x, 'pc-7-split')
   await p.keyboard.press('Escape'); check('Esc closes payment', !await p.getByRole('dialog').count())
   // clear bill asks first
   await b(p, 'ล้างบิล').click(); await b(p, 'ยกเลิก').click(); check('clear bill can be cancelled', (await p.locator('aside').innerText()).includes('3 รายการ'))
@@ -67,7 +68,7 @@ async function pc() {
   await p.keyboard.press('/'); check('/ goes to search', await p.evaluate(() => document.activeElement.tagName) === 'INPUT'); await p.keyboard.press('Escape'); await p.evaluate(() => document.activeElement.blur())
   await p.keyboard.press('F1'); check('F1 shortcuts', await p.locator('body').innerText().then(t => /คีย์ลัด|Shortcut|ปุ่มลัด/i.test(t))); await p.keyboard.press('Escape')
   await p.keyboard.press('@'); check('@ customer', await p.getByLabel('เบอร์โทรลูกค้า').isVisible()); await p.keyboard.press('Escape')
-  await p.keyboard.press('3'); await p.keyboard.press('Control+h'); await p.getByLabel('โต๊ะ / ห้อง').fill('T1'); await look(x, 'pc-9-hold', { shot: false }); await p.getByRole('dialog').getByRole('button', { name: 'พักบิล' }).click(); await p.getByRole('dialog').waitFor({ state: 'detached' })
+  await p.keyboard.press('3'); await p.keyboard.press('Control+h'); await p.getByLabel('โต๊ะ / ห้อง').fill('T1'); await look(x, 'pc-9-hold', { shot: false }); await p.getByRole('dialog').getByRole('button', { name: 'พักบิลนี้ไว้' }).click(); await p.getByRole('dialog').waitFor({ state: 'detached' })
   await p.keyboard.press('Control+l'); await b(p, 'เรียกคืน').waitFor(); await look(x, 'pc-10-held'); await p.getByRole('button', { name: /^ลบ:/ }).click(); await b(p, 'เก็บไว้').click(); check('deleting a held bill asks first', await b(p, 'เรียกคืน').isVisible()); await p.getByRole('button', { name: /^ลบ:/ }).click(); await look(x, 'pc-10-held-ask'); await b(p, 'ลบเลย').click(); await p.getByText('ยังไม่มีบิลที่พักไว้').waitFor(); check('delete held bill', !state.held.length); await p.keyboard.press('Escape')
   // queue and today's bills
   await p.locator('header button', { hasText: 'คิว' }).click(); await look(x, 'pc-11-drawer')
@@ -94,7 +95,7 @@ async function pc() {
   await more('เมนูหลัก'); check('main menu (owner)', await p.getByRole('dialog', { name: 'เมนูหลัก' }).isVisible()); await look(x, 'pc-13-mainmenu', { shot: false }); await p.keyboard.press('3'); await p.keyboard.press('Escape'); check('main menu: Esc closes it', !await p.getByRole('dialog').count())
   await more('เปิดโหมดทดสอบ'); await p.locator('input[type=password]').fill('1234'); await p.keyboard.press('Enter'); await p.getByText('ห้ามรับเงินจริง').waitFor(); check('test mode on', true); await look(x, 'pc-14-testmode', { shot: false })
   await more('ปิดโหมดทดสอบ'); await p.getByText('ห้ามรับเงินจริง').waitFor({ state: 'detached' }); check('test mode off', true)
-  await b(p, 'เปิด/ปิดกะ').click(); await p.waitForTimeout(400); check('shift window', state.rpc.some(r => r.fn === 'cash_session_state')); await look(x, 'pc-15-shift', { shot: false }); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor()
+  await b(p, 'นับเงิน เปิด/ปิดกะ').click(); await p.waitForTimeout(400); check('shift window', state.rpc.some(r => r.fn === 'cash_session_state')); await look(x, 'pc-15-shift', { shot: false }); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor()
   await p.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = async () => { window.__asked = 1 }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e) })
   await more('ติดตั้งแอป'); check('install app', await p.evaluate(() => window.__asked === 1))
   // switch back to the classic look and forth, bill kept
@@ -161,7 +162,7 @@ async function phone() {
 }
 async function langs(lang) {
   const x = await open({ size: PC, lang, role: 'cashier' }), { page: p } = x
-  const words = { en: ['Butter Croissant', 'Black Tea', 'Add to bill', 'Take payment', 'QR', 'Exact', 'Cash', 'New bill', 'Queue', 'More', 'Close', 'Main menu'], lo: ['ຄົວຊອງ', 'ຊາດຳເຢັນ', 'ເພີ່ມໃສ່ບິນ', 'ຮັບເງິນ', 'QR', 'ພໍດີ', 'ເງິນສົດ', 'ບິນໃໝ່', 'ຄິວ', 'ເພີ່ມເຕີມ', 'ປິດ', 'ເມນູຫຼັກ'] }[lang]
+  const words = { en: ['Butter Croissant', 'Black Tea', 'Add to bill', 'Take payment', 'QR', 'Exact', 'Cash', 'New bill', 'Queue / receipts', 'More', 'Close', 'Main menu'], lo: ['ຄົວຊອງ', 'ຊາດຳເຢັນ', 'ເພີ່ມໃສ່ບິນ', 'ຮັບເງິນ', 'QR', 'ພໍດີ', 'ເງິນສົດ', 'ບິນໃໝ່', 'ຄິວ / ໃບບິນ', 'ເພີ່ມເຕີມ', 'ປິດ', 'ເມນູຫຼັກ'] }[lang]
   await p.evaluate(() => { const e = JSON.parse(localStorage.getItem('alan_active_employee')); localStorage.setItem('alan_active_employee', JSON.stringify({ ...e, name: 'Noi' })) }); await p.reload(); await p.getByText(words[0]).first().waitFor()
   await p.locator('main button', { hasText: words[1] }).first().click(); await look(x, `${lang}-options`, { lang, shot: false }); await p.locator('button', { hasText: words[2] }).click(); await look(x, `${lang}-sell`, { lang })
   await p.locator('aside').getByRole('button', { name: words[3], exact: true }).click(); await b(p, words[4]).click(); await look(x, `${lang}-qr`, { lang, shot: false }); await b(p, words[6]).click(); await b(p, words[5]).click(); await look(x, `${lang}-cash`, { lang })

@@ -21,7 +21,7 @@ async function run(name, look, lang, bills, steps, opts = {}) {
   const u = {
     w, warn: p.getByRole('status').filter({ hasText: w.any }), exact: p.getByText(w.warn, { exact: false }),
     // on a phone the new look keeps it behind the ... menu; the classic look has this button in Thai only
-    open: async () => { const b = p.locator('button').filter({ hasText: /เปิด\/ปิดกะ|ເປີດ\/ປິດກະ|Open\/close shift/ }); await b.first().waitFor({ state: 'attached' }); if (look === 'new' && opts.touch) await p.locator('button[aria-haspopup]').last().click(); await b.filter({ visible: true }).first().click() },
+    open: async () => { const b = p.locator('button').filter({ hasText: /เปิด\/ปิดกะ|ເປີດ\/ປິດກະ|open\/close shift/ }); await b.first().waitFor({ state: 'attached' }); if (look === 'new' && opts.touch) await p.locator('button[aria-haspopup]').last().click(); await b.filter({ visible: true }).first().click() },
     toCount: async () => { if (look === 'classic') await p.getByRole('button', { name: 'นับเงินปิดกะ' }).click(); else await p.getByRole('dialog').locator('button[class*=btnMain]').last().click() },
     type: async k => { for (const c of k) await p.getByRole('button', { name: c, exact: true }).last().click() },
   }
