@@ -1,5 +1,6 @@
 import type { StockWarning } from '@/components/pos/OrderSuccess'
 import type { Lang } from '@/contexts/LanguageContext'
+import type { PosCustomer } from '@/lib/customers'
 
 export type Category = {
   id: string
@@ -41,12 +42,19 @@ export type CartItem = {
   unitPrice?: number
 }
 
+// what else the price of a held bill depends on (134); the database checks discounts again when the bill is paid
+export type HeldBill = {
+  discount: { preset: DiscountKey; amount: string; reason: string } | null
+  customer: PosCustomer | null
+}
+
 export type HeldOrder = {
   id: string
   table_number: string | null
   customer_name: string | null
   note: string | null  // HELD_PRACTICE on a bill held in practice mode
   cart_items: CartItem[]
+  bill?: HeldBill | null  // missing on bills held before 134
   total_lak: number
   created_at: string
 }

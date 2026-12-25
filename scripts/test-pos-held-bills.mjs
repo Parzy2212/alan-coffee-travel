@@ -162,6 +162,38 @@ await Promise.all(['new', 'classic'].map(async look => {
     await ui.empty(p); await ui.inBill(p).first().waitFor({ state: 'detached' }); await ui.add(p); await ui.hold(p); await ui.save(p, 'Second guest'); await p.waitForTimeout(300)
     check(`${look}: both bills are held`, s.held.map(h => h.customer_name).sort().join() === 'First guest,Second guest', s.held.map(h => h.customer_name).join())
   })
+  // the price the guest was told when the bill was put aside is the price when it comes back
+  // the bold amount right above the pay button (new look), the amount on the pay button (classic)
+  const toPay = async p => (await (look === 'new' ? p.locator('aside b').last() : p.locator('button', { hasText: /ชำระเงิน/ }).first()).innerText()).match(/[\d,]{4,}/)?.[0]
+  const discount = (p, name) => look === 'new' ? p.locator('aside').getByRole('button', { name: 'ส่วนลด', exact: true }).click().then(() => p.locator('aside').getByRole('button', { name }).click()) : p.getByRole('button', { name }).click()
+  const member = async p => {
+    await p.keyboard.press('@'); const phone = look === 'new' ? p.getByLabel('เบอร์โทรลูกค้า') : p.getByPlaceholder(/เบอร์/).first()
+    await phone.fill('02055550001'); await p.keyboard.press('Enter'); await p.locator('button', { hasText: 'Test Customer' }).last().click(); await phone.waitFor({ state: 'detached' })
+  }
+  const shown = p => p.evaluate(() => document.body.innerText.replace(/\s+/g, ' '))
+  for (const [what, give, reason] of [
+    ['a 10% discount', p => discount(p, /โปรโมชัน|โปรโมชั่น/), null],
+    ['a typed discount', async p => { await discount(p, /^อื่น/); await p.getByPlaceholder('จำนวนเงิน').or(p.getByLabel('จำนวนเงิน')).first().fill('3000'); await p.getByPlaceholder(/เหตุผล/).or(p.getByLabel(/เหตุผล/)).first().fill('Late order') }, 'Late order'],
+    ['a member', member, null],
+  ]) await run(`${what} on a held bill`, look, {}, async (p, s) => {
+    await ui.add(p); await give(p); await p.waitForTimeout(300)
+    await ui.hold(p); await ui.save(p, 'Guest with discount'); const total = s.held[0].total_lak
+    check(`${look}: ${what} lowers the bill that is held`, total < 28000, String(total))
+    await ui.add(p); await p.waitForTimeout(300); check(`${look}: ${what} does not stay for the next guest`, await toPay(p) === '28,000'); await ui.empty(p)
+    await ui.list(p); await back(p).click(); await ui.inBill(p).or(p.locator('button', { hasText: /ชำระเงิน/ })).first().waitFor(); await p.waitForTimeout(400)
+    check(`${look}: ${what} is back with the bill, same total`, await toPay(p) === total.toLocaleString('en-US'), `held ${total}, back as ${await toPay(p)}`)
+    if (what === 'a member') check(`${look}: and the member is on the bill again`, (await shown(p)).includes('Test Customer'))
+    if (reason) check(`${look}: with its reason`, await p.locator('input').evaluateAll((l, r) => l.some(i => i.value === r), reason))
+    await shot(p, `held-${what.replace(/\W+/g, '-')}`)
+  })
+  await run('a discount given after a hold without an answer', look, {}, async (p, s, x) => {
+    await ui.add(p); await holdUnanswered(p, s, x); await discount(p, /โปรโมชัน|โปรโมชั่น/); await ui.hold(p); await ui.save(p, 'First guest'); await p.waitForTimeout(300)
+    check(`${look}: the bill with the discount is held, not taken for the one before`, s.held.some(h => h.total_lak < 28000), s.held.map(h => h.total_lak).join())
+  })
+  await run('a bill held before discounts were kept', look, {}, async (p, s) => {
+    await holdOne(p, ui, 'Old bill'); delete s.held[0].bill; await ui.list(p); await back(p).click(); await ui.inBill(p).waitFor(); await p.waitForTimeout(300)
+    check(`${look}: it comes back at its full price`, await toPay(p) === '28,000')
+  })
   await run('bills held on another tablet', look, {}, async (p, s) => {
     const row = n => ({ id: `88888888-0000-4000-8000-${String(n).padStart(12, '0')}`, table_number: `${n}`, customer_name: null, note: 'practice', total_lak: 28000, created_at: new Date(Date.now() - n * 6e4).toISOString(), expires_at: new Date(Date.now() + 36e5).toISOString(), cart_items: [{ cartKey: 'k', recipe: { id: 'r', product_name: 'Butter Croissant' }, qty: 1 }] })
     s.held = Array.from({ length: 12 }, (_, i) => row(i + 1)); await ui.list(p); await p.getByText('โต๊ะ 12').waitFor()

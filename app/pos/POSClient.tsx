@@ -29,7 +29,7 @@ import { formatSecondary } from '@/lib/currency'
 import { effectivePrintLang, hasDismissedFallbackWarning, saveForReprint, printReceipt as thermalPrint, isAutoPrintOn, getSavedReceipt, dismissFallbackWarning } from '@/lib/thermal-printer'
 import { applyShopSettingsToDevice } from '@/lib/shop-device-settings'
 import { NETWORK_TIMEOUT_MS, offlineCheckoutArgs, MENU_CACHE_KEY, refreshCartItem, lineUnitPrice, cartKeyOf, pickVariant, queueErrText, heldErrText, serverNotReached, HELD_PRACTICE, sweetnessCode, BLACK, GOLD, RED, fmtLak, DISCOUNT_PRESETS } from '@/components/pos/terminal/helpers'
-import type { Recipe, Category, CartItem, SuccessData, PosSettings, DiscountKey, QueueEntry, TodayOrder, HeldOrder, BeforeInstallPromptEvent, MenuVariant, PopupLine, PaymentMethod, QueueAction } from '@/components/pos/terminal/types'
+import type { Recipe, Category, CartItem, SuccessData, PosSettings, DiscountKey, QueueEntry, TodayOrder, HeldBill, HeldOrder, BeforeInstallPromptEvent, MenuVariant, PopupLine, PaymentMethod, QueueAction } from '@/components/pos/terminal/types'
 import { CustomPopup } from '@/components/pos/terminal/CustomPopup'
 import { ChargePopup } from '@/components/pos/terminal/ChargePopup'
 import { SettingsPopup } from '@/components/pos/terminal/SettingsPopup'
@@ -668,7 +668,7 @@ export default function POSClient() {
   }, [])
 
   // The same bill keeps its id when holding is tried again, so it cannot be held twice. The same bill means the same
-  // items, not the same cart object: a menu refresh replaces that. A practice bill kept as a real one is another bill,
+  // items and discount, not the same cart object: a menu refresh replaces that. A practice bill kept as a real one is another bill,
   // and so is whatever comes after an empty bill.
   const holdTry = useRef<{ bill: string; id: string } | null>(null)
   useEffect(() => { if (cart.length === 0) holdTry.current = null }, [cart])
@@ -676,13 +676,18 @@ export default function POSClient() {
     if (cart.length === 0 || holdSaving) return
     setHoldSaving(true)
     setHeldErr(null)
-    const bill = JSON.stringify([testMode, cart.map(i => [i.cartKey, i.qty])])
+    const extras: HeldBill = {
+      discount: discountPreset ? { preset: discountPreset, amount: discountOtherAmt, reason: discountOtherReason } : null,
+      customer: selectedCustomer,
+    }
+    const bill = JSON.stringify([testMode, cart.map(i => [i.cartKey, i.qty]), extras.discount, extras.customer?.id])
     if (holdTry.current?.bill !== bill) holdTry.current = { bill, id: crypto.randomUUID() }
     const { error, status } = await authClient.from('held_orders').insert({
       id:            holdTry.current.id,
       table_number:  tableName  || null,
       customer_name: customerName || null,
       cart_items:    cart,
+      bill:          extras,
       total_lak:     finalTotal,
       note:          testMode ? HELD_PRACTICE : null,
     }).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
@@ -722,6 +727,12 @@ export default function POSClient() {
       // RLS refuses a delete by removing 0 rows (a viewer account), not with an error
       if (!data?.length && !unsure) { setHeldErr('เรียกคืนไม่ได้: บิลนี้ถูกเรียกคืน/ลบไปแล้ว หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์'); return false }
       setCart(held.cart_items)
+      if (held.bill) {
+        setDiscountPreset(held.bill.discount?.preset ?? '')
+        setDiscountOtherAmt(held.bill.discount?.amount ?? '')
+        setDiscountOtherReason(held.bill.discount?.reason ?? '')
+        if (held.bill.customer) setSelectedCustomer(held.bill.customer)
+      }
       if (practice && !practiceNow.current) practiceOver() // ended while waiting: ask about these items too
       // most likely taken by our own lost request, but another tablet could have: the list stays open to say so
       if (!data?.length) { setHeldErr(t('heldUnsure', lang)); return false }
