@@ -98,9 +98,9 @@ export const HELP = {
     en: help('Hold this bill', 'Puts this bill aside so you can serve the next customer', 'The customer is still choosing or went to get money', 'Yes. Press "Bring back a bill" to go on with it'),
   },
   takeMoney: {
-    th: help('รับเงิน', 'เปิดหน้ารับเงิน เลือกเงินสด QR โอน หรือแยกจ่าย บิลบันทึกเมื่อกดยืนยันในหน้านั้น', 'ลูกค้าสั่งครบและพร้อมจ่าย', 'ได้ ก่อนยืนยันกดปิดได้ หลังยืนยันต้องยกเลิกบิลด้วย PIN ผู้จัดการ'),
-    lo: help('ຮັບເງິນ', 'ເປີດໜ້າຮັບເງິນ ເລືອກເງິນສົດ QR ໂອນ ຫຼື ແຍກຈ່າຍ ບິນບັນທຶກເມື່ອກົດຢືນຢັນໃນໜ້ານັ້ນ', 'ລູກຄ້າສັ່ງຄົບ ແລະ ພ້ອມຈ່າຍ', 'ໄດ້ ກ່ອນຢືນຢັນກົດປິດໄດ້ ຫຼັງຢືນຢັນຕ້ອງຍົກເລີກບິນດ້ວຍ PIN ຜູ້ຈັດການ'),
-    en: help('Take payment', 'Opens the payment window: cash, QR, transfer or split. The bill is saved when you confirm there', 'The order is complete and the customer is ready to pay', 'Yes, close the window before you confirm. After that a manager PIN is needed to cancel the bill'),
+    th: help('รับเงิน', 'เปิดหน้ารับเงิน เลือกเงินสด QR โอน หรือจ่ายสองแบบ บิลบันทึกเมื่อกดยืนยันในหน้านั้น', 'ลูกค้าสั่งครบและพร้อมจ่าย', 'ได้ ก่อนยืนยันกดปิดได้ หลังยืนยันต้องยกเลิกบิลด้วย PIN ผู้จัดการ'),
+    lo: help('ຮັບເງິນ', 'ເປີດໜ້າຮັບເງິນ ເລືອກເງິນສົດ QR ໂອນ ຫຼື ຈ່າຍສອງແບບ ບິນບັນທຶກເມື່ອກົດຢືນຢັນໃນໜ້ານັ້ນ', 'ລູກຄ້າສັ່ງຄົບ ແລະ ພ້ອມຈ່າຍ', 'ໄດ້ ກ່ອນຢືນຢັນກົດປິດໄດ້ ຫຼັງຢືນຢັນຕ້ອງຍົກເລີກບິນດ້ວຍ PIN ຜູ້ຈັດການ'),
+    en: help('Take payment', 'Opens the payment window: cash, QR, transfer or pay in two ways. The bill is saved when you confirm there', 'The order is complete and the customer is ready to pay', 'Yes, close the window before you confirm. After that a manager PIN is needed to cancel the bill'),
   },
   viewBill: {
     th: help('ดูบิล', 'เปิดบิลเต็มจอ เพื่อแก้รายการ ใส่ส่วนลด หรือพักบิล', 'ใช้บนโทรศัพท์ ก่อนรับเงิน', 'เปิดดูไม่เปลี่ยนอะไร'),

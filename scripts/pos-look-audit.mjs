@@ -26,8 +26,12 @@ export function audit() {
     const r = el.getBoundingClientRect()
     // words that run out over the edge of their button, on top of the next one
     if (el.tagName === 'BUTTON' && el.textContent.trim()) {
-      const words = document.createRange(); words.selectNodeContents(el); const w = words.getBoundingClientRect()
-      if (w.left < r.left - 1 || w.right > r.right + 1 || w.top < r.top - 1 || w.bottom > r.bottom + 1) out.spill.push(`${el.textContent.slice(0, 30)} ${Math.round(w.width)}x${Math.round(w.height)} in ${Math.round(r.width)}x${Math.round(r.height)}`)
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const words = document.createRange(); words.selectNodeContents(n); const w = words.getBoundingClientRect(), box = n.parentElement
+        if (!w.width || getComputedStyle(box).textOverflow === 'ellipsis') continue // hidden, or cut with "..." on purpose
+        if (w.left < r.left - 1 || w.right > r.right + 1 || w.top < r.top - 1 || w.bottom > r.bottom + 1) out.spill.push(`${n.data.slice(0, 30)} ${Math.round(w.width)}x${Math.round(w.height)} in ${Math.round(r.width)}x${Math.round(r.height)}`)
+      }
     }
     if (r.width < 43.5 || r.height < 43.5) out.small.push(`${el.ariaLabel ?? el.textContent.slice(0, 20)} ${Math.round(r.width)}x${Math.round(r.height)}`)
   }

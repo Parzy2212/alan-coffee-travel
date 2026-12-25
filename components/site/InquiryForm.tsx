@@ -30,7 +30,7 @@ export default function InquiryForm({ kind, about, guideId, experienceId, onSave
   })
   const applying = kind === 'guide_application'
   const message = applying
-    ? [form.province && `Province: ${form.province}`, form.specialties && `Specialties: ${form.specialties}`, form.message].filter(Boolean).join('\n')
+    ? [form.province && `Province: ${form.province}`, form.specialties && `Specialties: ${form.specialties}`, form.message && `Languages and other: ${form.message}`].filter(Boolean).join('\n')
     : form.message
 
   async function submit(e: FormEvent) {

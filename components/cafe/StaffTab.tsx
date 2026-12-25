@@ -172,7 +172,7 @@ function StaffPerfView() {
 
   useEffect(() => {
     authClient.rpc('get_staff_analytics').then(({ data, error }) => {
-      setLoadErr(error ? `โหลดประสิทธิภาพพนักงานไม่ได้: ${dbErrorText(error)}` : '')
+      setLoadErr(error ? `โหลดข้อมูลมาสายและชั่วโมงงานไม่ได้: ${dbErrorText(error)}` : '')
       setRows((data ?? []) as StaffAnalytics[])
       setLoading(false)
     })

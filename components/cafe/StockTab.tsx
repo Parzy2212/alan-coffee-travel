@@ -843,7 +843,7 @@ export default function StockTab() {
       {showForm && (
         <div style={{ marginBottom: 20, padding: 20, backgroundColor: '#0d0d0d', border: `1px solid ${GOLD}33`, borderRadius: 12 }}>
           <div style={{ fontSize: 12, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 16 }}>เพิ่มวัตถุดิบใหม่</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginBottom: 12 }}>เพิ่มแล้วเริ่มที่ 0 — ใส่จำนวนที่มีด้วยปุ่ม “+ รับของ” หรือ “ยอดตั้งต้น” เพื่อให้มีประวัติและลงรายจ่ายถูก</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginBottom: 12 }}>เพิ่มแล้วเริ่มที่ 0 — ใส่จำนวนที่มีด้วยปุ่ม “+ รับของเข้า” หรือ “ยอดตั้งต้น” เพื่อให้มีประวัติและลงรายจ่ายถูก</div>
           <InventoryFormFields data={newData} onChange={setNewData} />
           <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
             <button onClick={createItem} disabled={saving} style={btnStyle(GOLD)}>{saving ? 'กำลังบันทึก...' : 'บันทึก'}</button>
