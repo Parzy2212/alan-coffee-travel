@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { TRIP_CARD_COLUMNS } from '../TripList'
 import type { Guide } from '@/lib/guide-text'
-import { GUIDES_OPEN } from '@/lib/guides-open'
+import { GUIDES_OPEN } from '@/lib/open-parts'
 import ExperienceDetailClient, { type Trip } from './ExperienceDetailClient'
 
 export const runtime = 'edge'

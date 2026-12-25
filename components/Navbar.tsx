@@ -3,7 +3,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useLang, type Lang } from '@/contexts/LanguageContext'
 import { tr } from '@/lib/translations'
-import { GUIDES_OPEN } from '@/lib/guides-open'
+import { GUIDES_OPEN } from '@/lib/open-parts'
 import { whatsappUrl } from '@/lib/contact'
 import s from './site/site.module.css'
 

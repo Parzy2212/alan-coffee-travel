@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { GUIDES_OPEN } from '@/lib/guides-open'
+import { GUIDES_OPEN } from '@/lib/open-parts'
 
 export const dynamic = 'force-static'
 

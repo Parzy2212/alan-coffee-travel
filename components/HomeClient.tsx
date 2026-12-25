@@ -2,7 +2,7 @@
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import { useLang } from '@/contexts/LanguageContext'
-import { GUIDES_OPEN } from '@/lib/guides-open'
+import { GUIDES_OPEN, ROOMS_OPEN } from '@/lib/open-parts'
 import { tr } from '@/lib/translations'
 import { PLACE_SLUG, type HomeData } from '@/lib/home-data'
 import { SOURCES } from '@/content/stories'
@@ -89,7 +89,7 @@ export default function HomeClient({ data }: { data: HomeData }) {
           </div>
         </section>
 
-        {data.airbnbUrl && (
+        {ROOMS_OPEN && data.airbnbUrl && (
           <section className={s.stay}>
             <div className={site.wrap}>
               <div><h2>{tr('home_stay_title', lang)}</h2><p>{tr('home_stay_text', lang)}</p></div>
