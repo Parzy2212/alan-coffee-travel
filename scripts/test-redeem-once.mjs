@@ -25,7 +25,7 @@ async function run(name, width, steps) {
     const t = u.pathname.replace('/rest/v1/', '')
     if (t === 'shop_users') return { status: 200, body: [{ shop_id: SHOP, role: 'owner', active: true, email: 'x@local.test', user_id: USER }] }
     if (t === 'rpc/crm_list_customers') return { status: 200, body: [{ ...customer }] }
-    if (t.startsWith('rpc/crm_redeem_points')) { const a = q.postDataJSON(); s.sent.push(a); const r = redeem(a); return s.lose-- > 0 ? { status: 503, body: { message: 'the answer got lost' } } : r }
+    if (t.startsWith('rpc/crm_redeem_points')) { const a = q.postDataJSON(); s.sent.push(t); const r = redeem(a); return s.lose-- > 0 ? { status: 503, body: { message: 'the answer got lost' } } : r }
     // the dashboard opens first and needs whole answers
     if (t === 'rpc/sales_summary') return { status: 200, body: { ...SUM, days: [{ day: q.postDataJSON().p_to, ...SUM }], menus: [] } }
     if (t === 'rpc/get_queue_performance') return { status: 200, body: { peak_hour: 9, orders_per_hour: 1 } }
@@ -44,7 +44,7 @@ for (const width of [390, 1366]) {
     s.lose = 1; await u.open(300); await u.yes(); await p.waitForTimeout(800)
     check(`${width}: says it is not known, and that pressing again is safe`, await p.getByText('ยังไม่รู้ว่าหักแต้มแล้วหรือยัง').count() === 1)
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/lost-${width}.png` })
-    await u.yes(); await u.gone(); check(`${width}: pressed again: the points are taken once`, s.customer.loyalty_points === 700 && s.sent.length === 2, `${s.customer.loyalty_points} left`)
+    await u.yes(); await u.gone(); check(`${width}: pressed again: the points are taken once`, s.customer.loyalty_points === 700 && s.sent.join() === 'rpc/crm_redeem_points_once,rpc/crm_redeem_points_once', `${s.customer.loyalty_points} left`)
     await u.open(300); await u.yes(); await u.gone(); check(`${width}: the same amount later is a redemption of its own`, s.customer.loyalty_points === 400, `${s.customer.loyalty_points} left`)
   })
   await run(`${width}: another amount after a lost answer`, width, async (p, s, u) => {
