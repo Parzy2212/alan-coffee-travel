@@ -18,6 +18,8 @@ export const APP_NAV: AppNavGroup[] = [
   { label: 'ภาพรวม', items: [
     { href: '/cafe?tab=dashboard', label: 'ภาพรวมวันนี้', icon: '📊' },
     { href: '/owner',              label: 'ภาพรวม (มือถือ)', icon: '📱' },
+    // /admin asks for its own password; without this line nothing in the shop app leads to the till's reports
+    { href: '/admin',              label: 'ปัญหาจากหน้าขาย · ข้อความลูกค้า', icon: '📨' },
   ]},
   { label: 'เมนู', items: [
     { href: '/cafe?tab=menu',       label: 'เมนูและราคา', icon: '🍽️' },

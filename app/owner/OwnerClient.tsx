@@ -9,6 +9,7 @@ import {
 } from '@/lib/today-stats'
 import { fetchSalesSummary, laoDate } from '@/lib/sales-summary'
 import { greeting } from '@/lib/greeting'
+import { fmtLAK } from '@/components/cafe/shared'
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 const GOLD   = '#c9a84c'
@@ -56,6 +57,11 @@ function HeroCard({ stats }: { stats: TodayStats | null }) {
       {ch && (
         <div style={{ fontSize: 14, fontWeight: 700, color: ch.up ? GREEN : RED, marginBottom: 10 }}>
           {ch.up ? '▲' : '▼'} {ch.pct}% จากเมื่อวาน
+        </div>
+      )}
+      {stats && (
+        <div style={{ fontSize: 16, color: 'rgba(255,255,255,0.8)', marginBottom: 10 }}>
+          เมื่อวานทั้งวัน {fmtLAK(stats.yesterdayRevenue)}
         </div>
       )}
       <div style={{ display: 'flex', gap: 24, marginTop: 8 }}>

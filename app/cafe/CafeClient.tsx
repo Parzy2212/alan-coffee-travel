@@ -222,7 +222,7 @@ const inputStyle: React.CSSProperties = {
   backgroundColor: '#1a1a1a',
   border: '1px solid rgba(255,255,255,0.12)',
   borderRadius: 7, color: '#fff', fontSize: 14,
-  padding: '8px 12px', outline: 'none', boxSizing: 'border-box', width: '100%',
+  padding: '8px 12px', boxSizing: 'border-box', width: '100%',
 }
 
 const labelStyle: React.CSSProperties = {
@@ -322,7 +322,7 @@ function KPICard({
       display: 'flex', flexDirection: 'column', gap: 5, position: 'relative',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
-        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.38)', letterSpacing: '2px', textTransform: 'uppercase' }}>{label}</div>
+        <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)' }}>{label}</div>
         {tooltip && (
           <div style={{ position: 'relative', flexShrink: 0 }}>
             <span
@@ -566,7 +566,7 @@ function DashboardTab() {
       </div>
 
       {/* ── Section 1: KPI Cards ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
+      <div className="cafe-kpis" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
         <KPICard
           label={`ยอดขาย (${periodLabel})`}
           value={!sales ? UNREAD : sales.bills === 0 ? '—' : fmtLAK(sales.net)}
@@ -575,6 +575,13 @@ function DashboardTab() {
           accent
           tooltip={`ยอดบิลที่ชำระแล้ว${periodText} หลังหักส่วนลด (ไม่รวมบิลยกเลิกและบิลทดสอบ)`}
         />
+        {period === 'today' && (
+          <KPICard
+            label="ยอดขายเมื่อวาน (ทั้งวัน)"
+            value={yesterday ? fmtLAK(yesterday.net) : UNREAD}
+            tooltip="ยอดบิลที่ชำระแล้วเมื่อวานทั้งวัน หลังหักส่วนลด"
+          />
+        )}
         <KPICard
           label={`กำไรขั้นต้น (${periodLabel})`}
           value={!sales ? UNREAD : sales.bills === 0 ? '—' : sales.profit === null ? 'ไม่มีข้อมูลต้นทุน' : fmtLAK(sales.profit)}
@@ -3309,6 +3316,8 @@ export default function CafeClient() {
     <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: BLACK, color: '#fff', fontFamily: 'var(--font-body, Inter, sans-serif)' }}>
       <style>{`
         .cafe-menu-btn, .cafe-nav-backdrop { display: none; }
+        /* wide enough on a computer that an amount and its sign stay on one line; a phone keeps two cards in a row */
+        @media (min-width: 768px) { .cafe-kpis { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) !important; } }
         @media (max-width: 767px) {
           .cafe-sidebar { position: fixed !important; left: 0; top: 0; height: 100dvh !important; z-index: 210; transform: translateX(-100%); visibility: hidden; transition: transform 0.2s, visibility 0s 0.2s; }
           .cafe-sidebar.open { transform: none; visibility: visible; transition: transform 0.2s; box-shadow: 0 0 40px rgba(0,0,0,0.6); }

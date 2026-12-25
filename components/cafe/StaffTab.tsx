@@ -721,6 +721,7 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
 
     let statusBadgeLabel = staffStatusLabel('none')
     let statusBadgeColor = 'rgba(255,255,255,0.3)'
+    const lateBy = s.is_active && t?.late_minutes && t.late_minutes > 0 ? ` ${t.late_minutes} นาที` : ''
     if (!s.is_active) {
       statusBadgeLabel = 'ปิดใช้งาน'
       statusBadgeColor = RED
@@ -772,7 +773,7 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
                 fontSize: 10, padding: '2px 7px', borderRadius: 99,
                 color: statusBadgeColor, backgroundColor: `${statusBadgeColor}18`,
               }}>
-                {statusBadgeLabel}
+                {statusBadgeLabel}{lateBy}
               </span>
             </div>
             {t?.clock_in && (

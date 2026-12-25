@@ -8,6 +8,7 @@ import { EmployeeCard } from '@/components/shop/EmployeeCard'
 import { AddEmployeeModal } from '@/components/shop/AddEmployeeModal'
 import { EditEmployeeModal, type EmployeeRow } from '@/components/shop/EditEmployeeModal'
 import { stillOpenTooLong } from '@/lib/shift-hours'
+import { useSoloMode } from '@/lib/solo-mode'
 import { EmployeeHistoryModal } from '@/components/shop/EmployeeHistoryModal'
 
 const GOLD = '#c9a84c'
@@ -25,6 +26,7 @@ export default function EmployeesPage() {
   const { shopId, role: myRole, loading: shopLoading, error: shopError } = useShop(true)
   // managers handle cashier employees only (migration 080); the database refuses the rest
   const roles: EmployeeRow['role'][] = myRole === 'owner' ? ['cashier', 'manager'] : ['cashier']
+  const { solo } = useSoloMode()
   const [employees, setEmployees] = useState<EmployeeRow[]>([])
   // employee id -> hourly rate; null = not loaded (managers never load it: pay is owner-only since 082)
   const [rates, setRates] = useState<Map<string, number | null> | null>(null)
@@ -160,6 +162,12 @@ export default function EmployeesPage() {
           <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)' }}>
             {totalActive} คน{totalWorking > 0 ? ` • ${totalWorking} กำลังทำงาน` : ''}
           </div>
+          {/* lateness is worked out on the attendance tab; people look for it here first */}
+          {!solo && (
+            <a href="/cafe?tab=staff" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 14, color: GOLD }}>
+              ใครมาวันนี้ ใครมาสาย →
+            </a>
+          )}
         </div>
         <button
           onClick={() => setModal({ type: 'add' })}

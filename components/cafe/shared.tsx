@@ -408,7 +408,7 @@ export const inputStyle: React.CSSProperties = {
   backgroundColor: '#1a1a1a',
   border: '1px solid rgba(255,255,255,0.12)',
   borderRadius: 7, color: '#fff', fontSize: 14,
-  padding: '8px 12px', outline: 'none', boxSizing: 'border-box', width: '100%',
+  padding: '8px 12px', boxSizing: 'border-box', width: '100%',
 }
 
 export const labelStyle: React.CSSProperties = {
