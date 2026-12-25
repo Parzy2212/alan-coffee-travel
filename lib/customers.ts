@@ -1,4 +1,6 @@
+import { NETWORK_TIMEOUT_MS } from './network-status'
 import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from './supabase-auth'
+import { serverNotReached } from '@/components/pos/terminal/helpers'
 
 export type VipTier = 'regular' | 'silver' | 'gold' | 'platinum'
 
@@ -63,6 +65,7 @@ function customerError(e: { code?: string; message: string }): Error {
     return new Error(`ค้นเบอร์ที่ไม่มีในระบบบ่อยเกินไป รออีก ${s ?? '60'} วินาทีแล้วลองใหม่`)
   }
   if (e.message.includes('POINTS_NOT_ENOUGH')) return new Error('คะแนนไม่เพียงพอ')
+  if (e.message.includes('REQUEST_ID_USED')) return new Error('ครั้งก่อนหักแต้มไปแล้ว ปิดหน้าต่างนี้ แล้วดูแต้มล่าสุดก่อนแลกใหม่')
   if (e.message.includes('POINTS_INVALID')) return new Error('คะแนนต้องเป็นทวีคูณของ 100')
   return new Error(e.message)
 }
@@ -187,10 +190,12 @@ export async function updateCustomer(
 }
 
 // One step in the database: checks the balance, lowers it and records it together. Returns the new balance.
-export async function redeemPoints(customerId: string, points: number, description?: string): Promise<number> {
-  const { data, error } = await authClient.rpc('crm_redeem_points', {
-    p_customer: customerId, p_points: points, p_description: description ?? null,
-  })
+// The same requestId is taken once, however often it is sent (136): no answer does not mean the points were not taken.
+export async function redeemPoints(requestId: string, customerId: string, points: number, description: string): Promise<number> {
+  const { data, error, status } = await authClient.rpc('crm_redeem_points_once', {
+    p_customer: customerId, p_points: points, p_description: description, p_request_id: requestId,
+  }).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
+  if (error && serverNotReached(status)) throw new Error('เน็ตหลุด ยังไม่รู้ว่าหักแต้มแล้วหรือยัง กดยืนยันอีกครั้งได้ แต้มไม่ถูกหักซ้ำ')
   if (error) throw customerError(error)
   return data as number
 }

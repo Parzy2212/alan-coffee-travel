@@ -30,6 +30,8 @@ export function CustomersTab() {
   const [showAdd,   setShowAdd]   = useState(false)
 
   const [redeemCustomer, setRedeemCustomer] = useState<Customer | null>(null)
+  // one per opening of the window: pressing again in it is the same redemption, opening it again is a new one
+  const [redeemId,       setRedeemId]       = useState('')
   const [redeemPts,      setRedeemPts]      = useState('')
   const [redeemMsg,      setRedeemMsg]      = useState('')
   const [redeeming,      setRedeeming]      = useState(false)
@@ -64,6 +66,13 @@ export function CustomersTab() {
     return list
   }, [customers, filter, sort])
 
+  function closeRedeem() {
+    if (redeeming) return
+    setRedeemCustomer(null); setRedeemPts('')
+    // after a try that failed the points on the list may be old
+    if (redeemMsg) void load(search)
+  }
+
   async function redeemSubmit() {
     if (!redeemCustomer) return
     const pts = parseInt(redeemPts)
@@ -73,7 +82,7 @@ export function CustomersTab() {
     setRedeeming(true); setRedeemMsg('')
     const lak = Math.floor(pts / POINTS_RATE) * POINTS_VALUE
     try {
-      await redeemPoints(redeemCustomer.id, pts, `Redeemed ${pts} pts for ${lak.toLocaleString()} LAK discount`)
+      await redeemPoints(redeemId, redeemCustomer.id, pts, `Redeemed ${pts} pts for ${lak.toLocaleString()} LAK discount`)
     } catch (e) {
       setRedeemMsg(e instanceof Error ? e.message : 'แลกคะแนนไม่สำเร็จ')
       setRedeeming(false)
@@ -153,7 +162,7 @@ export function CustomersTab() {
               />
               {/* Redeem button overlay */}
               <button
-                onClick={e => { e.stopPropagation(); setRedeemCustomer(c); setRedeemPts(''); setRedeemMsg('') }}
+                onClick={e => { e.stopPropagation(); setRedeemCustomer(c); setRedeemId(crypto.randomUUID()); setRedeemPts(''); setRedeemMsg('') }}
                 disabled={c.loyalty_points < POINTS_RATE}
                 style={{
                   position: 'absolute', right: 14, bottom: 14,
@@ -195,7 +204,7 @@ export function CustomersTab() {
       {redeemCustomer && (
         <div
           style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 600, padding: 16 }}
-          onClick={e => { if (e.target === e.currentTarget) { setRedeemCustomer(null); setRedeemPts('') } }}
+          onClick={e => { if (e.target === e.currentTarget) closeRedeem() }}
         >
           <div style={{ width: '100%', maxWidth: 380, padding: 28, borderRadius: 18, backgroundColor: '#141414', border: `1px solid ${GOLD}44`, display: 'flex', flexDirection: 'column', gap: 18 }}>
             <div style={{ fontSize: 16, fontWeight: 800, color: GOLD }}>แลกคะแนน</div>
@@ -223,7 +232,7 @@ export function CustomersTab() {
               <button onClick={() => void redeemSubmit()} disabled={redeeming} style={{ flex: 1, padding: '11px 0', borderRadius: 9, border: 'none', backgroundColor: GREEN, color: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer', opacity: redeeming ? 0.6 : 1 }}>
                 {redeeming ? 'กำลังดำเนินการ...' : 'ยืนยันการแลก'}
               </button>
-              <button onClick={() => { setRedeemCustomer(null); setRedeemPts('') }} style={{ padding: '11px 20px', borderRadius: 9, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.45)', cursor: 'pointer', fontSize: 13 }}>ยกเลิก</button>
+              <button onClick={closeRedeem} disabled={redeeming} style={{ padding: '11px 20px', borderRadius: 9, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.45)', cursor: 'pointer', fontSize: 13 }}>ยกเลิก</button>
             </div>
           </div>
         </div>
