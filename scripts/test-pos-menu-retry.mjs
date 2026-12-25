@@ -50,6 +50,7 @@ async function priceRefused(x, look) {
   await p.getByRole('button', { name: look === 'new' ? /^โอน/ : /โอน/ }).first().click(); await p.getByRole('button', { name: look === 'new' ? 'QR โค้ด' : /QR/ }).first().click()
   await p.context().setOffline(true); await p.waitForTimeout(400); await p.keyboard.press('Enter'); await p.waitForTimeout(1200)
   check(`${look}: refused: cannot be confirmed again, by key or button`, await p.locator('button:disabled', { hasText: look === 'new' ? 'เงินเข้าแล้ว' : 'ยืนยันรับเงิน' }).count() === 1 && await seen(p.getByText(/บิลนี้ยังไม่ถูกบันทึก ปิดหน้าต่างนี้/), 'visible', 1000))
+  check(`${look}: refused, no internet: not told to take the money as usual`, !await p.getByText('รับเงินได้ตามปกติ').count())
   await p.context().setOffline(false); await p.waitForTimeout(400)
   await p.keyboard.press('Escape'); await p.waitForTimeout(500)
   check(`${look}: refused: closed, the bill has the new price`, await cart(p) === String(LATER), await cart(p)); state.refuse = null

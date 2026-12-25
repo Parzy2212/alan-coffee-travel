@@ -7,6 +7,7 @@ import { AuthProvider } from '@/contexts/AuthContext'
 import { PWAProvider } from '@/components/PWAProvider'
 import { InstallPrompt } from '@/components/InstallPrompt'
 import { FACEBOOK_URL, PHONE } from '@/lib/contact'
+import { ROOMS_OPEN } from '@/lib/open-parts'
 import './fonts.css'
 import './globals.css'
 
@@ -59,7 +60,7 @@ const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
     {
-      '@type': 'LodgingBusiness', // the café and the tours are not open yet
+      '@type': ROOMS_OPEN ? 'LodgingBusiness' : 'LocalBusiness', // the café and the tours are not open yet
       '@id': `${BASE_URL}/#business`,
       name: 'Alan Coffee & Travel',
       alternateName: [

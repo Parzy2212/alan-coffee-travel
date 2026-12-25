@@ -17,7 +17,7 @@ const TRIP = { id: 'e1', slug: 'test-trip', title_en: 'Test Trip', status: 'acti
 let down = false
 const database = createServer((req, res) => {
   const url = new URL(req.url, 'http://x'), slug = url.searchParams.get('slug')
-  const rows = url.pathname.endsWith('/destinations') && (!slug || slug === `eq.${PLACE.slug}`) ? [PLACE] : slug === `eq.${TRIP.slug}` ? [TRIP] : []
+  const rows = url.pathname.endsWith('/destinations') && (!slug || slug === `eq.${PLACE.slug}`) ? [PLACE] : slug === `eq.${TRIP.slug}` ? [TRIP] : url.pathname.endsWith('/site_settings') ? [{ key: 'airbnb_url', value: 'https://www.airbnb.com/rooms/123' }] : []
   const headers = { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
   if (down) return res.writeHead(400, headers).end('{"message":"down","code":"XX000"}')
   res.writeHead(200, headers).end(JSON.stringify(rows))
@@ -70,6 +70,10 @@ test('guides are hidden: old links go home, for now only, and no page or the sit
   const trip = await read('/experiences/test-trip')
   assert.equal(trip.status, 200)
   assert.ok(!/Hidden Name|hidden-slug/.test(trip.html), 'the name of a trip\'s guide is in the page source')
+})
+
+test('rooms are hidden: no page names them, its source included', async () => {
+  for (const path of LISTED) assert.ok(!/airbnb\.com|LodgingBusiness|ห้องพัก/i.test((await read(path)).html), path)
 })
 
 test('unknown addresses are real 404s', async () => {
