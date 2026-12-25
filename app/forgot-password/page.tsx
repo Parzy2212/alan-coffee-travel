@@ -8,12 +8,11 @@ const GOLD = '#c9a84c'
 const inp: React.CSSProperties = {
   width: '100%',
   backgroundColor: 'rgba(255,255,255,0.05)',
-  border: '1px solid rgba(255,255,255,0.1)',
+  border: '1px solid rgba(255,255,255,0.42)',
   borderRadius: 10,
   padding: '14px 16px',
   color: 'white',
   fontSize: 15,
-  outline: 'none',
   boxSizing: 'border-box',
   fontFamily: 'inherit',
   transition: 'border-color 0.15s',
@@ -86,10 +85,10 @@ export default function ForgotPasswordPage() {
         <Link href="/" style={{ textDecoration: 'none' }}>
           <div style={{ fontSize: 28, fontWeight: 800, color: GOLD, fontFamily: 'var(--font-heading)', letterSpacing: '-0.5px' }}>
             ALAN
-            <span style={{ color: 'rgba(201,168,76,0.5)', fontSize: 13, letterSpacing: '3px', fontWeight: 600, marginLeft: 10 }}>CafeOS</span>
+            <span style={{ color: 'rgba(201,168,76,0.8)', fontSize: 13, letterSpacing: '3px', fontWeight: 600, marginLeft: 10 }}>CafeOS</span>
           </div>
         </Link>
-        <p style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12, marginTop: 6 }}>ระบบจัดการร้านกาแฟ</p>
+        <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12, marginTop: 6 }}>ระบบจัดการร้านกาแฟ</p>
       </div>
 
       {/* Card */}
@@ -104,16 +103,17 @@ export default function ForgotPasswordPage() {
             <h1 style={{ color: 'white', fontWeight: 800, fontSize: 24, marginBottom: 6, fontFamily: 'var(--font-heading)' }}>
               ลืมรหัสผ่าน?
             </h1>
-            <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: 14, marginBottom: 28, lineHeight: 1.6 }}>
+            <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14, marginBottom: 28, lineHeight: 1.6 }}>
               ใส่อีเมลที่ใช้สมัคร เราจะส่งลิงก์รีเซ็ตไปให้
             </p>
 
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
-                <label style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, fontWeight: 600, letterSpacing: '0.5px', display: 'block', marginBottom: 6 }}>
+                <label htmlFor="forgot-email" style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12, fontWeight: 600, letterSpacing: '0.5px', display: 'block', marginBottom: 6 }}>
                   อีเมล
                 </label>
                 <input
+                  id="forgot-email"
                   type="email"
                   placeholder="your@email.com"
                   value={email}
@@ -172,7 +172,7 @@ export default function ForgotPasswordPage() {
                 <br />
                 กรุณาตรวจสอบ <strong style={{ color: 'rgba(255,255,255,0.9)' }}>inbox</strong> และ <strong style={{ color: 'rgba(255,255,255,0.9)' }}>spam folder</strong>
                 <br />
-                <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: 12 }}>ลิงก์จะหมดอายุใน 1 ชั่วโมง</span>
+                <span style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12 }}>ลิงก์จะหมดอายุใน 1 ชั่วโมง</span>
               </p>
             </div>
 
@@ -203,9 +203,7 @@ export default function ForgotPasswordPage() {
         <div style={{ marginTop: submitted ? 0 : 24, textAlign: 'center' }}>
           <a
             href="/login"
-            style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13, textDecoration: 'none', transition: 'color 0.15s' }}
-            onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.6)')}
-            onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.3)')}
+            style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14, textDecoration: 'none', display: 'inline-block', padding: 12 }}
           >
             &larr; กลับไปเข้าสู่ระบบ
           </a>

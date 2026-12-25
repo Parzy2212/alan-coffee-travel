@@ -10,12 +10,11 @@ const GOLD = '#c9a84c'
 const inp: React.CSSProperties = {
   width: '100%',
   backgroundColor: 'rgba(255,255,255,0.05)',
-  border: '1px solid rgba(255,255,255,0.1)',
+  border: '1px solid rgba(255,255,255,0.42)',
   borderRadius: 10,
-  padding: '14px 44px 14px 16px',
+  padding: '14px 60px 14px 16px',
   color: 'white',
   fontSize: 15,
-  outline: 'none',
   boxSizing: 'border-box',
   fontFamily: 'inherit',
   transition: 'border-color 0.15s',
@@ -125,10 +124,10 @@ export default function ResetPasswordPage() {
         <Link href="/" style={{ textDecoration: 'none' }}>
           <div style={{ fontSize: 28, fontWeight: 800, color: GOLD, fontFamily: 'var(--font-heading)', letterSpacing: '-0.5px' }}>
             ALAN
-            <span style={{ color: 'rgba(201,168,76,0.5)', fontSize: 13, letterSpacing: '3px', fontWeight: 600, marginLeft: 10 }}>CafeOS</span>
+            <span style={{ color: 'rgba(201,168,76,0.8)', fontSize: 13, letterSpacing: '3px', fontWeight: 600, marginLeft: 10 }}>CafeOS</span>
           </div>
         </Link>
-        <p style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12, marginTop: 6 }}>ระบบจัดการร้านกาแฟ</p>
+        <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12, marginTop: 6 }}>ระบบจัดการร้านกาแฟ</p>
       </div>
 
       <div style={{
@@ -141,7 +140,7 @@ export default function ResetPasswordPage() {
         {/* Loading */}
         {status === 'loading' && (
           <div style={{ textAlign: 'center', padding: '20px 0' }}>
-            <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 14 }}>กำลังตรวจสอบลิงก์...</div>
+            <div style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14 }}>กำลังตรวจสอบลิงก์...</div>
           </div>
         )}
 
@@ -158,7 +157,7 @@ export default function ResetPasswordPage() {
             <h2 style={{ color: 'white', fontWeight: 800, fontSize: 20, fontFamily: 'var(--font-heading)', marginBottom: 10 }}>
               ลิงก์หมดอายุแล้ว
             </h2>
-            <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: 14, lineHeight: 1.6, marginBottom: 24 }}>
+            <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14, lineHeight: 1.6, marginBottom: 24 }}>
               ลิงก์รีเซ็ตรหัสผ่านนี้ใช้ไม่ได้หรือหมดอายุแล้ว
               <br />กรุณาขอลิงก์ใหม่
             </p>
@@ -193,7 +192,7 @@ export default function ResetPasswordPage() {
             <h2 style={{ color: 'white', fontWeight: 800, fontSize: 20, fontFamily: 'var(--font-heading)', marginBottom: 8 }}>
               รีเซ็ตรหัสผ่านสำเร็จ
             </h2>
-            <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: 14 }}>กำลังพาคุณไปหน้าเข้าสู่ระบบ...</p>
+            <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14 }}>กำลังพาคุณไปหน้าเข้าสู่ระบบ...</p>
           </div>
         )}
 
@@ -203,7 +202,7 @@ export default function ResetPasswordPage() {
             <h1 style={{ color: 'white', fontWeight: 800, fontSize: 24, marginBottom: 6, fontFamily: 'var(--font-heading)' }}>
               ตั้งรหัสผ่านใหม่
             </h1>
-            <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: 14, marginBottom: 28 }}>
+            <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14, marginBottom: 28 }}>
               เลือกรหัสผ่านที่แข็งแกร่งและจำง่าย
             </p>
 
@@ -211,11 +210,12 @@ export default function ResetPasswordPage() {
 
               {/* New password */}
               <div>
-                <label style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, fontWeight: 600, letterSpacing: '0.5px', display: 'block', marginBottom: 6 }}>
+                <label htmlFor="new-password" style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12, fontWeight: 600, letterSpacing: '0.5px', display: 'block', marginBottom: 6 }}>
                   รหัสผ่านใหม่
                 </label>
                 <div style={{ position: 'relative' }}>
                   <input
+                    id="new-password"
                     type={showPw ? 'text' : 'password'}
                     placeholder="อย่างน้อย 8 ตัวอักษร"
                     value={password}
@@ -228,10 +228,10 @@ export default function ResetPasswordPage() {
                     type="button"
                     onClick={() => setShowPw(v => !v)}
                     style={{
-                      position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)',
+                      position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)',
                       background: 'none', border: 'none', cursor: 'pointer',
-                      color: 'rgba(255,255,255,0.3)', fontSize: 12, fontFamily: 'inherit',
-                      padding: '2px 4px',
+                      color: 'rgba(255,255,255,0.65)', fontSize: 12, fontFamily: 'inherit',
+                      padding: 14,
                     }}
                   >
                     {showPw ? 'ซ่อน' : 'แสดง'}
@@ -258,7 +258,7 @@ export default function ResetPasswordPage() {
                     <div style={{ fontSize: 11, color: STRENGTH_CONFIG[strength].color }}>
                       {STRENGTH_CONFIG[strength].label}
                       {strength === 'weak' && password.length > 0 && (
-                        <span style={{ color: 'rgba(255,255,255,0.3)', marginLeft: 6 }}>— ต้องอย่างน้อย 8 ตัวอักษร</span>
+                        <span style={{ color: 'rgba(255,255,255,0.65)', marginLeft: 6 }}>— ต้องอย่างน้อย 8 ตัวอักษร</span>
                       )}
                     </div>
                   </div>
@@ -267,11 +267,12 @@ export default function ResetPasswordPage() {
 
               {/* Confirm password */}
               <div>
-                <label style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, fontWeight: 600, letterSpacing: '0.5px', display: 'block', marginBottom: 6 }}>
+                <label htmlFor="confirm-password" style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12, fontWeight: 600, letterSpacing: '0.5px', display: 'block', marginBottom: 6 }}>
                   ยืนยันรหัสผ่าน
                 </label>
                 <div style={{ position: 'relative' }}>
                   <input
+                    id="confirm-password"
                     type={showCf ? 'text' : 'password'}
                     placeholder="ใส่รหัสผ่านอีกครั้ง"
                     value={confirm}
@@ -279,17 +280,17 @@ export default function ResetPasswordPage() {
                     autoComplete="new-password"
                     style={{
                       ...inp,
-                      borderColor: mismatch ? 'rgba(255,77,77,0.5)' : 'rgba(255,255,255,0.1)',
+                      borderColor: mismatch ? '#ff6b6b' : 'rgba(255,255,255,0.42)',
                     }}
                   />
                   <button
                     type="button"
                     onClick={() => setShowCf(v => !v)}
                     style={{
-                      position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)',
+                      position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)',
                       background: 'none', border: 'none', cursor: 'pointer',
-                      color: 'rgba(255,255,255,0.3)', fontSize: 12, fontFamily: 'inherit',
-                      padding: '2px 4px',
+                      color: 'rgba(255,255,255,0.65)', fontSize: 12, fontFamily: 'inherit',
+                      padding: 14,
                     }}
                   >
                     {showCf ? 'ซ่อน' : 'แสดง'}

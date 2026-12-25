@@ -18,12 +18,11 @@ function safeNext(raw: string | null): string | null {
 const inp: React.CSSProperties = {
   width: '100%',
   backgroundColor: 'rgba(255,255,255,0.05)',
-  border: '1px solid rgba(255,255,255,0.1)',
+  border: '1px solid rgba(255,255,255,0.42)',
   borderRadius: 10,
   padding: '14px 16px',
   color: 'white',
   fontSize: 15,
-  outline: 'none',
   boxSizing: 'border-box',
   fontFamily: 'inherit',
   transition: 'border-color 0.15s',
@@ -96,10 +95,10 @@ export default function LoginPage() {
         <Link href="/" style={{ textDecoration: 'none' }}>
           <div style={{ fontSize: 28, fontWeight: 800, color: GOLD, fontFamily: 'var(--font-heading)', letterSpacing: '-0.5px' }}>
             ALAN
-            <span style={{ color: 'rgba(201,168,76,0.5)', fontSize: 13, letterSpacing: '3px', fontWeight: 600, marginLeft: 10 }}>CafeOS</span>
+            <span style={{ color: 'rgba(201,168,76,0.8)', fontSize: 13, letterSpacing: '3px', fontWeight: 600, marginLeft: 10 }}>CafeOS</span>
           </div>
         </Link>
-        <p style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12, marginTop: 6 }}>ระบบจัดการร้านกาแฟ</p>
+        <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12, marginTop: 6 }}>ระบบจัดการร้านกาแฟ</p>
       </div>
 
       {/* Card */}
@@ -132,7 +131,7 @@ export default function LoginPage() {
             <span style={{ fontSize: 18, flexShrink: 0 }}>✉️</span>
             <div>
               <div style={{ color: GOLD, fontSize: 13, fontWeight: 600 }}>คุณได้รับคำเชิญ</div>
-              <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 2 }}>
+              <div style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12, marginTop: 2 }}>
                 เข้าสู่ระบบเพื่อเข้าร่วมทีมที่ <span style={{ color: 'rgba(255,255,255,0.8)', fontWeight: 600 }}>{inviteShopName}</span>
               </div>
             </div>
@@ -142,16 +141,17 @@ export default function LoginPage() {
         <h1 style={{ color: 'white', fontWeight: 800, fontSize: 24, marginBottom: 6, fontFamily: 'var(--font-heading)' }}>
           เข้าสู่ระบบ
         </h1>
-        <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: 14, marginBottom: 28 }}>
+        <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14, marginBottom: 28 }}>
           {inviteShopName ? `เข้าสู่ระบบเพื่อตอบรับคำเชิญ` : 'เข้าสู่แดชบอร์ดร้านค้าของคุณ'}
         </p>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <label style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, fontWeight: 600, letterSpacing: '0.5px', display: 'block', marginBottom: 6 }}>
+            <label htmlFor="login-email" style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12, fontWeight: 600, letterSpacing: '0.5px', display: 'block', marginBottom: 6 }}>
               อีเมล
             </label>
             <input
+              id="login-email"
               type="email"
               placeholder="your@email.com"
               value={email}
@@ -164,19 +164,18 @@ export default function LoginPage() {
 
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
-              <label style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, fontWeight: 600, letterSpacing: '0.5px' }}>
+              <label htmlFor="login-password" style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12, fontWeight: 600, letterSpacing: '0.5px' }}>
                 รหัสผ่าน
               </label>
               <a
                 href="/forgot-password"
-                style={{ color: 'rgba(201,168,76,0.45)', fontSize: 12, textDecoration: 'none', transition: 'color 0.15s' }}
-                onMouseEnter={e => (e.currentTarget.style.color = 'rgba(201,168,76,0.75)')}
-                onMouseLeave={e => (e.currentTarget.style.color = 'rgba(201,168,76,0.45)')}
+                style={{ color: GOLD, fontSize: 14, textDecoration: 'underline', padding: '12px 0 12px 12px', margin: '-12px 0' }}
               >
                 ลืมรหัสผ่าน?
               </a>
             </div>
             <input
+              id="login-password"
               type="password"
               placeholder="••••••••"
               value={password}
@@ -215,7 +214,7 @@ export default function LoginPage() {
         </form>
 
         {inviteToken && (
-          <div style={{ marginTop: 24, textAlign: 'center', color: 'rgba(255,255,255,0.3)', fontSize: 13 }}>
+          <div style={{ marginTop: 24, textAlign: 'center', color: 'rgba(255,255,255,0.65)', fontSize: 13 }}>
             ยังไม่มีบัญชี?{' '}
             <a href={`/signup?invite=${encodeURIComponent(inviteToken)}`} style={{ color: GOLD, textDecoration: 'none', fontWeight: 600 }}>
               สมัครสมาชิก
@@ -225,7 +224,7 @@ export default function LoginPage() {
       </div>
 
       {/* Back to site */}
-      <Link href="/" style={{ marginTop: 24, color: 'rgba(255,255,255,0.2)', fontSize: 12, textDecoration: 'none' }}>
+      <Link href="/" style={{ marginTop: 12, color: 'rgba(255,255,255,0.65)', fontSize: 14, textDecoration: 'none', padding: 12 }}>
         ← กลับหน้าหลัก
       </Link>
     </main>

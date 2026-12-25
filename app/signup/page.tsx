@@ -12,18 +12,17 @@ const GOLD = '#c9a84c'
 const inp: React.CSSProperties = {
   width: '100%',
   backgroundColor: 'rgba(255,255,255,0.05)',
-  border: '1px solid rgba(255,255,255,0.1)',
+  border: '1px solid rgba(255,255,255,0.42)',
   borderRadius: 10,
   padding: '14px 16px',
   color: 'white',
   fontSize: 15,
-  outline: 'none',
   boxSizing: 'border-box',
   fontFamily: 'inherit',
 }
 
 const label: React.CSSProperties = {
-  color: 'rgba(255,255,255,0.5)',
+  color: 'rgba(255,255,255,0.65)',
   fontSize: 12,
   fontWeight: 600,
   letterSpacing: '0.5px',
@@ -93,7 +92,7 @@ export default function SignupPage() {
         <Link href="/" style={{ textDecoration: 'none' }}>
           <div style={{ fontSize: 28, fontWeight: 800, color: GOLD, fontFamily: 'var(--font-heading)', letterSpacing: '-0.5px' }}>
             ALAN
-            <span style={{ color: 'rgba(201,168,76,0.5)', fontSize: 13, letterSpacing: '3px', fontWeight: 600, marginLeft: 10 }}>CafeOS</span>
+            <span style={{ color: 'rgba(201,168,76,0.8)', fontSize: 13, letterSpacing: '3px', fontWeight: 600, marginLeft: 10 }}>CafeOS</span>
           </div>
         </Link>
       </div>
@@ -114,7 +113,7 @@ export default function SignupPage() {
             <span style={{ fontSize: 18, flexShrink: 0 }}>✉️</span>
             <div>
               <div style={{ color: GOLD, fontSize: 13, fontWeight: 600 }}>คุณได้รับคำเชิญ</div>
-              <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 2 }}>
+              <div style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12, marginTop: 2 }}>
                 สมัครเพื่อเข้าร่วมทีมที่ <span style={{ color: 'rgba(255,255,255,0.8)', fontWeight: 600 }}>{inviteShopName}</span>
               </div>
             </div>
@@ -124,14 +123,15 @@ export default function SignupPage() {
         <h1 style={{ color: 'white', fontWeight: 800, fontSize: 24, marginBottom: 6, fontFamily: 'var(--font-heading)' }}>
           สมัครสมาชิก
         </h1>
-        <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: 14, marginBottom: 28 }}>
+        <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14, marginBottom: 28 }}>
           {inviteShopName ? `สร้างบัญชีเพื่อเข้าร่วม ${inviteShopName}` : 'สร้างบัญชีเพื่อเข้าร่วมทีม'}
         </p>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <label style={label}>ชื่อ (ไม่บังคับ)</label>
+            <label htmlFor="signup-name" style={label}>ชื่อ (ไม่บังคับ)</label>
             <input
+              id="signup-name"
               type="text"
               placeholder="ชื่อของคุณ"
               value={form.name}
@@ -142,8 +142,9 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label style={label}>อีเมล *</label>
+            <label htmlFor="signup-email" style={label}>อีเมล *</label>
             <input
+              id="signup-email"
               type="email"
               placeholder="your@email.com"
               value={form.email}
@@ -155,8 +156,9 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label style={label}>รหัสผ่าน * (อย่างน้อย 8 ตัว)</label>
+            <label htmlFor="signup-password" style={label}>รหัสผ่าน * (อย่างน้อย 8 ตัว)</label>
             <input
+              id="signup-password"
               type="password"
               placeholder="••••••••"
               value={form.password}
@@ -168,8 +170,9 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label style={label}>ยืนยันรหัสผ่าน *</label>
+            <label htmlFor="signup-confirm" style={label}>ยืนยันรหัสผ่าน *</label>
             <input
+              id="signup-confirm"
               type="password"
               placeholder="••••••••"
               value={form.confirm}
@@ -206,7 +209,7 @@ export default function SignupPage() {
           </button>
         </form>
 
-        <div style={{ marginTop: 24, textAlign: 'center', color: 'rgba(255,255,255,0.3)', fontSize: 13 }}>
+        <div style={{ marginTop: 24, textAlign: 'center', color: 'rgba(255,255,255,0.65)', fontSize: 13 }}>
           มีบัญชีอยู่แล้ว?{' '}
           <a href={loginHref} style={{ color: GOLD, textDecoration: 'none', fontWeight: 600 }}>
             เข้าสู่ระบบ
@@ -214,7 +217,7 @@ export default function SignupPage() {
         </div>
       </div>
 
-      <Link href="/" style={{ marginTop: 24, color: 'rgba(255,255,255,0.2)', fontSize: 12, textDecoration: 'none' }}>
+      <Link href="/" style={{ marginTop: 12, color: 'rgba(255,255,255,0.65)', fontSize: 14, textDecoration: 'none', padding: 12 }}>
         ← กลับหน้าหลัก
       </Link>
     </main>
