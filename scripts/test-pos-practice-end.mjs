@@ -107,8 +107,8 @@ await Promise.all(['new', 'classic'].map(async look => {
   await run('late answer after practice mode was turned off', look, practice, async (p, s, x) => {
     let reply; const held = new Promise(ok => { reply = ok })
     await x.context.route(u => u.pathname.endsWith('/rpc/pos_test_mode_state'), async r => { await held; await r.fallback() })
-    // the question goes out once the shop is known, which can be after the button is there
-    const asked = p.waitForRequest(r => r.url().endsWith('/rpc/pos_test_mode_state')); await p.reload(); await asked; s.refuse = { pos_test_mode_state: 'refused' }
+    // the question goes out once the shop is known, which can be after the button is there. From the new page: the first load asks too
+    await p.reload({ waitUntil: 'commit' }); await p.waitForRequest(r => r.url().endsWith('/rpc/pos_test_mode_state')); s.refuse = { pos_test_mode_state: 'refused' }
     await p.getByRole('button', { name: 'ปิดโหมดทดสอบ' }).first().click()
     await bill(p, look); await chargeButton(p, look).click(); await payBox(p).first().waitFor()
     const answered = p.waitForResponse(r => r.url().endsWith('/rpc/pos_test_mode_state')); reply(); await answered; await p.waitForTimeout(500)
