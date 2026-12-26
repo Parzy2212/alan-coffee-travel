@@ -97,10 +97,18 @@ await Promise.all(['new', 'classic'].map(async look => {
     const answered = p.waitForResponse(r => r.url().endsWith('/rpc/checkout_order')); reply(); await answered; await p.clock.runFor(1000)
     check(`${look}: the next bill and its payment window stay`, await payBox(p).count() > 0)
   })
+  await run('practice mode turned off before the shop is known', look, practice, async (p, s) => {
+    let reply; s.hold.shop_users = new Promise(ok => { reply = ok }); s.refuse = { pos_test_mode_state: 'refused' }; s.rpc.length = 0 // the first load asked too
+    await p.reload(); await p.getByRole('button', { name: 'ปิดโหมดทดสอบ' }).first().click()
+    await bill(p, look); await chargeButton(p, look).click(); await payBox(p).first().waitFor()
+    const known = p.waitForResponse(r => r.url().includes('/rest/v1/shop_users')); reply(); await known; await p.waitForTimeout(500)
+    check(`${look}: the shop comes late, a real payment is not interrupted`, await ended(p).count() === 0 && await payBox(p).count() > 0 && !s.rpc.some(r => r.fn === 'pos_test_mode_state'), JSON.stringify(s.rpc.map(r => r.fn)))
+  })
   await run('late answer after practice mode was turned off', look, practice, async (p, s, x) => {
     let reply; const held = new Promise(ok => { reply = ok })
     await x.context.route(u => u.pathname.endsWith('/rpc/pos_test_mode_state'), async r => { await held; await r.fallback() })
-    await p.reload(); s.refuse = { pos_test_mode_state: 'refused' }
+    // the question goes out once the shop is known, which can be after the button is there
+    const asked = p.waitForRequest(r => r.url().endsWith('/rpc/pos_test_mode_state')); await p.reload(); await asked; s.refuse = { pos_test_mode_state: 'refused' }
     await p.getByRole('button', { name: 'ปิดโหมดทดสอบ' }).first().click()
     await bill(p, look); await chargeButton(p, look).click(); await payBox(p).first().waitFor()
     const answered = p.waitForResponse(r => r.url().endsWith('/rpc/pos_test_mode_state')); reply(); await answered; await p.waitForTimeout(500)
