@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLang } from '@/contexts/LanguageContext'
+import { getPendingCount } from '@/lib/offline-queue'
 import { t } from '@/lib/pos-i18n'
 import css from './look.module.css'
 
@@ -11,13 +12,18 @@ const TRIED = 'pos_opened_after_crash'
 export default function PosError() {
   const { lang } = useLang()
   // Opening again reads the same bill from this device. If that bill is what fails, only clearing it helps,
-  // so that is offered, but only after opening again was tried.
+  // so that is offered, but only when opening again was tried just now. A failure hours later is a new one.
   const [tried] = useState(() => {
-    try { return sessionStorage.getItem(TRIED) !== null } catch { return true /* storage blocked: cannot tell, so offer both */ }
+    try { return Date.now() - Number(sessionStorage.getItem(TRIED)) < 60_000 } catch { return true /* storage blocked: cannot tell, so offer both */ }
   })
+  // Queue shows only bills the server has, so a bill sold without internet would look unpaid there
+  const [waiting, setWaiting] = useState(0)
+  useEffect(() => {
+    getPendingCount().then(setWaiting, e => console.error('[POS] waiting bills could not be counted:', e))
+  }, [])
 
   function openAgain() {
-    try { sessionStorage.setItem(TRIED, '1') } catch { /* storage blocked: both buttons are shown */ }
+    try { sessionStorage.setItem(TRIED, String(Date.now())) } catch { /* storage blocked: both buttons are shown */ }
     window.location.reload()
   }
   function clearBill() {
@@ -30,6 +36,7 @@ export default function PosError() {
       <div className={css.oneTab} role="alert">
         <div className={css.dialogTitle}>{t('crashTitle', lang)}</div>
         <div className={css.wrap}>{t('crashWhy', lang)}</div>
+        {waiting > 0 && <div className={css.alert}>{t('rpBillsWait', lang, { n: waiting })}</div>}
         <button className={`${css.btnMain} ${css.big}`} onClick={openAgain}>{t('crashOpen', lang)}</button>
         {tried && <>
           <div className={css.wrap}>{t('crashAgain', lang)}</div>
