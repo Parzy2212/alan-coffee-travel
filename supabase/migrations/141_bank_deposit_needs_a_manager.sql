@@ -1,5 +1,5 @@
 -- 141: a bank deposit (or money the owner keeps) needs the PIN of a manager. Before, any staff PIN was enough.
--- Only the PIN check of cash_movement_add changes: cash_deposit_add (139) goes through it, so both ways are covered. The
+-- Only the PIN check of cash_movement_add and the blanks cut off its category change: cash_deposit_add (139) goes through it, so both ways are covered. The
 -- entry is saved under the manager's name. A PIN of nobody counts with the other manager PIN questions (5, then a wait).
 -- Works with the POS before and after this change: the older one also sends whatever PIN was typed, and says "wrong PIN"
 -- for a staff PIN, however often it is tried. Undo: rollback-141.sql. Runs once: the gate stops a second run.
@@ -17,7 +17,7 @@ BEGIN
 END
 $gate$;
 
--- the live definition, with the part marked 141. CREATE OR REPLACE keeps who may call it
+-- the live definition, with the parts marked 141. CREATE OR REPLACE keeps who may call it
 CREATE OR REPLACE FUNCTION public.cash_movement_add(p_shop_id uuid, p_pin text, p_kind text, p_amount numeric, p_category text, p_note text DEFAULT NULL::text, p_request_id uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -26,7 +26,8 @@ CREATE OR REPLACE FUNCTION public.cash_movement_add(p_shop_id uuid, p_pin text, 
 AS $function$
 DECLARE
   v_session uuid;
-  v_cat     text := NULLIF(btrim(COALESCE(p_category, '')), '');
+  -- 141: every kind of blank, so that the deposit category with a tab or line break behind it is still the deposit category
+  v_cat     text := NULLIF(regexp_replace(COALESCE(p_category, ''), E'^[\\s\u00a0\u200b\ufeff]+|[\\s\u00a0\u200b\ufeff]+$', '', 'g'), '');
   v_who     jsonb;
   v_id      uuid;
   v_prev    public.cash_movements%ROWTYPE;
