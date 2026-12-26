@@ -7,12 +7,13 @@ import DestinationMap from '@/components/DestinationMap'
 import { useLang } from '@/contexts/LanguageContext'
 import { tr } from '@/lib/translations'
 import { forMap, placeRegion, placeText, placeTitle } from '@/lib/place-text'
+import { tripLine } from '@/content/place-guides'
 import { usePlaces } from './usePlaces'
 import { smallPhoto } from '@/lib/small-photo'
 import site from '@/components/site/site.module.css'
 import s from './places.module.css'
 
-const FILTERS_FROM = 7 // fewer places than this are quicker to look through than to search
+const FILTERS_FROM = 12 // fewer places than this are quicker to look through than to search
 
 export default function DestinationsClient() {
   const { lang } = useLang()
@@ -71,11 +72,13 @@ export default function DestinationsClient() {
             <ul className={s.list}>
               {shown.map(p => {
                 const text = placeText(p, lang, true)
+                const trip = tripLine(p.slug, lang)
                 return (
                   <li key={p.id}>
                     {p.image_urls?.[0] && <a href={`/destinations/${p.slug}`} tabIndex={-1} aria-hidden><img className={s.photo} src={smallPhoto(p.image_urls[0])} alt="" loading="lazy" /></a>}
                     <h2><a href={`/destinations/${p.slug}`}>{placeTitle(p, lang)}</a></h2>
                     {p.region && <p className={s.sec}>{placeRegion(p, lang)}</p>}
+                    {trip && <p className={s.trip}>{trip}</p>}
                     {text && <p lang={text.lang}>{text.text}</p>}
                     <div className={s.acts}>
                       <a className={site.btn} href={`/destinations/${p.slug}`}>{tr('place_details', lang)}</a>

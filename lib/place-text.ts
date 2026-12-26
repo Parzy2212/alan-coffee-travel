@@ -1,6 +1,7 @@
 import type { Lang } from '@/contexts/LanguageContext'
 import { tr } from '@/lib/translations'
 import { PLACE_SLUG } from '@/lib/home-data'
+import { tripLine } from '@/content/place-guides'
 
 export type PlaceText = {
   slug: string
@@ -31,5 +32,5 @@ export const placeRegion = (p: Pick<PlaceText, 'region'>, lang: Lang): string | 
   p.region === 'Attapeu' ? tr('home_place_where', lang) : p.region
 
 // The map's pop-up shows title_en and excerpt_en: hand it the texts of the chosen language there.
-export const forMap = <P extends PlaceText>(places: P[], lang: Lang): P[] =>
-  places.map(p => ({ ...p, title_en: placeTitle(p, lang), excerpt_en: placeText(p, lang, true)?.text ?? null }))
+export const forMap = <P extends PlaceText>(places: P[], lang: Lang) =>
+  places.map(p => ({ ...p, title_en: placeTitle(p, lang), excerpt_en: placeText(p, lang, true)?.text ?? null, trip: tripLine(p.slug, lang) }))

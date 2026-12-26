@@ -3,6 +3,7 @@ import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef, useState } from 'react'
 import { tr } from '@/lib/translations'
 import { cleanText, track } from '@/lib/track'
+import { ROUGH_ROADS } from '@/content/place-guides'
 import type { Lang } from '@/contexts/LanguageContext'
 
 type Destination = {
@@ -12,11 +13,13 @@ type Destination = {
   excerpt_en: string | null
   region: string | null
   transport_price: string | null
+  trip: string | null // distance and time from town
   location_lat: number | null
   location_lng: number | null
 }
 
 const HOME_PROVINCE = 'Attapeu'
+const ROUTES = '/place-routes.json' // slug -> the road from town, as [lat, lng] points
 
 // Elements, not an HTML string: names and texts come from the database and must never run as code.
 function popupContent(dest: Destination, details: string) {
@@ -31,6 +34,7 @@ function popupContent(dest: Destination, details: string) {
   }
   add('p', 'dest-popup-title', dest.title_en)
   add('p', 'dest-popup-text', dest.excerpt_en)
+  add('p', 'dest-popup-trip', dest.trip)
   add('p', '', dest.transport_price)
   const link = document.createElement('a')
   link.href = `/destinations/${encodeURIComponent(dest.slug)}`
@@ -43,13 +47,17 @@ export default function DestinationMap({
   destinations,
   lang,
   selected,
+  onOpen,
 }: {
   destinations: Destination[]
   lang: Lang
   selected: { id: string } | null // a new object for each request, so asking for the same place again moves the map back to it
+  onOpen?: (id: string | null) => void // which place's pop-up is open
 }) {
   const destinationsRef = useRef(destinations)
   destinationsRef.current = destinations
+  const onOpenRef = useRef(onOpen)
+  onOpenRef.current = onOpen
 
   const markersByIdRef = useRef<Record<string, any>>({})
   const [mapReady, setMapReady] = useState(false)
@@ -82,7 +90,7 @@ export default function DestinationMap({
       // "API KEY REQUIRED" watermark, which at a glance looks like a broken
       // map. Esri's World Light Gray Base is a real no-signup alternative.
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-        attribution: '© Esri',
+        attribution: '© Esri, roads © OpenStreetMap contributors',
         maxZoom: 16,
       }).addTo(map)
 
@@ -138,6 +146,18 @@ export default function DestinationMap({
 
       let markers: any[] = []
 
+      let routes: Record<string, [number, number][]> = {}
+      let routeLine: any = null
+      let openSlug: string | null = null
+
+      function showRoute(slug: string | null) {
+        openSlug = slug
+        routeLine?.remove()
+        routeLine = slug && routes[slug]
+          ? L.polyline(routes[slug], { color: '#1f5fa8', weight: 5, opacity: 0.85, interactive: false, dashArray: ROUGH_ROADS.has(slug) ? '2 9' : undefined }).addTo(map)
+          : null
+      }
+
       function drawMarkers(list: Destination[]) {
         markers.forEach(m => map.removeLayer(m))
         markers = []
@@ -158,7 +178,15 @@ export default function DestinationMap({
               popupContent(dest, stringsRef.current.details),
               { className: 'custom-popup', maxWidth: 280 }
             )
-          marker.on('popupopen', () => track('pin', { t: cleanText(dest.slug) || undefined }))
+          marker.on('popupopen', () => {
+            showRoute(dest.slug)
+            onOpenRef.current?.(dest.id)
+            track('pin', { t: cleanText(dest.slug) || undefined })
+          })
+          marker.on('popupclose', () => {
+            showRoute(null)
+            onOpenRef.current?.(null)
+          })
           const markerEl = marker.getElement()
           if (markerEl) {
             markerEl.setAttribute('aria-label', markerLabel)
@@ -169,12 +197,20 @@ export default function DestinationMap({
         })
       }
 
+      let openWhenThere = () => {}
       function flyToMarker(id: string) {
         const entry = markersByIdRef.current[id]
         if (!entry) return
         const { marker, dest } = entry
-        map.flyTo([dest.location_lat, dest.location_lng], Math.max(map.getZoom(), 11), { duration: 0.6 })
-        marker.openPopup()
+        map.off('moveend', openWhenThere)
+        const road = routes[dest.slug]
+        // the whole road when we have it; room above for the pop-up
+        if (road) map.flyToBounds(L.latLngBounds(road).extend(marker.getLatLng()), { paddingTopLeft: [30, 230], paddingBottomRight: [30, 30], maxZoom: 14, duration: 0.6 })
+        else map.flyTo([dest.location_lat, dest.location_lng], Math.max(map.getZoom(), 11), { duration: 0.6 })
+        // The pop-up opens when the map has stopped: opened on the way, it is not moved in from the edge.
+        // Asked for after the flight has begun, because beginning it ends an earlier move.
+        openWhenThere = () => marker.openPopup()
+        map.once('moveend', openWhenThere)
       }
 
       drawMarkers(destinationsRef.current)
@@ -183,6 +219,16 @@ export default function DestinationMap({
       ;(window as any)._destFlyToMarker = flyToMarker
       ;(window as any)._destMap = map
       if (!cancelled) setMapReady(true)
+
+      // The roads are an extra and come last: without them, or while they are slow, the map still works.
+      try {
+        const answer = await fetch(ROUTES)
+        if (!answer.ok) throw new Error(`HTTP ${answer.status}`)
+        routes = await answer.json()
+        if (!cancelled) showRoute(openSlug)
+      } catch (error) {
+        console.error('DestinationMap: no roads on the map', error)
+      }
     })
 
     return () => {
@@ -214,6 +260,7 @@ export default function DestinationMap({
         .leaflet-container .dest-popup p { margin:0 0 8px; }
         .leaflet-container .dest-popup .dest-popup-title { margin-right:20px; font-size:17px; font-weight:500; }
         .dest-popup-text { color:#465650; }
+        .dest-popup-trip { color:#1f5fa8; font-weight:500; }
         .leaflet-container .dest-popup a { display:flex; align-items:center; justify-content:center; min-height:44px; background:#0f3b36; color:#fff; border-radius:10px; font-size:15px; font-weight:500; text-decoration:none; }
         .leaflet-popup-close-button { color:#465650 !important; top:8px !important; right:8px !important; }
       `}</style>
