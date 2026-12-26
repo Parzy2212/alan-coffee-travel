@@ -86,7 +86,7 @@ async function posRun(look, label, storage, on) {
   await digits(page, '1357')
   await page.getByRole('button', { name: 'เปิด/ปิดกะ' }).waitFor()
   await page.getByRole('button', { name: /Americano/ }).click()
-  await page.getByRole('button', { name: /เย็น/ }).click()
+  await page.getByRole('button', { name: /เย็น$/ }).click()
   await page.getByRole('button', { name: L.add }).click()
   await page.getByRole('button', { name: /ชำระเงิน|รับเงิน/ }).first().click()
   await page.getByRole('button', { name: 'พอดี', exact: true }).click()

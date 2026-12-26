@@ -227,6 +227,8 @@ await empty()
   await eventsWith(e => e.kind === 'alive'); await quiet()
   const got = await events()
   T('the + of the map is no link to the map', got.some(e => e.kind === 'alive') && !got.some(e => e.kind === 'click'), JSON.stringify(got.map(e => [e.kind, e.label])))
+  // leaving the page sends its reading time: wait for it, or it lands in the emptied tables of the next case
+  await p.goto('about:blank'); T('leaving the map says how long it was read', (await eventsWith(e => e.kind === 'engage')).some(e => e.kind === 'engage' && e.path === '/map'))
   await p.context().close()
 }
 await empty()
@@ -236,7 +238,7 @@ await empty()
     await p.goto(APP + path, { waitUntil: 'load' }); await p.mouse.move(50, 50); await p.waitForTimeout(300)
   }
   await p.goto('about:blank'); await p.waitForTimeout(500)
-  T('staff and account pages send nothing', p.tracked.length === 0 && (await events()).length === 0, p.tracked.length)
+  const rows = await events(); T('staff and account pages send nothing', p.tracked.length === 0 && rows.length === 0, `sent by this browser: ${p.tracked.length}, saved: ${JSON.stringify(rows.map(e => [e.kind, e.path, e.label]))}`)
   await p.context().close()
 }
 for (const [name, how] of [['Do Not Track', { dnt: true }], ['Global Privacy Control', { gpc: true }], ['the owner\'s switch', { off: true }]]) {

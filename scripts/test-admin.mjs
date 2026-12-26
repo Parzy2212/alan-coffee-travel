@@ -212,7 +212,8 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   await page.getByRole('button', { name: /^รูปที่ 2/ }).click(); await shot('13-picture'); await B('ลบรูปนี้').click(); T('one picture removed', await page.getByRole('button', { name: /^รูปที่/ }).count() === 1)
   stub.fail = (m, path) => m === 'POST' && path === '/rest/v1/destinations'; await saveBtn.click()
   T('save failed: said, input kept, button says try again', await see('ยังไม่ได้บันทึก') && await page.getByLabel('ชื่อสถานที่ (ภาษาอังกฤษ)').inputValue() === 'New Sample Cave!' && (await saveBtn.innerText()) === 'ลองอีกครั้ง'); await shot('14-save-failed')
-  stub.fail = null; stub.lose = (m, path) => m === 'POST' && path === '/rest/v1/destinations'; await saveBtn.click(); await page.waitForTimeout(800); stub.lose = null; await saveBtn.dblclick(); await see('บันทึกแล้ว'); await page.waitForTimeout(500)
+  stub.fail = null; let gone; const lost = new Promise(ok => { gone = ok }); stub.lose = (m, path) => { const hit = m === 'POST' && path === '/rest/v1/destinations'; if (hit) gone(); return hit }
+  await saveBtn.click(); await lost; await page.waitForFunction(() => document.querySelector('form button[type=submit]')?.innerText === 'ลองอีกครั้ง'); stub.lose = null; await saveBtn.dblclick(); await see('บันทึกแล้ว'); await page.waitForTimeout(500)
   const made = await db('destinations?slug=eq.new-sample-cave'); T('one new place, right values', made.length === 1 && made[0].location_lng === 106.4 && made[0].district === 'sanxay' && made[0].image_urls.length === 1, JSON.stringify(made)); T('the picture was uploaded once', uploads.length === 1 && /^destination-images\/new-sample-cave\/\d+-0\.png$/.test(uploads[0]), uploads.join())
 
   // unsaved changes, back button, address taken, details
