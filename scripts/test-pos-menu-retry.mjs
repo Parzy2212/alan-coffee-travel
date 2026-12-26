@@ -66,7 +66,10 @@ async function refusedThenGone(x, look) {
   await p.keyboard.press('Enter'); await p.waitForTimeout(1200)
   check(`${look}: refused, no internet: Enter does not keep the bill on the device`, await cart(p) === String(LATER), await cart(p))
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/${look}-3-refused-offline.png` })
-  await p.keyboard.press('Escape'); state.refuse = null; state.hold.recipes = null; state.down = false; await p.context().setOffline(false)
+  // the app itself opens again (here from the test server, in the shop from the device), the shop's data does not
+  await p.context().setOffline(false); await p.reload(); await seen(strip(p), 'visible', 16000)
+  await open(); check(`${look}: refused, page opened again without the server: still cannot be confirmed`, await cart(p) === String(LATER) && await done.isDisabled(), await cart(p))
+  await p.keyboard.press('Escape'); state.refuse = null; state.hold.recipes = null; state.down = false
   for (let i = 0; i < 40 && await cart(p) !== String(LAST); i++) await p.waitForTimeout(500)
   check(`${look}: internet back: the bill has the new price`, await cart(p) === String(LAST), await cart(p))
   await open(); check(`${look}: internet back: can be paid`, await done.isEnabled()); await p.keyboard.press('Escape'); await p.waitForTimeout(500)
