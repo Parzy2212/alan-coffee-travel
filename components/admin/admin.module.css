@@ -120,10 +120,12 @@ output.in { overflow-wrap: anywhere; color: #b4b0a6; }
 .top { min-height: 60px; padding: 8px 16px; border-bottom: 1px solid #2a2824; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .top h1, .formTop h1 { font-size: 18px; margin: 0; }
 .topButtons { display: flex; gap: 8px; }
-.nav { position: fixed; inset: auto 0 0; z-index: 20; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid #2f2c26; background: #141310; padding-bottom: env(safe-area-inset-bottom); }
+.nav { position: fixed; inset: auto 0 0; z-index: 20; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid #2f2c26; background: #141310; padding-bottom: env(safe-area-inset-bottom); }
 .nav > button { height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 14px; color: #b4b0a6; position: relative; background: none; border: 0; padding: 0; }
 .nav > button[aria-current] { color: #c9a84c; font-weight: 600; }
 .nav button:focus-visible { outline-offset: -3px; }
+/* six tabs: a long name takes two lines on a narrow phone */
+.nav > button > span:not(.badge) { max-width: 100%; text-align: center; line-height: 1.2; overflow-wrap: break-word; }
 .nav svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 .badge { position: absolute; top: 7px; left: calc(50% + 6px); background: #c0392b; color: #fff; border-radius: 9px; font-size: 14px; line-height: 20px; min-width: 20px; padding: 0 5px; text-align: center; font-weight: 600; }
 .brand, .navEnd { display: none; }

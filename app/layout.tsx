@@ -6,6 +6,7 @@ import { THAI_FIRST } from '@/lib/thai-first'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { PWAProvider } from '@/components/PWAProvider'
 import { InstallPrompt } from '@/components/InstallPrompt'
+import SiteStats from '@/components/site/SiteStats'
 import { FACEBOOK_URL, PHONE } from '@/lib/contact'
 import { ROOMS_OPEN } from '@/lib/open-parts'
 import './fonts.css'
@@ -150,6 +151,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </AuthProvider>
           <InstallPrompt />
         </PWAProvider>
+        {/* after the pages, so a "not found" page has said so before the view is counted */}
+        <SiteStats />
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-CM6TTHL7CZ"
           strategy="lazyOnload"

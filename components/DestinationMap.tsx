@@ -2,6 +2,7 @@
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef, useState } from 'react'
 import { tr } from '@/lib/translations'
+import { cleanText, track } from '@/lib/track'
 import type { Lang } from '@/contexts/LanguageContext'
 
 type Destination = {
@@ -157,6 +158,7 @@ export default function DestinationMap({
               popupContent(dest, stringsRef.current.details),
               { className: 'custom-popup', maxWidth: 280 }
             )
+          marker.on('popupopen', () => track('pin', { t: cleanText(dest.slug) || undefined }))
           const markerEl = marker.getElement()
           if (markerEl) {
             markerEl.setAttribute('aria-label', markerLabel)

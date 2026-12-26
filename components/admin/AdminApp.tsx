@@ -8,15 +8,17 @@ import { TripsTab } from './TripsTab'
 import { MessagesTab, isNew } from './MessagesTab'
 import { ReportsList } from './ReportsList'
 import { SettingsTab } from './SettingsTab'
+import { StatsTab } from './StatsTab'
 import { Chips, ErrorBox, Sheet, useChange } from './ui'
 import s from './admin.module.css'
 
-type Tab = 'places' | 'guides' | 'trips' | 'messages' | 'settings'
+type Tab = 'places' | 'guides' | 'trips' | 'messages' | 'stats' | 'settings'
 const TABS: { key: Tab; label: string; icon: ReactNode }[] = [
   { key: 'places', label: 'สถานที่', icon: <><path d="M12 21s7-6.3 7-11.5a7 7 0 1 0-14 0C5 14.7 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></> },
   { key: 'guides', label: 'ไกด์', icon: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></> },
   { key: 'trips', label: 'ทริป', icon: <><path d="M4 20 10 8l4 7 2-3 4 8z" /><circle cx="17" cy="6" r="2" /></> },
   { key: 'messages', label: 'ข้อความ', icon: <path d="M4 5h16v11H9l-5 4z" /> },
+  { key: 'stats', label: 'สถิติ', icon: <path d="M5 20v-6M12 20V5M19 20v-9M3 20h18" /> },
   { key: 'settings', label: 'ตั้งค่าเว็บ', icon: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></> },
 ]
 
@@ -96,6 +98,7 @@ export function AdminApp() {
             ? <ReportsList list={reports} header={top} />
             : <MessagesTab list={messages} places={places} guides={guides} trips={trips} header={top} />
         })()}
+        {tab === 'stats' && <StatsTab header={header} />}
         {tab === 'settings' && <SettingsTab header={header} onForm={setFormOpen} />}
       </main>
       {menu && (

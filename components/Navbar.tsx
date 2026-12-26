@@ -5,6 +5,7 @@ import { useLang, type Lang } from '@/contexts/LanguageContext'
 import { tr } from '@/lib/translations'
 import { GUIDES_OPEN } from '@/lib/open-parts'
 import { whatsappUrl } from '@/lib/contact'
+import { track } from '@/lib/track'
 import s from './site/site.module.css'
 
 const LANGUAGES: { code: Lang; label: string }[] = [{ code: 'th', label: 'ไทย' }, { code: 'lo', label: 'ລາວ' }, { code: 'en', label: 'EN' }]
@@ -35,7 +36,7 @@ export default function Navbar({ over = false }: { over?: boolean }) {
   const languages = (
     <div className={s.langs}>
       {LANGUAGES.map(l => (
-        <button key={l.code} type="button" className={s.lang} aria-pressed={lang === l.code} onClick={() => { setLang(l.code); setOpen(false) }}>{l.label}</button>
+        <button key={l.code} type="button" className={s.lang} aria-pressed={lang === l.code} onClick={() => { if (l.code !== lang) track('lang', { l: l.code }); setLang(l.code); setOpen(false) }}>{l.label}</button>
       ))}
     </div>
   )
