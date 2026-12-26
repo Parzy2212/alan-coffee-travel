@@ -1184,6 +1184,7 @@ const emptyBankForm = (): BankForm => ({ name: '', account_number: '', account_n
 function PaymentBankEditor({ banks, onUpdate }: { banks: PaymentBank[]; onUpdate: (b: PaymentBank[]) => void }) {
   const [adding, setAdding] = useState(false)
   const [form,   setForm]   = useState<BankForm>(emptyBankForm())
+  useUnsaved(adding && !!(form.name || form.account_number || form.account_name))
 
   function addBank() {
     if (!form.name.trim()) return
@@ -1298,7 +1299,6 @@ function SettingsTab() {
   const [importPreview,  setImportPreview]  = useState<Record<string, string> | null>(null)
   const [importError,    setImportError]    = useState<string | null>(null)
   const [importing,      setImporting]      = useState(false)
-  const [costsImported,  setCostsImported]  = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   // On a failed load the form would hold defaults, and saving would overwrite the real settings with them.
@@ -1330,14 +1330,6 @@ function SettingsTab() {
   }
 
   useEffect(() => { loadSettings() }, [])
-
-  // The ต้นทุนเมนู tab holds the costs it loaded earlier; reload so it can't save them back over the import.
-  // Here and not in confirmImport: only after drawing is it known what is still unsaved, here or on another tab.
-  useEffect(() => {
-    if (!costsImported) return
-    setCostsImported(false)
-    if (mayLeave()) window.location.reload()
-  }, [costsImported])
 
   // Writes the given keys as the signed-in user (both RPCs are owner-only); returns the keys that failed
   // and the first error message (an RPC error doesn't throw).
@@ -1421,6 +1413,10 @@ function SettingsTab() {
 
   async function confirmImport() {
     if (!importPreview) return
+    // The ต้นทุนเมนู tab holds the costs it loaded earlier; reload so it can't save them back over the import.
+    // Asked before anything is written: staying afterwards would leave the old costs there.
+    const reload = Object.keys(importPreview).some(k => (COST_KEYS as string[]).includes(k))
+    if (reload && !mayLeave()) return
     setImporting(true); setSaved(false); setSaveError(null); setImportError(null)
     try {
       const { failed, reason } = await writeSettings(Object.entries(importPreview))
@@ -1430,7 +1426,7 @@ function SettingsTab() {
       applyShopSettingsToDevice(applied)
       setImportPreview(null)
       if (failed.length) { setImportError(`นำเข้าไม่สำเร็จ ${failed.length} รายการ (${reason}): ${failed.join(', ')}`); return }
-      if (Object.keys(importPreview).some(k => (COST_KEYS as string[]).includes(k))) { markSaved(); setCostsImported(true) }
+      if (reload) { window.location.reload(); return }
       markSaved()
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)

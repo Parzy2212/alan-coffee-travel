@@ -286,10 +286,12 @@ async function settingsLeave() {
     asked = 0; await page.evaluate(() => { window.before = true }); await page.getByRole('button', { name: /ยืนยันนำเข้า/ }).click(); await page.waitForTimeout(2500)
     return page.evaluate(() => !window.before)
   }
-  answer = false; await open(); let reloaded = await restore(); check('backup used, nothing else unsaved: reloads without a question', reloaded && asked === 0, `${reloaded} ${asked}`)
+  answer = false; await open(); let reloaded = await restore(); check('backup used, nothing else unsaved: reloads without a question', reloaded && asked === 0 && settings.cost_cup_lid === '900', `${reloaded} ${asked}`); delete settings.cost_cup_lid
   await open(); const menu = page.getByRole('navigation', { name: 'เมนูหลัก' })
   await menu.getByRole('link', { name: /วัตถุดิบ$/ }).click(); await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).click(); await page.getByPlaceholder('Fresh Milk').fill('พิมพ์ค้างไว้')
-  await menu.getByRole('link', { name: /ตั้งค่าร้าน$/ }).click(); reloaded = await restore(); check('backup used, text typed on another tab: asked, and it stays', !reloaded && asked === 1 && await page.getByPlaceholder('Fresh Milk').inputValue() === 'พิมพ์ค้างไว้', `${reloaded} ${asked}`)
+  await menu.getByRole('link', { name: /ตั้งค่าร้าน$/ }).click(); reloaded = await restore(); check('backup used, text typed on another tab: asked, and it stays', !reloaded && asked === 1 && await page.getByPlaceholder('Fresh Milk').inputValue() === 'พิมพ์ค้างไว้' && settings.cost_cup_lid === undefined, `${reloaded} ${asked} ${settings.cost_cup_lid}`)
+  answer = true; await open(); answer = false; await page.getByRole('button', { name: /เพิ่มธนาคาร/ }).click(); await page.getByPlaceholder('BCEL, LDB, KBank...').fill('Half Bank'); await save.click(); await page.getByText('บันทึกแล้ว').waitFor()
+  await stays('bank typed but "add" not pressed, then everything saved', () => vip.click(), open)
   answer = true; await change(); asked = 0; await signOut(); await page.waitForURL(u => u.pathname !== '/cafe', { timeout: 8000 }).catch(() => {})
   check('sign out answered "leave": signed out, asked only once', asked === 1 && new URL(page.url()).pathname !== '/cafe' && await page.evaluate(() => !localStorage.getItem('alan_pos_session')), `${asked} ${page.url()}`); await x.context.close()
 }
