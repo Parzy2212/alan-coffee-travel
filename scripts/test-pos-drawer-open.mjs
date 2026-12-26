@@ -113,7 +113,8 @@ async function waitingBill(browser, look) {
   x.state.down = false
   for (let i = 0; i < 45 && await queue(p) > 0; i++) await p.waitForTimeout(1000)
   check(`${look}: the bill then goes to the system`, await queue(p) === 0)
-  await confirm.click(); await done()
+  const sent = p.waitForResponse(r => r.url().endsWith('/rpc/cash_session_count')) // the button is gone as soon as it is pressed
+  await confirm.click(); await sent; await done()
   check(`${look}: the count then goes through with the amount and PIN typed before`, counted().length === 1 && counted()[0].args.p_counted === 528000 && counted()[0].args.p_pin === '1111', JSON.stringify(calls))
   await x.context.close()
 }

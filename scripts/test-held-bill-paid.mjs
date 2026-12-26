@@ -49,8 +49,9 @@ async function sell(look, what, { before, now, promo, percent }) {
     await page.locator('button', { hasText: L.list }).first().click(); await page.getByText(label).waitFor()
     // its own bill: the other look holds bills in the same shop at the same time
     await page.getByText(label).locator('xpath=ancestor::*[.//button[contains(., "เรียกคืน")]][1]').locator('button', { hasText: 'เรียกคืน' }).click()
-    await page.getByRole('button', { name: /ชำระเงิน|รับเงิน/ }).first().waitFor(); await page.waitForTimeout(700)
-    const shown = await L.total(page), want = Math.floor(full * (100 - percent) / 100 / 1000) * 1000
+    await page.getByRole('button', { name: /ชำระเงิน|รับเงิน/ }).first().waitFor()
+    const want = Math.floor(full * (100 - percent) / 100 / 1000) * 1000, until = Date.now() + 8000; let shown
+    do { await page.waitForTimeout(100); shown = await L.total(page) } while (shown !== want && Date.now() < until)
     check(`${name}: back at the price of now`, shown === want, `${shown}, expected ${want}`)
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/paid-${what.replace(/\W+/g, '-')}-${look}.png` })
     await page.getByRole('button', { name: /ชำระเงิน|รับเงิน/ }).first().click(); await page.getByRole('button', { name: 'พอดี', exact: true }).click()

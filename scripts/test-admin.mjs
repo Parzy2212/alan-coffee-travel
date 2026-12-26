@@ -284,7 +284,7 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
 
   // trips
   await nav('ทริป'); await see('Sample Two-Day Trek'); await shot('30-trips')
-  await card('Two-Day').getByRole('switch').click(); await see('เป็นทริปแนะนำแล้ว'); await card('Two-Day').getByLabel('สถานะ').selectOption('active'); await page.waitForTimeout(600); let t = (await db(`experiences?id=eq.${id(2)}`))[0]; T('trip: featured and shown', t.featured && t.status === 'active')
+  await card('Two-Day').getByRole('switch').click(); await see('เป็นทริปแนะนำแล้ว'); const saved = page.waitForResponse(r => r.url().endsWith('/api/admin/db') && /"status":"active"/.test(r.request().postData() ?? '')); await card('Two-Day').getByLabel('สถานะ').selectOption('active'); await saved; let t = (await db(`experiences?id=eq.${id(2)}`))[0]; T('trip: featured and shown', t.featured && t.status === 'active')
   await card('Two-Day').getByLabel('สถานะ').selectOption('inactive'); await page.waitForTimeout(600); await page.reload(); await see('ค้นหา'); await nav('ทริป'); T('a trip that is off stays on the list', await see('Sample Two-Day Trek'))
 
   // messages
