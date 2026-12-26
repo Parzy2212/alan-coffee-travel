@@ -205,9 +205,15 @@ async function menuHalfSaved() {
     if (t === 'recipes' && q.method() === 'PATCH') return { status: 500, body: { message: 'made-up failure' } }
     if (t === 'recipes') return { status: 200, body: one ? { cost_per_cup_lak: 12000 } : [{ id: id('d9'), requires_customization: true }] }
     return intercept(u, q) } }), { page } = x
+  // a busy tablet: what waits "0 ms" comes after the first keys
+  await x.context.addInitScript(() => { const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms || 500, ...a) })
   await page.goto(APP + PAGES.menu); const edit = page.getByRole('button', { name: /แก้ไข/ }).first(); await edit.click()
   await page.getByRole('button', { name: /^อาหาร ขนม/ }).click(); await page.getByRole('button', { name: /ถัดไป/ }).click()
   const field = page.getByPlaceholder('0', { exact: true }), save = page.getByRole('button', { name: '✓ บันทึก', exact: true })
+  const kept = []
+  for (const [amount, enter] of [['18000', () => field.click()], ['25000', () => field.focus()], ['30000', () => field.click()]]) { await enter(); await page.keyboard.type(amount); await field.blur(); kept.push(await field.inputValue()) }
+  await field.click(); await field.click({ position: { x: 5, y: 30 } }); await page.keyboard.type('1'); await field.blur(); kept.push(await field.inputValue())
+  check('price typed over the old one replaces it, and a second tap edits it', kept.join(' ') === '18,000 25,000 30,000 130,000', kept.join(' '))
   await field.fill('18000'); const at = (await save.boundingBox()).y; await field.blur(); await page.waitForTimeout(400)
   check('low profit: said, and the save button stays under the finger', await page.getByText(/ต่ำกว่า 40%/).count() === 1 && (await save.boundingBox()).y === at, `${at} -> ${(await save.boundingBox()).y}`)
   await save.click(); await page.getByText(/ยังไม่ได้บันทึก/).first().waitFor({ timeout: 5000 }); await page.waitForTimeout(500)
