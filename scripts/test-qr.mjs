@@ -14,7 +14,8 @@ function read(matrix) {
   }))
   const out = execFileSync('ffmpeg', ['-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'gray', '-s', `${size}x${size}`, '-i', '-',
     '-vf', 'quirc,metadata=print:file=-', '-f', 'null', '-'], { input: px }).toString()
-  return out.match(/lavfi\.quirc\.0\.payload=(.*)/)?.[1]?.trim()
+  // chance patterns among the data can look like a second code to the reader, one without a text: take the one that has it
+  return out.match(/lavfi\.quirc\.\d+\.payload=(.*)/)?.[1]?.trim()
 }
 
 test('a clock-in link reads back exactly', () => {
@@ -22,6 +23,11 @@ test('a clock-in link reads back exactly', () => {
     const url = `https://alancoffeetravel.com/staff/verify/${randomBytes(16).toString('hex')}`
     assert.equal(read(qrMatrix(url)), url)
   }
+})
+
+test('a text in which the reader also sees a false code reads back', () => {
+  const text = '6cf505b3a4d54a52a2dd0c2d38a58ab4b81d2e46adfc4e65fe367f85f5ee73d6b984f0ab6'
+  assert.equal(read(qrMatrix(text)), text)
 })
 
 test('every length from 1 to 106 bytes (versions 1-6) reads back', () => {
