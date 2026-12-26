@@ -24,6 +24,7 @@ for (const [name, body] of [
   ['extra field in an event', { c: {}, e: [{ ...view, name: 'x' }] }], ['unknown kind', { c: {}, e: [{ k: 'buy', p: '/' }] }],
   ['unknown context', { c: { ip: '1' }, e: [view] }], ['a whole referrer address', { c: { ref: 'https://x.com/a?b=1' }, e: [view] }],
   ['a staff page', { c: {}, e: [{ k: 'view', p: '/pos' }] }], ['an error on a staff page', { c: {}, e: [{ k: 'error', p: '/admin', l: '404' }] }],
+  ['a staff page in capitals (it carries an invitation code)', { c: {}, e: [{ k: 'error', p: '/Staff/verify/abc', l: '404' }] }],
   ['a query in the path', { c: {}, e: [{ k: 'view', p: '/map?q=1' }] }], ['a path too long', { c: {}, e: [{ k: 'view', p: `/map/${'a'.repeat(200)}` }] }],
   ['an e-mail address', { c: {}, e: [{ k: 'error', p: '/', l: 'js', t: 'cannot send to someone@example.com' }] }],
   ['a phone number', { c: {}, e: [{ k: 'click', p: '/', l: 'source', t: '020 5555 1234' }] }], ['a phone number as campaign', { c: { uc: '02055551234' }, e: [view] }],
@@ -145,7 +146,7 @@ await db('site_events', 'POST', [8, 9, 10].flatMap(back => past(back, 1)).concat
 r = await report(7)
 T('7 days against the 7 before', r.comparable && r.current.visitors === 4 && r.previous.visitors === 3 && r.current.contact_visits === 3, JSON.stringify([r.current, r.previous]))
 T('chart has one bar a day, equal to the hand count', r.days.length === 7 && r.days.find(d => d.day === day(0)).visitors === 3 && r.days.find(d => d.day === day(2)).visitors === 1 && r.days.find(d => d.day === day(1)).visitors === 0, JSON.stringify(r.days))
-T('next step counts full days before today', r.next_step.full_days === 20 && r.next_step.last30.visitors === 5, JSON.stringify(r.next_step))
+T('next step counts full days before today', r.next_step.full_days === 19 && r.next_step.last30.visitors === 5, JSON.stringify(r.next_step))
 
 // ── who may not read or write ──
 for (const role of ['anon', 'authenticated']) for (const [name, path, method, body] of [
@@ -216,6 +217,16 @@ await empty()
   await p.goto(`${APP}/no-such-page`); await eventsWith(e => e.kind === 'error'); await quiet()
   const got = await events()
   T('404: reported as a problem, not as a page view', got.some(e => e.kind === 'error' && e.label === '404' && e.path === '/no-such-page') && !got.some(e => e.kind === 'view'), JSON.stringify(got.map(e => e.kind)))
+  await p.context().close()
+}
+await empty()
+{
+  const p = await visitor()
+  await p.goto(`${APP}/map`, { waitUntil: 'load' })
+  const zoom = p.locator('.leaflet-control-zoom-in'); await zoom.click(); await zoom.click()
+  await eventsWith(e => e.kind === 'alive'); await quiet()
+  const got = await events()
+  T('the + of the map is no link to the map', got.some(e => e.kind === 'alive') && !got.some(e => e.kind === 'click'), JSON.stringify(got.map(e => [e.kind, e.label])))
   await p.context().close()
 }
 await empty()

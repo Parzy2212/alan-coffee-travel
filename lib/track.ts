@@ -69,10 +69,11 @@ export function flush() {
   }
 }
 
-export function track(kind: Kind, extra: Omit<StatEvent, 'k' | 'p'> = {}) {
-  if (typeof window === 'undefined' || isPrivatePath(location.pathname) || !statsAllowed()) return
+// path: for what is said about a page when the address may already be the next one
+export function track(kind: Kind, extra: Omit<StatEvent, 'k' | 'p'> = {}, path?: string) {
+  if (typeof window === 'undefined' || isPrivatePath(path ?? location.pathname) || !statsAllowed()) return
   landing ??= land()
-  queue.push({ k: kind, p: cleanPath(location.pathname), ...extra })
+  queue.push({ k: kind, p: cleanPath(path ?? location.pathname), ...extra })
   if (queue.length >= MAX_EVENTS) flush()
   else timer ??= setTimeout(flush, 1500)
 }

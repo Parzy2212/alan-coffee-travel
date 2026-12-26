@@ -9,7 +9,8 @@ export const PRIVATE = ['accept-invite', 'account', 'admin', 'api', 'cafe', 'das
 const first = (path: string) => path.split('/')[1] ?? ''
 export const isPublicPath = (path: string) => PUBLIC.includes(first(path))
 // a mistyped address is no page of ours, but the visitor is one: it is reported as "not found"
-export const isPrivatePath = (path: string) => PRIVATE.includes(first(path))
+// (in any spelling: /Staff/verify/… does not exist, but carries a real invitation code)
+export const isPrivatePath = (path: string) => PRIVATE.includes(first(path).toLowerCase())
 
 // Each part of the business reads its own numbers. 'stays' (rooms) and 'cafe' come later: add the path here and one row
 // to site_areas in a new migration.

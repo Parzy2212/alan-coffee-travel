@@ -21,11 +21,13 @@ function fromOurPage(request: Request): boolean {
   }
 }
 
-// Cloudflare always sends the country; city and region come from the request itself
+// What Cloudflare says about the request itself comes first: city and region headers are the visitor's own unless a
+// setting in Cloudflare overwrites them.
 function place(request: Request) {
   const cf = getOptionalRequestContext()?.cf
   const read = (header: string, fromCf: unknown) => {
-    let value = request.headers.get(header) ?? (typeof fromCf === 'string' ? fromCf : '')
+    if (cf) return typeof fromCf === 'string' ? fromCf.slice(0, 60) || undefined : undefined
+    let value = request.headers.get(header) ?? ''
     // header values arrive as Latin-1 bytes of UTF-8 text
     if (/[\u0080-\u00ff]/.test(value)) value = new TextDecoder().decode(Uint8Array.from(value, c => c.charCodeAt(0)))
     return value.slice(0, 60) || undefined

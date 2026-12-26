@@ -10,6 +10,7 @@ const READING = 10_000 // on the screen this long counts as a person, touched or
 const TOUCH = ['pointerdown', 'keydown', 'touchstart', 'scroll', 'mousemove'] as const
 
 function clicked(a: HTMLAnchorElement): Omit<StatEvent, 'k' | 'p'> | 'photo' | null {
+  if (a.getAttribute('href') === '#') return null // a button drawn as a link: the + and - of the map
   const url = new URL(a.href, location.href)
   if (url.protocol === 'tel:') return { l: 'phone' }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
@@ -50,13 +51,13 @@ function watchSpeed() {
     found.CLS = Math.max(found.CLS, burst)
   })
   return {
-    report() {
+    report(path: string) {
       const ms = (v: number) => Math.min(600_000, Math.max(0, Math.round(v)))
       const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
-      if (found.LCP) track('vital', { l: 'LCP', n: ms(found.LCP) })
-      if (found.INP) track('vital', { l: 'INP', n: ms(found.INP) })
-      if (PerformanceObserver.supportedEntryTypes?.includes('layout-shift')) track('vital', { l: 'CLS', n: ms(found.CLS * 1000) })
-      if (nav?.responseStart) track('vital', { l: 'TTFB', n: ms(nav.responseStart) })
+      if (found.LCP) track('vital', { l: 'LCP', n: ms(found.LCP) }, path)
+      if (found.INP) track('vital', { l: 'INP', n: ms(found.INP) }, path)
+      if (PerformanceObserver.supportedEntryTypes?.includes('layout-shift')) track('vital', { l: 'CLS', n: ms(found.CLS * 1000) }, path)
+      if (nav?.responseStart) track('vital', { l: 'TTFB', n: ms(nav.responseStart) }, path)
     },
     stop: () => observers.forEach(o => o.disconnect()),
   }
@@ -88,6 +89,7 @@ export default function SiteStats() {
     const startClock = () => {
       if (document.visibilityState !== 'visible') return
       since = active = Date.now()
+      clearTimeout(wait)
       if (!alive) wait = setTimeout(prove, READING)
     }
     const speed = !speedSent && counted ? watchSpeed() : null
@@ -97,12 +99,12 @@ export default function SiteStats() {
         depth()
         const n = Math.min(1800, Math.round(seconds))
         if (n >= 1 || deepest > sentScroll) {
-          track('engage', { n, s: deepest })
+          track('engage', { n, s: deepest }, pathname)
           seconds = 0
           sentScroll = deepest
         }
       }
-      if (speed && !speedSent) { speedSent = true; speed.report() }
+      if (speed && !speedSent) { speedSent = true; speed.report(pathname) }
       flush()
     }
     const onVisibility = () => { if (document.visibilityState === 'hidden') leave(); else startClock() }
@@ -126,7 +128,7 @@ export default function SiteStats() {
     const onRejected = (e: PromiseRejectionEvent) => {
       if (e.reason instanceof Error && e.reason.stack?.includes(location.origin)) track('error', { l: 'js', t: cleanText(e.reason.message) || e.reason.name })
     }
-    const onBack = (e: PageTransitionEvent) => { if (e.persisted) { if (counted) track('view'); startClock() } }
+    const onBack = (e: PageTransitionEvent) => { if (e.persisted) { if (counted) track('view'); alive = false; startClock() } }
 
     startClock()
     depth()

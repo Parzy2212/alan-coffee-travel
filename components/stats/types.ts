@@ -19,5 +19,6 @@ export type Report = {
   speed: { label: 'LCP' | 'INP' | 'CLS' | 'TTFB'; path: string | null; n: number; p75: number }[]
   next_step: { full_days: number; last30: Totals; targets: Partial<Record<TargetKey, number>> }
   stopped: 'full' | 'limited' | null
-  bytes: number
+  rows: number
+  max_rows: number
 }

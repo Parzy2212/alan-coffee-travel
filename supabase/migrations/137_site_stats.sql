@@ -28,7 +28,7 @@ CREATE INDEX site_events_day ON public.site_events (day);
 CREATE INDEX site_events_visitor ON public.site_events (visitor, id);
 CREATE SEQUENCE public.site_visit_seq;
 
--- today's salt only: once it is gone, a stored hash cannot be matched to an address again
+-- today's salt only: once it is gone (from the backups too), a stored hash cannot be matched to an address again
 CREATE TABLE public.site_salt (day date PRIMARY KEY, salt bytea NOT NULL);
 -- how much each sender sent today (bucket 0: everybody), to stop a flood
 CREATE TABLE public.site_rate (day date NOT NULL, bucket bigint NOT NULL, minute integer NOT NULL, n integer NOT NULL, PRIMARY KEY (bucket, day, minute));
@@ -47,9 +47,14 @@ ALTER TABLE public.site_bots    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.site_targets ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.site_areas, public.site_events, public.site_salt, public.site_rate, public.site_bots, public.site_targets
   FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON SEQUENCE public.site_visit_seq FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON SEQUENCE public.site_visit_seq, public.site_events_id_seq FROM PUBLIC, anon, authenticated, service_role;
 
--- Returns 'ok', 'bot', 'limited' (this sender or today's total is over) or 'full' (the tables reached their size limit).
+-- ids only grow and only the oldest rows are deleted, so this needs no counting
+CREATE FUNCTION public.site_stats_rows() RETURNS bigint LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
+AS $function$ SELECT COALESCE(max(id) - min(id) + 1, 0) FROM public.site_events $function$;
+
+-- Returns 'ok', 'bot', 'limited' (this sender or today's total is over) or 'full' (as many rows as the report
+-- can still read quickly; the next day the oldest days make room).
 CREATE FUNCTION public.site_stats_add(p_ip text, p_ua text, p_bot boolean, p_info jsonb, p_events jsonb) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
 AS $function$
@@ -71,21 +76,23 @@ BEGIN
   -- one batch at a time, so the limits are exact and two batches of one visitor do not start two visits
   PERFORM pg_advisory_xact_lock(hashtextextended('site_stats', 0));
 
-  IF pg_total_relation_size('public.site_events') > 100 * 1024 * 1024 THEN RETURN 'full'; END IF;
-
   SELECT salt INTO v_salt FROM public.site_salt WHERE day = v_day;
   IF NOT FOUND THEN
     DELETE FROM public.site_salt WHERE day < v_day;
     DELETE FROM public.site_rate WHERE day < v_day;
     v_salt := sha256(uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid()));
     INSERT INTO public.site_salt VALUES (v_day, v_salt);
+    -- the newest days that fit in 100000 rows stay
+    DELETE FROM public.site_events WHERE day < (
+      SELECT min(day) FROM (SELECT day, sum(count(*)) OVER (ORDER BY day DESC) AS kept FROM public.site_events GROUP BY day) d WHERE kept <= 100000);
   END IF;
+  IF public.site_stats_rows() + v_count > 120000 THEN RETURN 'full'; END IF;
   v_sender := ('x' || encode(substr(sha256(v_salt || convert_to(p_ip, 'UTF8')), 1, 8), 'hex'))::bit(64)::bigint;
 
-  -- 120 a minute and 3000 a day from one address (many phones may share one), 20000 a day from everybody
+  -- 120 a minute and 3000 a day from one address (many phones may share one), 10000 a day from everybody
   IF COALESCE((SELECT n FROM public.site_rate WHERE bucket = v_sender AND day = v_day AND minute = v_minute), 0) + v_count > 120
      OR COALESCE((SELECT sum(n) FROM public.site_rate WHERE bucket = v_sender AND day = v_day), 0) + v_count > 3000
-     OR COALESCE((SELECT n FROM public.site_rate WHERE bucket = 0 AND day = v_day AND minute = -1), 0) + v_count > 20000 THEN
+     OR COALESCE((SELECT n FROM public.site_rate WHERE bucket = 0 AND day = v_day AND minute = -1), 0) + v_count > 10000 THEN
     RETURN 'limited';
   END IF;
   INSERT INTO public.site_rate AS r VALUES (v_day, v_sender, v_minute, v_count), (v_day, 0, -1, v_count)
@@ -99,9 +106,10 @@ BEGIN
   END IF;
 
   v_visitor := ('x' || encode(substr(sha256(v_salt || convert_to(p_ip || '|' || p_ua, 'UTF8')), 1, 8), 'hex'))::bit(64)::bigint;
-  -- the same visit until nothing came for 30 minutes
+  -- the same visit until nothing came for 30 minutes; without a page view it is somebody who left the page open
+  -- and came back to it, so it goes on with the last visit of the day
   SELECT visit INTO v_visit FROM (SELECT visit, at FROM public.site_events WHERE visitor = v_visitor AND day = v_day ORDER BY id DESC LIMIT 1) last
-    WHERE last.at > now() - INTERVAL '30 minutes';
+    WHERE last.at > now() - INTERVAL '30 minutes' OR NOT p_events @> '[{"k":"view"}]';
   IF NOT FOUND THEN
     v_visit := nextval('public.site_visit_seq');
     v_new := true;
@@ -149,7 +157,7 @@ AS $function$
 $function$;
 
 CREATE FUNCTION public.site_stats_report(p_area text, p_days integer) RETURNS jsonb
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public', 'pg_temp' SET jit TO off SET work_mem TO '32MB'
 AS $function$
 DECLARE
   v_today date := (now() AT TIME ZONE 'Asia/Vientiane')::date;
@@ -255,12 +263,12 @@ BEGIN
     -- a comparison is only fair when counting had started before the earlier period did
     'comparable', COALESCE(v_since <= v_from - p_days, false),
     'next_step', jsonb_build_object(
-      'full_days', LEAST(30, GREATEST(0, v_today - COALESCE(v_since, v_today))),
+      'full_days', LEAST(30, GREATEST(0, v_today - COALESCE(v_since, v_today) - 1)),
       'last30', public.site_stats_totals(p_area, v_today - 30, v_today - 1),
       'targets', COALESCE((SELECT jsonb_object_agg(key, value) FROM public.site_targets WHERE area = p_area), '{}')),
-    'stopped', CASE WHEN pg_total_relation_size('public.site_events') > 100 * 1024 * 1024 THEN 'full'
-                    WHEN COALESCE((SELECT n FROM public.site_rate WHERE bucket = 0 AND day = v_today AND minute = -1), 0) > 19980 THEN 'limited' END,
-    'bytes', pg_total_relation_size('public.site_events')
+    'stopped', CASE WHEN public.site_stats_rows() > 119980 THEN 'full'
+                    WHEN COALESCE((SELECT n FROM public.site_rate WHERE bucket = 0 AND day = v_today AND minute = -1), 0) > 9980 THEN 'limited' END,
+    'rows', public.site_stats_rows(), 'max_rows', 120000
   );
 END
 $function$;
@@ -278,7 +286,7 @@ BEGIN
 END
 $function$;
 
-REVOKE ALL ON FUNCTION public.site_stats_add(text, text, boolean, jsonb, jsonb), public.site_stats_totals(text, date, date),
+REVOKE ALL ON FUNCTION public.site_stats_rows(), public.site_stats_add(text, text, boolean, jsonb, jsonb), public.site_stats_totals(text, date, date),
   public.site_stats_report(text, integer), public.site_stats_set_target(text, text, integer) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.site_stats_add(text, text, boolean, jsonb, jsonb), public.site_stats_report(text, integer),
   public.site_stats_set_target(text, text, integer) TO service_role;

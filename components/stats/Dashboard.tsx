@@ -81,7 +81,7 @@ function download(report: Report) {
 export function Dashboard({ report, onTarget }: { report: Report; onTarget?: (key: TargetKey, value: number) => Promise<boolean> }) {
   const t = report.current, f = report.funnel
   const stopped = report.stopped && (
-    <p className={`${s.card} ${s.warn}`} role="alert">{report.stopped === 'full' ? 'หยุดเก็บแล้ว เพราะที่เก็บสถิติเต็มเพดาน 100 MB แจ้งคนดูแลเว็บ' : 'วันนี้หยุดเก็บแล้ว เพราะมีข้อมูลเข้ามาเกินเพดานของวัน (อาจมีคนกวน) พรุ่งนี้เก็บต่อเอง'}</p>
+    <p className={`${s.card} ${s.warn}`} role="alert">{report.stopped === 'full' ? 'วันนี้หยุดเก็บแล้ว เพราะที่เก็บสถิติเต็ม พรุ่งนี้ระบบลบวันเก่าสุดแล้วเก็บต่อเอง ถ้าคนไม่ได้เข้าเว็บเยอะผิดปกติ แจ้งคนดูแลเว็บ' : 'วันนี้หยุดเก็บแล้ว เพราะมีข้อมูลเข้ามาเกินเพดานของวัน (อาจมีคนกวน) พรุ่งนี้เก็บต่อเอง'}</p>
   )
   if (!report.collecting_since) return (
     <div className={s.dash}>
@@ -167,7 +167,7 @@ export function Dashboard({ report, onTarget }: { report: Report; onTarget?: (ke
           <li><span>โปรแกรมอัตโนมัติที่บอกตัว<span className={s.how}>เช่น ตัวเก็บข้อมูลของเครื่องค้นหา</span></span><b>{number(t.bot_views)} หน้า</b></li>
         </ul>
         <p className={s.how}>ไม่ได้นับเลย: คนที่ตั้งเบราว์เซอร์ว่า “ห้ามติดตาม” ตัวบล็อกโฆษณาบางตัว คนที่เน็ตหลุดก่อนส่ง และเครื่องที่ปิดการนับ · ตัวเลขทั้งหมดเป็นค่าประมาณ</p>
-        <p className={s.how}>ที่เก็บสถิติใช้ไป {(report.bytes / 1048576).toFixed(1)} จากเพดาน 100 MB</p>
+        <p className={s.how}>ที่เก็บสถิติใช้ไป {percent(report.rows, report.max_rows)} เมื่อเต็มจะลบวันเก่าสุดก่อน</p>
       </section>
       <button type="button" className={s.button} onClick={() => download(report)}>ดาวน์โหลดตัวเลข {periodName(report.period_days)} (CSV)</button>
     </div>
