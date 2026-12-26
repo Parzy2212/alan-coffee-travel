@@ -29,6 +29,9 @@ for (const path of ['/login', '/signup', '/forgot-password', '/accept-invite', '
   check(`POS ${path}: the POS app`, manifests(body) === '/manifest.json' && body.includes('content="Alan Cafe OS"'), manifests(body))
   check(`POS ${path}: not listed by search engines`, /<meta name="robots" content="noindex/.test(body))
 }
+// /admin edits the visitor site, so it belongs to it
+const admin = await get('/admin/login')
+check('/admin: the travel app', manifests(admin.body) === '/travel.webmanifest', manifests(admin.body))
 for (const [path, start] of [['/travel.webmanifest', '/'], ['/manifest.json', '/pos']]) {
   const r = await get(path)
   const m = r.status === 200 ? JSON.parse(r.body) : {}
@@ -37,6 +40,27 @@ for (const [path, start] of [['/travel.webmanifest', '/'], ['/manifest.json', '/
 }
 
 const browser = await launch()
+// Which installed app Chrome takes a page to belong to. A POS app installed before the split is <address>/pos (the old
+// manifest.json has no id, so its start_url names it): the POS pages must still say that, and the visitor pages something else
+{ const { context, page } = await openContext(browser)
+  const cdp = await context.newCDPSession(page)
+  for (const [path, id] of [['/login', '/pos'], ['/', '/'], ['/admin/login', '/']]) {
+    await page.goto(APP + path)
+    const { appId } = await cdp.send('Page.getAppId')
+    check(`${path}: Chrome takes it for the app ${id}`, appId === APP + id, String(appId))
+  }
+  await context.close() }
+
+// signing in from the sign-in page still ends on the till
+{ const user = { id: 'aaaaaaaa-0000-4000-8000-00000000000a', email: 'cashier@local.test' }
+  const { context, page } = await openContext(browser, { users: { [user.email]: user }, intercept: u => u.pathname.startsWith('/rest/v1/') ? { status: 200, body: u.pathname === '/rest/v1/shop_users' ? [{ role: 'cashier' }] : [] } : null })
+  await page.goto(`${APP}/login`)
+  await page.getByLabel('อีเมล').fill(user.email)
+  await page.locator('#login-password').fill('anything')
+  await page.getByRole('button', { name: 'เข้าสู่ระบบ' }).click()
+  check('signing in as a cashier goes to /pos', await page.waitForURL(`${APP}/pos`, { timeout: 20000 }).then(() => true, () => false), page.url())
+  await context.close() }
+
 for (const [w, size] of [['390', { width: 390, height: 844 }], ['1366', { width: 1366, height: 768 }]]) {
   const { context, page } = await openContext(browser, { size })
   const shot = name => SHOTS && page.screenshot({ path: `${SHOTS}/${name}-${w}.png` })
