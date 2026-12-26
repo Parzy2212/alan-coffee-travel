@@ -1,4 +1,4 @@
-import { authClient } from './supabase-auth'
+import { authClient, dbErrorText } from './supabase-auth'
 
 export type TemplateItem = {
   product_name: string
@@ -224,7 +224,7 @@ export async function applyTemplate(template: CafeTemplate): Promise<ApplyResult
     .eq('user_id', user.id)
     .maybeSingle()
 
-  if (suErr) throw new Error(`ไม่สามารถดึง shop: ${suErr.message}`)
+  if (suErr) throw new Error(`ไม่สามารถดึง shop: ${dbErrorText(suErr)}`)
   if (!su?.shop_id) throw new Error('ไม่พบร้านค้าที่เชื่อมกับบัญชีนี้')
 
   const shopId = su.shop_id
@@ -235,8 +235,8 @@ export async function applyTemplate(template: CafeTemplate): Promise<ApplyResult
     authClient.from('inventory').select('name').eq('shop_id', shopId),
   ])
 
-  if (erErr) throw new Error(`ดึงรายการเมนูไม่ได้: ${erErr.message}`)
-  if (eiErr) throw new Error(`ดึงรายการวัตถุดิบไม่ได้: ${eiErr.message}`)
+  if (erErr) throw new Error(`ดึงรายการเมนูไม่ได้: ${dbErrorText(erErr)}`)
+  if (eiErr) throw new Error(`ดึงรายการวัตถุดิบไม่ได้: ${dbErrorText(eiErr)}`)
 
   const recipeNames    = new Set((existingRecipes  ?? []).map((r: { product_name: string }) => r.product_name.toLowerCase()))
   const inventoryNames = new Set((existingInventory ?? []).map((i: { name: string }) => i.name.toLowerCase()))
@@ -260,7 +260,7 @@ export async function applyTemplate(template: CafeTemplate): Promise<ApplyResult
       }))
     ).select('id, product_name')
 
-    if (rErr) throw new Error(`สร้างเมนูไม่ได้: ${rErr.message}`)
+    if (rErr) throw new Error(`สร้างเมนูไม่ได้: ${dbErrorText(rErr)}`)
     result.recipesCreated = (created ?? []).length
     insertedRecipes.push(...(created ?? []) as { id: string; product_name: string }[])
   }
@@ -284,7 +284,7 @@ export async function applyTemplate(template: CafeTemplate): Promise<ApplyResult
       }))
     ).select('id, name')
 
-    if (iErr) throw new Error(`สร้างวัตถุดิบไม่ได้: ${iErr.message}`)
+    if (iErr) throw new Error(`สร้างวัตถุดิบไม่ได้: ${dbErrorText(iErr)}`)
     result.ingredientsCreated = (created ?? []).length
     insertedInventory.push(...(created ?? []) as { id: string; name: string }[])
   }
@@ -318,7 +318,7 @@ export async function applyTemplate(template: CafeTemplate): Promise<ApplyResult
 
     if (newLinks.length > 0) {
       const { data, error: lErr } = await authClient.from('recipe_ingredients').insert(newLinks).select('id')
-      if (lErr) throw new Error(`เชื่อมสูตรไม่ได้: ${lErr.message}`)
+      if (lErr) throw new Error(`เชื่อมสูตรไม่ได้: ${dbErrorText(lErr)}`)
       result.linksCreated = (data ?? []).length
     }
   }

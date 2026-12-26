@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { PieChart, Pie, Cell } from 'recharts'
+import { dbErrorText } from '@/lib/supabase-auth'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -19,6 +20,8 @@ export const BORDER  = 'rgba(201,168,76,0.15)'
 export const RED     = '#ff4d4d'
 export const GREEN   = '#4cba7f'
 export const ORANGE  = '#ff9933'
+// 3:1 against the dark fields, so an empty box can be seen
+export const INPUT_BORDER = 'rgba(255,255,255,0.38)'
 
 // ─── Shared Types ─────────────────────────────────────────────────────────────
 
@@ -294,7 +297,7 @@ export const ICON_OPTIONS = [
 export function staffListError(e: { code?: string; message: string }): string {
   return e.code === '42501'
     ? 'อ่านรายชื่อพนักงานไม่ได้: ต้องล็อกอินเป็นเจ้าของหรือผู้จัดการร้าน ลองออกจากระบบแล้วเข้าใหม่'
-    : `อ่านรายชื่อพนักงานไม่ได้: ${e.message}`
+    : `อ่านรายชื่อพนักงานไม่ได้: ${dbErrorText(e)}`
 }
 
 // Cost of a menu price, or null when it is not known. 0 is "not known": the ingredients have no price yet,
@@ -406,13 +409,13 @@ export function emptyEdit(): RecipeFullEdit {
 
 export const inputStyle: React.CSSProperties = {
   backgroundColor: '#1a1a1a',
-  border: '1px solid rgba(255,255,255,0.12)',
+  border: `1px solid ${INPUT_BORDER}`,
   borderRadius: 7, color: '#fff', fontSize: 14,
   padding: '8px 12px', boxSizing: 'border-box', width: '100%',
 }
 
 export const labelStyle: React.CSSProperties = {
-  display: 'block', fontSize: 11, color: 'rgba(255,255,255,0.38)',
+  display: 'block', fontSize: 11, color: 'rgba(255,255,255,0.55)',
   letterSpacing: '1px', marginBottom: 5, textTransform: 'uppercase',
 }
 
@@ -440,22 +443,24 @@ export function Badge({ label, bg, color }: { label: string; bg: string; color: 
   )
 }
 
-export function Toast({ msg }: { msg: string | null }) {
+/** ok is said by the caller: guessing it from the words once showed "already saved" in red, and staff would receive the stock again */
+export type Notice = { ok: boolean; text: string }
+
+export function Toast({ msg }: { msg: Notice | null }) {
   if (!msg) return null
-  const isErr = msg.startsWith('เกิดข้อผิดพลาด')
   return (
     <div style={{
       marginBottom: 16, padding: '10px 16px', borderRadius: 8, fontSize: 13,
-      backgroundColor: isErr ? '#2a0a0a' : '#0d1f17',
-      border: `1px solid ${isErr ? RED + '44' : GREEN + '44'}`,
-      color: isErr ? RED : GREEN,
-    }}>{msg}</div>
+      backgroundColor: msg.ok ? '#0d1f17' : '#2a0a0a',
+      border: `1px solid ${msg.ok ? GREEN + '44' : RED + '44'}`,
+      color: msg.ok ? GREEN : RED,
+    }}>{msg.text}</div>
   )
 }
 
 export function LoadingSpinner() {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 0', color: 'rgba(255,255,255,0.2)', fontSize: 14 }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 0', color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>
       กำลังโหลด...
     </div>
   )
@@ -477,7 +482,8 @@ export function SectionCard({ title, children, action }: { title: string; childr
 }
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div><label style={labelStyle}>{label}</label>{children}</div>
+  // the control sits inside the label, so a screen reader says the label as its name
+  return <label style={{ display: 'block' }}><span style={labelStyle}>{label}</span>{children}</label>
 }
 
 export function KPICard({
@@ -498,10 +504,10 @@ export function KPICard({
       borderRadius: 12, padding: '18px 20px',
       display: 'flex', flexDirection: 'column', gap: 5,
     }}>
-      <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.38)', letterSpacing: '2px', textTransform: 'uppercase' }}>{label}</div>
+      <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', letterSpacing: '2px', textTransform: 'uppercase' }}>{label}</div>
       <div style={{ fontSize: 22, fontWeight: 800, color: accent ? GOLD : warn ? RED : '#fff', lineHeight: 1.1, letterSpacing: '-0.5px' }}>{value}</div>
       {pctLabel && <div style={{ fontSize: 12, fontWeight: 600, color: pctColor }}>{pctLabel}</div>}
-      {sub && !pctLabel && <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.28)' }}>{sub}</div>}
+      {sub && !pctLabel && <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>{sub}</div>}
     </div>
   )
 }
@@ -516,7 +522,7 @@ export function DonutChart({ title, data, colors }: { title: string; data: Donut
     return (
       <div style={{ textAlign: 'center' }}>
         <div style={{ fontSize: 12, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 12 }}>{title}</div>
-        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.2)', padding: '32px 0' }}>ยังไม่มีข้อมูล</div>
+        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', padding: '32px 0' }}>ยังไม่มีข้อมูล</div>
       </div>
     )
   }
@@ -536,7 +542,7 @@ export function DonutChart({ title, data, colors }: { title: string; data: Donut
           textAlign: 'center', pointerEvents: 'none',
         }}>
           <div style={{ fontSize: 22, fontWeight: 800, color: '#fff', lineHeight: 1 }}>{total}</div>
-          <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', letterSpacing: '1px' }}>รายการ</div>
+          <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', letterSpacing: '1px' }}>รายการ</div>
         </div>
       </div>
       <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -547,7 +553,7 @@ export function DonutChart({ title, data, colors }: { title: string; data: Donut
               <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>{d.name}</span>
             </div>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-              <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>{d.value}</span>
+              <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>{d.value}</span>
               <span style={{ fontSize: 12, fontWeight: 700, color: '#fff', minWidth: 34, textAlign: 'right' }}>
                 {Math.round(d.value / total * 100)}%
               </span>

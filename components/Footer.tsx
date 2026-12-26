@@ -1,5 +1,5 @@
 import { tr } from '@/lib/translations'
-import { GUIDES_OPEN } from '@/lib/guides-open'
+import { GUIDES_OPEN } from '@/lib/open-parts'
 import type { Lang } from '@/contexts/LanguageContext'
 import s from './site/site.module.css'
 

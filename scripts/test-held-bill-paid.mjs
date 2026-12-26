@@ -38,7 +38,7 @@ async function sell(look, what, { before, now, promo, percent }) {
     const probe = await page.evaluate(u => fetch(u).then(r => r.status), `http://${STUB}/rest/v1/categories?select=id&limit=1`)
     if (probe !== 200) throw new Error('probe was not answered by the local copy: ' + probe)
     await digits(page, '1357'); await page.getByRole('button', { name: 'เปิด/ปิดกะ' }).waitFor()
-    await page.getByRole('button', { name: /Americano/ }).click(); await page.getByRole('button', { name: /เย็น/ }).click(); await page.getByRole('button', { name: L.add }).click()
+    await page.getByRole('button', { name: /Americano/ }).click(); await page.getByRole('button', { name: /^เย็น/ }).click(); await page.getByRole('button', { name: L.add }).click()
     await page.waitForTimeout(400); const full = await L.total(page)
     if (member) { await page.keyboard.press('@'); await L.phone(page).fill(phone); await page.keyboard.press('Enter'); await page.locator('button', { hasText: 'Paid Test' }).last().click(); await L.phone(page).waitFor({ state: 'detached' }) }
     if (promo) { if (look === 'new') await page.getByRole('button', { name: 'ส่วนลด', exact: true }).click(); await page.locator('button', { hasText: L.promo }).first().click() }

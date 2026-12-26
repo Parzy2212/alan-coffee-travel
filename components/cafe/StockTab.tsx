@@ -7,7 +7,7 @@ import {
   GOLD, CARD, CARD2, BORDER, RED, GREEN, ORANGE,
   StockDetail, InventoryForm, ReceiveForm, UsageStat,
   inputStyle, btnStyle, btnStyleSm,
-  Badge, Toast, LoadingSpinner, Field,
+  Badge, Toast, type Notice, LoadingSpinner, Field,
   fmtLAK,
   STORAGE_OPTIONS, emptyInventoryForm, storageIcon,
 } from '@/components/cafe/shared'
@@ -140,16 +140,16 @@ function SweetenerToggle({ inventoryId }: { inventoryId: string }) {
       <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: on === null || busy ? 'default' : 'pointer' }}>
         <input type="checkbox" checked={on ?? false} disabled={on === null || busy} onChange={e => void toggle(e.target.checked)} style={{ width: 18, height: 18, accentColor: GOLD }} />
         <span style={{ fontSize: 13, color: '#fff' }}>ใช้ให้ความหวาน (น้ำตาล ไซรัป นมข้น)</span>
-        {busy && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>กำลังบันทึก...</span>}
+        {busy && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>กำลังบันทึก...</span>}
       </label>
-      <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginTop: 4, marginLeft: 28 }}>ติ๊กแล้ว: ลูกค้าเลือก “ไม่หวาน” ระบบจะไม่ตัดวัตถุดิบนี้ · บันทึกทันทีที่กด</div>
+      <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 4, marginLeft: 28 }}>ติ๊กแล้ว: ลูกค้าเลือก “ไม่หวาน” ระบบจะไม่ตัดวัตถุดิบนี้ · บันทึกทันทีที่กด</div>
       {err && <div style={{ fontSize: 12, color: RED, marginTop: 4, marginLeft: 28 }}>{err}</div>}
     </div>
   )
 }
 
 function StockItemRow({ item, onReload, showMsg, onDelete }: {
-  item: StockDetail; onReload: () => void; showMsg: (m: string) => void; onDelete: (item: StockDetail) => void
+  item: StockDetail; onReload: () => void; showMsg: (text: string, ok?: boolean) => void; onDelete: (item: StockDetail) => void
 }) {
   const [panel,       setPanel]       = useState<'detail' | 'add' | 'waste' | 'edit' | null>(null)
   const [addForm,     setAddForm]     = useState<ReceiveForm>(emptyReceive(item.supplier))
@@ -237,8 +237,8 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
     }
     setRequestId(crypto.randomUUID())
     // a retry after a lost answer keeps the first save, even if the numbers were changed in between
-    if ((data as { duplicate?: boolean } | null)?.duplicate) { showMsg('รายการนี้บันทึกไว้แล้วตั้งแต่ครั้งก่อน (ไม่ได้รับซ้ำ) — ระบบเก็บตามที่บันทึกครั้งแรก ดูยอดที่ "ประวัติ"'); setPanel(null); onReload(); return }
-    showMsg(`รับ ${item.name_th || item.name} +${fmtQty(recvQty)} ${item.unit}` + (addForm.paidFrom === 'drawer' && !addForm.free ? ' (ลงจ่ายออกจากลิ้นชักแล้ว)' : ''))
+    if ((data as { duplicate?: boolean } | null)?.duplicate) { showMsg('รายการนี้บันทึกไว้แล้วตั้งแต่ครั้งก่อน (ไม่ได้รับซ้ำ) — ระบบเก็บตามที่บันทึกครั้งแรก ดูยอดที่ "ประวัติ"', true); setPanel(null); onReload(); return }
+    showMsg(`รับ ${item.name_th || item.name} +${fmtQty(recvQty)} ${item.unit}` + (addForm.paidFrom === 'drawer' && !addForm.free ? ' (ลงจ่ายออกจากลิ้นชักแล้ว)' : ''), true)
     setPanel(null); onReload()
   }
 
@@ -258,8 +258,8 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
     }
     setRequestId(crypto.randomUUID())
     const dup = data as { duplicate?: boolean; saved_qty?: number } | null
-    if (dup?.duplicate) { showMsg(`รายการนี้บันทึกไว้แล้วตั้งแต่ครั้งก่อน (ไม่ได้ตัดซ้ำ) — ตัดไป ${fmtQty(Number(dup.saved_qty))} ${item.unit} ตามครั้งแรก`); setPanel(null); onReload(); return }
-    showMsg(`ตัดของเสีย ${item.name_th || item.name} -${fmtQty(qty)} ${item.unit}`)
+    if (dup?.duplicate) { showMsg(`รายการนี้บันทึกไว้แล้วตั้งแต่ครั้งก่อน (ไม่ได้ตัดซ้ำ) — ตัดไป ${fmtQty(Number(dup.saved_qty))} ${item.unit} ตามครั้งแรก`, true); setPanel(null); onReload(); return }
+    showMsg(`ตัดของเสีย ${item.name_th || item.name} -${fmtQty(qty)} ${item.unit}`, true)
     setPanel(null); onReload()
   }
 
@@ -291,7 +291,7 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
       p_secondary_supplier_phone: editData.secondary_supplier_phone,
       p_notes:                    editData.notes,
     })
-    if (!error) { showMsg('บันทึกสำเร็จ'); setPanel(null); onReload() }
+    if (!error) { showMsg('บันทึกสำเร็จ', true); setPanel(null); onReload() }
     else showMsg('บันทึกไม่ได้: ' + dbErrorText(error))
     setSaving(false)
   }
@@ -323,8 +323,8 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
             </div>
             {(item.name_th || item.name_lo) && (
               <div style={{ display: 'flex', gap: 8, marginTop: 2 }}>
-                {item.name_th && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)' }}>{item.name_th}</span>}
-                {item.name_lo && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.25)' }}>{item.name_lo}</span>}
+                {item.name_th && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>{item.name_th}</span>}
+                {item.name_lo && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>{item.name_lo}</span>}
               </div>
             )}
 
@@ -333,7 +333,7 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
                 <div style={{ flex: 1, height: 5, backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: 3, overflow: 'hidden' }}>
                   <div style={{ height: '100%', width: `${pct}%`, backgroundColor: barColor, borderRadius: 3, transition: 'width .4s' }} />
                 </div>
-                <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)', flexShrink: 0 }}>{Math.round(pct)}%</span>
+                <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>{Math.round(pct)}%</span>
               </div>
             )}
           </div>
@@ -341,13 +341,13 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
           <div style={{ textAlign: 'right', flexShrink: 0 }}>
             <div>
               <span style={{ fontSize: 20, fontWeight: 800, color: isEmpty || isNeg ? RED : isLow ? ORANGE : '#fff' }}>{fmtQty(item.current_qty)}</span>
-              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginLeft: 3 }}>{item.unit}</span>
+              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginLeft: 3 }}>{item.unit}</span>
             </div>
             {item.max_quantity && (
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.2)' }}>เต็มที่ {item.max_quantity}</div>
+              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)' }}>เต็มที่ {item.max_quantity}</div>
             )}
             {item.reorder_point != null && (
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.2)' }}>สั่งเพิ่มเมื่อเหลือ {item.reorder_point}</div>
+              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)' }}>สั่งเพิ่มเมื่อเหลือ {item.reorder_point}</div>
             )}
           </div>
 
@@ -357,7 +357,7 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
                 {item.days_until_empty === 0 ? 'หมดแล้ว' : `หมดใน ${item.days_until_empty} วัน`}
               </div>
             )}
-            <div style={{ fontSize: 10, color: item.cost_per_unit == null ? ORANGE : 'rgba(255,255,255,0.25)', marginTop: 3 }}>
+            <div style={{ fontSize: 10, color: item.cost_per_unit == null ? ORANGE : 'rgba(255,255,255,0.55)', marginTop: 3 }}>
               {item.cost_per_unit == null ? 'ยังไม่มีต้นทุน' : `₭${fmtCost(item.cost_per_unit)}/${item.unit}`}
             </div>
             {item.stock_value > 0 && (
@@ -369,7 +369,7 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
             <button onClick={() => { openPanel('add'); setAddForm(emptyReceive(item.supplier)); setPriceOk(false); setRequestId(crypto.randomUUID()) }} disabled={saving} style={btnStyleSm(panel === 'add' ? GOLD + '33' : GOLD + '22', GOLD)}>+ รับของเข้า</button>
             <button onClick={() => { openPanel('waste'); setWasteQty(''); setWasteReason(''); setRequestId(crypto.randomUUID()) }} disabled={saving} style={btnStyleSm(panel === 'waste' ? ORANGE + '33' : ORANGE + '14', ORANGE)}>ตัดของเสีย</button>
             <button onClick={() => openPanel('detail')} style={btnStyleSm('rgba(255,255,255,0.07)', 'rgba(255,255,255,0.55)')}>ประวัติ</button>
-            <button onClick={() => openPanel('edit')} style={btnStyleSm('rgba(255,255,255,0.05)', 'rgba(255,255,255,0.4)')}>แก้ไข</button>
+            <button onClick={() => openPanel('edit')} style={btnStyleSm('rgba(255,255,255,0.05)', 'rgba(255,255,255,0.55)')}>แก้ไข</button>
             <button
               onClick={e => { e.stopPropagation(); onDelete(item) }}
               style={{ padding: '5px 10px', borderRadius: 6, border: '1px solid rgba(255,77,77,0.3)', cursor: 'pointer', backgroundColor: 'rgba(255,77,77,0.08)', color: '#ff4d4d', fontSize: 11 }}
@@ -381,7 +381,7 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
 
         {item.supplier && (
           <div style={{ marginTop: 8, display: 'flex', gap: 16, paddingLeft: 36, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.25)' }}>{item.supplier}</span>
+            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>{item.supplier}</span>
             {item.supplier_phone && (
               <a href={`tel:${item.supplier_phone}`} style={{ fontSize: 11, color: GOLD, textDecoration: 'none' }}>
                 {item.supplier_phone}
@@ -409,7 +409,7 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
           </label>
           {!addForm.free && (
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', marginBottom: 6 }}>จ่ายด้วย (ต้องเลือก)</div>
+              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 6 }}>จ่ายด้วย (ต้องเลือก)</div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {PAID_FROM.map(o => (
                   <button key={o.id} type="button" onClick={() => setRecv({ paidFrom: o.id })}
@@ -419,12 +419,12 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
                 ))}
               </div>
               {addForm.paidFrom === 'drawer' && (
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginTop: 6 }}>ระบบจะลงจ่ายออกจากลิ้นชักที่เปิดอยู่ให้เอง ไม่ต้องลงซ้ำที่หน้าขาย</div>
+                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 6 }}>ระบบจะลงจ่ายออกจากลิ้นชักที่เปิดอยู่ให้เอง ไม่ต้องลงซ้ำที่หน้าขาย</div>
               )}
             </div>
           )}
           {recvUnit != null && (
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginBottom: 10 }}>
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 10 }}>
               ราคาต่อหน่วย ₭{fmtCost(recvUnit)} / {item.unit}
               {costAfter != null && <> · ต้นทุนเฉลี่ยหลังรับ ₭{fmtCost(costAfter)} (เดิม {item.cost_per_unit == null ? 'ยังไม่มี' : '₭' + fmtCost(item.cost_per_unit)})</>}
             </div>
@@ -471,7 +471,7 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
             <>
               {item.secondary_supplier && (
                 <div style={{ marginBottom: 14, padding: '10px 12px', backgroundColor: CARD2, borderRadius: 8 }}>
-                  <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.28)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 4 }}>ซัพพลายเออร์สำรอง</div>
+                  <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 4 }}>ซัพพลายเออร์สำรอง</div>
                   <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                     <span style={{ fontSize: 13, color: '#fff' }}>{item.secondary_supplier}</span>
                     {item.secondary_supplier_phone && (
@@ -483,7 +483,7 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
 
               {item.notes && (
                 <div style={{ marginBottom: 14, padding: '8px 12px', backgroundColor: CARD2, borderRadius: 6 }}>
-                  <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.28)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 3 }}>หมายเหตุ</div>
+                  <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 3 }}>หมายเหตุ</div>
                   <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>{item.notes}</div>
                 </div>
               )}
@@ -491,13 +491,13 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
               {item.daily_usage > 0 && (
                 <div style={{ marginBottom: 14, display: 'flex', gap: 20 }}>
                   <div>
-                    <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.28)', textTransform: 'uppercase', letterSpacing: '1px' }}>ใช้เฉลี่ย/วัน</div>
-                    <div style={{ fontSize: 18, fontWeight: 700, color: '#fff', marginTop: 2 }}>{item.daily_usage.toFixed(2)} <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>{item.unit}</span></div>
+                    <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px' }}>ใช้เฉลี่ย/วัน</div>
+                    <div style={{ fontSize: 18, fontWeight: 700, color: '#fff', marginTop: 2 }}>{item.daily_usage.toFixed(2)} <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>{item.unit}</span></div>
                   </div>
                   {item.last_price && (
                     <div>
-                      <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.28)', textTransform: 'uppercase', letterSpacing: '1px' }}>ราคาซื้อล่าสุด</div>
-                      <div style={{ fontSize: 18, fontWeight: 700, color: GOLD, marginTop: 2 }}>{fmtLAK(item.last_price)}<span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginLeft: 4 }}>/{item.unit}</span></div>
+                      <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px' }}>ราคาซื้อล่าสุด</div>
+                      <div style={{ fontSize: 18, fontWeight: 700, color: GOLD, marginTop: 2 }}>{fmtLAK(item.last_price)}<span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginLeft: 4 }}>/{item.unit}</span></div>
                     </div>
                   )}
                 </div>
@@ -505,7 +505,7 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
 
               {usage && usage.length > 0 && (
                 <div style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.28)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 8 }}>ใช้ 14 วัน ({item.unit})</div>
+                  <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 8 }}>ใช้ 14 วัน ({item.unit})</div>
                   <div style={{ display: 'flex', gap: 2, alignItems: 'flex-end', height: 48 }}>
                     {usage.map((u, i) => {
                       const h = Math.round((u.used_qty / usageMax) * 48)
@@ -513,7 +513,7 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
                       return (
                         <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }} title={`${u.day}: ${u.used_qty.toFixed(2)} ${item.unit}`}>
                           <div style={{ width: '100%', height: Math.max(h, 2), backgroundColor: u.used_qty > 0 ? GOLD : 'rgba(255,255,255,0.05)', borderRadius: '2px 2px 0 0' }} />
-                          {i % 3 === 0 && <div style={{ fontSize: 8, color: 'rgba(255,255,255,0.2)' }}>{d.getDate()}</div>}
+                          {i % 3 === 0 && <div style={{ fontSize: 8, color: 'rgba(255,255,255,0.55)' }}>{d.getDate()}</div>}
                         </div>
                       )
                     })}
@@ -522,11 +522,11 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
               )}
 
               <div>
-                <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.28)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 8 }}>ความเคลื่อนไหว (15 ล่าสุด)</div>
+                <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 8 }}>ความเคลื่อนไหว (15 ล่าสุด)</div>
                 {detailErr ? (
                   <div style={{ fontSize: 12, color: RED }}>โหลดประวัติไม่ได้: {detailErr} <button onClick={() => void loadDetail()} style={btnStyleSm('rgba(255,255,255,0.07)', GOLD)}>ลองใหม่</button></div>
                 ) : !history || history.length === 0 ? (
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.2)' }}>ยังไม่มีประวัติ (เริ่มบันทึกตั้งแต่อัปเดตนี้)</div>
+                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>ยังไม่มีประวัติ (เริ่มบันทึกตั้งแต่อัปเดตนี้)</div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {history.map(m => (
@@ -536,11 +536,11 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
                             {m.qty_delta > 0 ? '+' : ''}{fmtQty(m.qty_delta)} {item.unit}
                           </span>
                           <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', marginLeft: 8 }}>{MOVEMENT_LABEL[m.kind]}</span>
-                          {m.reason && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginLeft: 8 }}>{m.reason}</span>}
+                          {m.reason && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginLeft: 8 }}>{m.reason}</span>}
                         </div>
                         <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)' }}>เหลือ {fmtQty(m.qty_after)}{m.kind === 'receive' && m.unit_cost != null ? ` · ₭${fmtCost(m.unit_cost)}/${item.unit}` : ''}</div>
-                          <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.22)' }}>{fmtWhen(m.created_at)}</div>
+                          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>เหลือ {fmtQty(m.qty_after)}{m.kind === 'receive' && m.unit_cost != null ? ` · ₭${fmtCost(m.unit_cost)}/${item.unit}` : ''}</div>
+                          <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)' }}>{fmtWhen(m.created_at)}</div>
                         </div>
                       </div>
                     ))}
@@ -595,12 +595,12 @@ function ConfirmDeleteModal({ item, recipeCount, onConfirm, onCancel, deleting }
           </div>
         )}
 
-        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 24 }}>
+        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', marginBottom: 24 }}>
           การดำเนินการนี้ไม่สามารถย้อนกลับได้
         </div>
 
         <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={onCancel} disabled={deleting} style={{ flex: 1, padding: '10px 0', borderRadius: 9, border: '1px solid rgba(255,255,255,0.12)', background: 'none', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontSize: 14 }}>
+          <button onClick={onCancel} disabled={deleting} style={{ flex: 1, padding: '10px 0', borderRadius: 9, border: '1px solid rgba(255,255,255,0.12)', background: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 14 }}>
             ยกเลิก
           </button>
           <button onClick={onConfirm} disabled={deleting || usedInRecipe} style={{ flex: 1, padding: '10px 0', borderRadius: 9, border: 'none', backgroundColor: usedInRecipe ? 'rgba(255,77,77,0.3)' : '#ff4d4d', color: '#fff', fontWeight: 700, fontSize: 14, cursor: (deleting || usedInRecipe) ? 'not-allowed' : 'pointer', opacity: (deleting || usedInRecipe) ? 0.5 : 1 }}>
@@ -649,7 +649,7 @@ function CountPanel({ items, opening, onDone, onClose }: {
   return (
     <div style={{ marginBottom: 20, padding: 20, backgroundColor: '#0d0d0d', border: `1px solid ${GOLD}33`, borderRadius: 12 }}>
       <div style={{ fontSize: 13, color: GOLD, letterSpacing: '1px', marginBottom: 6 }}>{opening ? 'นับยอดตั้งต้นวันเปิดร้าน' : 'นับสต็อก'}</div>
-      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginBottom: 14 }}>
+      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 14 }}>
         {opening
           ? 'นับของที่มีจริงทุกรายการ พร้อมต้นทุนต่อหน่วย (ราคาที่ซื้อมา ÷ จำนวน) ทำก่อนขายบิลแรก — ยอดในระบบจะเปลี่ยนเป็นตามนี้'
           : 'นับของที่มีจริงทุกรายการ ยอดในระบบจะเปลี่ยนเป็นตามที่นับ ควรนับตอนร้านปิด (ของที่ขายระหว่างนับจะไม่ถูกนับ)'}
@@ -659,16 +659,16 @@ function CountPanel({ items, opening, onDone, onClose }: {
           <div key={i.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '8px 12px', backgroundColor: CARD, borderRadius: 8 }}>
             <div style={{ flex: '1 1 160px', minWidth: 0 }}>
               <div style={{ fontSize: 13, color: '#fff', fontWeight: 600 }}>{i.name_th || i.name}</div>
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>ในระบบ {fmtQty(i.current_qty)} {i.unit}</div>
+              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>ในระบบ {fmtQty(i.current_qty)} {i.unit}</div>
             </div>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'rgba(255,255,255,0.45)' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>
               นับได้
               <input value={counted[i.id] ?? ''} onChange={e => { setCounted(c => ({ ...c, [i.id]: e.target.value })); setErr(null) }}
                 type="number" min="0" inputMode="decimal" style={{ ...inputStyle, width: 110 }} aria-label={`นับได้ ${i.name}`} />
               {i.unit}
             </label>
             {opening && (
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'rgba(255,255,255,0.45)' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>
                 ต้นทุน ₭/{i.unit}
                 <input value={costs[i.id] ?? ''} onChange={e => { setCosts(c => ({ ...c, [i.id]: e.target.value })); setErr(null) }}
                   type="number" min="0" inputMode="decimal" style={{ ...inputStyle, width: 110 }} aria-label={`ต้นทุน ${i.name}`} />
@@ -696,7 +696,7 @@ export default function StockTab() {
   const [showForm,     setShowForm]     = useState(false)
   const [newData,      setNewData]      = useState<InventoryForm>(emptyInventoryForm())
   const [saving,       setSaving]       = useState(false)
-  const [msg,          setMsg]          = useState<string | null>(null)
+  const [msg,          setMsg]          = useState<Notice | null>(null)
   const [search,       setSearch]       = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const [deleteTarget,      setDeleteTarget]      = useState<StockDetail | null>(null)
@@ -705,7 +705,7 @@ export default function StockTab() {
   const [loadErr,      setLoadErr]      = useState<string | null>(null)
   const [countMode,    setCountMode]    = useState<'count' | 'opening' | null>(null)
 
-  const showMsg = (m: string) => { setMsg(m); setTimeout(() => setMsg(null), 3500) }
+  const showMsg = (text: string, ok = false) => { setMsg({ ok, text }); setTimeout(() => setMsg(null), 3500) }
 
   // only the first load shows the spinner: a reload replacing the list would close open panels and lose a count in progress
   const load = useCallback(async () => {
@@ -753,7 +753,7 @@ export default function StockTab() {
       p_secondary_supplier_phone: newData.secondary_supplier_phone,
       p_notes:                    newData.notes,
     })
-    if (!error) { showMsg('เพิ่มวัตถุดิบสำเร็จ'); setShowForm(false); setNewData(emptyInventoryForm()); await load() }
+    if (!error) { showMsg('เพิ่มวัตถุดิบสำเร็จ', true); setShowForm(false); setNewData(emptyInventoryForm()); await load() }
     else showMsg('บันทึกไม่ได้: ' + dbErrorText(error))
     setSaving(false)
   }
@@ -761,7 +761,7 @@ export default function StockTab() {
   async function deleteItem(id: string) {
     setDeleting(true)
     const { error } = await authClient.rpc('delete_inventory_item', { p_id: id })
-    if (!error) { setDeleteTarget(null); showMsg('ลบเรียบร้อย'); await load() }
+    if (!error) { setDeleteTarget(null); showMsg('ลบเรียบร้อย', true); await load() }
     else showMsg('ลบไม่ได้: ' + dbErrorText(error))
     setDeleting(false)
   }
@@ -802,7 +802,7 @@ export default function StockTab() {
           { label: 'ใกล้หมดอายุ', value: String(expiryCount), color: expiryCount > 0 ? ORANGE : GREEN },
         ].map(c => (
           <div key={c.label} style={{ backgroundColor: CARD, border: `1px solid ${BORDER}`, borderRadius: 10, padding: '14px 18px' }}>
-            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 6 }}>{c.label}</div>
+            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 6 }}>{c.label}</div>
             <div style={{ fontSize: 22, fontWeight: 800, color: c.color }}>{c.value}</div>
           </div>
         ))}
@@ -814,7 +814,7 @@ export default function StockTab() {
           วัตถุดิบ ({filtered.length} รายการ)
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <input ref={searchRef} value={search} onChange={e => setSearch(e.target.value)} aria-label="ค้นหาวัตถุดิบ" placeholder="ค้นหา..." style={{ ...inputStyle, width: 160, padding: '6px 12px' }} />
+          <input data-filter ref={searchRef} value={search} onChange={e => setSearch(e.target.value)} aria-label="ค้นหาวัตถุดิบ" placeholder="ค้นหา..." style={{ ...inputStyle, width: 160, padding: '6px 12px' }} />
           <button onClick={() => setCountMode(countMode === 'count' ? null : 'count')} disabled={items.length === 0} style={btnStyle('rgba(255,255,255,0.08)')}>นับสต็อก</button>
           <button onClick={() => setCountMode(countMode === 'opening' ? null : 'opening')} disabled={items.length === 0} style={btnStyle('rgba(255,255,255,0.08)')}>ยอดตั้งต้น (เจ้าของ)</button>
           <button onClick={() => { if (showForm) setNewData(emptyInventoryForm()); setShowForm(!showForm) }} style={btnStyle(GOLD)}>
@@ -837,7 +837,7 @@ export default function StockTab() {
 
       {countMode && (
         <CountPanel key={countMode} items={items} opening={countMode === 'opening'} onClose={() => setCountMode(null)}
-          onDone={m => { showMsg(m); setCountMode(null); void load() }} />
+          onDone={m => { showMsg(m, true); setCountMode(null); void load() }} />
       )}
 
       {/* Add form */}
@@ -848,7 +848,7 @@ export default function StockTab() {
             ของที่มีในรายการอยู่แล้วมาส่ง ไม่ต้องเพิ่มใหม่{' '}
             <button onClick={() => { setShowForm(false); searchRef.current?.focus() }} style={btnStyle('rgba(255,255,255,0.12)')}>ค้นหาของเดิมเพื่อรับเข้า</button>
           </div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginBottom: 12 }}>เพิ่มแล้วเริ่มที่ 0 — ใส่จำนวนที่มีด้วยปุ่ม “+ รับของเข้า” หรือ “ยอดตั้งต้น” เพื่อให้มีประวัติและลงรายจ่ายถูก</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 12 }}>เพิ่มแล้วเริ่มที่ 0 — ใส่จำนวนที่มีด้วยปุ่ม “+ รับของเข้า” หรือ “ยอดตั้งต้น” เพื่อให้มีประวัติและลงรายจ่ายถูก</div>
           <InventoryFormFields data={newData} onChange={setNewData} />
           <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
             <button onClick={createItem} disabled={saving} style={btnStyle(GOLD)}>{saving ? 'กำลังบันทึก...' : 'บันทึก'}</button>
@@ -863,8 +863,8 @@ export default function StockTab() {
           <StockItemRow key={item.id} item={item} onReload={load} showMsg={showMsg} onDelete={setDeleteTarget} />
         ))}
         {filtered.length === 0 && (
-          <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.2)', padding: 48, fontSize: 14 }}>
-            ไม่พบวัตถุดิบ
+          <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.55)', padding: 48, fontSize: 14 }}>
+            {items.length === 0 ? 'ยังไม่มีวัตถุดิบ กด “+ วัตถุดิบชนิดใหม่” เพื่อเริ่ม' : 'ไม่พบวัตถุดิบ'}
           </div>
         )}
       </div>

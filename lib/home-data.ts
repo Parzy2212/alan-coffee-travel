@@ -1,5 +1,6 @@
 import { getSupabase } from '@/lib/supabase'
 import { airbnbUrl } from '@/lib/airbnb'
+import { ROOMS_OPEN } from '@/lib/open-parts'
 
 export const PLACE_SLUG = 'sae-pong-lai-waterfall'
 
@@ -24,7 +25,7 @@ export async function fetchHomeData(signal: AbortSignal): Promise<{ data: HomeDa
     data: {
       placeOnline: place.error ? true : place.data !== null,
       heroImageUrl: setting('hero_image_url'),
-      airbnbUrl: airbnbUrl(setting('airbnb_url') ?? ''),
+      airbnbUrl: ROOMS_OPEN ? airbnbUrl(setting('airbnb_url') ?? '') : null,
     },
     complete: !place.error && !settings.error,
   }

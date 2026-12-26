@@ -127,7 +127,7 @@ export function GettingStartedChecklist() {
             <div style={{ fontSize: 14, fontWeight: 700, color: allDone ? GREEN : '#fff', marginBottom: 2 }}>
               {allDone ? 'ยินดีด้วย! ร้านพร้อมขายแล้ว' : 'เริ่มต้นใช้งาน'}
             </div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>
               {doneCount}/{tasks.length} รายการ
             </div>
           </div>
@@ -142,8 +142,8 @@ export function GettingStartedChecklist() {
               transition: 'width 0.4s ease',
             }} />
           </div>
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', minWidth: 32 }}>{pct}%</span>
-          <span style={{ color: 'rgba(255,255,255,0.25)', fontSize: 16, lineHeight: 1 }}>
+          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', minWidth: 32 }}>{pct}%</span>
+          <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 16, lineHeight: 1 }}>
             {collapsed ? '▼' : '▲'}
           </span>
         </div>
@@ -171,7 +171,7 @@ export function GettingStartedChecklist() {
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <span style={{
-                  fontSize: 13, color: task.done ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.85)',
+                  fontSize: 13, color: task.done ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.85)',
                   textDecoration: task.done ? 'line-through' : 'none',
                   fontWeight: task.star && !task.done ? 600 : 400,
                 }}>
@@ -180,7 +180,7 @@ export function GettingStartedChecklist() {
                 </span>
               </div>
               {!task.done && task.href && (
-                <a href={task.href} style={{
+                <a className="cafe-tap" href={task.href} style={{
                   flexShrink: 0, padding: '5px 12px', borderRadius: 6,
                   border: '1px solid rgba(201,168,76,0.3)',
                   backgroundColor: 'rgba(201,168,76,0.08)',
@@ -193,7 +193,7 @@ export function GettingStartedChecklist() {
           ))}
           <div style={{ padding: '6px 20px 4px', textAlign: 'right' }}>
             <button onClick={hide} style={{
-              background: 'none', border: 'none', color: 'rgba(255,255,255,0.2)',
+              background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)',
               fontSize: 12, cursor: 'pointer', fontFamily: 'inherit',
               textDecoration: 'underline',
             }}>

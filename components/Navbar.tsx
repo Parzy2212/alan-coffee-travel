@@ -3,7 +3,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useLang, type Lang } from '@/contexts/LanguageContext'
 import { tr } from '@/lib/translations'
-import { GUIDES_OPEN } from '@/lib/guides-open'
+import { GUIDES_OPEN } from '@/lib/open-parts'
 import { whatsappUrl } from '@/lib/contact'
 import { track } from '@/lib/track'
 import s from './site/site.module.css'
@@ -11,7 +11,8 @@ import s from './site/site.module.css'
 const LANGUAGES: { code: Lang; label: string }[] = [{ code: 'th', label: 'ไทย' }, { code: 'lo', label: 'ລາວ' }, { code: 'en', label: 'EN' }]
 const LINKS = [
   { href: '/destinations', label: 'nav_destinations' },
-  { href: '/#history', label: 'nav_history' },
+  { href: '/history', label: 'nav_history' },
+  { href: '/food', label: 'nav_food' },
   ...(GUIDES_OPEN ? [{ href: '/#guide', label: 'nav_guides' }] as const : []),
   { href: '/map', label: 'nav_map' },
 ] as const

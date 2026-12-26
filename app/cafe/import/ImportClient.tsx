@@ -1,5 +1,6 @@
 'use client'
 
+import { INPUT_BORDER } from '@/components/cafe/shared'
 import { useEffect, useRef, useState } from 'react'
 import {
   parseCSVtoMenuRows, parseCSVtoInventoryRows,
@@ -142,8 +143,8 @@ export function ImportClient() {
     : invRows.some(r => r._error)
 
   const cellStyle: React.CSSProperties = {
-    border: 'none', backgroundColor: 'transparent', color: '#fff', fontSize: 13,
-    padding: '8px 10px', width: '100%', fontFamily: 'inherit', outline: 'none',
+    border: `1px solid ${INPUT_BORDER}`, backgroundColor: 'transparent', color: '#fff', fontSize: 13,
+    padding: '8px 10px', width: '100%', fontFamily: 'inherit',
   }
   const thStyle: React.CSSProperties = {
     padding: '10px 10px', fontSize: 11, color: GOLD, textTransform: 'uppercase',
@@ -154,7 +155,7 @@ export function ImportClient() {
     <div style={{ minHeight: '100vh', backgroundColor: '#0a0a0a', color: '#fff', fontFamily: 'var(--font-body, Inter, sans-serif)' }}>
       {/* Top bar */}
       <header style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 24px', borderBottom: '1px solid rgba(255,255,255,0.07)', gap: 16 }}>
-        <a href="/cafe" style={{ color: 'rgba(255,255,255,0.4)', textDecoration: 'none', fontSize: 13 }}>← ภาพรวมวันนี้</a>
+        <a href="/cafe" style={{ color: 'rgba(255,255,255,0.55)', textDecoration: 'none', fontSize: 13 }}>← ภาพรวมวันนี้</a>
         <div style={{ width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.1)' }} />
         <span style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>นำเข้าหลายรายการ</span>
       </header>
@@ -162,7 +163,7 @@ export function ImportClient() {
       <div style={{ maxWidth: 900, margin: '0 auto', padding: '32px 20px' }}>
         <div style={{ marginBottom: 28 }}>
           <div style={{ fontSize: 24, fontWeight: 800, color: '#fff', marginBottom: 6 }}>นำเข้าข้อมูลจำนวนมาก</div>
-          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)' }}>
+          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>
             พิมพ์หรือวาง CSV เพื่อเพิ่มเมนูหรือวัตถุดิบหลายรายการพร้อมกัน — กด Tab เพื่อย้ายช่อง, Enter ขึ้นแถวใหม่
           </div>
         </div>
@@ -189,7 +190,7 @@ export function ImportClient() {
             <button key={m} onClick={() => { setMode(m); setSubmitResult(null) }} style={{
               padding: '8px 20px', borderRadius: 7, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 700,
               backgroundColor: mode === m ? GOLD : 'transparent',
-              color: mode === m ? '#000' : 'rgba(255,255,255,0.4)',
+              color: mode === m ? '#000' : 'rgba(255,255,255,0.55)',
               transition: 'all 0.15s',
             }}>
               {m === 'menu' ? 'เมนู' : 'วัตถุดิบ'}
@@ -201,7 +202,7 @@ export function ImportClient() {
         <div style={{ marginBottom: 12 }}>
           <button onClick={() => setShowCsv(!showCsv)} style={{
             padding: '6px 14px', borderRadius: 7, border: '1px solid rgba(255,255,255,0.12)',
-            backgroundColor: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.5)',
+            backgroundColor: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.55)',
             fontSize: 12, fontWeight: 600, cursor: 'pointer',
           }}>
             {showCsv ? 'ซ่อน CSV' : '📋 วาง CSV'}
@@ -210,16 +211,16 @@ export function ImportClient() {
 
         {showCsv && (
           <div style={{ marginBottom: 16, padding: 16, backgroundColor: '#161616', borderRadius: 12, border: '1px solid rgba(255,255,255,0.07)' }}>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginBottom: 8 }}>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 8 }}>
               {mode === 'menu'
                 ? 'Format: ชื่อ, ราคา, ชื่อ Lao, หมวดหมู่'
                 : 'Format: ชื่อ, ชื่อ Lao, หน่วย, จำนวน, ราคา/หน่วย'}
             </div>
-            <textarea
+            <textarea aria-label="ข้อความ CSV"
               value={csvText}
               onChange={e => setCsvText(e.target.value)}
               placeholder={mode === 'menu' ? 'Espresso, 15000, ເອສເປຣໂຊ, Coffee' : 'Coffee beans, ເມັດກາເຟ, g, 1000, 80'}
-              style={{ width: '100%', height: 120, backgroundColor: '#0f0f0f', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff', fontSize: 12, fontFamily: 'monospace', padding: 10, resize: 'vertical', boxSizing: 'border-box' }}
+              style={{ width: '100%', height: 120, backgroundColor: '#0f0f0f', border: `1px solid ${INPUT_BORDER}`, borderRadius: 8, color: '#fff', fontSize: 12, fontFamily: 'monospace', padding: 10, resize: 'vertical', boxSizing: 'border-box' }}
             />
             <button onClick={handleCsvPaste} style={{
               marginTop: 8, padding: '7px 16px', borderRadius: 7, border: 'none',
@@ -244,12 +245,12 @@ export function ImportClient() {
                 <tr key={ri} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)', backgroundColor: row._error ? `${RED}08` : 'transparent' }}>
                   {(['product_name', 'price_lak', 'product_name_lo', 'category'] as const).map((col, ci) => (
                     <td key={col} style={{ padding: 0, borderRight: '1px solid rgba(255,255,255,0.04)' }}>
-                      <input
+                      <input aria-label={`${MENU_HEADERS[ci]} แถว ${ri + 1}`}
                         data-cell={`${ri}-${ci}`}
                         value={row[col]}
                         onChange={e => updateMenuRow(ri, col, e.target.value)}
                         onKeyDown={e => handleKeyDown(e, ri, ci, 4)}
-                        style={{ ...cellStyle, borderBottom: row._error ? `1px solid ${RED}44` : 'none' }}
+                        style={{ ...cellStyle, ...(row._error && { border: `1px solid ${RED}` }) }}
                         placeholder={col === 'price_lak' ? '15000' : col === 'category' ? 'Coffee' : ''}
                         type={col === 'price_lak' ? 'number' : 'text'}
                       />
@@ -258,14 +259,14 @@ export function ImportClient() {
                   <td style={{ padding: '0 8px', textAlign: 'center' }}>
                     {row._error
                       ? <span title={row._error} style={{ color: RED, fontSize: 14, cursor: 'help' }}>⚠</span>
-                      : <button onClick={() => removeRow(ri)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.2)', cursor: 'pointer', fontSize: 14, padding: 4 }}>×</button>}
+                      : <button onClick={() => removeRow(ri)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 14, padding: 4 }}>×</button>}
                   </td>
                 </tr>
               )) : invRows.map((row, ri) => (
                 <tr key={ri} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)', backgroundColor: row._error ? `${RED}08` : 'transparent' }}>
                   {(['name', 'name_lo', 'unit', 'current_qty', 'cost_per_unit'] as const).map((col, ci) => (
                     <td key={col} style={{ padding: 0, borderRight: '1px solid rgba(255,255,255,0.04)' }}>
-                      <input
+                      <input aria-label={`${INV_HEADERS[ci]} แถว ${ri + 1}`}
                         data-cell={`${ri}-${ci}`}
                         value={row[col]}
                         onChange={e => updateInvRow(ri, col, e.target.value)}
@@ -279,7 +280,7 @@ export function ImportClient() {
                   <td style={{ padding: '0 8px', textAlign: 'center' }}>
                     {row._error
                       ? <span title={row._error} style={{ color: RED, fontSize: 14, cursor: 'help' }}>⚠</span>
-                      : <button onClick={() => removeRow(ri)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.2)', cursor: 'pointer', fontSize: 14, padding: 4 }}>×</button>}
+                      : <button onClick={() => removeRow(ri)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 14, padding: 4 }}>×</button>}
                   </td>
                 </tr>
               ))}
@@ -289,7 +290,7 @@ export function ImportClient() {
           <div style={{ padding: '10px 12px' }}>
             <button onClick={addRow} style={{
               padding: '6px 14px', borderRadius: 6, border: '1px dashed rgba(255,255,255,0.15)',
-              backgroundColor: 'transparent', color: 'rgba(255,255,255,0.35)',
+              backgroundColor: 'transparent', color: 'rgba(255,255,255,0.55)',
               fontSize: 12, cursor: 'pointer',
             }}>+ เพิ่มแถว</button>
           </div>
@@ -297,7 +298,7 @@ export function ImportClient() {
 
         {/* Submit */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)' }}>
+          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>
             {validRows > 0 ? `${validRows} รายการพร้อมนำเข้า` : 'ยังไม่มีข้อมูล'}
             {hasErrors && <span style={{ color: RED, marginLeft: 8 }}>· มีข้อผิดพลาด — ตรวจสอบก่อน</span>}
           </div>
@@ -307,7 +308,7 @@ export function ImportClient() {
             style={{
               padding: '10px 28px', borderRadius: 10, border: 'none',
               backgroundColor: validRows > 0 && !hasErrors ? GOLD : 'rgba(255,255,255,0.08)',
-              color: validRows > 0 && !hasErrors ? '#000' : 'rgba(255,255,255,0.25)',
+              color: validRows > 0 && !hasErrors ? '#000' : 'rgba(255,255,255,0.55)',
               fontWeight: 800, fontSize: 14, cursor: submitting ? 'wait' : 'pointer',
               opacity: submitting ? 0.7 : 1,
             }}

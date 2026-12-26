@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
-import { GOLD, CARD, BORDER, RED, GREEN, ORANGE, dayISO, todayISO } from '@/components/cafe/shared'
+import { GOLD, CARD, BORDER, RED, GREEN, ORANGE, dayISO, todayISO, LoadError } from '@/components/cafe/shared'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -112,9 +112,9 @@ function StaffPickerPopup({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <div style={{ fontWeight: 700, fontSize: 15, color: '#fff' }}>กำหนดพนักงาน</div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 2 }}>{label}</div>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>{label}</div>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', fontSize: 22, cursor: 'pointer', lineHeight: 1, padding: '0 4px' }}>×</button>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', fontSize: 22, cursor: 'pointer', lineHeight: 1, padding: '0 4px' }}>×</button>
         </div>
 
         {error && <div role="alert" style={{ fontSize: 12, color: RED }}>{error}</div>}
@@ -148,7 +148,7 @@ function StaffPickerPopup({
             )
           })}
           {staff.length === 0 && (
-            <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13, textAlign: 'center', padding: 24 }}>
+            <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13, textAlign: 'center', padding: 24 }}>
               ยังไม่มีพนักงาน
             </div>
           )}
@@ -192,7 +192,7 @@ export default function ScheduleTab() {
         .gte('date', startDate).lte('date', endDate),
     ])
     const err = staffRes.error ?? schedRes.error
-    setLoadErr(err ? `โหลดตารางงานไม่ได้: ${dbErrorText(err)}` : '')
+    setLoadErr(err ? dbErrorText(err) : '')
 
     setStaff((staffRes.data ?? []) as Staff[])
     setSchedules((schedRes.data ?? []) as Schedule[])
@@ -330,9 +330,9 @@ export default function ScheduleTab() {
         />
       )}
 
-      {(loadErr || (saveErr && !picker)) && (
+      {saveErr && !picker && (
         <div role="alert" style={{ padding: 12, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontSize: 13 }}>
-          {loadErr || saveErr}
+          {saveErr}
         </div>
       )}
 
@@ -340,7 +340,7 @@ export default function ScheduleTab() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <div style={{ fontSize: 16, fontWeight: 700, color: '#fff' }}>ตารางงานประจำสัปดาห์</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.38)', marginTop: 3 }}>{weekLabel}</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 3 }}>{weekLabel}</div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button onClick={prevWeek} style={navBtn}>← ก่อนหน้า</button>
@@ -348,10 +348,11 @@ export default function ScheduleTab() {
           <button onClick={nextWeek} style={navBtn}>ถัดไป →</button>
           <button
             onClick={() => void copyPrevWeek()}
-            disabled={copyingWeek}
+            // with this week unread, what is already in it is unknown: a copy would double shifts
+            disabled={copyingWeek || loading || !!loadErr}
             style={{
               ...navBtn,
-              color: copyingWeek ? 'rgba(255,255,255,0.3)' : GOLD,
+              color: copyingWeek ? 'rgba(255,255,255,0.55)' : GOLD,
               borderColor: `${GOLD}33`,
               backgroundColor: `${GOLD}08`,
               opacity: copyingWeek ? 0.7 : 1,
@@ -365,7 +366,7 @@ export default function ScheduleTab() {
       {/* Shift legend */}
       <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'center' }}>
         {SHIFTS.map(s => (
-          <div key={s.key} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'rgba(255,255,255,0.5)' }}>
+          <div key={s.key} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>
             <span style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: s.color, display: 'inline-block' }} />
             {s.icon} {s.label}
           </div>
@@ -385,7 +386,10 @@ export default function ScheduleTab() {
       </div>
 
       {loading ? (
-        <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13, padding: '20px 0' }}>กำลังโหลด...</div>
+        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13, padding: '20px 0' }}>กำลังโหลด...</div>
+      ) : loadErr ? (
+        // an empty grid would read as "nobody works this week"
+        <LoadError what="ตารางงาน" error={loadErr} onRetry={() => void loadData()} />
       ) : (
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 680 }}>
@@ -462,7 +466,6 @@ export default function ScheduleTab() {
                                   border: `1px solid ${shift.color}44`,
                                   cursor: 'pointer',
                                   background: 'none',
-                                  outline: 'none',
                                 }}
                               >
                                 <StaffAvatar name={s.name} avatarUrl={s.avatar_url} size={18} />
@@ -472,8 +475,9 @@ export default function ScheduleTab() {
                             <button
                               onClick={() => setPicker({ date: ds, shift: shift.key })}
                               title="เพิ่มพนักงาน"
+                              aria-label={`เพิ่มพนักงาน ${dayLabel} ${shift.label}`}
                               style={{
-                                width: 24, height: 24, borderRadius: '50%',
+                                width: 44, height: 44, borderRadius: '50%',
                                 border: `1px dashed ${shift.color}55`,
                                 backgroundColor: 'transparent',
                                 color: shift.color + '88',
@@ -495,11 +499,11 @@ export default function ScheduleTab() {
       )}
 
       {/* Summary footer */}
-      {!loading && (
+      {!loading && !loadErr && (
         <div style={{
           padding: '14px 18px', borderRadius: 10,
           backgroundColor: CARD, border: `1px solid ${BORDER}`,
-          fontSize: 12, color: 'rgba(255,255,255,0.45)',
+          fontSize: 12, color: 'rgba(255,255,255,0.55)',
           display: 'flex', gap: 28, flexWrap: 'wrap',
         }}>
           <span>
@@ -541,7 +545,7 @@ const navBtn: React.CSSProperties = {
 const thStyle: React.CSSProperties = {
   padding: '12px 14px', textAlign: 'left',
   fontSize: 10, fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase',
-  color: 'rgba(255,255,255,0.4)',
+  color: 'rgba(255,255,255,0.55)',
   borderBottom: '1px solid rgba(255,255,255,0.08)',
 }
 

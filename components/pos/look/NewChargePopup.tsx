@@ -186,7 +186,10 @@ export function NewChargePopup(props: ChargeProps) {
               </label>
             )}
             {/* this window covers the label in the top bar */}
-            {!props.online && <div role="status" className={css.note}>{t(props.isTestMode ? 'noNet' : c.needsMgrPin && c.approvedDiscount.current < sentDiscount ? 'capNoNet' : 'payNoNet', lang)}</div>}
+            {/* not beside a refused price: "you can take money" would be wrong there */}
+            {!props.online && !c.pricesRefused && (!props.isTestMode && c.needsMgrPin && c.approvedDiscount.current < sentDiscount
+              ? <div role="alert" className={css.alert}>{t('capNoNet', lang)}</div>
+              : <div role="status" className={css.note}>{t(props.isTestMode ? 'noNet' : 'payNoNet', lang)}</div>)}
             {c.errMsg && <div role="alert" className={css.alert}>{c.errMsg}</div>}
             <button {...explained('payConfirm')} className={`${css.btnMain} ${css.big}`} onClick={c.confirm} disabled={loading || !c.cashOk}>{confirmText}</button>
           </div>

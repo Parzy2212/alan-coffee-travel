@@ -13,7 +13,6 @@ export const SOURCES = {
   reuters: { publisher: 'Thomson Reuters Foundation, 2018', title: 'Landmine risk for thousands displaced by floods in Laos', url: 'https://reliefweb.int/report/lao-peoples-democratic-republic/landmine-risk-thousands-displaced-floods-laos' },
   kpl: { publisher: 'Lao News Agency (KPL), 2019', title: 'Xepian-Xe Namnoy Saddle Dam Collapse Is Not Force Majeure, Says A Report', url: 'https://kpl.gov.la/detail.aspx?id=46262' },
   rivers: { publisher: 'International Rivers, 2020', title: 'The Xe Pian-Xe Namnoy Dam Disaster (PDF)', url: 'https://internationalrivers.org/ir-factsheet-2_year_xe_pian_dam_collapse_1_0' },
-  rfa: { publisher: 'Radio Free Asia, 2023', title: 'Five years on, compensation yet to arrive for Lao dam collapse survivors', url: 'https://www.rfa.org/english/news/laos/dam-07212023101019.html' },
   uk: { publisher: 'UK government', title: 'Laos: safety and security', url: 'https://www.gov.uk/foreign-travel-advice/laos/safety-and-security' },
   canada: { publisher: 'Government of Canada', title: 'Travel advice for Laos', url: 'https://travel.gc.ca/destinations/laos' },
 } satisfies Record<string, Source>
@@ -69,14 +68,10 @@ export const HISTORY: Story = {
         th: 'วันที่ 23 กรกฎาคม 2018 เขื่อนส่วนหนึ่งของโครงการไฟฟ้าพลังน้ำเซเปียน-เซน้ำน้อยพังลง น้ำไหลท่วม 19 หมู่บ้านในอัตตะปือ มีผู้เสียชีวิตและสูญหายรวม 71 คน อีกหลายพันคนไม่มีบ้านอยู่',
         lo: 'ວັນທີ 23 ກໍລະກົດ 2018 ເຂື່ອນສ່ວນໜຶ່ງຂອງໂຄງການໄຟຟ້ານ້ຳຕົກເຊປຽນ-ເຊນ້ຳນ້ອຍພັງລົງ ນ້ຳໄຫຼຖ້ວມ 19 ບ້ານໃນອັດຕະປື ມີຜູ້ເສຍຊີວິດ ແລະ ສູນຫາຍລວມ 71 ຄົນ ອີກຫຼາຍພັນຄົນບໍ່ມີເຮືອນຢູ່',
       }, {
-        en: "A panel of independent experts, whose findings were released by the Lao government in 2019, concluded that the failure began in the dam's foundation and could have been prevented. The developers did not accept the report. Five years after the flood, some survivors said they were still waiting for full compensation.",
-        th: 'คณะผู้เชี่ยวชาญอิสระ ซึ่งรัฐบาลลาวเปิดเผยผลสอบในปี 2019 สรุปว่าความเสียหายเริ่มจากฐานรากของเขื่อน และเป็นเรื่องที่ป้องกันได้ ฝ่ายผู้พัฒนาโครงการไม่ยอมรับรายงานนี้ ผ่านไปห้าปี ผู้ประสบภัยบางส่วนยังบอกว่าได้เงินชดเชยไม่ครบ',
-        lo: 'ຄະນະຊ່ຽວຊານອິດສະຫຼະ ເຊິ່ງລັດຖະບານລາວເປີດເຜີຍຜົນການສືບສວນໃນປີ 2019 ສະຫຼຸບວ່າຄວາມເສຍຫາຍເລີ່ມຈາກຮາກຖານຂອງເຂື່ອນ ແລະ ເປັນເລື່ອງທີ່ປ້ອງກັນໄດ້ ຝ່າຍຜູ້ພັດທະນາໂຄງການບໍ່ຍອມຮັບລາຍງານນີ້ ຜ່ານໄປຫ້າປີ ຜູ້ປະສົບໄພບາງສ່ວນຍັງບອກວ່າໄດ້ເງິນຊົດເຊີຍບໍ່ຄົບ',
-      }, {
         en: 'People here lost family, houses and farmland. If you pass through Sanamxay district, remember that these are villages where people live, not sights. Ask before taking photographs, and let people decide whether they want to talk about it.',
         th: 'คนที่นี่เสียทั้งคนในครอบครัว บ้าน และที่นา ถ้าผ่านไปทางเมืองสนามไซ ขอให้นึกไว้ว่าเป็นหมู่บ้านที่มีคนอยู่จริง ไม่ใช่จุดชมวิว ขออนุญาตก่อนถ่ายรูป และให้เขาเป็นคนเลือกเองว่าอยากเล่าหรือไม่',
         lo: 'ຄົນຢູ່ນີ້ເສຍທັງຄົນໃນຄອບຄົວ ເຮືອນ ແລະ ທົ່ງນາ ຖ້າຜ່ານໄປທາງເມືອງສະໜາມໄຊ ຂໍໃຫ້ຄິດໄວ້ວ່າເປັນບ້ານທີ່ມີຄົນຢູ່ແທ້ ບໍ່ແມ່ນບ່ອນຊົມວິວ ຂໍອະນຸຍາດກ່ອນຖ່າຍຮູບ ແລະ ໃຫ້ເຂົາເຈົ້າເລືອກເອງວ່າຢາກເລົ່າຫຼືບໍ່',
-      }], sources: ['rivers', 'rfa', 'kpl'],
+      }], sources: ['rivers', 'kpl'],
     },
     {
       id: 'safety', title: { en: 'Before you travel around the province', th: 'ก่อนเดินทางในแขวง', lo: 'ກ່ອນເດີນທາງໃນແຂວງ' },

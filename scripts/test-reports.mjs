@@ -24,7 +24,7 @@ await Promise.all([
     c = await card(page, 'กำไรขั้นต้น (วันนี้)'); check('today profit 54000, 68%, 1 item without cost named', c.includes(lak(54000)) && c.includes('กำไร 68%') && c.includes('1 รายการที่ไม่มีต้นทุน'), c)
     c = await card(page, 'ยอดขายแยกตามเมนู'); check('menu table: A 45000 profit 29000, deleted menu listed, B no cost', (await text(page)).includes(lak(45000)) && (await text(page)).includes('เมนูที่ลบแล้ว') && (await text(page)).includes('ไม่มีข้อมูลต้นทุน'), c)
     await shot(page, 'cafe-today')
-    await page.getByRole('button', { name: '7 วัน', exact: true }).click(); await page.waitForTimeout(2500)
+    await page.getByRole('button', { name: '7 วัน', exact: true }).click(); await page.getByText('ยอดขาย (7 วัน)').first().waitFor({ timeout: 20000 }).catch(() => {})
     c = await card(page, 'ยอดขาย (7 วัน)'); check('7 Lao days = 203000 (00:01 six days ago counted, 23:59 seven days ago not)', c.includes(lak(203000)), c)
     c = await card(page, 'กำไรขั้นต้น'); check('7-day profit 127000 beside 7-day sales', c.includes(lak(54000 + 34000 + 17000 + 22000)) && c.includes('7 วัน'), c)
     await shot(page, 'cafe-7days') },
@@ -43,7 +43,7 @@ await Promise.all([
     ws.send(JSON.stringify([joined[0], null, joined[1], 'postgres_changes', { ids: [1], data: { type: 'INSERT', schema: 'public', table: 'orders', commit_timestamp: new Date().toISOString(), columns: [], record: {}, errors: null } }]))
     await page.waitForTimeout(2700); const mid = await card(page, 'ยอดขาย (7 วัน)')
     check('sale during a slow period change: no wrong figure meanwhile', week === 2 && mid === '(no card)', `${week} loads, ${mid}`)
-    await page.waitForTimeout(4000); const c = await card(page, 'ยอดขาย (7 วัน)'); check('... and the right one afterwards', c.includes(lak(203000)), c) },
+    await page.getByText('ยอดขาย (7 วัน)').first().waitFor({ timeout: 20000 }).catch(() => {}); const c = await card(page, 'ยอดขาย (7 วัน)'); check('... and the right one afterwards', c.includes(lak(203000)), c) },
   async () => { const { page } = await open({ size: { width: 390, height: 844 } }); await page.goto(APP + '/owner'); await page.getByText('7 วันล่าสุด').waitFor({ timeout: 20000 }).catch(() => {}); await page.waitForTimeout(1500)
     const t = await text(page); check('/owner: 98K today, 2 orders, 4 cups, week 50K 25K 30K', ['98K ₭', '96%', '4 รายการที่ขาย', '50K', '25K', '30K'].every(x => t.includes(x)), t.slice(0, 330)); check('/owner: no failed part', !t.includes('ไม่ได้:') && !/\bnull\b/.test(t), t.match(/โหลด.{0,80}|.{20}\bnull\b/)?.[0]); await shot(page, 'owner') },
   async () => { const { page } = await open({ intercept: u => u.pathname.startsWith('/rest/v1/') && { status: 500, body: { message: 'boom', code: 'XX000' } } })

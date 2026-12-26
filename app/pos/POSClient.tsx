@@ -42,6 +42,7 @@ import { MenuCard } from '@/components/pos/terminal/MenuCard'
 import { EmptyCartState, CartItemCard } from '@/components/pos/terminal/CartItemCard'
 import { useRetryWhile } from '@/components/pos/terminal/useRetryWhile'
 import { useSettled } from '@/components/pos/terminal/useSettled'
+import { stillRefused, type RefusedPrices } from '@/components/pos/terminal/refused-prices'
 import { usePosLook, useTouchDevice } from '@/components/pos/look/use-pos-look'
 import { ExplainMode, ExplainSwitch, explained } from '@/components/pos/look/ExplainMode'
 import { TopBar } from '@/components/pos/look/TopBar'
@@ -120,6 +121,10 @@ export default function POSClient() {
   const [loading,      setLoading]      = useState(true)
   const [menuNote,     setMenuNote]     = useState<string | null>(null)
   const menuSeq = useRef(0)
+  // items of a bill the server refused for its prices, until the new menu is here. Without internet such a bill would be
+  // kept on this device and refused again after the customer paid.
+  // Kept on this device like the bill itself: a reload brings back the same bill at the same refused prices.
+  const [refused, setRefused] = useState<RefusedPrices | null>(null)
   const [cart,         setCart]         = useState<CartItem[]>([])
   const [pinnedIds,    setPinnedIds]    = useState<string[]>(() => getPinnedRecipes())
   const [confirmClear,  setConfirmClear]  = useState(false)
@@ -227,6 +232,7 @@ export default function POSClient() {
     try {
       const saved = localStorage.getItem('pos_cart')
       if (saved) setCart(JSON.parse(saved) as CartItem[])
+      setRefused(JSON.parse(localStorage.getItem('pos_refused_prices') ?? 'null') as RefusedPrices | null)
     } catch { /* ignore */ }
     setMounted(true)
     // Shop settings for receipts come from ตั้งค่าร้าน. The last good copy is kept on this device
@@ -260,6 +266,10 @@ export default function POSClient() {
     if (!mounted) return
     try { localStorage.setItem('pos_cart', JSON.stringify(cart)) } catch { /* ignore */ }
   }, [cart, mounted])
+  useEffect(() => {
+    if (!mounted) return
+    try { localStorage.setItem('pos_refused_prices', JSON.stringify(refused)) } catch { /* storage blocked: the bill is not kept either */ }
+  }, [refused, mounted])
 
 
   // Replay offline queue when back online or SW triggers it
@@ -349,6 +359,7 @@ export default function POSClient() {
           .map(({ id, kind, price_lak, sort_order }) => ({ id, kind, price_lak, sort_order })),
       }))
       setRecipes(list)
+      setRefused(r => stillRefused(r, { menu: false }))
       setMenuNote(null)
       setLoading(false)
       await setCache(MENU_CACHE_KEY, list)
@@ -388,6 +399,7 @@ export default function POSClient() {
       return
     }
     setShotNote(null)
+    setRefused(r => stillRefused(r, { shot: false }))
     const price = data?.extra_shot_price_lak == null ? null : Number(data.extra_shot_price_lak)
     setExtraShotPrice(price)
     try { localStorage.setItem('pos_extra_shot_price', price == null ? '' : String(price)) } catch { /* storage blocked */ }
@@ -1006,7 +1018,8 @@ export default function POSClient() {
           online={online}
           onTestModeOff={practiceOver}
           onOvernight={() => { void refreshOvernight(); setShowOvernight('refused') }}
-          onPriceChanged={() => { void loadMenu(); void loadExtraShotPrice() }}
+          onPriceChanged={() => { setRefused({ items: cart.map(i => i.recipe.id), menu: true, shot: true }); void loadMenu(); void loadExtraShotPrice() }}
+          pricesOutdated={cart.some(i => refused?.items.includes(i.recipe.id))}
           defaultLang={lang}
           onSuccess={handleChargeSuccess} onClose={() => setShowCharge(false)} />
       )}

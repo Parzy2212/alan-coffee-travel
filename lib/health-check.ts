@@ -17,8 +17,11 @@ export type HealthCheck = {
 
 export type HealthReport = {
   checks: HealthCheck[]
-  score: number   // 0-100
+  /** 0-100; null when something could not be read: a score from partial data would be made up */
+  score: number | null
   ready: boolean
+  /** labels of the checks that could not be made */
+  unread: string[]
 }
 
 export async function runHealthCheck(): Promise<HealthReport> {
@@ -158,8 +161,9 @@ export async function runHealthCheck(): Promise<HealthReport> {
   const mandatory = ['shop_name', 'menu_count', 'menu_price', 'staff_count', 'test_mode']
   const totalWeight = checks.reduce((s, c) => s + (mandatory.includes(c.id) ? 2 : 1), 0)
   const earnedWeight = checks.reduce((s, c) => s + weights[c.status] * (mandatory.includes(c.id) ? 2 : 1), 0)
-  const score = Math.round((earnedWeight / totalWeight) * 100)
-  const ready = score >= 90 && !Object.values(failed).some(Boolean)
+  const unread = checks.filter(c => failed[c.id]).map(c => c.label)
+  const score = unread.length ? null : Math.round((earnedWeight / totalWeight) * 100)
+  const ready = score !== null && score >= 90
 
-  return { checks, score, ready }
+  return { checks, score, ready, unread }
 }

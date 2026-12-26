@@ -46,11 +46,11 @@ export function WelcomeBanner() {
         <div style={{ fontSize: 18, fontWeight: 800, color: '#fff', marginBottom: 4 }}>
           ยินดีต้อนรับสู่ Alan Cafe OS{shopName ? `, ${shopName}!` : '!'}
         </div>
-        <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14, marginBottom: 16 }}>
+        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14, marginBottom: 16 }}>
           ทำตามรายการ “เริ่มต้นใช้งาน” ด้านล่างทีละข้อ แล้วเริ่มขายได้เลย
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <a href="/pos" style={{
+          <a href="/pos" className="cafe-tap" style={{
             display: 'inline-flex', alignItems: 'center', gap: 8,
             padding: '8px 18px', borderRadius: 8, textDecoration: 'none',
             backgroundColor: '#c9a84c', color: '#000',
@@ -61,7 +61,7 @@ export function WelcomeBanner() {
           <button onClick={dismiss} style={{
             display: 'inline-flex', alignItems: 'center', gap: 6,
             padding: '8px 16px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.15)',
-            backgroundColor: 'transparent', color: 'rgba(255,255,255,0.45)',
+            backgroundColor: 'transparent', color: 'rgba(255,255,255,0.55)',
             fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
           }}>
             เข้าใจแล้ว ไม่ต้องแสดง
@@ -69,7 +69,7 @@ export function WelcomeBanner() {
         </div>
       </div>
       <button onClick={dismiss} style={{
-        background: 'none', border: 'none', color: 'rgba(255,255,255,0.3)',
+        background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)',
         fontSize: 22, cursor: 'pointer', flexShrink: 0, padding: '0 4px', lineHeight: 1,
       }}>
         ×

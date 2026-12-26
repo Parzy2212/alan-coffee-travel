@@ -37,7 +37,7 @@ export function TemplatesClient() {
     <div style={{ minHeight: '100vh', backgroundColor: '#0a0a0a', color: '#fff', fontFamily: 'var(--font-body, Inter, sans-serif)' }}>
       {/* Top bar */}
       <header style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 24px', borderBottom: '1px solid rgba(255,255,255,0.07)', gap: 16, flexShrink: 0 }}>
-        <a href="/cafe" style={{ color: 'rgba(255,255,255,0.4)', textDecoration: 'none', fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <a href="/cafe" style={{ color: 'rgba(255,255,255,0.55)', textDecoration: 'none', fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
           ← ภาพรวมวันนี้
         </a>
         <div style={{ width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.1)' }} />
@@ -49,7 +49,7 @@ export function TemplatesClient() {
         {/* Header */}
         <div style={{ marginBottom: 32, textAlign: 'center' }}>
           <div style={{ fontSize: 28, fontWeight: 800, color: '#fff', marginBottom: 8 }}>เริ่มต้นร้านได้เร็ว</div>
-          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)', maxWidth: 520, margin: '0 auto' }}>
+          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)', maxWidth: 520, margin: '0 auto' }}>
             เลือกชุดที่เหมาะกับร้านของคุณ — ระบบจะสร้างเมนู วัตถุดิบ และสูตรให้อัตโนมัติ
             <br />รายการที่มีอยู่แล้วจะไม่ถูกเขียนทับ
           </div>
@@ -67,7 +67,7 @@ export function TemplatesClient() {
               <div style={{ fontSize: 14, fontWeight: 700, color: GREEN, marginBottom: 4 }}>
                 ใช้ชุด “{result.template}” สำเร็จ
               </div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', lineHeight: 1.8 }}>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', lineHeight: 1.8 }}>
                 เมนู: สร้าง {result.data.recipesCreated} รายการ
                 {result.data.recipesSkipped > 0 && ` (ข้าม ${result.data.recipesSkipped} ที่มีอยู่แล้ว)`}
                 <br />วัตถุดิบ: สร้าง {result.data.ingredientsCreated} รายการ
@@ -83,7 +83,7 @@ export function TemplatesClient() {
               }}>
                 ดูเมนู →
               </a>
-              <button onClick={() => setResult(null)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.3)', fontSize: 18, cursor: 'pointer' }}>×</button>
+              <button onClick={() => setResult(null)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', fontSize: 18, cursor: 'pointer' }}>×</button>
             </div>
           </div>
         )}
@@ -98,9 +98,9 @@ export function TemplatesClient() {
             <span style={{ color: RED, fontSize: 16, flexShrink: 0 }}>✗</span>
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: RED, marginBottom: 2 }}>เกิดข้อผิดพลาด</div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', lineHeight: 1.6 }}>{error}</div>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', lineHeight: 1.6 }}>{error}</div>
             </div>
-            <button onClick={() => setError(null)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.3)', fontSize: 18, cursor: 'pointer', flexShrink: 0 }}>×</button>
+            <button onClick={() => setError(null)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', fontSize: 18, cursor: 'pointer', flexShrink: 0 }}>×</button>
           </div>
         )}
 
@@ -116,28 +116,28 @@ export function TemplatesClient() {
               <div style={{ padding: '24px 24px 16px', background: `linear-gradient(135deg, rgba(201,168,76,0.08) 0%, transparent 100%)` }}>
                 <div style={{ fontSize: 40, marginBottom: 12 }}>{template.emoji}</div>
                 <div style={{ fontSize: 17, fontWeight: 800, color: '#fff', marginBottom: 4 }}>{template.name_th}</div>
-                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', lineHeight: 1.5 }}>{template.description_th}</div>
+                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', lineHeight: 1.5 }}>{template.description_th}</div>
               </div>
 
               {/* Stats */}
               <div style={{ padding: '0 24px 16px', display: 'flex', gap: 16 }}>
                 <div style={{ textAlign: 'center' }}>
                   <div style={{ fontSize: 20, fontWeight: 800, color: GOLD }}>{template.items.length}</div>
-                  <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: '1px' }}>เมนู</div>
+                  <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px' }}>เมนู</div>
                 </div>
                 <div style={{ textAlign: 'center' }}>
                   <div style={{ fontSize: 20, fontWeight: 800, color: GOLD }}>{template.ingredients.length}</div>
-                  <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: '1px' }}>วัตถุดิบ</div>
+                  <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px' }}>วัตถุดิบ</div>
                 </div>
                 <div style={{ textAlign: 'center' }}>
                   <div style={{ fontSize: 20, fontWeight: 800, color: GOLD }}>{template.recipeLinks.length}</div>
-                  <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: '1px' }}>สูตร</div>
+                  <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px' }}>สูตร</div>
                 </div>
               </div>
 
               {/* Menu preview */}
               <div style={{ padding: '0 24px', flex: 1 }}>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 8 }}>ตัวอย่างเมนู</div>
+                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 8 }}>ตัวอย่างเมนู</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   {template.items.slice(0, 5).map(item => (
                     <div key={item.product_name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, padding: '3px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
@@ -146,7 +146,7 @@ export function TemplatesClient() {
                     </div>
                   ))}
                   {template.items.length > 5 && (
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.25)', paddingTop: 4 }}>
+                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', paddingTop: 4 }}>
                       + {template.items.length - 5} รายการอื่น
                     </div>
                   )}
@@ -177,9 +177,9 @@ export function TemplatesClient() {
         <div style={{ marginTop: 40, padding: '20px 24px', borderRadius: 14, backgroundColor: '#161616', border: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
           <div>
             <div style={{ fontSize: 13, fontWeight: 600, color: '#fff', marginBottom: 2 }}>ต้องการเพิ่มเมนูเอง?</div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>เพิ่มหลายรายการพร้อมกันได้ที่หน้านำเข้า</div>
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>เพิ่มหลายรายการพร้อมกันได้ที่หน้านำเข้า</div>
           </div>
-          <a href="/cafe/import" style={{
+          <a className="cafe-tap" href="/cafe/import" style={{
             padding: '8px 18px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.15)',
             color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: 600, textDecoration: 'none',
             whiteSpace: 'nowrap', backgroundColor: 'rgba(255,255,255,0.04)',
@@ -197,7 +197,7 @@ export function TemplatesClient() {
         >
           <div style={{ backgroundColor: '#1a1a1a', border: `1px solid ${GOLD}44`, borderRadius: 18, padding: 28, maxWidth: 420, width: '100%' }}>
             <div style={{ fontSize: 18, fontWeight: 800, color: '#fff', marginBottom: 6 }}>ยืนยันการใช้ชุดนี้</div>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', marginBottom: 20, lineHeight: 1.6 }}>
+            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', marginBottom: 20, lineHeight: 1.6 }}>
               จะสร้าง <strong style={{ color: '#fff' }}>{confirm.items.length} เมนู</strong>,{' '}
               <strong style={{ color: '#fff' }}>{confirm.ingredients.length} วัตถุดิบ</strong> และ{' '}
               <strong style={{ color: '#fff' }}>{confirm.recipeLinks.length} สูตร</strong>
@@ -212,7 +212,7 @@ export function TemplatesClient() {
               </button>
               <button
                 onClick={() => setConfirm(null)}
-                style={{ padding: '0 20px', height: 44, borderRadius: 10, border: '1px solid rgba(255,255,255,0.15)', backgroundColor: 'transparent', color: 'rgba(255,255,255,0.5)', cursor: 'pointer' }}
+                style={{ padding: '0 20px', height: 44, borderRadius: 10, border: '1px solid rgba(255,255,255,0.15)', backgroundColor: 'transparent', color: 'rgba(255,255,255,0.55)', cursor: 'pointer' }}
               >
                 ยกเลิก
               </button>

@@ -2,6 +2,7 @@
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import { useLang } from '@/contexts/LanguageContext'
+import { ROOMS_OPEN } from '@/lib/open-parts'
 import { tr } from '@/lib/translations'
 import { FACEBOOK_NAME, FACEBOOK_URL, PHONE, PHONE_LABEL, whatsappUrl } from '@/lib/contact'
 import site from '@/components/site/site.module.css'
@@ -14,7 +15,7 @@ export default function ContactClient() {
       <Navbar />
       <main className={`${site.wrap} ${s.main}`}>
         <h1>{tr('contact_title', lang)}</h1>
-        <p className={s.sub}>{tr('contact_intro', lang)}</p>
+        <p className={s.sub}>{tr(ROOMS_OPEN ? 'contact_intro_rooms' : 'contact_intro', lang)}</p>
         <div className={s.cols}>
           <ul className={s.facts}>
             <li>

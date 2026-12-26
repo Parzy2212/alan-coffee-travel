@@ -5,7 +5,6 @@ import Footer from '@/components/Footer'
 import JsonLd from '@/components/JsonLd'
 import InquiryModal from '@/components/InquiryModal'
 import { useLang } from '@/contexts/LanguageContext'
-import { GUIDES_OPEN } from '@/lib/guides-open'
 import { tr } from '@/lib/translations'
 import { guideName, type Guide } from '@/lib/guide-text'
 import { LANGUAGES, wordIn } from '@/lib/guide-words'
@@ -34,7 +33,7 @@ function Points({ title, items }: { title: string; items: string[] | null }) {
   return <section className={g.block}><h2>{title}</h2><ul className={g.points} lang="en">{items.map((x, i) => <li key={i}>{x}</li>)}</ul></section>
 }
 
-export default function ExperienceDetailClient({ trip, guide, similar, tripJsonLd }: { trip: Trip; guide: Pick<Guide, 'id' | 'name' | 'slug'> | null; similar: TripCard[]; tripJsonLd: object }) {
+export default function ExperienceDetailClient({ trip, guide, guideId, similar, tripJsonLd }: { trip: Trip; guide: Pick<Guide, 'id' | 'name' | 'slug'> | null; guideId?: string; similar: TripCard[]; tripJsonLd: object }) {
   const { lang } = useLang()
   const [asking, setAsking] = useState(false)
   const title = tripTitle(trip, lang)
@@ -45,7 +44,7 @@ export default function ExperienceDetailClient({ trip, guide, similar, tripJsonL
   return (
     <div className={`site ${s.page}`}>
       <JsonLd data={tripJsonLd} />
-      <InquiryModal open={asking} title={`${tr('exp_book', lang)}: ${title}`} experienceId={trip.id} guideId={guide?.id} onClose={() => setAsking(false)} lang={lang} />
+      <InquiryModal open={asking} title={`${tr('exp_book', lang)}: ${title}`} experienceId={trip.id} guideId={guideId} onClose={() => setAsking(false)} lang={lang} />
       <Navbar />
       <main className={`${site.wrap} ${s.detail} ${g.words}`}>
         <p className={s.back}><a className={s.link} href="/experiences">{tr('exp_all', lang)}</a></p>
@@ -73,7 +72,7 @@ export default function ExperienceDetailClient({ trip, guide, similar, tripJsonL
               {trip.difficulty && <li>{tr('exp_difficulty', lang)}: {trip.difficulty}</li>}
               {!!trip.languages?.length && <li>{tr('exp_lang', lang)}: {trip.languages.map(l => wordIn(LANGUAGES, l, lang)).join(', ')}</li>}
               {trip.meeting_point && <li>{tr('exp_meeting', lang)}: {trip.meeting_point}</li>}
-              {GUIDES_OPEN && guide && <li>{tr('about_guide', lang)}: {guide.slug ? <a className={s.link} href={`/guides/${guide.slug}`}>{guideName(guide, lang)}</a> : guideName(guide, lang)}</li>}
+              {guide && <li>{tr('about_guide', lang)}: {guide.slug ? <a className={s.link} href={`/guides/${guide.slug}`}>{guideName(guide, lang)}</a> : guideName(guide, lang)}</li>}
             </ul>
             <div className={s.buttons}><button type="button" className={`${site.btn} ${g.ask}`} onClick={() => setAsking(true)}>{tr('exp_book', lang)}</button></div>
           </div>

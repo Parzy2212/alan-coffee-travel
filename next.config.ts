@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 import { PAGE_HEADERS } from "./lib/page-headers";
-import { GUIDES_OPEN } from "./lib/guides-open";
+import { GUIDES_OPEN } from "./lib/open-parts";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,

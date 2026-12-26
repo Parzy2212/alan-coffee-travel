@@ -8,7 +8,7 @@ const GREEN  = '#4cba7f'
 const YELLOW = '#f59e0b'
 const RED    = '#ff6b6b'
 
-const STATUS_COLOR: Record<string, string> = { ok: GREEN, warn: YELLOW, error: RED, loading: 'rgba(255,255,255,0.3)' }
+const STATUS_COLOR: Record<string, string> = { ok: GREEN, warn: YELLOW, error: RED, loading: 'rgba(255,255,255,0.55)' }
 const STATUS_ICON:  Record<string, string> = { ok: '✓', warn: '⚠', error: '✗', loading: '…' }
 
 function groupBy<T>(arr: T[], key: (item: T) => string): Record<string, T[]> {
@@ -46,17 +46,19 @@ export function HealthCheckClient() {
   }
 
   const sections = report ? groupBy(report.checks, c => c.section) : {}
-  const score    = report?.score ?? 0
+  // null = nothing to score: the check failed, or part of the data could not be read
+  const score    = report?.score ?? null
+  const unread   = report?.unread ?? []
   const ready    = report?.ready ?? false
   const incomplete = report?.checks.filter(c => c.status !== 'ok') ?? []
 
-  const scoreColor = score >= 90 ? GREEN : score >= 60 ? YELLOW : RED
+  const scoreColor = score === null ? YELLOW : score >= 90 ? GREEN : score >= 60 ? YELLOW : RED
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#0a0a0a', color: '#fff', fontFamily: 'var(--font-body, Inter, sans-serif)' }}>
       {/* Top bar */}
       <header style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 16px', borderBottom: '1px solid rgba(255,255,255,0.07)', gap: 12, whiteSpace: 'nowrap' }}>
-        <a href="/cafe" style={{ color: 'rgba(255,255,255,0.4)', textDecoration: 'none', fontSize: 13 }}>← ภาพรวมวันนี้</a>
+        <a href="/cafe" style={{ color: 'rgba(255,255,255,0.55)', textDecoration: 'none', fontSize: 13 }}>← ภาพรวมวันนี้</a>
         <div style={{ width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.1)' }} />
         <span style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>ตรวจสอบความพร้อม</span>
         <div style={{ marginLeft: 'auto' }}>
@@ -65,7 +67,7 @@ export function HealthCheckClient() {
             disabled={refreshing}
             style={{
               padding: '6px 14px', borderRadius: 7, border: '1px solid rgba(255,255,255,0.12)',
-              backgroundColor: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.5)',
+              backgroundColor: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.55)',
               fontSize: 12, cursor: 'pointer',
             }}
           >
@@ -94,24 +96,29 @@ export function HealthCheckClient() {
               <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="8" />
               <circle cx="40" cy="40" r="34" fill="none" stroke={scoreColor} strokeWidth="8"
                 strokeDasharray={`${2 * Math.PI * 34}`}
-                strokeDashoffset={`${2 * Math.PI * 34 * (1 - score / 100)}`}
+                strokeDashoffset={`${2 * Math.PI * 34 * (1 - (score ?? 0) / 100)}`}
                 strokeLinecap="round"
                 style={{ transition: 'stroke-dashoffset 0.6s ease' }}
               />
             </svg>
             <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 900, color: scoreColor }}>
-              {loading ? '…' : score}
+              {loading ? '…' : score ?? '?'}
             </div>
           </div>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 22, fontWeight: 800, color: '#fff', marginBottom: 4 }}>
-              {loading ? 'กำลังตรวจสอบ...' : ready ? 'ร้านพร้อมเปิดแล้ว!' : 'ยังมีบางอย่างต้องทำ'}
+              {loading ? 'กำลังตรวจสอบ...' : score === null ? 'ตรวจได้ไม่ครบ ยังให้คะแนนไม่ได้' : ready ? 'ร้านพร้อมเปิดแล้ว!' : 'ยังมีบางอย่างต้องทำ'}
             </div>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', marginBottom: 14 }}>
-              {loading ? '' : `คะแนนความพร้อม ${score}/100`}
+            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', marginBottom: 14 }}>
+              {loading ? '' : score !== null ? `คะแนนความพร้อม ${score}/100` : unread.length ? `ตรวจไม่ได้: ${unread.join(' · ')}` : ''}
             </div>
+            {!loading && score === null && (
+              <button type="button" onClick={() => void refresh()} disabled={refreshing} style={{ padding: '8px 20px', borderRadius: 8, border: `1px solid ${GOLD}`, backgroundColor: 'transparent', color: GOLD, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+                {refreshing ? 'กำลังตรวจ' : 'ลองใหม่'}
+              </button>
+            )}
             {/* Progress bar */}
-            {!loading && (
+            {!loading && score !== null && (
               <div style={{ height: 8, backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: 4, overflow: 'hidden' }}>
                 <div style={{
                   height: '100%', borderRadius: 4,
@@ -134,9 +141,9 @@ export function HealthCheckClient() {
                 <div key={c.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, fontSize: 13 }}>
                   <span style={{ color: STATUS_COLOR[c.status] }}>{STATUS_ICON[c.status]}</span>
                   <span style={{ color: 'rgba(255,255,255,0.75)' }}>{c.label}</span>
-                  <span style={{ color: 'rgba(255,255,255,0.3)', flex: '1 1 160px' }}>{c.detail}</span>
+                  <span style={{ color: 'rgba(255,255,255,0.55)', flex: '1 1 160px' }}>{c.detail}</span>
                   {c.href && (
-                    <a href={c.href} style={{
+                    <a className="cafe-tap" href={c.href} style={{
                       padding: '2px 10px', borderRadius: 5,
                       border: `1px solid ${STATUS_COLOR[c.status]}44`,
                       color: STATUS_COLOR[c.status], fontSize: 11, fontWeight: 600, textDecoration: 'none',
@@ -162,7 +169,7 @@ export function HealthCheckClient() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             {Object.entries(sections).map(([section, checks]) => (
               <div key={section} style={{ backgroundColor: '#161616', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 14, overflow: 'hidden' }}>
-                <div style={{ padding: '12px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: 12, color: 'rgba(255,255,255,0.4)', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase' }}>
+                <div style={{ padding: '12px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: 12, color: 'rgba(255,255,255,0.55)', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase' }}>
                   {section}
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -187,12 +194,12 @@ export function HealthCheckClient() {
                       {/* Label + detail */}
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 13, fontWeight: 600, color: '#fff' }}>{check.label}</div>
-                        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginTop: 1 }}>{check.detail}</div>
+                        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 1 }}>{check.detail}</div>
                       </div>
 
                       {/* Action link */}
                       {check.href && check.status !== 'ok' && (
-                        <a href={check.href} style={{
+                        <a className="cafe-tap" href={check.href} style={{
                           padding: '5px 12px', borderRadius: 7, flexShrink: 0,
                           border: `1px solid ${STATUS_COLOR[check.status]}44`,
                           backgroundColor: `${STATUS_COLOR[check.status]}10`,
@@ -222,7 +229,7 @@ export function HealthCheckClient() {
                 🚀 เปิด POS เลย!
               </a>
             ) : (
-              <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.3)' }}>
+              <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>
                 แก้ไขรายการที่ค้างอยู่ก่อน แล้วกด “ตรวจใหม่”
               </div>
             )}

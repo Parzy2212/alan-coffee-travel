@@ -9,14 +9,15 @@ import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 
 const BASE = `http://localhost:${process.argv[2] ?? process.env.PORT ?? 3170}`, SITE = 'https://alancoffeetravel.com'
-const LISTED = ['/', '/destinations', '/map', '/about', '/contact', '/experiences', '/pos-product', '/pos-product/pricing', '/destinations/test-falls']
+const LISTED = ['/', '/destinations', '/history', '/food', '/map', '/about', '/contact', '/experiences', '/pos-product', '/pos-product/pricing', '/destinations/test-falls']
 const PRIVATE = ['/login', '/forgot-password', '/accept-invite', '/onboarding', '/signup', '/account/profile', '/account/activity', '/admin/login', '/dashboard', '/pos', '/cafe', '/cafe/import', '/owner', '/queue', '/staff', '/staff/verify/x', '/shop/billing', '/shop/settings', '/shop/team']
 const PLACE = { id: 'p1', slug: 'test-falls', title_en: 'Test Falls', excerpt_en: 'A test place.', region: 'Attapeu', status: 'active', image_urls: ['https://example.com/tall.jpg'] }
+const TRIP = { id: 'e1', slug: 'test-trip', title_en: 'Test Trip', status: 'active', guides: { id: 'g1', name: 'Hidden Name', slug: 'hidden-slug' } }
 
 let down = false
 const database = createServer((req, res) => {
   const url = new URL(req.url, 'http://x'), slug = url.searchParams.get('slug')
-  const rows = url.pathname.endsWith('/destinations') && (!slug || slug === `eq.${PLACE.slug}`) ? [PLACE] : []
+  const rows = url.pathname.endsWith('/destinations') && (!slug || slug === `eq.${PLACE.slug}`) ? [PLACE] : slug === `eq.${TRIP.slug}` ? [TRIP] : url.pathname.endsWith('/site_settings') ? [{ key: 'airbnb_url', value: 'https://www.airbnb.com/rooms/123' }] : []
   const headers = { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
   if (down) return res.writeHead(400, headers).end('{"message":"down","code":"XX000"}')
   res.writeHead(200, headers).end(JSON.stringify(rows))
@@ -66,6 +67,13 @@ test('guides are hidden: old links go home, for now only, and no page or the sit
   }
   for (const path of LISTED) assert.ok(!/href="[^"]*(\/guides|become-a-guide|#guide)/.test((await read(path)).html), path)
   assert.ok(!/guide/.test(await (await fetch(`${BASE}/sitemap.xml`)).text()))
+  const trip = await read('/experiences/test-trip')
+  assert.equal(trip.status, 200)
+  assert.ok(!/Hidden Name|hidden-slug/.test(trip.html), 'the name of a trip\'s guide is in the page source')
+})
+
+test('rooms are hidden: no page names them, its source included', async () => {
+  for (const path of LISTED) assert.ok(!/airbnb\.com|LodgingBusiness|ห้องพัก/i.test((await read(path)).html), path)
 })
 
 test('unknown addresses are real 404s', async () => {
@@ -93,7 +101,7 @@ test('a database outage is an error, not "this place does not exist"', async () 
 
 test('sitemap and robots', async () => {
   const urls = [...(await (await fetch(`${BASE}/sitemap.xml`)).text()).matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1])
-  assert.ok(urls.includes(SITE) && urls.includes(`${SITE}/destinations`))
+  assert.ok(urls.includes(SITE) && ['/destinations', '/history', '/food'].every(p => urls.includes(SITE + p)))
   assert.ok(urls.every(u => !PRIVATE.some(p => u === SITE + p)))
   const robots = await (await fetch(`${BASE}/robots.txt`)).text()
   assert.ok(robots.includes(`Sitemap: ${SITE}/sitemap.xml`))

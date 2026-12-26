@@ -209,6 +209,7 @@ const LOOK = {
   qrNotLoaded:    ['The shop QR could not be loaded. It loads by itself when the internet is back. If the shop has a printed QR, let the customer scan that one', 'โหลด QR ร้านไม่ได้ เน็ตกลับแล้วจะโหลดให้เอง ถ้ามีป้าย QR ที่ร้าน ให้ลูกค้าสแกนป้ายนั้น', 'ໂຫຼດ QR ຮ້ານບໍ່ໄດ້ ເນັດກັບມາແລ້ວຈະໂຫຼດໃຫ້ເອງ ຖ້າມີປ້າຍ QR ຢູ່ຮ້ານ ໃຫ້ລູກຄ້າສະແກນປ້າຍນັ້ນ'],
   payNoNet:       ['No internet: you can take money as usual. The bill is kept on this device and sent when the internet is back', 'ไม่มีเน็ต: รับเงินได้ตามปกติ บิลเก็บในเครื่องนี้ เน็ตกลับแล้วส่งเอง', 'ບໍ່ມີເນັດ: ຮັບເງິນໄດ້ຕາມປົກກະຕິ ບິນເກັບໄວ້ໃນເຄື່ອງນີ້ ເນັດກັບມາແລ້ວສົ່ງເອງ'],
   soldWaits:      ['This bill is kept on this device and sent when the internet is back', 'บิลนี้เก็บในเครื่องนี้แล้ว เน็ตกลับแล้วส่งเอง', 'ບິນນີ້ເກັບໄວ້ໃນເຄື່ອງນີ້ແລ້ວ ເນັດກັບມາແລ້ວສົ່ງເອງ'],
+  priceNoNet:     ['The menu price has changed and this bill was not saved. No internet, so the new price is not here yet: do not take money for it. Wait for the internet, then open this window again', 'ราคาเมนูเปลี่ยนแล้ว บิลนี้ยังไม่ถูกบันทึก ปิดหน้าต่างนี้ ตอนนี้ไม่มีเน็ต ยังไม่ได้ราคาใหม่ อย่าเพิ่งรับเงิน รอเน็ตกลับแล้วเปิดหน้านี้ใหม่', 'ລາຄາເມນູປ່ຽນແລ້ວ ບິນນີ້ຍັງບໍ່ຖືກບັນທຶກ ປິດໜ້າຕ່າງນີ້ ຕອນນີ້ບໍ່ມີເນັດ ຍັງບໍ່ໄດ້ລາຄາໃໝ່ ຢ່າຟ້າວຮັບເງິນ ລໍຖ້າເນັດກັບມາແລ້ວເປີດໜ້ານີ້ໃໝ່'],
   capNoNet:       ['No internet: a discount this big needs it for the manager PIN. Lower the discount or wait, before you take the money', 'ไม่มีเน็ต: ส่วนลดเกินเพดานต้องใช้เน็ตตรวจ PIN ผู้จัดการ ลดส่วนลดหรือรอเน็ตก่อนรับเงิน', 'ບໍ່ມີເນັດ: ສ່ວນຫຼຸດເກີນເພດານຕ້ອງໃຊ້ເນັດກວດ PIN ຜູ້ຈັດການ ຫຼຸດສ່ວນຫຼຸດລົງ ຫຼື ລໍຖ້າເນັດກ່ອນຮັບເງິນ'],
   loading:        ['Loading', 'กำลังโหลด', 'ກຳລັງໂຫຼດ'],
   half:           ['Split in half', 'แบ่งครึ่ง', 'ແບ່ງເຄິ່ງ'],
@@ -526,7 +527,7 @@ const LOOK = {
   kQuick:         ['While paying', 'ในหน้าชำระเงิน', 'ໃນໜ້າຮັບເງິນ'],
   kSelling:       ['Selling', 'หน้าขาย', 'ໜ້າຂາຍ'],
   kAnywhere:      ['Any time', 'ใช้ได้ทั่วไป', 'ໃຊ້ໄດ້ທົ່ວໄປ'],
-  noMenu:         ['No menu yet. The owner or a manager adds it under Main menu: menu and prices', 'ยังไม่มีเมนู เจ้าของร้านหรือผู้จัดการเพิ่มได้ที่ เมนูหลัก > เมนูและราคา', 'ຍັງບໍ່ມີເມນູ ເຈົ້າຂອງຮ້ານ ຫຼື ຜູ້ຈັດການເພີ່ມໄດ້ທີ່ ເມນູຫຼັກ > ເມນູ ແລະ ລາຄາ'],
+  noMenu:         ['No menu yet. The owner adds it under Main menu: menu and prices', 'ยังไม่มีเมนู เจ้าของร้านเพิ่มได้ที่ เมนูหลัก > เมนูและราคา', 'ຍັງບໍ່ມີເມນູ ເຈົ້າຂອງຮ້ານເພີ່ມໄດ້ທີ່ ເມນູຫຼັກ > ເມນູ ແລະ ລາຄາ'],
   // ── settings and printers ──
   setShopNote:    ['Shop name, address, receipt text, VAT and payment details are set once in shop settings, for every device', 'ชื่อร้าน ที่อยู่ ข้อความใบเสร็จ VAT และการรับเงิน ตั้งที่หน้าตั้งค่าร้าน ใช้กับทุกเครื่อง', 'ຊື່ຮ້ານ ທີ່ຢູ່ ຂໍ້ຄວາມໃບບິນ VAT ແລະ ການຮັບເງິນ ຕັ້ງທີ່ໜ້າຕັ້ງຄ່າຮ້ານ ໃຊ້ກັບທຸກເຄື່ອງ'],
   setLook:        ['Look of the POS (this device)', 'หน้าตา POS (เครื่องนี้)', 'ໜ້າຕາ POS (ເຄື່ອງນີ້)'],

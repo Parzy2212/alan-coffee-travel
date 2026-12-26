@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { GUIDES_OPEN } from '@/lib/guides-open'
+import { GUIDES_OPEN } from '@/lib/open-parts'
 
 export const dynamic = 'force-static'
 
@@ -7,7 +7,7 @@ const BASE_URL = 'https://alancoffeetravel.com'
 
 // Only what is true and used: Google ignores priority and changefreq, and trusts lastmod only when it is the day the
 // page really changed, which is known for places (their row) and not for the other pages.
-const PAGES = ['', '/destinations', ...(GUIDES_OPEN ? ['/guides'] : []), '/map', '/about', '/contact']
+const PAGES = ['', '/destinations', '/history', '/food', ...(GUIDES_OPEN ? ['/guides'] : []), '/map', '/about', '/contact']
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: MetadataRoute.Sitemap = PAGES.map(path => ({ url: `${BASE_URL}${path}` }))

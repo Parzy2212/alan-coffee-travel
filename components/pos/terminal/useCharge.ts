@@ -30,6 +30,8 @@ export type ChargeProps = {
   onTestModeOff?: () => void
   onOvernight?: () => void
   onPriceChanged?: () => void
+  // an item of this bill was refused for its price before, and the new menu has not come yet
+  pricesOutdated?: boolean
   discountCapLak: number
   vipPct: number
   defaultLang?: Lang
@@ -39,7 +41,7 @@ export type ChargeProps = {
 
 // Everything the charge popup does: money, keyboard, manager PIN, checkout and offline save.
 // Both looks (ChargePopup and look/NewChargePopup) draw this same state, so they send the same bill.
-export function useCharge({ subtotal, cartPayload, discount, discountCapLak, discountReason, activeEmployeeId, shopId, selectedCustomer, isTestMode, online, onOvernight, onPriceChanged, onTestModeOff, defaultLang, onSuccess }: ChargeProps) {
+export function useCharge({ subtotal, cartPayload, discount, discountCapLak, discountReason, activeEmployeeId, shopId, selectedCustomer, isTestMode, online, onOvernight, onPriceChanged, pricesOutdated, onTestModeOff, defaultLang, onSuccess }: ChargeProps) {
   const { lang } = useLang()
   const [method,         setMethod]         = useState<PaymentMethod>('cash')
   const [receiptLang,    setReceiptLang]    = useState<Lang>(defaultLang ?? 'en')
@@ -78,12 +80,15 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   // cash handed over (cash bill, or the cash part of a split bill) and the transfer part of a split bill
   const cashIn        = method === 'cash' ? receivedNum : method === 'split' ? splitCashNum : 0
   const xferIn        = method === 'split' ? splitXferNum : 0
+  // The server refused the prices of this window. It keeps them until it is closed, so the same press can only be refused
+  // again, or, when the internet is gone by then, be kept on this device and refused later with the money already taken.
+  const [pricesRefused, setPricesRefused] = useState(!!pricesOutdated)
   const paidInto = banks.find(b => b.id === selectedBank)
-  const cashOk =
+  const cashOk = !pricesRefused && (
     (method === 'cash' && received !== '' && receivedNum >= finalTotal) ||
     (method === 'qr') ||
     (method === 'transfer' && selectedBank !== null) ||
-    (method === 'split' && splitTotal >= finalTotal && splitXferNum <= finalTotal)
+    (method === 'split' && splitTotal >= finalTotal && splitXferNum <= finalTotal))
 
   // Keyboard shortcuts inside ChargePopup. No dependency list on purpose: the handler is
   // re-attached after every render so Enter always confirms with what is on screen now
@@ -93,6 +98,8 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
       const tag = (e.target as HTMLElement).tagName
       const isInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
       if (e.ctrlKey || e.metaKey || e.altKey) return
+      // left open until a new day: the PIN pad lies on top and the keys are a PIN
+      if (!activeEmployeeId) return
 
       // Enter → confirm if ready
       if (e.key === 'Enter' && !isInput && !loading && cashOk) {
@@ -262,7 +269,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
     if (error) {
       if (error.message.includes('TEST_MODE_OFF')) onTestModeOff?.()
       if (error.message.includes('SHIFT_OVERNIGHT')) onOvernight?.()
-      if (error.message.includes('PRICE_CHANGED')) onPriceChanged?.()
+      if (error.message.includes('PRICE_CHANGED')) { setPricesRefused(true); onPriceChanged?.() }
       if (error.message.includes('DISCOUNT_NEEDS_PIN')) { setServerWantsPin(true); approvedDiscount.current = 0 }
       setErrMsg(translateError(error.message)); setLoading(false); return
     }
@@ -275,9 +282,9 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   return {
     method, setMethod, receiptLang, setReceiptLang, received, setReceived, selectedBank, setSelectedBank,
     banks, banksLoaded, banksFailed: !banksLoaded && (banksFailed || !online), qrNumber, qrName, showExtra, setShowExtra, customer, setCustomer, phone,
-    setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg, setErrMsg, splitCash, setSplitCash,
+    setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg: pricesRefused ? (online ? translateError('PRICE_CHANGED') : t('priceNoNet', lang)) : errMsg, setErrMsg, splitCash, setSplitCash,
     splitTransfer, setSplitTransfer, slipRef, setSlipRef, mgrPin, setMgrPin, approvedDiscount, discountAmt,
-    needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk,
+    needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk, pricesRefused,
     pressKey, confirm,
   }
 }

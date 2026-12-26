@@ -2,7 +2,7 @@
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import { useLang } from '@/contexts/LanguageContext'
-import { GUIDES_OPEN } from '@/lib/guides-open'
+import { GUIDES_OPEN, ROOMS_OPEN } from '@/lib/open-parts'
 import { tr } from '@/lib/translations'
 import { whatsappUrl } from '@/lib/contact'
 import site from '@/components/site/site.module.css'
@@ -32,9 +32,9 @@ export default function AboutClient() {
               <h2>{tr('about_cafe', lang)}</h2>
               <p>{tr('about_cafe_text', lang)}</p>
             </li>
-            <li>
+            {ROOMS_OPEN && <li>
               <p>{tr('about_rooms_text', lang)} <a className={s.link} href={whatsappUrl(tr('wa_room', lang))} target="_blank" rel="noopener noreferrer">{tr('about_rooms_link', lang)}</a></p>
-            </li>
+            </li>}
           </ul>
         </div>
       </main>

@@ -71,5 +71,20 @@ for (const [name, size, kind] of SIZES) {
   } catch (e) { check(`${name}: finished`, false, String(e.stack).slice(0, 600)); if (SHOTS) await p.screenshot({ path: `${SHOTS}/${name}-fail.png` }) }
   await x.context.close()
 }
+// the open bill is a window: focus goes in and stays in, comes back afterwards, and lets go when a turned tablet shows bill and menu together
+{
+  const x = await openPos(browser, APP, { look: 'new', size: { width: 768, height: 1024 }, touch: true }), p = x.page
+  await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click()
+  const at = () => p.evaluate(() => document.activeElement?.closest('aside') ? 'bill' : document.activeElement?.textContent ?? '')
+  const tabs = async n => { const seen = new Set(); for (let i = 0; i < n; i++) { await p.keyboard.press('Tab'); seen.add(await at()) } return [...seen] }
+  const view = p.locator('[class*="look_bar"] button').first()
+  await view.click(); check('open bill: focus is in it', await at() === 'bill', await at())
+  check('open bill: Tab stays in it', String(await tabs(25)) === 'bill')
+  await p.locator('aside').getByRole('button', { name: 'กลับไปเมนู' }).click()
+  check('open bill closed: focus is back on "view bill"', (await at()).startsWith(await view.innerText()), await at())
+  await view.click(); await p.setViewportSize({ width: 1024, height: 768 }); await p.waitForTimeout(200)
+  check('open bill, tablet turned: Tab reaches the menu again', (await tabs(25)).length > 1)
+  await x.context.close()
+}
 check('the installed app may turn either way', JSON.parse(readFileSync('public/manifest.json', 'utf8')).orientation === 'any')
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)
