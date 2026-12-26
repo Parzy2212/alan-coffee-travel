@@ -30,7 +30,7 @@ export function DangerZone() {
         .eq('user_id', user.id)
       await logAccountEvent('account_deleted', 'Soft delete — 30 day grace period')
       await signOut()
-      router.replace('/')
+      router.replace('/login')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'เกิดข้อผิดพลาด กรุณาลองใหม่')
       setDeleting(false)

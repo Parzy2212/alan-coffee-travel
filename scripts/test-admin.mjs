@@ -158,6 +158,8 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   const page = await context.newPage(); page.on('pageerror', e => errors.push(String(e)))
   const T = (name, ok, extra) => check(`[${dev}] ${name}`, ok, extra)
   const B = (name, exact = true) => page.getByRole('button', { name, exact }), text = async () => (await page.locator('main').innerText()).replace(/\s+/g, ' ')
+  // a check that reads the database after a tap: a busy computer saves later, so ask until it is so (at most 15 s)
+  const soon = async ask => { for (const end = Date.now() + 15000; ; await page.waitForTimeout(100)) { if (await ask()) return true; if (Date.now() > end) return false } }
   const see = async t => page.getByText(t).first().waitFor({ timeout: 6000 }).then(() => true, () => false)
   const shot = async n => {
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); T(`${n}: nothing wider than the screen`, over <= 0, `${over}px`)
@@ -268,14 +270,14 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
   await card('Noy').getByRole('button', { name: 'แก้ไข' }).click(); await page.getByLabel('เบอร์โทร').fill('020 1111 1111'); await page.getByLabel('WhatsApp').fill('020 1111 1111'); await saveBtn.click(); T('WhatsApp without a country code: refused', await see('ต้องขึ้นต้นด้วยรหัสประเทศ')); await page.getByLabel('WhatsApp').fill('+856 20 1111 1111')
   await saveBtn.click(); await see('บันทึกแล้ว'); await page.waitForTimeout(400); g = await guide(2); T('a phone edit changes the phone only', g.contact_phone === '020 1111 1111' && g.contact_whatsapp === '+856 20 1111 1111' && !g.verified && g.is_verified && g.status === 'active' && g.active === false && g.bio === 'old' && g.bio_en === 'new', JSON.stringify(g))
   await card('Somchai').getByRole('button', { name: 'แก้ไข' }).click(); await page.locator('summary').filter({ hasText: 'สถานที่ที่พาไป' }).click(); await B('Sample Mountain Lake').click(); stub.fail = (m, path) => m === 'POST' && path === '/rest/v1/guide_destinations'; await saveBtn.click(); await see('ยังไม่ได้บันทึก'); stub.fail = null
-  await B('Sample Mountain Lake').click(); await saveBtn.click(); await see('บันทึกแล้ว'); await page.waitForTimeout(400); T('failed halfway, change undone, saved again: the links are back', (await db(`guide_destinations?guide_id=eq.${id(1)}`)).length === 2)
+  await B('Sample Mountain Lake').click(); await saveBtn.click(); await see('บันทึกแล้ว'); T('failed halfway, change undone, saved again: the links are back', await soon(async () => (await db(`guide_destinations?guide_id=eq.${id(1)}`)).length === 2))
   // a place deleted since the guides were loaded; a set that stops halfway; unticking everything after a failure
   const links = async () => (await db(`guide_destinations?guide_id=eq.${id(1)}`)).length, openPlaces = async () => { await card('Somchai').getByRole('button', { name: 'แก้ไข' }).click(); await page.locator('summary').filter({ hasText: 'สถานที่ที่พาไป' }).click() }
   await db('destinations', 'POST', [{ id: id(8), slug: 'gone', title_en: 'Gone Soon', status: 'draft' }]); await db('guide_destinations', 'POST', [{ guide_id: id(1), destination_id: id(8) }]); await page.reload(); await see('ค้นหา'); await nav('ไกด์'); await see('Somchai'); await db(`destinations?id=eq.${id(8)}`, 'DELETE')
-  await openPlaces(); await B('Sample Mountain Lake').click(); await saveBtn.click(); T('one of the guide\'s places was deleted meanwhile: saved, the others stay', await see('บันทึกแล้ว')); await page.waitForTimeout(400); T('only the unticked and the deleted one are gone', await links() === 1)
+  await openPlaces(); await B('Sample Mountain Lake').click(); await saveBtn.click(); T('one of the guide\'s places was deleted meanwhile: saved, the others stay', await see('บันทึกแล้ว')); T('only the unticked and the deleted one are gone', await soon(async () => await links() === 1))
   await openPlaces(); await B('Sample Mountain Lake').click(); stub.fail = (m, path) => m === 'DELETE' && path === '/rest/v1/guide_destinations'; await saveBtn.click(); await see('ยังไม่ได้บันทึก'); T('stopped halfway: nothing lost', await links() === 2)
   for (const c of await page.locator('details').filter({ hasText: 'สถานที่ที่พาไป' }).locator('button[aria-pressed=true]').all().then(a => a.reverse())) await c.click()
-  stub.fail = null; await saveBtn.click(); await see('บันทึกแล้ว'); await page.waitForTimeout(400); T('all unticked after a failure: really none left', await links() === 0)
+  stub.fail = null; await saveBtn.click(); await see('บันทึกแล้ว'); T('all unticked after a failure: really none left', await soon(async () => await links() === 0))
   await openPlaces(); await B('Sample Mountain Lake').click(); stub.lose = (m, path) => m === 'DELETE' && path === '/rest/v1/guide_destinations'; await saveBtn.click(); await see('ยังไม่ได้บันทึก'); stub.lose = null; await page.locator('form').getByRole('button', { name: 'ยกเลิก' }).click(); await B('ทิ้งที่แก้ไว้').click(); await page.waitForTimeout(700)
   await openPlaces(); T('answer lost, form left, opened again: shows what is really stored', await links() === 1 && await see('เลือกไว้ 1 แห่ง')); await B('Tad Renamed').click(); await saveBtn.click(); await see('บันทึกแล้ว'); await page.waitForTimeout(400)
   await B('เพิ่มไกด์').click(); await page.getByLabel('ชื่อ-นามสกุล').fill('New Guide'); await page.locator('summary').filter({ hasText: 'สถานที่ที่พาไป' }).click(); await B('Sample Mountain Lake').click()
@@ -290,19 +292,19 @@ for (const [dev, size] of [['m', { width: 390, height: 844 }], ['pc', { width: 1
 
   // messages
   await nav('ข้อความ'); await see('Anna Sample'); await shot('40-messages'); T('reply by e-mail only when there is one', await card('Anna').getByRole('link', { name: 'ตอบทางอีเมล' }).count() === 1 && await card('Lee').getByRole('link', { name: 'ตอบทางอีเมล' }).count() === 0)
-  await card('Anna').getByRole('button', { name: 'ติดต่อแล้ว' }).click(); await page.waitForTimeout(600); T('message: contacted', (await db(`inquiries?id=eq.${id(1)}`))[0].status === 'contacted' && await card('Anna').count() === 0)
+  await card('Anna').getByRole('button', { name: 'ติดต่อแล้ว' }).click(); T('message: contacted', await soon(async () => (await db(`inquiries?id=eq.${id(1)}`))[0].status === 'contacted' && await card('Anna').count() === 0))
   await B('ทั้งหมด').click(); T('all: a tap on a contact button is not shown as a person', await page.locator('article').count() === 3 && await see('มีคนกดปุ่มติดต่อไกด์')); await shot('41-messages-all')
   T('message: phone to tap and the number the visitor saw', await card('Lee').locator('a[href="tel:02000000000"]').count() === 1 && await card('Lee').getByText('เลขที่ AD000000').count() === 1)
-  await card('Lee').getByRole('button', { name: 'ปิดเรื่อง' }).click(); await page.waitForTimeout(600); T('message: closed', (await db(`inquiries?id=eq.${id(2)}`))[0].status === 'closed')
-  await B('ปิดแล้ว').click(); await card('Lee').getByRole('button', { name: 'เปิดเรื่องอีกครั้ง' }).click(); await page.waitForTimeout(600); T('message: opened again', (await db(`inquiries?id=eq.${id(2)}`))[0].status === 'contacted'); await B('ทั้งหมด').click()
+  await card('Lee').getByRole('button', { name: 'ปิดเรื่อง' }).click(); T('message: closed', await soon(async () => (await db(`inquiries?id=eq.${id(2)}`))[0].status === 'closed'))
+  await B('ปิดแล้ว').click(); await card('Lee').getByRole('button', { name: 'เปิดเรื่องอีกครั้ง' }).click(); T('message: opened again', await soon(async () => (await db(`inquiries?id=eq.${id(2)}`))[0].status === 'contacted')); await B('ทั้งหมด').click()
   stub.fail = (m, path) => path === '/rest/v1/inquiries'; await B('โหลดใหม่').click(); T('loading failed: said', await see('โหลดข้อความไม่ได้')); stub.fail = null; await B('ลองอีกครั้ง').click(); T('loading again works', await see('Anna Sample'))
 
   // POS reports
   await B('ปัญหา POS 2').click(); await see('พิมพ์ไม่ออก'); await shot('42-reports')
   T('reports: the one that stops selling is first, the fixed one last', (await page.locator('article b').allInnerTexts()).join() === '2 รับเงินไม่ได้,3 พิมพ์ไม่ออก,1 เมนูหรือราคาผิด', (await page.locator('article b').allInnerTexts()).join())
   T('reports: facts are shown', (await text()).includes('คิวล่าสุด 12 · บิลรอส่ง 2 · ตอนแจ้งไม่มีเน็ต') && (await text()).includes('พิมพ์ครั้งล่าสุดไม่สำเร็จ: no paper') && (await text()).includes('ผลตรวจ: Price corrected'))
-  await card('พิมพ์ไม่ออก').getByRole('button', { name: 'แก้แล้ว' }).click(); await page.waitForTimeout(600); T('report: closed', (await db(`pos_reports?id=eq.${id(3)}`))[0].status === 'done')
-  await card('พิมพ์ไม่ออก').getByRole('button', { name: 'เปิดเรื่องอีกครั้ง' }).click(); await page.waitForTimeout(600); T('report: opened again', (await db(`pos_reports?id=eq.${id(3)}`))[0].status === 'new')
+  await card('พิมพ์ไม่ออก').getByRole('button', { name: 'แก้แล้ว' }).click(); T('report: closed', await soon(async () => (await db(`pos_reports?id=eq.${id(3)}`))[0].status === 'done'))
+  await card('พิมพ์ไม่ออก').getByRole('button', { name: 'เปิดเรื่องอีกครั้ง' }).click(); T('report: opened again', await soon(async () => (await db(`pos_reports?id=eq.${id(3)}`))[0].status === 'new'))
   stub.fail = (m, path) => path === '/rest/v1/pos_reports'; await B('โหลดใหม่').click(); T('reports failed to load: said', await see('โหลดเรื่องที่พนักงานแจ้งไม่ได้')); stub.fail = null; await B('ลองอีกครั้ง').click(); T('reports load again', await see('Nothing after payment'))
 
   // site settings

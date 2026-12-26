@@ -59,7 +59,7 @@ export function AvatarDropdown({ solo = false }: { solo?: boolean }) {
     setLoggingOut(true)
     try {
       await signOut()
-      router.replace('/')
+      router.replace('/login')
     } finally {
       setLoggingOut(false)
     }

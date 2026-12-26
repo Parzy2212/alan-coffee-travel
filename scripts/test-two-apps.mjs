@@ -61,6 +61,17 @@ const browser = await launch()
   check('signing in as a cashier goes to /pos', await page.waitForURL(`${APP}/pos`, { timeout: 20000 }).then(() => true, () => false), page.url())
   await context.close() }
 
+// closing the account ends on the sign-in page: the visitor site has no way back, and an installed app shows no address
+{ const user = { id: 'aaaaaaaa-0000-4000-8000-00000000000b', email: 'owner@local.test' }
+  const { context, page } = await openContext(browser, { users: { [user.email]: user }, signedIn: user, intercept: u => u.pathname.startsWith('/rest/v1/') ? { status: 200, body: [] } : null })
+  await page.goto(`${APP}/account/security`)
+  await page.getByRole('button', { name: 'ลบบัญชี' }).click()
+  await page.getByPlaceholder('ลบบัญชี').fill('ลบบัญชี')
+  await page.getByRole('button', { name: 'ลบบัญชี' }).last().click()
+  await page.waitForURL(u => u.pathname !== '/account/security', { timeout: 20000 }).catch(() => {})
+  check('closing the account ends on the sign-in page', new URL(page.url()).pathname === '/login', page.url())
+  await context.close() }
+
 for (const [w, size] of [['390', { width: 390, height: 844 }], ['1366', { width: 1366, height: 768 }]]) {
   const { context, page } = await openContext(browser, { size })
   const shot = name => SHOTS && page.screenshot({ path: `${SHOTS}/${name}-${w}.png` })

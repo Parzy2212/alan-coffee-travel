@@ -292,8 +292,10 @@ async function settingsLeave() {
   await menu.getByRole('link', { name: /ตั้งค่าร้าน$/ }).click(); reloaded = await restore(); check('backup used, text typed on another tab: asked, and it stays', !reloaded && asked === 1 && await page.getByPlaceholder('Fresh Milk').inputValue() === 'พิมพ์ค้างไว้' && settings.cost_cup_lid === undefined, `${reloaded} ${asked} ${settings.cost_cup_lid}`)
   answer = true; await open(); answer = false; await page.getByRole('button', { name: /เพิ่มธนาคาร/ }).click(); await page.getByPlaceholder('BCEL, LDB, KBank...').fill('Half Bank'); await save.click(); await page.getByText('บันทึกแล้ว').waitFor()
   await stays('bank typed but "add" not pressed, then everything saved', () => vip.click(), open)
-  answer = true; await change(); asked = 0; await signOut(); await page.waitForURL(u => u.pathname !== '/cafe', { timeout: 8000 }).catch(() => {})
-  check('sign out answered "leave": signed out, asked only once', asked === 1 && new URL(page.url()).pathname !== '/cafe' && await page.evaluate(() => !localStorage.getItem('alan_pos_session')), `${asked} ${page.url()}`); await x.context.close()
+  answer = true; await change(); asked = 0; const went = []; page.on('framenavigated', f => { if (f === page.mainFrame()) went.push(new URL(f.url()).pathname) })
+  await signOut(); await page.waitForURL(u => u.pathname !== '/cafe', { timeout: 8000 }).catch(() => {}); await page.locator('#login-password').waitFor({ timeout: 8000 }).catch(() => {})
+  check('signed out: the sign-in page, never the visitor site (it has no way back to the POS)', went.length > 0 && went.every(p => p === '/login'), went.join(' '))
+  check('sign out answered "leave": signed out, asked only once', asked === 1 && new URL(page.url()).pathname === '/login' && await page.evaluate(() => !localStorage.getItem('alan_pos_session')), `${asked} ${page.url()}`); await x.context.close()
 }
 // part of the data unread: no score, what could not be checked is named, and "try again" gives one
 async function healthUnread() {
