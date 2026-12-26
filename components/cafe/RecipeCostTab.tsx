@@ -1,6 +1,6 @@
 'use client'
 
-import { markSaved } from '@/lib/unsaved'
+import { markSaved, useUnsaved } from '@/lib/unsaved'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
 import type { MenuVariantRow } from '@/components/cafe/MenuVariants'
@@ -42,6 +42,7 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, showMsg }: {
   const [costErr,   setCostErr]   = useState<string | null>(null)
   const [loadErr,   setLoadErr]   = useState<string | null>(null)
   const [dirty,     setDirty]     = useState(false)
+  useUnsaved(dirty)
   const [saving,    setSaving]    = useState(false)
   const [loaded,    setLoaded]    = useState(false)
 
@@ -350,11 +351,14 @@ function BaseRecipesPanel({ inventory, baseRecipes, baseCostPerUnit, reload, sho
 
   const [editId, setEditId] = useState<string | null>(null)
   const [form,   setForm]   = useState<BaseForm>({ name: '', unit: 'ml', items: [] })
+  const [opened, setOpened] = useState(form)
+  useUnsaved(editId !== null && JSON.stringify(form) !== JSON.stringify(opened))
   const [saving, setSaving] = useState(false)
 
+  function openForm(id: string, f: BaseForm) { setEditId(id); setForm(f); setOpened(f) }
+
   function startNew() {
-    setEditId('new')
-    setForm({ name: '', unit: 'ml', items: [] })
+    openForm('new', { name: '', unit: 'ml', items: [] })
   }
 
   async function startEdit(b: BaseRecipe) {
@@ -363,8 +367,7 @@ function BaseRecipesPanel({ inventory, baseRecipes, baseCostPerUnit, reload, sho
       .eq('base_id', b.id)
     // saving replaces every line of the recipe: a form opened without them would delete them
     if (error) { showMsg('เปิดสูตรไม่ได้: ' + dbErrorText(error)); return }
-    setEditId(b.id)
-    setForm({
+    openForm(b.id, {
       name: b.name,
       unit: b.unit,
       items: ((data ?? []) as { inventory_id: string; qty: number }[])

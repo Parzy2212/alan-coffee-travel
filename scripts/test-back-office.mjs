@@ -283,6 +283,21 @@ async function backOut(ipad) {
   answer = false; await back(); check(tag + 'out and in again with Forward, typed, Back: asked, and stays', asked === 1 && where() === '/cafe?tab=stock', `${asked} ${where()}`)
   await x.context.close()
 }
+// a line added to a recipe leaves no typed text behind
+async function backOutOfRecipe() {
+  const x = await openContext(browser, { ...session, intercept: (u, q) => { const rows = { recipe_bases: [BASE], recipes: [{ id: id('d9'), product_name: 'Test Latte', product_name_th: null, price_lak: 25000 }], inventory: [{ id: id('f1'), name: 'Test Coffee Beans', name_th: null, unit: 'g', cost_per_unit: 250, current_qty: 100 }] }[u.pathname.split('/').pop()]; return rows ? { status: 200, body: rows } : intercept(u, q) } }), { page } = x
+  let asked = 0; page.on('dialog', d => { asked++; void d.dismiss() })
+  await x.context.addInitScript(() => window.addEventListener('beforeunload', e => e.stopImmediatePropagation()))
+  const back = async () => { asked = 0; await page.evaluate(() => history.back()); await page.waitForTimeout(1500); return `${asked} ${new URL(page.url()).pathname}` }
+  const open = async () => { await page.goto(APP + '/about'); await page.goto(APP + PAGES.recipecost); await page.getByRole('button', { name: 'สูตรพื้นฐาน', exact: true }).first().waitFor() }
+  await open(); await page.getByRole('button', { name: 'สร้างสูตร', exact: true }).click(); await page.getByRole('button', { name: '➕ วัตถุดิบ' }).click(); await page.getByText('สูตรยังไม่ได้บันทึก').waitFor()
+  let r = await back(); check('line added to a menu recipe, Back: asked, and stays', r === '1 /cafe', r)
+  await open(); await page.getByRole('button', { name: 'สูตรพื้นฐาน', exact: true }).first().click(); await page.getByRole('button', { name: 'แก้ไข', exact: true }).click(); await page.getByRole('button', { name: 'บันทึกสูตร' }).waitFor()
+  await page.getByRole('button', { name: '+ เพิ่มวัตถุดิบ' }).click()
+  r = await back(); check('line added to a base recipe, Back: asked, and stays', r === '1 /cafe', r)
+  await open(); await page.getByRole('button', { name: 'สูตรพื้นฐาน', exact: true }).first().click(); await page.getByRole('button', { name: 'แก้ไข', exact: true }).click(); await page.getByRole('button', { name: 'บันทึกสูตร' }).waitFor()
+  r = await back(); check('base recipe opened, nothing changed, Back: not asked', r === '0 /about', r); await x.context.close()
+}
 // settings changed without typing in a field that is still there: links inside the page and signing out ask too
 async function settingsLeave() {
   let settings = { payment_banks: '[]', receipt_show_staff: 'true' }, refuse = false
@@ -374,7 +389,7 @@ async function receivedAlready() {
 const run = f => () => f().catch(e => check(f.name, false, String(e).slice(0, 300)))
 const jobs = Object.keys(PAGES).flatMap(n => [[n, 390], [n, 1440]])
 const more = [
-  run(menuKind), run(menuHalfSaved), run(importNoCategories), run(stockKeepsForm), run(baseUnread), run(baseInUse), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), run(yesterdayOnly), run(backBetweenTabs), run(backOut), run(function backOutIpad() { return backOut(true) }), run(settingsLeave), run(healthUnread), run(scheduleUnread), run(touchSizes), run(receivedAlready), () => fails('dashboard', 'ทำเลย'),
+  run(menuKind), run(menuHalfSaved), run(importNoCategories), run(stockKeepsForm), run(baseUnread), run(baseInUse), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), run(yesterdayOnly), run(backBetweenTabs), run(backOut), run(backOutOfRecipe), run(function backOutIpad() { return backOut(true) }), run(settingsLeave), run(healthUnread), run(scheduleUnread), run(touchSizes), run(receivedAlready), () => fails('dashboard', 'ทำเลย'),
   () => fails('categories', 'ยังไม่มีหมวดหมู่'), () => fails('menu', 'ไม่พบเมนู'), () => fails('recipecost', 'ยังไม่มีวัตถุดิบ'), () => fails('stock', 'ยังไม่มีวัตถุดิบ'), () => fails('health', 'ยังไม่ได้ตั้งชื่อร้าน'),
   () => form('stock', /วัตถุดิบชนิดใหม่/), () => form('stock', /รับของ/), () => form('categories', /เพิ่มหมวดหมู่/), () => form('recipecost', 'ราคาและกำไร'), () => form('recipecost', 'ต้นทุนร้าน'), () => form('menu', /เพิ่มเมนู/), () => form('employees', /เพิ่มพนักงาน/), () => form('team', /เชิญสมาชิก/),
 ]
