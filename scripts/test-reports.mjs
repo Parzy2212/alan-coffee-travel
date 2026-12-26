@@ -58,7 +58,7 @@ await Promise.all([
     for (const [tab, say] of [['ภาพรวมเงินสด', 'อ่านไม่ได้'], ['บันทึกเงินเข้า-ออก', 'อ่านรายการไม่ได้'], ['งบประมาณ', 'อ่านงบประมาณไม่ได้'], ['วางแผนธุรกิจ', 'คาดการณ์ไม่ได้']]) {
       await page.getByRole('button', { name: tab, exact: true }).click({ timeout: 5000 }).catch(() => {}); await page.waitForTimeout(1200)
       check(`finance reads fail: ${tab}`, (await text(page)).includes(say)); if (tab === 'ภาพรวมเงินสด') await shot(page, 'finance-read-fails') } },
-    async () => { const { page } = await open(); await page.goto(APP + '/cafe?tab=finance'); await page.waitForTimeout(4000); const t = await text(page)
+    async () => { const { page } = await open(); await page.goto(APP + '/cafe?tab=finance'); await page.getByText('รายรับเดือนนี้').first().waitFor({ timeout: 20000 }).catch(() => {}); const t = await text(page)
       check('finance opens for the owner', t.includes('รายรับเดือนนี้') && !t.includes('อ่านไม่ได้'), t.slice(-300)); await shot(page, 'finance') }] : []),
 ].map(f => f().catch(e => check('case crashed', false, String(e).slice(0, 200)))))
 check('no request left the machine', all.every(x => !x.leaks.length), [...new Set(all.flatMap(x => x.leaks))].join())

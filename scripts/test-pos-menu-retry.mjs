@@ -72,6 +72,8 @@ async function refusedThenGone(x, look) {
   await p.keyboard.press('Escape'); state.refuse = null; state.hold.recipes = null; state.down = false
   for (let i = 0; i < 40 && await cart(p) !== String(LAST); i++) await p.waitForTimeout(500)
   check(`${look}: internet back: the bill has the new price`, await cart(p) === String(LAST), await cart(p))
+  // the menu and the extra shot price come back each on its own timer; the bill can be paid when both are here
+  await p.waitForFunction(() => localStorage.getItem('pos_refused_prices') === 'null', null, { timeout: 30000 })
   await open(); check(`${look}: internet back: can be paid`, await done.isEnabled()); await p.keyboard.press('Escape'); await p.waitForTimeout(500)
 }
 async function serverAway(x, look) {
