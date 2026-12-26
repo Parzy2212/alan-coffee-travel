@@ -226,7 +226,7 @@ async function yesterdayOnly() {
   await page.getByRole('button', { name: 'เมื่อวาน', exact: true }).click(); await page.getByText('ยอดขาย (เมื่อวาน)').waitFor(); await page.waitForTimeout(800)
   const y = new Date(Date.now() - 864e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Vientiane' }), t = await page.locator('body').innerText()
   const sales = asked.filter(a => a[0] === 'sales_summary'), hours = asked.filter(a => a[0] === 'get_hourly_sales')
-  check('yesterday: sales and hours are asked for that day', sales.length > 0 && sales.every(a => a[1].p_from === y && a[1].p_to === y) && hours.every(a => a[1].p_date === y), JSON.stringify(asked))
+  check('yesterday: sales and hours are asked for that day', sales.length > 0 && sales.every(a => a[1].p_from === y && a[1].p_to === y) && hours.length > 0 && hours.every(a => a[1].p_date === y), JSON.stringify(asked))
   check('yesterday: nothing counted over other days is shown', !asked.some(a => /customization|queue_performance|stock_value/.test(a[0])) && !/จากเมื่อวาน|ลูกค้าสั่งแบบไหน —|สต็อก & วัตถุดิบ|ช่วงเวลาที่ขาย —|บิลวันนี้|\(วันนี้\)/i.test(t) && t.includes('ดูย้อนเฉพาะเมื่อวานไม่ได้'), t.slice(0, 900))
   await x.context.close()
 }
@@ -273,13 +273,24 @@ async function touchSizes() {
     const x = await openContext(browser, { ...session, size: { width: 390, height: 844 }, intercept }), { page } = x
     await page.goto(APP + PAGES[name]); await page.waitForTimeout(3000)
     const small = await page.evaluate(() => [...document.querySelectorAll('.cafe-scope :is(button, select, textarea, input:not([type=checkbox], [type=radio], [type=file]))')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).visibility !== 'hidden' && (r.width < 43.5 || r.height < 43.5) && !e.closest('table input, .cafe-sidebar') }).map(e => `${(e.getAttribute('aria-label') || e.textContent || e.placeholder || e.tagName).trim().slice(0, 20)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`).slice(0, 8))
-    check(`${name} 390: touch areas 44x44`, !small.length, JSON.stringify(small)); await x.context.close()
+    check(`${name} 390: touch areas 44x44`, !small.length && await page.locator('.cafe-scope button:visible').count() > 1, JSON.stringify(small)); await x.context.close()
   }
+}
+// the answer of a stock receipt was lost and it is saved already: red here made people receive it again
+async function receivedAlready() {
+  const x = await openContext(browser, { ...session, size: { width: 390, height: 844 }, intercept: (u, q) => u.pathname.endsWith('/rpc/stock_receive') ? { status: 200, body: { duplicate: true } } : intercept(u, q) }), { page } = x
+  const colour = async words => { const m = page.getByText(words).first(); await m.waitFor({ timeout: 5000 }); return m.evaluate(e => getComputedStyle(e).color) }
+  await page.goto(APP + PAGES.stock); await page.getByRole('button', { name: /รับของ/ }).first().click()
+  await page.getByLabel(/จำนวนที่รับ/).fill('5'); await page.getByLabel(/ได้มาฟรี/).check(); await page.getByRole('button', { name: 'บันทึกรับของ' }).click()
+  const saved = await colour(/รายการนี้บันทึกไว้แล้ว/)
+  await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).click(); await page.getByRole('button', { name: /^(เพิ่ม|บันทึก)/ }).last().click()
+  const refused = await colour('กรุณาระบุชื่อวัตถุดิบ')
+  check('stock already received is good news (green), a refusal is red', saved === 'rgb(76, 186, 127)' && refused === 'rgb(255, 77, 77)', `${saved} ${refused}`); await x.context.close()
 }
 const run = f => () => f().catch(e => check(f.name, false, String(e).slice(0, 300)))
 const jobs = Object.keys(PAGES).flatMap(n => [[n, 390], [n, 1440]])
 const more = [
-  run(menuKind), run(menuHalfSaved), run(importNoCategories), run(stockKeepsForm), run(baseUnread), run(baseInUse), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), run(yesterdayOnly), run(backBetweenTabs), run(healthUnread), run(scheduleUnread), run(touchSizes), () => fails('dashboard', 'ทำเลย'),
+  run(menuKind), run(menuHalfSaved), run(importNoCategories), run(stockKeepsForm), run(baseUnread), run(baseInUse), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), run(yesterdayOnly), run(backBetweenTabs), run(healthUnread), run(scheduleUnread), run(touchSizes), run(receivedAlready), () => fails('dashboard', 'ทำเลย'),
   () => fails('categories', 'ยังไม่มีหมวดหมู่'), () => fails('menu', 'ไม่พบเมนู'), () => fails('recipecost', 'ยังไม่มีวัตถุดิบ'), () => fails('stock', 'ยังไม่มีวัตถุดิบ'), () => fails('health', 'ยังไม่ได้ตั้งชื่อร้าน'),
   () => form('stock', /วัตถุดิบชนิดใหม่/), () => form('stock', /รับของ/), () => form('categories', /เพิ่มหมวดหมู่/), () => form('recipecost', 'ราคาและกำไร'), () => form('recipecost', 'ต้นทุนร้าน'), () => form('menu', /เพิ่มเมนู/), () => form('employees', /เพิ่มพนักงาน/), () => form('team', /เชิญสมาชิก/),
 ]

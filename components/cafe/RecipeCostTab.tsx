@@ -7,7 +7,7 @@ import type { MenuVariantRow } from '@/components/cafe/MenuVariants'
 import {
   GOLD, BLACK, CARD, CARD2, BORDER, RED, GREEN, ORANGE,
   inputStyle, labelStyle, btnStyle, btnStyleSm,
-  Toast, SectionCard, Field, knownCost,
+  Toast, type Notice, SectionCard, Field, knownCost,
   LoadError,
 } from '@/components/cafe/shared'
 import { ShopCostPanel } from '@/components/cafe/ShopCostSection'
@@ -27,8 +27,8 @@ const VARIANT_ORDER: Record<MenuVariantRow['kind'], number> = { default: 0, hot:
 
 // module level, not inside RecipeCostTab: a component declared inside another is remounted on every
 // parent render (each toast), which wiped unsaved recipe lines and jumped back to the first menu item
-function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, setMsg }: {
-  inventory: InvItem[]; baseRecipes: BaseRecipe[]; baseCostPerUnit: (baseId: string) => number; setMsg: (m: string) => void
+function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, showMsg }: {
+  inventory: InvItem[]; baseRecipes: BaseRecipe[]; baseCostPerUnit: (baseId: string) => number; showMsg: (text: string, ok?: boolean) => void
 }) {
   // qty_less / qty_more '' = same as normal (stored NULL; 075)
   type RIForm = { inventory_id: string | null; base_id: string | null; variant_id: string | null; qty_normal: string; qty_less: string; qty_more: string }
@@ -117,20 +117,20 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, setMsg }: {
 
   async function save() {
     if (saving || !recipeId || loadErr) return
-    if (items.length === 0) { setMsg('กรุณาเพิ่มส่วนผสมอย่างน้อย 1 รายการก่อนบันทึก'); return }
+    if (items.length === 0) { showMsg('กรุณาเพิ่มส่วนผสมอย่างน้อย 1 รายการก่อนบันทึก'); return }
     const toNum = (s: string) => (s.trim() === '' ? null : Number(s))
     const payload = items.map(it => ({
       inventory_id: it.inventory_id, base_id: it.base_id, variant_id: it.variant_id,
       qty_normal: Number(it.qty_normal), qty_less: toNum(it.qty_less), qty_more: toNum(it.qty_more),
     }))
     const bad = payload.some(p => !(p.qty_normal > 0) || [p.qty_less, p.qty_more].some(q => q !== null && !(q >= 0)))
-    if (bad) { setMsg('ทุกบรรทัดต้องใส่ปริมาณ "กลาง" มากกว่า 0 (น้อย/มาก เว้นว่างได้ = เท่ากลาง)'); return }
+    if (bad) { showMsg('ทุกบรรทัดต้องใส่ปริมาณ "กลาง" มากกว่า 0 (น้อย/มาก เว้นว่างได้ = เท่ากลาง)'); return }
     setSaving(true)
     const { error } = await authClient.rpc('save_recipe_lines', { p_recipe_id: recipeId, p_items: payload })
     setSaving(false)
-    if (error) { setMsg('บันทึกสูตรไม่ได้: ' + dbErrorText(error)); return }
+    if (error) { showMsg('บันทึกสูตรไม่ได้: ' + dbErrorText(error)); return }
     setDirty(false)
-    setMsg('บันทึกสูตรแล้ว')
+    showMsg('บันทึกสูตรแล้ว', true)
     markSaved()
     loadCosts(recipeId)
   }
@@ -342,8 +342,8 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, setMsg }: {
 
 // ─── Base recipes and pricing (module level for the same reason) ─────────────
 
-function BaseRecipesPanel({ inventory, baseRecipes, baseCostPerUnit, reload, setMsg }: {
-  inventory: InvItem[]; baseRecipes: BaseRecipe[]; baseCostPerUnit: (baseId: string) => number; reload: () => void; setMsg: (m: string) => void
+function BaseRecipesPanel({ inventory, baseRecipes, baseCostPerUnit, reload, showMsg }: {
+  inventory: InvItem[]; baseRecipes: BaseRecipe[]; baseCostPerUnit: (baseId: string) => number; reload: () => void; showMsg: (text: string, ok?: boolean) => void
 }) {
   type BaseIngForm = { inventory_id: string; qty: string }
   type BaseForm    = { name: string; unit: string; items: BaseIngForm[] }
@@ -362,7 +362,7 @@ function BaseRecipesPanel({ inventory, baseRecipes, baseCostPerUnit, reload, set
       .select('inventory_id, qty')
       .eq('base_id', b.id)
     // saving replaces every line of the recipe: a form opened without them would delete them
-    if (error) { setMsg('เปิดสูตรไม่ได้: ' + dbErrorText(error)); return }
+    if (error) { showMsg('เปิดสูตรไม่ได้: ' + dbErrorText(error)); return }
     setEditId(b.id)
     setForm({
       name: b.name,
@@ -386,7 +386,7 @@ function BaseRecipesPanel({ inventory, baseRecipes, baseCostPerUnit, reload, set
   }
 
   async function save() {
-    if (!form.name) { setMsg('กรอกชื่อสูตรพื้นฐาน'); return }
+    if (!form.name) { showMsg('กรอกชื่อสูตรพื้นฐาน'); return }
     setSaving(true)
     try {
       const totalYield = form.items.reduce((s, i) => s + (parseFloat(i.qty) || 0), 0)
@@ -420,19 +420,19 @@ function BaseRecipesPanel({ inventory, baseRecipes, baseCostPerUnit, reload, set
 
       reload()
       setEditId(null)
-      setMsg('บันทึกสูตรพื้นฐานแล้ว')
+      showMsg('บันทึกสูตรพื้นฐานแล้ว', true)
       markSaved()
     } catch (e: unknown) {
-      setMsg(e instanceof Error ? e.message : 'เกิดข้อผิดพลาด กรุณาลองใหม่')
+      showMsg(e instanceof Error ? e.message : 'เกิดข้อผิดพลาด กรุณาลองใหม่')
     } finally { setSaving(false) }
   }
 
   async function deleteBase(id: string) {
     // its lines go with it in the database; deleting them first emptied a recipe the database then refused to delete
     const { error } = await authClient.from('recipe_bases').delete().eq('id', id)
-    if (error) { setMsg(error.code === '23503' ? 'ลบไม่ได้: มีเมนูใช้สูตรพื้นฐานนี้อยู่ เอาออกจากสูตรเมนูก่อน' : 'ลบไม่ได้: ' + dbErrorText(error)); return }
+    if (error) { showMsg(error.code === '23503' ? 'ลบไม่ได้: มีเมนูใช้สูตรพื้นฐานนี้อยู่ เอาออกจากสูตรเมนูก่อน' : 'ลบไม่ได้: ' + dbErrorText(error)); return }
     reload()
-    setMsg('ลบแล้ว')
+    showMsg('ลบแล้ว', true)
   }
 
   // Live cost preview for the form being edited
@@ -630,7 +630,7 @@ function PricingPanel() {
       <SectionCard title="ตั้งกำไรที่ต้องการ">
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 16, alignItems: 'end' }}>
           <Field label="กำไรขั้นต้นที่ต้องการ (%)">
-            <input aria-label="กำไรขั้นต้นที่ต้องการ (%)" style={inputStyle} type="number" min={0} max={99} value={globalMargin}
+            <input aria-label="กำไรขั้นต้นที่ต้องการ (%)" style={inputStyle} data-filter type="number" min={0} max={99} value={globalMargin}
               onChange={e => setGlobalMargin(parseFloat(e.target.value) || 0)} />
           </Field>
           <div><div style={labelStyle}>คิด VAT</div>
@@ -649,7 +649,7 @@ function PricingPanel() {
             </div>
           </div>
           <Field label="อัตรา VAT (%)">
-            <input style={{ ...inputStyle, opacity: vatEnabled ? 1 : 0.35 }} type="number"
+            <input data-filter style={{ ...inputStyle, opacity: vatEnabled ? 1 : 0.35 }} type="number"
               min={0} max={50} value={vatRate} disabled={!vatEnabled}
               onChange={e => setVatRate(parseFloat(e.target.value) || 0)} />
           </Field>
@@ -727,7 +727,8 @@ export default function RecipeCostTab() {
   const [inventory,    setInventory]   = useState<InvItem[]>([])
   const [baseRecipes,  setBaseRecipes] = useState<BaseRecipe[]>([])
   const [baseIngs,     setBaseIngs]    = useState<BaseIng[]>([])
-  const [msg,          setMsg]         = useState<string | null>(null)
+  const [msg,          setMsg]         = useState<Notice | null>(null)
+  const showMsg = (text: string, ok = false) => setMsg({ ok, text })
   const [loadErrs,     setLoadErrs]    = useState({ inventory: '', bases: '', baseIngs: '' })
 
   const loadInventory = useCallback(() => {
@@ -848,8 +849,8 @@ export default function RecipeCostTab() {
         ))}
       </div>
       {sub === 'ingredients' && <IngredientsPanel />}
-      {sub === 'bases'       && <BaseRecipesPanel inventory={inventory} baseRecipes={baseRecipes} baseCostPerUnit={baseCostPerUnit} reload={loadBases} setMsg={setMsg} />}
-      {sub === 'recipes'     && <FormulaPanel inventory={inventory} baseRecipes={baseRecipes} baseCostPerUnit={baseCostPerUnit} setMsg={setMsg} />}
+      {sub === 'bases'       && <BaseRecipesPanel inventory={inventory} baseRecipes={baseRecipes} baseCostPerUnit={baseCostPerUnit} reload={loadBases} showMsg={showMsg} />}
+      {sub === 'recipes'     && <FormulaPanel inventory={inventory} baseRecipes={baseRecipes} baseCostPerUnit={baseCostPerUnit} showMsg={showMsg} />}
       {sub === 'pricing'     && <PricingPanel />}
       {/* kept mounted so unsaved cost edits survive switching sub-tabs */}
       <div style={{ display: sub === 'shopcost' ? undefined : 'none' }}><ShopCostPanel /></div>

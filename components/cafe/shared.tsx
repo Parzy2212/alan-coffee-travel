@@ -443,16 +443,18 @@ export function Badge({ label, bg, color }: { label: string; bg: string; color: 
   )
 }
 
-export function Toast({ msg }: { msg: string | null }) {
+/** ok is said by the caller: guessing it from the words once showed "already saved" in red, and staff would receive the stock again */
+export type Notice = { ok: boolean; text: string }
+
+export function Toast({ msg }: { msg: Notice | null }) {
   if (!msg) return null
-  const isErr = /ไม่สำเร็จ|ไม่ได้|เกิดข้อผิดพลาด|^กรุณา|ต้อง/.test(msg)
   return (
     <div style={{
       marginBottom: 16, padding: '10px 16px', borderRadius: 8, fontSize: 13,
-      backgroundColor: isErr ? '#2a0a0a' : '#0d1f17',
-      border: `1px solid ${isErr ? RED + '44' : GREEN + '44'}`,
-      color: isErr ? RED : GREEN,
-    }}>{msg}</div>
+      backgroundColor: msg.ok ? '#0d1f17' : '#2a0a0a',
+      border: `1px solid ${msg.ok ? GREEN + '44' : RED + '44'}`,
+      color: msg.ok ? GREEN : RED,
+    }}>{msg.text}</div>
   )
 }
 

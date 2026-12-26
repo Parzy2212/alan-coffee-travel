@@ -7,7 +7,7 @@ import {
   GOLD, CARD, CARD2, BORDER, RED, GREEN, ORANGE,
   StockDetail, InventoryForm, ReceiveForm, UsageStat,
   inputStyle, btnStyle, btnStyleSm,
-  Badge, Toast, LoadingSpinner, Field,
+  Badge, Toast, type Notice, LoadingSpinner, Field,
   fmtLAK,
   STORAGE_OPTIONS, emptyInventoryForm, storageIcon,
 } from '@/components/cafe/shared'
@@ -149,7 +149,7 @@ function SweetenerToggle({ inventoryId }: { inventoryId: string }) {
 }
 
 function StockItemRow({ item, onReload, showMsg, onDelete }: {
-  item: StockDetail; onReload: () => void; showMsg: (m: string) => void; onDelete: (item: StockDetail) => void
+  item: StockDetail; onReload: () => void; showMsg: (text: string, ok?: boolean) => void; onDelete: (item: StockDetail) => void
 }) {
   const [panel,       setPanel]       = useState<'detail' | 'add' | 'waste' | 'edit' | null>(null)
   const [addForm,     setAddForm]     = useState<ReceiveForm>(emptyReceive(item.supplier))
@@ -237,8 +237,8 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
     }
     setRequestId(crypto.randomUUID())
     // a retry after a lost answer keeps the first save, even if the numbers were changed in between
-    if ((data as { duplicate?: boolean } | null)?.duplicate) { showMsg('รายการนี้บันทึกไว้แล้วตั้งแต่ครั้งก่อน (ไม่ได้รับซ้ำ) — ระบบเก็บตามที่บันทึกครั้งแรก ดูยอดที่ "ประวัติ"'); setPanel(null); onReload(); return }
-    showMsg(`รับ ${item.name_th || item.name} +${fmtQty(recvQty)} ${item.unit}` + (addForm.paidFrom === 'drawer' && !addForm.free ? ' (ลงจ่ายออกจากลิ้นชักแล้ว)' : ''))
+    if ((data as { duplicate?: boolean } | null)?.duplicate) { showMsg('รายการนี้บันทึกไว้แล้วตั้งแต่ครั้งก่อน (ไม่ได้รับซ้ำ) — ระบบเก็บตามที่บันทึกครั้งแรก ดูยอดที่ "ประวัติ"', true); setPanel(null); onReload(); return }
+    showMsg(`รับ ${item.name_th || item.name} +${fmtQty(recvQty)} ${item.unit}` + (addForm.paidFrom === 'drawer' && !addForm.free ? ' (ลงจ่ายออกจากลิ้นชักแล้ว)' : ''), true)
     setPanel(null); onReload()
   }
 
@@ -258,8 +258,8 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
     }
     setRequestId(crypto.randomUUID())
     const dup = data as { duplicate?: boolean; saved_qty?: number } | null
-    if (dup?.duplicate) { showMsg(`รายการนี้บันทึกไว้แล้วตั้งแต่ครั้งก่อน (ไม่ได้ตัดซ้ำ) — ตัดไป ${fmtQty(Number(dup.saved_qty))} ${item.unit} ตามครั้งแรก`); setPanel(null); onReload(); return }
-    showMsg(`ตัดของเสีย ${item.name_th || item.name} -${fmtQty(qty)} ${item.unit}`)
+    if (dup?.duplicate) { showMsg(`รายการนี้บันทึกไว้แล้วตั้งแต่ครั้งก่อน (ไม่ได้ตัดซ้ำ) — ตัดไป ${fmtQty(Number(dup.saved_qty))} ${item.unit} ตามครั้งแรก`, true); setPanel(null); onReload(); return }
+    showMsg(`ตัดของเสีย ${item.name_th || item.name} -${fmtQty(qty)} ${item.unit}`, true)
     setPanel(null); onReload()
   }
 
@@ -291,7 +291,7 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
       p_secondary_supplier_phone: editData.secondary_supplier_phone,
       p_notes:                    editData.notes,
     })
-    if (!error) { showMsg('บันทึกสำเร็จ'); setPanel(null); onReload() }
+    if (!error) { showMsg('บันทึกสำเร็จ', true); setPanel(null); onReload() }
     else showMsg('บันทึกไม่ได้: ' + dbErrorText(error))
     setSaving(false)
   }
@@ -696,7 +696,7 @@ export default function StockTab() {
   const [showForm,     setShowForm]     = useState(false)
   const [newData,      setNewData]      = useState<InventoryForm>(emptyInventoryForm())
   const [saving,       setSaving]       = useState(false)
-  const [msg,          setMsg]          = useState<string | null>(null)
+  const [msg,          setMsg]          = useState<Notice | null>(null)
   const [search,       setSearch]       = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const [deleteTarget,      setDeleteTarget]      = useState<StockDetail | null>(null)
@@ -705,7 +705,7 @@ export default function StockTab() {
   const [loadErr,      setLoadErr]      = useState<string | null>(null)
   const [countMode,    setCountMode]    = useState<'count' | 'opening' | null>(null)
 
-  const showMsg = (m: string) => { setMsg(m); setTimeout(() => setMsg(null), 3500) }
+  const showMsg = (text: string, ok = false) => { setMsg({ ok, text }); setTimeout(() => setMsg(null), 3500) }
 
   // only the first load shows the spinner: a reload replacing the list would close open panels and lose a count in progress
   const load = useCallback(async () => {
@@ -753,7 +753,7 @@ export default function StockTab() {
       p_secondary_supplier_phone: newData.secondary_supplier_phone,
       p_notes:                    newData.notes,
     })
-    if (!error) { showMsg('เพิ่มวัตถุดิบสำเร็จ'); setShowForm(false); setNewData(emptyInventoryForm()); await load() }
+    if (!error) { showMsg('เพิ่มวัตถุดิบสำเร็จ', true); setShowForm(false); setNewData(emptyInventoryForm()); await load() }
     else showMsg('บันทึกไม่ได้: ' + dbErrorText(error))
     setSaving(false)
   }
@@ -761,7 +761,7 @@ export default function StockTab() {
   async function deleteItem(id: string) {
     setDeleting(true)
     const { error } = await authClient.rpc('delete_inventory_item', { p_id: id })
-    if (!error) { setDeleteTarget(null); showMsg('ลบเรียบร้อย'); await load() }
+    if (!error) { setDeleteTarget(null); showMsg('ลบเรียบร้อย', true); await load() }
     else showMsg('ลบไม่ได้: ' + dbErrorText(error))
     setDeleting(false)
   }
@@ -837,7 +837,7 @@ export default function StockTab() {
 
       {countMode && (
         <CountPanel key={countMode} items={items} opening={countMode === 'opening'} onClose={() => setCountMode(null)}
-          onDone={m => { showMsg(m); setCountMode(null); void load() }} />
+          onDone={m => { showMsg(m, true); setCountMode(null); void load() }} />
       )}
 
       {/* Add form */}

@@ -15,7 +15,7 @@ import { DEFAULT_RATES, parseRates, parseDisplayCurrencies } from '@/lib/currenc
 import { RECEIPT_LAYOUT_DEFAULTS, SHOP_DEVICE_KEYS, applyShopSettingsToDevice, readDeviceShopSetting } from '@/lib/shop-device-settings'
 import { COST_KEYS } from '@/components/cafe/ShopCostSection'
 import { LoadError, Badge, Toast, LoadingSpinner, SectionCard, Field, inputStyle, btnStyle, btnStyleSm, INPUT_BORDER } from '@/components/cafe/shared'
-import type { StaffToday, StaffAnalytics } from '@/components/cafe/shared'
+import type { Notice, StaffToday, StaffAnalytics } from '@/components/cafe/shared'
 import { AvatarDropdown } from '@/components/AvatarDropdown'
 import { useAuth } from '@/contexts/AuthContext'
 import { fetchSalesSummary, laoDate, marginPct, type SalesSummary } from '@/lib/sales-summary'
@@ -886,7 +886,7 @@ function CatForm({ data, onChange, allCats, onSave, onCancel, saving, title, exc
 
 function CatRow({ node, siblings, allFlat, depth, onReload, showMsg }: {
   node: CatNode; siblings: CatNode[]; allFlat: CatNode[]
-  depth: number; onReload: () => void; showMsg: (m: string) => void
+  depth: number; onReload: () => void; showMsg: (text: string, ok?: boolean) => void
 }) {
   const [editing,    setEditing]    = useState(false)
   const [addingChild, setAddingChild] = useState(false)
@@ -924,7 +924,7 @@ function CatRow({ node, siblings, allFlat, depth, onReload, showMsg }: {
       p_sort_order: parseInt(editData.sort_order) || 0,
       p_is_active:  node.is_active,
     })
-    if (!error) { showMsg('บันทึกสำเร็จ'); setEditing(false); onReload() }
+    if (!error) { showMsg('บันทึกสำเร็จ', true); setEditing(false); onReload() }
     else showMsg('บันทึกไม่สำเร็จ: ' + dbErrorText(error))
     setSaving(false)
   }
@@ -941,7 +941,7 @@ function CatRow({ node, siblings, allFlat, depth, onReload, showMsg }: {
       p_parent_id:  node.id,
       p_sort_order: parseInt(newChildData.sort_order) || 0,
     })
-    if (!error) { showMsg('เพิ่มหมวดย่อยสำเร็จ'); setAddingChild(false); setNewChildData(emptyEditCat()); onReload() }
+    if (!error) { showMsg('เพิ่มหมวดย่อยสำเร็จ', true); setAddingChild(false); setNewChildData(emptyEditCat()); onReload() }
     else showMsg('เพิ่มหมวดย่อยไม่สำเร็จ: ' + dbErrorText(error))
     setSaving(false)
   }
@@ -949,7 +949,7 @@ function CatRow({ node, siblings, allFlat, depth, onReload, showMsg }: {
   async function deleteCat() {
     if (!confirm(`ลบหมวด "${node.name}"?`)) return
     const { data, error } = await authClient.rpc('delete_category', { p_id: node.id })
-    if (data?.ok) { showMsg('ลบสำเร็จ'); onReload() }
+    if (data?.ok) { showMsg('ลบสำเร็จ', true); onReload() }
     else showMsg(error ? 'ลบไม่สำเร็จ: ' + dbErrorText(error) : data?.reason ?? 'ลบไม่ได้')
   }
 
@@ -1005,8 +1005,8 @@ function CatRow({ node, siblings, allFlat, depth, onReload, showMsg }: {
 
         {/* Sort buttons */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flexShrink: 0 }}>
-          <button onClick={() => prevSibling && swapSort(prevSibling)} disabled={!prevSibling} style={{ width: 22, height: 16, border: 'none', borderRadius: 3, backgroundColor: prevSibling ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.03)', cursor: prevSibling ? 'pointer' : 'default', color: prevSibling ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.55)', fontSize: 9, lineHeight: 1 }}>▲</button>
-          <button onClick={() => nextSibling && swapSort(nextSibling)} disabled={!nextSibling} style={{ width: 22, height: 16, border: 'none', borderRadius: 3, backgroundColor: nextSibling ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.03)', cursor: nextSibling ? 'pointer' : 'default', color: nextSibling ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.55)', fontSize: 9, lineHeight: 1 }}>▼</button>
+          <button onClick={() => prevSibling && swapSort(prevSibling)} disabled={!prevSibling} style={{ width: 22, height: 16, border: 'none', borderRadius: 3, backgroundColor: prevSibling ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.03)', cursor: prevSibling ? 'pointer' : 'default', color: prevSibling ? '#fff' : 'rgba(255,255,255,0.2)', fontSize: 9, lineHeight: 1 }}>▲</button>
+          <button onClick={() => nextSibling && swapSort(nextSibling)} disabled={!nextSibling} style={{ width: 22, height: 16, border: 'none', borderRadius: 3, backgroundColor: nextSibling ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.03)', cursor: nextSibling ? 'pointer' : 'default', color: nextSibling ? '#fff' : 'rgba(255,255,255,0.2)', fontSize: 9, lineHeight: 1 }}>▼</button>
         </div>
 
         {/* Action buttons */}
@@ -1066,11 +1066,11 @@ function CategoriesTab() {
   const [showForm, setShowForm] = useState(false)
   const [newData,  setNewData]  = useState<CatEdit>(emptyEditCat())
   const [saving,   setSaving]   = useState(false)
-  const [msg,      setMsg]      = useState<string | null>(null)
+  const [msg,      setMsg]      = useState<Notice | null>(null)
 
   const [loadErr,  setLoadErr]  = useState('')
 
-  const showMsg = (m: string) => { setMsg(m); setTimeout(() => setMsg(null), 3500) }
+  const showMsg = (text: string, ok = false) => { setMsg({ ok, text }); setTimeout(() => setMsg(null), 3500) }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -1115,7 +1115,7 @@ function CategoriesTab() {
       p_parent_id:  newData.parent_id || null,
       p_sort_order: parseInt(newData.sort_order) || 0,
     })
-    if (!error) { showMsg('เพิ่มหมวดสำเร็จ'); setShowForm(false); setNewData(emptyEditCat()); await load() }
+    if (!error) { showMsg('เพิ่มหมวดสำเร็จ', true); setShowForm(false); setNewData(emptyEditCat()); await load() }
     else showMsg('เพิ่มหมวดไม่สำเร็จ: ' + dbErrorText(error))
     setSaving(false)
   }

@@ -12,7 +12,7 @@ import {
   GOLD, BLACK, CARD, CARD2, BORDER, RED, GREEN, ORANGE,
   Category, RecipeFull, RecipeFullEdit, DaySale,
   inputStyle, btnStyle, btnStyleSm,
-  Badge, Toast, LoadingSpinner,
+  Badge, Toast, type Notice, LoadingSpinner,
   fmtLAK, fmtK, knownCost,
   ALLERGENS, toEdit, emptyEdit,
   LoadError,
@@ -119,9 +119,9 @@ function MenuWizard({
   const [step,           setStep]          = useState(1)
   const [showAltNames,   setShowAltNames]  = useState(!!(data.product_name || data.product_name_lo))
   const [uploading,      setUploading]     = useState(false)
-  const [toastMsg,       setToastMsg]      = useState<string | null>(null)
+  const [toastMsg,       setToastMsg]      = useState<Notice | null>(null)
 
-  const showToast = (m: string) => { setToastMsg(m); setTimeout(() => setToastMsg(null), 3000) }
+  const showToast = (text: string) => { setToastMsg({ ok: false, text }); setTimeout(() => setToastMsg(null), 3000) }
   const set = (k: keyof RecipeFullEdit) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
       const { value } = e.target
@@ -497,10 +497,10 @@ function RecipeCard({
   const [saving,     setSaving]     = useState(false)
   const [history,    setHistory]    = useState<DaySale[] | null>(null)
   const [histLoading,setHistLoading]= useState(false)
-  const [msg,        setMsg]        = useState<string | null>(null)
+  const [msg,        setMsg]        = useState<Notice | null>(null)
   const [archiving,  setArchiving]  = useState(false)
 
-  const showMsg = (m: string) => { setMsg(m); setTimeout(() => setMsg(null), 3000) }
+  const showMsg = (text: string, ok = false) => { setMsg({ ok, text }); setTimeout(() => setMsg(null), 3000) }
 
   async function loadHistory() {
     if (history !== null) return
@@ -555,7 +555,7 @@ function RecipeCard({
       p_image_url:      editData.image_url,
     })
     if (error) showMsg('บันทึกไม่สำเร็จ: ' + dbErrorText(error))
-    else { showMsg('บันทึกสำเร็จ'); setEditing(false); onReload() }
+    else { showMsg('บันทึกสำเร็จ', true); setEditing(false); onReload() }
     setSaving(false)
   }
 
@@ -698,7 +698,7 @@ function RecipeCard({
           </button>
         )}
         <div style={{ flex: 1 }} />
-        {msg && <span style={{ fontSize: 11, color: RED }}>{msg}</span>}
+        {msg && <span style={{ fontSize: 11, color: msg.ok ? GREEN : RED }}>{msg.text}</span>}
         <button
           onClick={archiveMenu}
           disabled={archiving}
@@ -815,7 +815,7 @@ function ArchivedCard({
   onRestore: (id: string) => void
 }) {
   const [working, setWorking] = useState(false)
-  const [msg,     setMsg]     = useState<string | null>(null)
+  const [msg,     setMsg]     = useState<Notice | null>(null)
 
   const displayName = r.product_name_th || r.product_name
 
@@ -829,7 +829,7 @@ function ArchivedCard({
     if (!error && data?.length) {
       onRestore(r.id)
     } else {
-      setMsg(error ? dbErrorText(error) : 'คืนค่าเมนูได้เฉพาะบัญชีเจ้าของร้าน')
+      setMsg({ ok: false, text: error ? dbErrorText(error) : 'คืนค่าเมนูได้เฉพาะบัญชีเจ้าของร้าน' })
       setTimeout(() => setMsg(null), 3500)
       setWorking(false)
     }
@@ -879,14 +879,14 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
   const [showForm,     setShowForm]     = useState(false)
   const [newData,      setNewData]      = useState<RecipeFullEdit>(emptyEdit())
   const [saving,       setSaving]       = useState(false)
-  const [msg,          setMsg]          = useState<string | null>(null)
+  const [msg,          setMsg]          = useState<Notice | null>(null)
   const [search,           setSearch]           = useState('')
   const [filterCatId,      setFilterCatId]      = useState<string | null>(null)
   const [archivedExpanded, setArchivedExpanded] = useState(false)
 
   const [loadErr,      setLoadErr]      = useState('')
 
-  const showMsg = (m: string) => { setMsg(m); setTimeout(() => setMsg(null), 3500) }
+  const showMsg = (text: string, ok = false) => { setMsg({ ok, text }); setTimeout(() => setMsg(null), 3500) }
 
   // the spinner only on the first load: a reload after a save must keep the open cards open
   const load = useCallback(async () => {
@@ -944,7 +944,7 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
       setShowForm(false)
       setNewData(emptyEdit())
       await load()
-      showMsg(kindErr ? `เกิดข้อผิดพลาด: เพิ่มเมนูแล้ว แต่ยังตั้งเป็นอาหารไม่ได้ กดแก้ไขเมนูนี้แล้วลองอีกครั้ง: ${kindErr}` : 'เพิ่มเมนูสำเร็จ')
+      showMsg(kindErr ? `เกิดข้อผิดพลาด: เพิ่มเมนูแล้ว แต่ยังตั้งเป็นอาหารไม่ได้ กดแก้ไขเมนูนี้แล้วลองอีกครั้ง: ${kindErr}` : 'เพิ่มเมนูสำเร็จ', !kindErr)
     } else {
       showMsg('เพิ่มเมนูไม่สำเร็จ: ' + dbErrorText(error))
     }
@@ -1080,7 +1080,7 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
             onReload={load}
             onArchive={(id) => {
               setRecipes(prev => prev.map(x => x.id === id ? { ...x, is_active: false, is_archived: true } : x))
-              showMsg('ซ่อนเมนูเรียบร้อยแล้ว — ดูได้ในส่วน "เมนูที่ซ่อนไว้"')
+              showMsg('ซ่อนเมนูเรียบร้อยแล้ว — ดูได้ในส่วน "เมนูที่ซ่อนไว้"', true)
             }}
             onSwitchToRecipeCost={onSwitchToRecipeCost}
           />
@@ -1125,7 +1125,7 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
                   r={r}
                   onRestore={(id) => {
                     setRecipes(prev => prev.map(x => x.id === id ? { ...x, is_archived: false, is_active: true } : x))
-                    showMsg('คืนค่าเมนูเรียบร้อยแล้ว')
+                    showMsg('คืนค่าเมนูเรียบร้อยแล้ว', true)
                   }}
                 />
               ))}
