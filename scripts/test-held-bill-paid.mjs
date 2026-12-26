@@ -38,7 +38,7 @@ async function sell(look, what, { before, now, promo, percent }) {
     const probe = await page.evaluate(u => fetch(u).then(r => r.status), `http://${STUB}/rest/v1/categories?select=id&limit=1`)
     if (probe !== 200) throw new Error('probe was not answered by the local copy: ' + probe)
     await digits(page, '1357'); await page.getByRole('button', { name: 'เปิด/ปิดกะ' }).waitFor()
-    await page.getByRole('button', { name: /Americano/ }).click(); await page.getByRole('button', { name: /^เย็น/ }).click(); await page.getByRole('button', { name: L.add }).click()
+    await page.getByRole('button', { name: /Americano/ }).click(); await page.getByRole('button', { name: /เย็น$/ }).click(); await page.getByRole('button', { name: L.add }).click()
     await page.waitForTimeout(400); const full = await L.total(page)
     if (member) { await page.keyboard.press('@'); await L.phone(page).fill(phone); await page.keyboard.press('Enter'); await page.locator('button', { hasText: 'Paid Test' }).last().click(); await L.phone(page).waitFor({ state: 'detached' }) }
     if (promo) { if (look === 'new') await page.getByRole('button', { name: 'ส่วนลด', exact: true }).click(); await page.locator('button', { hasText: L.promo }).first().click() }
@@ -47,7 +47,8 @@ async function sell(look, what, { before, now, promo, percent }) {
     const label = `Paid ${phone}`; await page.locator('button', { hasText: L.hold }).first().click(); await L.save(page, label)
     if (now) await admin('PATCH', `customers?id=eq.${member.id}`, { vip_tier: now })
     await page.locator('button', { hasText: L.list }).first().click(); await page.getByText(label).waitFor()
-    await page.locator('button', { hasText: 'เรียกคืน' }).last().click()
+    // its own bill: the other look holds bills in the same shop at the same time
+    await page.getByText(label).locator('xpath=ancestor::*[.//button[contains(., "เรียกคืน")]][1]').locator('button', { hasText: 'เรียกคืน' }).click()
     await page.getByRole('button', { name: /ชำระเงิน|รับเงิน/ }).first().waitFor(); await page.waitForTimeout(700)
     const shown = await L.total(page), want = Math.floor(full * (100 - percent) / 100 / 1000) * 1000
     check(`${name}: back at the price of now`, shown === want, `${shown}, expected ${want}`)
