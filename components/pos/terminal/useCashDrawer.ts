@@ -34,7 +34,8 @@ export function drawerErrorText(text: string): Msg {
   return { raw: text }
 }
 
-export function drawerPinErrorText(r: { error?: string; wait?: number }): Msg {
+export function drawerPinErrorText(r: { error?: string; wait?: number; need?: string }): Msg {
+  if (r.need === 'manager')       return msg('errNotManager')
   if (r.error === 'invalid_pin')  return msg('wrongPin')
   if (r.error === 'locked')       return msg('errLocked', { n: r.wait ?? 60 })
   if (r.error === 'same_person')  return msg('errSamePerson')
@@ -120,7 +121,7 @@ export function useCashDrawer(shopId: string | null) {
         if (/REASON_REQUIRED|SESSION_ALREADY_OPEN|NO_OPEN_SESSION|NOT_COUNTED|ALREADY_COUNTED|already counted/.test(error.message)) void load()
         return null
       }
-      const r = data as Record<string, unknown> & { ok?: boolean; error?: string; wait?: number }
+      const r = data as Record<string, unknown> & { ok?: boolean; error?: string; wait?: number; need?: string }
       if (r && r.ok === false) {
         setErr(drawerPinErrorText(r))
         // the remembered counter PIN may be the one refused: ask for it on screen

@@ -1,8 +1,8 @@
 -- 141: a bank deposit (or money the owner keeps) needs the PIN of a manager. Before, any staff PIN was enough.
--- One line of cash_movement_add changes: cash_deposit_add (139) goes through it, so both ways are covered. The entry is
--- saved under the manager's name. Wrong tries count with the other manager PIN questions (5, then a wait).
+-- Only the PIN check of cash_movement_add changes: cash_deposit_add (139) goes through it, so both ways are covered. The
+-- entry is saved under the manager's name. A PIN of nobody counts with the other manager PIN questions (5, then a wait).
 -- Works with the POS before and after this change: the older one also sends whatever PIN was typed, and says "wrong PIN"
--- for a staff PIN. Undo: rollback-141.sql. Runs once: the gate stops a second run.
+-- for a staff PIN, however often it is tried. Undo: rollback-141.sql. Runs once: the gate stops a second run.
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 
@@ -17,7 +17,7 @@ BEGIN
 END
 $gate$;
 
--- the live definition, with the one line marked 141. CREATE OR REPLACE keeps who may call it
+-- the live definition, with the part marked 141. CREATE OR REPLACE keeps who may call it
 CREATE OR REPLACE FUNCTION public.cash_movement_add(p_shop_id uuid, p_pin text, p_kind text, p_amount numeric, p_category text, p_note text DEFAULT NULL::text, p_request_id uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -30,6 +30,7 @@ DECLARE
   v_who     jsonb;
   v_id      uuid;
   v_prev    public.cash_movements%ROWTYPE;
+  v_deposit constant text := 'ฝากธนาคาร / เจ้าของเก็บ';
 BEGIN
   PERFORM public.require_shop_staff(p_shop_id, ARRAY['owner', 'manager', 'cashier']);  -- 083
   IF p_kind NOT IN ('paid_out', 'paid_in') THEN
@@ -49,8 +50,17 @@ BEGIN
     RAISE EXCEPTION 'NO_OPEN_SESSION' USING ERRCODE = '55000';
   END IF;
 
-  -- 141: money for the bank or the owner leaves with the PIN of a manager, also when it is not sent through cash_deposit_add
-  v_who := public.cash_check_pin(p_shop_id, p_pin, v_cat = 'ฝากธนาคาร / เจ้าของเก็บ');
+  -- 141: money for the bank or the owner leaves with the PIN of a manager, also when it is not sent through cash_deposit_add.
+  -- The right PIN of somebody else is refused without counting as a guess: a till page from before 141 still asks for the
+  -- PIN of the person paying, and five of those would lock the manager out. A PIN of nobody still counts
+  IF v_cat = v_deposit THEN
+    IF GREATEST(public.pin_attempt_wait(public.pin_guess_scope(p_shop_id)), public.pin_attempt_wait('void:' || p_shop_id::text)) = 0
+       AND (SELECT bool_and(e.role <> 'manager') FROM public.employees e
+            WHERE e.shop_id = p_shop_id AND e.is_active AND COALESCE(p_pin, '') ~ '^[0-9]{4}$' AND e.pin_hash = extensions.crypt(p_pin, e.pin_hash)) THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'invalid_pin', 'need', 'manager');
+    END IF;
+  END IF;
+  v_who := public.cash_check_pin(p_shop_id, p_pin, v_cat = v_deposit);
   IF v_who ? 'error' THEN RETURN jsonb_build_object('ok', false) || v_who; END IF;
 
   IF v_prev.id IS NOT NULL THEN

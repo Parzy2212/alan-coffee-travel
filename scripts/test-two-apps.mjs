@@ -82,8 +82,8 @@ for (const [w, size] of [['390', { width: 390, height: 844 }], ['1366', { width:
     if (path === '/login') await shot('pos-login')
   }
   await page.goto(`${APP}/pos-product`)
-  const logo = await page.locator('nav a').first().getAttribute('href')
-  check(`${w} /pos-product: its logo stays on it`, logo === '/pos-product', logo)
+  const out = (await page.locator('a[href]').evaluateAll(all => all.map(a => a.getAttribute('href')))).filter(h => !/^\/(pos-product|login)$/.test(h))
+  check(`${w} /pos-product: no link leads out to the visitor site, also not its logo`, !out.length && await page.locator('nav a[href="/pos-product"]').count() === 1, out.join(' '))
   await shot('pos-product')
   await page.goto(`${APP}/`)
   await page.locator('footer').waitFor({ timeout: 20000 })

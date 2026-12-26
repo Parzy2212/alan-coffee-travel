@@ -212,9 +212,7 @@ export default function POSProductPage() {
             <p style={{ color: 'rgba(255,255,255,0.25)', fontSize: 11, marginTop: 4 }}>by Alan Coffee & Travel · Attapeu, Laos</p>
           </div>
           <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
-            {[['/', 'หน้าแรก'], ['/login', 'เข้าสู่ระบบ'], ['/contact', 'ติดต่อ']].map(([href, label]) => (
-              <a key={href} href={href} style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12, textDecoration: 'none' }}>{label}</a>
-            ))}
+            <a href="/login" style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12, textDecoration: 'none' }}>เข้าสู่ระบบ</a>
           </div>
         </div>
       </footer>

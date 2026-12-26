@@ -366,6 +366,7 @@ const LOOK = {
   errOtherDetail: ['"Other" needs a description', 'เลือก "อื่นๆ" ต้องพิมพ์รายละเอียด', 'ເລືອກ "ອື່ນໆ" ຕ້ອງພິມລາຍລະອຽດ'],
   errVoidReason:  ['Give the reason for cancelling', 'ใส่เหตุผลที่ยกเลิก', 'ໃສ່ເຫດຜົນທີ່ຍົກເລີກ'],
   errMgrPin4:     ['Enter the 4-digit manager PIN', 'ใส่ PIN ผู้จัดการ 4 หลัก', 'ໃສ່ PIN ຜູ້ຈັດການ 4 ຕົວ'],
+  errNotManager:  ['This PIN is not a manager\'s. A manager has to enter theirs', 'PIN นี้ไม่ใช่ของผู้จัดการ ต้องให้ผู้จัดการใส่ PIN', 'PIN ນີ້ບໍ່ແມ່ນຂອງຜູ້ຈັດການ ຕ້ອງໃຫ້ຜູ້ຈັດການໃສ່ PIN'],
   errCounted0:    ['Enter the amount you counted', 'ใส่ยอดเงินที่นับได้', 'ໃສ່ຍອດເງິນທີ່ນັບໄດ້'],
   errBillsWaiting: ['{n} bills on this device are not in the system yet, so the count would be wrong. They are sent by themselves when the internet works: wait a moment, then press again', 'เครื่องนี้ยังมีบิลที่ไม่เข้าระบบ {n} ใบ นับตอนนี้ยอดจะผิด เครื่องจะส่งให้เองเมื่อเน็ตใช้ได้ รอสักครู่แล้วกดอีกครั้ง', 'ເຄື່ອງນີ້ຍັງມີບິນທີ່ບໍ່ເຂົ້າລະບົບ {n} ໃບ ນັບຕອນນີ້ຍອດຈະຜິດ ເຄື່ອງຈະສົ່ງໃຫ້ເອງເມື່ອເນັດໃຊ້ໄດ້ ລໍຖ້າບຶດໜຶ່ງແລ້ວກົດອີກຄັ້ງ'],
   errBillsStuck: ['{n} bills on this device are not in the system, so the count would be wrong. Close this window, press the red strip on the selling screen and deal with them first', 'เครื่องนี้ยังมีบิลที่ไม่เข้าระบบ {n} ใบ นับตอนนี้ยอดจะผิด ปิดหน้าต่างนี้ แล้วกดแถบแดงบนหน้าขายเพื่อจัดการบิลก่อน', 'ເຄື່ອງນີ້ຍັງມີບິນທີ່ບໍ່ເຂົ້າລະບົບ {n} ໃບ ນັບຕອນນີ້ຍອດຈະຜິດ ປິດໜ້າຕ່າງນີ້ ແລ້ວກົດແຖບແດງໃນໜ້າຂາຍເພື່ອຈັດການບິນກ່ອນ'],
