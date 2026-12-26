@@ -1,0 +1,52 @@
+/* The colours of the back office (components/admin), changeable by whoever uses these parts elsewhere. */
+.dash { --card: #181714; --line: #2f2c26; --mute: #b4b0a6; --accent: #c9a84c; display: flex; flex-direction: column; gap: 16px; min-width: 0; max-width: 1100px; }
+.dash h2 { font-size: 18px; margin: 0; }
+.dash h3 { font-size: 16px; font-weight: 600; margin: 12px 0 0; }
+.dash p { margin: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
+.how, .dash small { display: block; font-size: 14px; font-weight: 400; color: var(--mute); }
+.dash small { display: inline; }
+.sentence { font-size: 20px; line-height: 1.5; font-weight: 500; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.big { font-size: 34px; line-height: 1.2; }
+.compare { font-size: 14px; color: var(--accent); }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
+.chart { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 0; }
+.chart svg { display: block; width: 100%; max-width: 480px; height: auto; margin: 8px 0; }
+.bar { fill: var(--accent); }
+.axis { stroke: #5a554a; stroke-width: 1; }
+.value { fill: #f4f1e9; font-size: 12px; }
+.tick { fill: var(--mute); font-size: 11px; }
+.bars, .plain, .pages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pages { list-style: none !important; padding-left: 0 !important; }
+.bars li { padding: 8px 0 0; }
+.plain li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.plain li > span { min-width: 0; overflow-wrap: anywhere; }
+.plain li > b { white-space: nowrap; }
+.pages li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.plain li:last-child, .pages li:last-child { border-bottom: 0; }
+.line { display: flex; justify-content: space-between; gap: 12px; }
+.line > span { min-width: 0; overflow-wrap: anywhere; }
+.line > b { white-space: nowrap; }
+.track { height: 8px; border-radius: 4px; background: #2b2924; overflow: hidden; margin: 4px 0; }
+.track i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.verdict { font-size: 19px; font-weight: 600; }
+.goal { padding: 8px 0; border-top: 1px solid var(--line); }
+.table { width: 100%; max-width: 640px; border-collapse: collapse; font-size: 15px; }
+.table th, .table td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; }
+.table th:first-child { text-align: left; }
+.table thead th { color: var(--mute); font-size: 14px; }
+.more summary, .fold > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fold > summary { list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ''; width: 10px; height: 10px; border: solid var(--mute); border-width: 0 2px 2px 0; transform: rotate(45deg); flex-shrink: 0; margin-right: 4px; }
+.fold[open] > summary::after { transform: rotate(225deg); }
+.fold > .card { border: 0; padding: 12px 0 0; }
+.button { min-height: 48px; padding: 6px 18px; border-radius: 8px; border: 1px solid #46423a; background: #1a1916; color: #f4f1e9; font-weight: 600; font-size: 16px; cursor: pointer; }
+.button:disabled { color: #aaa599; cursor: not-allowed; }
+.textButton { align-self: flex-start; min-height: 44px; background: none; border: 0; padding: 0; color: var(--accent); font-size: 15px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.edit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.edit input { width: 120px; min-height: 48px; border-radius: 8px; border: 1px solid #5a554a; background: #1a1916; color: #f4f1e9; padding: 8px 12px; font-size: 16px; }
+.warn { color: #f2b866; }
+.good { color: #7fd69a; }
+.dash :is(button, input, summary):focus-visible { outline: 3px solid #e8c97a; outline-offset: 2px; }

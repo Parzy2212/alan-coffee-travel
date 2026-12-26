@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import type { Lang } from '@/contexts/LanguageContext'
 import { tr } from '@/lib/translations'
 import { whatsappUrl } from '@/lib/contact'
+import { track } from '@/lib/track'
 import { inquiryNumber, newInquiryId, sendInquiry, type InquiryAnswer } from '@/lib/inquiry'
 import site from './site.module.css'
 import s from './inquiry.module.css'
@@ -18,6 +19,8 @@ export default function InquiryForm({ kind, about, guideId, experienceId, onSave
   const [problem, setProblem] = useState<Problem | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
   const id = useRef<string | null>(null)
+  // the form is on the page before it is wanted (a closed window): "opened" is the first tap into it
+  const opened = useRef(false)
   const alert = useRef<HTMLDivElement>(null)
   useEffect(() => { if (problem) alert.current?.scrollIntoView({ block: 'nearest' }) }, [problem])
 
@@ -48,6 +51,7 @@ export default function InquiryForm({ kind, about, guideId, experienceId, onSave
     setSending(false)
     if (result !== 'saved') { setProblem(result); return }
     setSaved(id.current)
+    track('form', { l: 'sent' })
     onSaved?.()
   }
 
@@ -65,7 +69,7 @@ export default function InquiryForm({ kind, about, guideId, experienceId, onSave
   const optional = (label: string) => `${label} (${tr('inq_optional', lang)})`
   const byWhatsapp = [about, form.name, form.phone, form.email, form.country, form.date, form.group && `${tr('inq_group', lang)}: ${form.group}`, message].filter(Boolean).join('\n')
   return (
-    <form className={s.form} onSubmit={e => void submit(e)}>
+    <form className={s.form} onSubmit={e => void submit(e)} onFocus={() => { if (!opened.current) { opened.current = true; track('form', { l: 'open' }) } }}>
       <fieldset disabled={sending}>
         {row(tr('inq_name', lang), <input required maxLength={100} autoComplete="name" {...field('name')} />)}
         {row(tr('inq_phone', lang), <input type="tel" maxLength={40} autoComplete="tel" {...field('phone')} />)}

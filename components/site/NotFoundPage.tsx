@@ -1,5 +1,7 @@
 'use client'
+import { useEffect } from 'react'
 import Link from 'next/link'
+import { reportNotFound } from '@/lib/track'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import { useLang } from '@/contexts/LanguageContext'
@@ -9,6 +11,7 @@ import s from '@/components/site/info.module.css'
 
 export default function NotFoundPage() {
   const { lang } = useLang()
+  useEffect(() => { reportNotFound() }, [])
   return (
     <div className={`site ${s.page}`}>
       <Navbar />
