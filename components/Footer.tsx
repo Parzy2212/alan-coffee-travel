@@ -13,7 +13,6 @@ export default function Footer({ lang, paddingBottom = 40 }: { lang: Lang; paddi
         {GUIDES_OPEN && <a href="/guides">{tr('nav_guides', lang)}</a>}
         <a href="/contact">{tr('nav_contact', lang)}</a>
         {GUIDES_OPEN && <a href="/become-a-guide">{tr('footer_join', lang)}</a>}
-        <a href="/pos-product">{tr('footer_staff', lang)}</a>
       </div>
     </footer>
   )

@@ -34,6 +34,10 @@ export const metadata: Metadata = {
     'ທ່ອງທ່ຽວລາວ', 'ອັດຕະປື', 'ລາວໃຕ້', 'ທ່ຽວລາວ',
     'ສະຖານທີ່ທ່ອງທ່ຽວລາວ',
   ],
+  // The POS routes have their own app, icon and name: components/PosSection.tsx
+  manifest: '/travel.webmanifest',
+  icons: { icon: { url: '/favicon.ico?v=2', sizes: '48x48' }, apple: [{ url: '/icons/travel-180.png', sizes: '180x180' }] },
+  other: { 'apple-mobile-web-app-title': 'Alan Travel' },
   authors: [{ name: 'Alan Coffee & Travel', url: BASE_URL }],
   creator: 'Alan Coffee & Travel',
   publisher: 'Alan Coffee & Travel',
@@ -130,17 +134,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           })();
         `}} />
         <JsonLd data={jsonLd} />
-        {/* PWA */}
-        <link rel="manifest" href="/manifest.json" />
+        {/* PWA. The number on the favicon makes browsers that kept the old icon ask for this one */}
         <meta name="theme-color" content="#c9a84c" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="Alan Cafe OS" />
-        {/* the number makes browsers that kept the old icon ask for this one */}
-        <link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />
-        <link rel="apple-touch-icon" href="/icons/icon-152x152.png" />
-        <link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192x192.png" />
       </head>
       <body>
         <PWAProvider>

@@ -1,11 +1,11 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { getInvitationDetails, acceptInvitation, roleLabel, isExpired, type InvitationDetails } from '@/lib/invitations'
 import { RoleBadge } from '@/components/shop/RoleBadge'
-import Link from 'next/link'
 import { homePathFor } from '@/lib/home-path'
 
 const GOLD = '#c9a84c'
@@ -72,11 +72,9 @@ export default function AcceptInvitePage() {
 
   const Logo = () => (
     <div style={{ textAlign: 'center', marginBottom: 40 }}>
-      <Link href="/" style={{ textDecoration: 'none' }}>
-        <div style={{ fontSize: 28, fontWeight: 800, color: GOLD, fontFamily: 'var(--font-heading)', letterSpacing: '-0.5px' }}>
-          ALAN <span style={{ color: 'rgba(201,168,76,0.5)', fontSize: 13, letterSpacing: '3px', fontWeight: 600 }}>CafeOS</span>
-        </div>
-      </Link>
+      <div style={{ fontSize: 28, fontWeight: 800, color: GOLD, fontFamily: 'var(--font-heading)', letterSpacing: '-0.5px' }}>
+        ALAN <span style={{ color: 'rgba(201,168,76,0.5)', fontSize: 13, letterSpacing: '3px', fontWeight: 600 }}>CafeOS</span>
+      </div>
     </div>
   )
 
@@ -84,7 +82,8 @@ export default function AcceptInvitePage() {
     <main style={{ minHeight: '100vh', backgroundColor: '#0a0a0a', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
       <Logo />
       <div style={CARD}>{children}</div>
-      <Link href="/" style={{ marginTop: 24, color: 'rgba(255,255,255,0.2)', fontSize: 12, textDecoration: 'none' }}>← กลับหน้าหลัก</Link>
+      {/* an invalid or expired link has no other way on. To the sign-in page: the visitor site is not for staff */}
+      <Link href="/login" style={{ marginTop: 24, color: 'rgba(255,255,255,0.65)', fontSize: 14, textDecoration: 'none', padding: 12 }}>ไปหน้าเข้าสู่ระบบ</Link>
     </main>
   )
 
