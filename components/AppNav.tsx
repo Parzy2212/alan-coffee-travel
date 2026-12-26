@@ -39,6 +39,7 @@ export function AppNav({ currentTab, onCafeTab }: {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
+                data-in-page={tab && onCafeTab ? '' : undefined}
                 onClick={e => {
                   if (tab && onCafeTab) { e.preventDefault(); onCafeTab(tab) }
                 }}

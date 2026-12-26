@@ -248,6 +248,41 @@ async function backBetweenTabs() {
   await page.getByRole('button', { name: 'ยกเลิก', exact: true }).click(); await page.evaluate(() => { location.href = '/owner' }); await page.waitForURL('**/owner', { timeout: 5000 }).catch(() => {})
   check('leaving after the form is closed: not asked', asked === 1 && new URL(page.url()).pathname === '/owner', `${asked} ${page.url()}`); await x.context.close()
 }
+// settings changed without typing in a field that is still there: links inside the page and signing out ask too
+async function settingsLeave() {
+  let settings = { payment_banks: '[]', receipt_show_staff: 'true' }, refuse = false
+  const x = await openContext(browser, { ...session, intercept: (u, q) => {
+    if (u.pathname.endsWith('/rpc/get_site_settings')) return { status: 200, body: settings }
+    if (/update_(site|payment)_setting$/.test(u.pathname)) { if (refuse) return { status: 400, body: { message: 'boom', code: 'P0001' } }; const a = q.postDataJSON(); settings = { ...settings, [a.p_key]: a.p_value }; return { status: 200, body: null } }
+    return intercept(u, q) } }), { page } = x
+  let asked = 0, answer = false; page.on('dialog', d => { asked++; void (answer ? d.accept() : d.dismiss()) })
+  const vip = page.locator('a[href="/shop/settings/loyalty"]:visible'), save = page.getByRole('button', { name: 'บันทึกทั้งหมด', exact: true }), staff = page.getByRole('switch', { name: 'ชื่อพนักงาน' })
+  const open = async () => { await page.goto(APP + PAGES.settings); await vip.waitFor({ timeout: 20000 }) }
+  const addBank = async () => { await open(); await page.getByRole('button', { name: /เพิ่มธนาคาร/ }).click(); await page.getByPlaceholder('BCEL, LDB, KBank...').fill('Test Bank'); await page.getByRole('button', { name: '+ เพิ่ม', exact: true }).click(); await page.getByText('Test Bank').waitFor() }
+  const change = async () => { await open(); await staff.click() }
+  const stays = async (what, leave, again) => {
+    asked = 0; await leave(); await page.waitForTimeout(1200); const here = new URL(page.url()).pathname === '/cafe'
+    check(`${what}: asked once, and stays`, asked === 1 && here, `${asked} ${page.url()}`); if (!here) await again()
+  }
+  const signOut = async () => { const b = page.getByRole('button', { name: /ออกจากระบบ/ }); if (!await b.count()) await page.getByRole('button', { name: /x@local\.test/ }).click(); await b.click() }
+  await addBank()
+  await stays('bank added, not saved, VIP page', () => vip.click(), addBank)
+  await stays('bank added, not saved, another page', () => page.evaluate(() => { location.href = '/owner' }), addBank)
+  await stays('bank added, not saved, link to the POS', () => page.getByRole('link', { name: /หน้าขาย/ }).filter({ visible: true }).first().click(), addBank)
+  await stays('bank added, not saved, sign out', signOut, addBank)
+  check('sign out refused: still signed in', await page.evaluate(() => !!localStorage.getItem('alan_pos_session')))
+  refuse = true; await save.click(); await page.getByText(/บันทึกไม่สำเร็จ/).waitFor(); refuse = false
+  await stays('saving failed, VIP page', () => vip.click(), addBank)
+  await save.click(); await page.getByText(/บันทึกไม่สำเร็จ/).waitFor({ state: 'detached' }); await page.waitForTimeout(500); asked = 0; await vip.click(); await page.waitForURL('**/shop/settings/loyalty', { timeout: 8000 }).catch(() => {})
+  check('saved: the VIP page opens without a question', asked === 0 && page.url().endsWith('/loyalty') && settings.payment_banks.includes('Test Bank'), `${asked} ${page.url()}`)
+  await change(); await stays('switch changed, VIP page', () => vip.click(), change)
+  await staff.click(); asked = 0; await vip.click(); await page.waitForURL('**/shop/settings/loyalty', { timeout: 8000 }).catch(() => {})
+  check('switch put back: not asked', asked === 0 && page.url().endsWith('/loyalty'), `${asked} ${page.url()}`)
+  await change(); answer = true; asked = 0; await page.getByRole('link', { name: /หน้าขาย/ }).filter({ visible: true }).first().click(); await page.waitForURL('**/pos', { timeout: 8000 }).catch(() => {})
+  check('answered "leave": goes, asked only once', asked === 1 && page.url().endsWith('/pos'), `${asked} ${page.url()}`)
+  await change(); asked = 0; await signOut(); await page.waitForURL(u => u.pathname !== '/cafe', { timeout: 8000 }).catch(() => {})
+  check('sign out answered "leave": signed out, asked only once', asked === 1 && new URL(page.url()).pathname !== '/cafe' && await page.evaluate(() => !localStorage.getItem('alan_pos_session')), `${asked} ${page.url()}`); await x.context.close()
+}
 // part of the data unread: no score, what could not be checked is named, and "try again" gives one
 async function healthUnread() {
   let down = true
@@ -290,7 +325,7 @@ async function receivedAlready() {
 const run = f => () => f().catch(e => check(f.name, false, String(e).slice(0, 300)))
 const jobs = Object.keys(PAGES).flatMap(n => [[n, 390], [n, 1440]])
 const more = [
-  run(menuKind), run(menuHalfSaved), run(importNoCategories), run(stockKeepsForm), run(baseUnread), run(baseInUse), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), run(yesterdayOnly), run(backBetweenTabs), run(healthUnread), run(scheduleUnread), run(touchSizes), run(receivedAlready), () => fails('dashboard', 'ทำเลย'),
+  run(menuKind), run(menuHalfSaved), run(importNoCategories), run(stockKeepsForm), run(baseUnread), run(baseInUse), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), run(yesterdayOnly), run(backBetweenTabs), run(settingsLeave), run(healthUnread), run(scheduleUnread), run(touchSizes), run(receivedAlready), () => fails('dashboard', 'ทำเลย'),
   () => fails('categories', 'ยังไม่มีหมวดหมู่'), () => fails('menu', 'ไม่พบเมนู'), () => fails('recipecost', 'ยังไม่มีวัตถุดิบ'), () => fails('stock', 'ยังไม่มีวัตถุดิบ'), () => fails('health', 'ยังไม่ได้ตั้งชื่อร้าน'),
   () => form('stock', /วัตถุดิบชนิดใหม่/), () => form('stock', /รับของ/), () => form('categories', /เพิ่มหมวดหมู่/), () => form('recipecost', 'ราคาและกำไร'), () => form('recipecost', 'ต้นทุนร้าน'), () => form('menu', /เพิ่มเมนู/), () => form('employees', /เพิ่มพนักงาน/), () => form('team', /เชิญสมาชิก/),
 ]

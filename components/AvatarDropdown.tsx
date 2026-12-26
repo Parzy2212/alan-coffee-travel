@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { getInitials } from '@/lib/avatar'
+import { mayLeave } from '@/lib/unsaved'
 
 const GOLD = '#c9a84c'
 
@@ -54,6 +55,7 @@ export function AvatarDropdown({ solo = false }: { solo?: boolean }) {
   }, [open])
 
   const handleLogout = async () => {
+    if (!mayLeave()) return
     setLoggingOut(true)
     try {
       await signOut()

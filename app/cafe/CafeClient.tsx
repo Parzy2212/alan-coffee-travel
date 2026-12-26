@@ -1,6 +1,6 @@
 'use client'
 
-import { markSaved } from '@/lib/unsaved'
+import { leaveWithoutAsking, markSaved, useUnsaved } from '@/lib/unsaved'
 import Link from 'next/link'
 import { lazy, Suspense, useEffect, useState, useCallback, useRef } from 'react'
 import {
@@ -1288,6 +1288,8 @@ function SettingsToggle({ value, onChange, label, sub }: { value: boolean; onCha
 
 function SettingsTab() {
   const [settings,       setSettings]       = useState<FullSettings>({ ...DEFAULT_SETTINGS })
+  const [stored,         setStored]         = useState<FullSettings>({ ...DEFAULT_SETTINGS })
+  useUnsaved(SAVABLE_SETTING_KEYS.some(k => settings[k] !== stored[k]))
   const [loading,        setLoading]        = useState(true)
   const [loadError,      setLoadError]      = useState(false)
   const [saving,         setSaving]         = useState(false)
@@ -1320,6 +1322,7 @@ function SettingsTab() {
             : v
         }
         setSettings(s => ({ ...s, ...cleaned }))
+        setStored(s => ({ ...s, ...cleaned }))
       }
       setLoading(false)
     }, () => { setLoadError(true); setLoading(false) })
@@ -1347,6 +1350,7 @@ function SettingsTab() {
     try {
       const { failed, reason } = await writeSettings(SAVABLE_SETTING_KEYS.map(k => [k, String(settings[k] ?? '')]))
       if (failed.length) { setSaveError(`บันทึกไม่สำเร็จ ${failed.length} รายการ (${reason}): ${failed.join(', ')}`); return }
+      setStored(settings)
       applyShopSettingsToDevice(settings)
       const { logAccountEvent } = await import('@/lib/account-events')
       await logAccountEvent('shop_settings_updated' as never, 'Shop settings updated').catch(() => {})
@@ -1413,11 +1417,12 @@ function SettingsTab() {
       const { failed, reason } = await writeSettings(Object.entries(importPreview))
       const applied = Object.fromEntries(Object.entries(importPreview).filter(([k]) => !failed.includes(k) && isSavableKey(k)))
       setSettings(s => ({ ...s, ...(applied as Partial<FullSettings>) }))
+      setStored(s => ({ ...s, ...(applied as Partial<FullSettings>) }))
       applyShopSettingsToDevice(applied)
       setImportPreview(null)
       if (failed.length) { setImportError(`นำเข้าไม่สำเร็จ ${failed.length} รายการ (${reason}): ${failed.join(', ')}`); return }
       // The ต้นทุนเมนู tab holds the costs it loaded earlier; reload so it can't save them back over the import
-      if (Object.keys(importPreview).some(k => (COST_KEYS as string[]).includes(k))) { markSaved(); window.location.reload(); return }
+      if (Object.keys(importPreview).some(k => (COST_KEYS as string[]).includes(k))) { leaveWithoutAsking(); window.location.reload(); return }
       setSaved(true)
       markSaved()
       setTimeout(() => setSaved(false), 3000)
