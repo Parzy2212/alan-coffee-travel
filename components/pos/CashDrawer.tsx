@@ -21,7 +21,7 @@ const LINE  = 'rgba(255,255,255,0.08)'
 
 export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; held: HeldForClose; onClose: () => void }) {
   const {
-    st, load, loadErr, view, amount, pin, mgrPin, reason, setReason, note, setNote, category, setCategory, kind, setKind,
+    st, load, loadErr, view, amount, pin, mgrPin, reason, setReason, note, setNote, category, chooseCategory, pinField, kind, setKind,
     cancelId, setCancelId, field, setField, busy, err, summary, printMsg, counterPin, resetInputs, press, openDrawer, saveMovement,
     cancelMovement, countCash, recount, closeDrawer, printSummary,
     session, carried, differs, result, sales, moves,
@@ -128,7 +128,7 @@ export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; h
       <>
         <div style={{ display: 'flex', gap: 6 }}>
           {(['paid_out', 'paid_in'] as const).map(k => (
-            <button key={k} onClick={() => { setKind(k); setCategory('') }}
+            <button key={k} onClick={() => { setKind(k); chooseCategory('') }}
               style={{ flex: 1, padding: '8px 0', borderRadius: 8, fontSize: 13, fontWeight: kind === k ? 800 : 500, cursor: 'pointer', border: `1px solid ${kind === k ? GOLD : LINE}`, backgroundColor: kind === k ? `${GOLD}18` : 'transparent', color: kind === k ? GOLD : MUTED }}>
               {k === 'paid_out' ? 'จ่ายออก' : 'ใส่เงินเข้า'}
             </button>
@@ -139,7 +139,7 @@ export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; h
           {label(kind === 'paid_out' ? 'จ่ายค่าอะไร (ต้องเลือก)' : 'ใส่เงินเพราะอะไร (ต้องเลือก)')}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {cats.map(cName => (
-              <button key={cName} onClick={() => setCategory(cName)}
+              <button key={cName} onClick={() => chooseCategory(cName)}
                 style={{ padding: '8px 12px', borderRadius: 999, fontSize: 13, cursor: 'pointer', border: `1px solid ${category === cName ? GOLD : 'rgba(255,255,255,0.14)'}`, backgroundColor: category === cName ? `${GOLD}22` : 'transparent', color: category === cName ? GOLD : '#fff', fontWeight: category === cName ? 700 : 400 }}>
                 {cName}
               </button>
@@ -147,7 +147,9 @@ export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; h
           </div>
         </div>
         {textInput(note, setNote, category === 'อื่นๆ' ? 'รายละเอียด (ต้องใส่)' : 'รายละเอียด เช่น น้ำแข็ง 3 ถุง ร้านป้าแดง')}
-        <div>{label(kind === 'paid_out' ? 'PIN ของคนที่จ่าย' : 'PIN ของคนที่ใส่เงิน')}{box('pin', pin, 'PIN', true)}</div>
+        {pinField === 'mgr'
+          ? <div>{label('PIN ผู้จัดการ')}{box('mgr', mgrPin, 'PIN', true)}</div>
+          : <div>{label(kind === 'paid_out' ? 'PIN ของคนที่จ่าย' : 'PIN ของคนที่ใส่เงิน')}{box('pin', pin, 'PIN', true)}</div>}
         {numpad}
         {errBox}
         {primary(kind === 'paid_out' ? 'บันทึกจ่ายออก' : 'บันทึกใส่เงินเข้า', () => void saveMovement())}

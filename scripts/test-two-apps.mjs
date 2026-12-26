@@ -81,6 +81,10 @@ for (const [w, size] of [['390', { width: 390, height: 844 }], ['1366', { width:
     check(`${w} ${path}: no link out to the visitor site`, !await page.locator('a[href="/"]').count())
     if (path === '/login') await shot('pos-login')
   }
+  await page.goto(`${APP}/pos-product`)
+  const logo = await page.locator('nav a').first().getAttribute('href')
+  check(`${w} /pos-product: its logo stays on it`, logo === '/pos-product', logo)
+  await shot('pos-product')
   await page.goto(`${APP}/`)
   await page.locator('footer').waitFor({ timeout: 20000 })
   const links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].filter(a => a.origin === location.origin).map(a => a.pathname))

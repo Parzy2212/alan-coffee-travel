@@ -37,14 +37,35 @@ export function mayLeave() {
   return agreed
 }
 
+// Back out of the back office gives no time to ask, so there is one more step under it with the same address: Back lands
+// there first. Every step above it is marked, so there is only one.
+function layFloor() {
+  if (window.history.state?.backStep === 'page') return
+  window.history.replaceState({ backStep: 'floor' }, '')
+  window.history.pushState({ backStep: 'page' }, '')
+}
+
+/** a step for Back inside the back office */
+export function pushStep(address: string) {
+  window.history.pushState({ backStep: 'page' }, '', address)
+}
+
 /** Asks before leaving with something unsaved. A closed form is not counted. The browser's own question is not
  *  enough: it does not come for links that change the page without loading it, nor on an iPad. */
 export function useUnsavedGuard() {
   useEffect(() => {
     const enter = (e: FocusEvent) => { if (isText(e.target) && !before.has(e.target)) before.set(e.target, typed(e.target)) }
     const leave = (e: BeforeUnloadEvent) => { if (!agreed && unsaved()) e.preventDefault() }
+    // laid at the first tap or key, not on arrival: browsers skip steps that a page adds before it is used
+    const key = () => { agreed = false; layFloor() }
+    const back = () => {
+      if (window.history.state?.backStep !== 'floor') return
+      if (mayLeave()) window.history.back()
+      else window.history.forward()
+    }
     const click = (e: MouseEvent) => {
       agreed = false
+      layFloor()
       const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href]') : null
       if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
       // the page stays open: a new tab, a download, a phone number, a tab of the back office
@@ -53,9 +74,12 @@ export function useUnsavedGuard() {
     }
     document.addEventListener('focusin', enter)
     document.addEventListener('click', click, true)
+    document.addEventListener('keydown', key, true)
+    window.addEventListener('popstate', back)
     window.addEventListener('beforeunload', leave)
     return () => {
-      document.removeEventListener('focusin', enter); document.removeEventListener('click', click, true); window.removeEventListener('beforeunload', leave)
+      document.removeEventListener('focusin', enter); document.removeEventListener('click', click, true)
+      document.removeEventListener('keydown', key, true); window.removeEventListener('popstate', back); window.removeEventListener('beforeunload', leave)
       before.clear(); agreed = false
     }
   }, [])

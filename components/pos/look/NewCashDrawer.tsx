@@ -93,18 +93,18 @@ export function NewCashDrawer({ shopId, held, onClose }: { shopId: string | null
     body = (<>
       <div className={css.segment}>
         {(['paid_out', 'paid_in'] as const).map(k => (
-          <button key={k} aria-pressed={kind === k} className={kind === k ? css.on : ''} onClick={() => { d.setKind(k); d.setCategory('') }}>{w(k === 'paid_out' ? 'payOut' : 'payIn')}</button>
+          <button key={k} aria-pressed={kind === k} className={kind === k ? css.on : ''} onClick={() => { d.setKind(k); d.chooseCategory('') }}>{w(k === 'paid_out' ? 'payOut' : 'payIn')}</button>
         ))}
       </div>
       {box('amount', w('amount'), amount)}
       <div>
         <div className={css.sec}>{w(kind === 'paid_out' ? 'whatFor' : 'whyIn')}</div>
         <div className={css.options}>
-          {cats.map(c => <button key={c} aria-pressed={d.category === c} className={d.category === c ? css.on : ''} onClick={() => d.setCategory(c)}>{categoryLabel(c)}</button>)}
+          {cats.map(c => <button key={c} aria-pressed={d.category === c} className={d.category === c ? css.on : ''} onClick={() => d.chooseCategory(c)}>{categoryLabel(c)}</button>)}
         </div>
       </div>
       {text(w(d.category === 'อื่นๆ' ? 'detailNeeded' : 'note'), d.note, d.setNote, d.category === 'อื่นๆ' ? '' : w('detailEg'))}
-      {box('pin', w(kind === 'paid_out' ? 'payerPin' : 'adderPin'), pin, true)}
+      {d.pinField === 'mgr' ? box('mgr', w('managerPin'), mgrPin, true) : box('pin', w(kind === 'paid_out' ? 'payerPin' : 'adderPin'), pin, true)}
       {numpad}
       {note(w('moveWarn'))}
     </>)

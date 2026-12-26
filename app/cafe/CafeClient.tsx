@@ -1,6 +1,6 @@
 'use client'
 
-import { markSaved, mayLeave, useUnsaved } from '@/lib/unsaved'
+import { markSaved, mayLeave, pushStep, useUnsaved } from '@/lib/unsaved'
 import Link from 'next/link'
 import { lazy, Suspense, useEffect, useState, useCallback, useRef } from 'react'
 import {
@@ -3249,7 +3249,7 @@ export default function CafeClient() {
 
   // each tab is a step in the browser's history, so Back returns to the one before
   function switchTab(t: Tab) {
-    if (t !== tab) window.history.pushState(null, '', t === 'dashboard' ? '/cafe' : `/cafe?tab=${t}`)
+    if (t !== tab) pushStep(t === 'dashboard' ? '/cafe' : `/cafe?tab=${t}`)
     showTab(t)
   }
 

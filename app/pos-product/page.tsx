@@ -57,7 +57,7 @@ export default function POSProductPage() {
         alignItems: 'center',
         justifyContent: 'space-between',
       }}>
-        <Link href="/" style={{ textDecoration: 'none' }}>
+        <Link href="/pos-product" style={{ textDecoration: 'none' }}>
           <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 18, color: GOLD }}>ALAN</span>
           <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 11, letterSpacing: '2px', textTransform: 'uppercase', marginLeft: 8 }}>CafeOS</span>
         </Link>

@@ -85,6 +85,13 @@ export function useCashDrawer(shopId: string | null) {
     setCancelId(null); setErr(null); setField(nextField)
   }
 
+  // a deposit takes the PIN of a manager (141), every other entry the PIN of the person at the drawer
+  const pinField: Field = category === DEPOSIT_CATEGORY ? 'mgr' : 'pin'
+  function chooseCategory(c: string) {
+    setCategory(c); setMgrPin('')
+    setField(f => f === 'amount' ? f : c === DEPOSIT_CATEGORY ? 'mgr' : 'pin')
+  }
+
   function press(k: string) {
     const max = field === 'amount' ? 12 : 4
     const set = field === 'amount' ? setAmount : field === 'pin' ? setPin : setMgrPin
@@ -143,9 +150,10 @@ export function useCashDrawer(shopId: string | null) {
     if (!amount || Number(amount) <= 0) { setErr(msg('errAmount')); setField('amount'); return }
     if (!category) { setErr(msg('errCategory')); return }
     if (category === 'อื่นๆ' && !note.trim()) { setErr(msg('errOtherDetail')); return }
-    if (pin.length !== 4) { setErr(msg('errPin4')); setField('pin'); return }
+    const usedPin = pinField === 'mgr' ? mgrPin : pin
+    if (usedPin.length !== 4) { setErr(msg(pinField === 'mgr' ? 'errMgrPin4' : 'errPin4')); setField(pinField); return }
     entryId.current ||= crypto.randomUUID()
-    const entry = { p_shop_id: shopId, p_pin: pin, p_amount: Number(amount), p_note: note.trim() || null, p_request_id: entryId.current }
+    const entry = { p_shop_id: shopId, p_pin: usedPin, p_amount: Number(amount), p_note: note.trim() || null, p_request_id: entryId.current }
     // A deposit has its own function, there only once migration 139 is: without it nothing is saved, where
     // cash_movement_add would save it and the database would book it as an expense
     const r = category === DEPOSIT_CATEGORY
@@ -230,7 +238,7 @@ export function useCashDrawer(shopId: string | null) {
   const moves    = st?.movements ?? []
 
   return {
-    st, load, loadErr, view, setView, amount, pin, mgrPin, reason, setReason, note, setNote, category, setCategory, kind, setKind,
+    st, load, loadErr, view, setView, amount, pin, mgrPin, reason, setReason, note, setNote, category, chooseCategory, pinField, kind, setKind,
     cancelId, setCancelId, field, setField, busy, err, summary, printMsg, counterPin, resetInputs, press, openDrawer, saveMovement,
     cancelMovement, countCash, recount, closeDrawer, printSummary,
     session, carried, differs, result, sales, moves,

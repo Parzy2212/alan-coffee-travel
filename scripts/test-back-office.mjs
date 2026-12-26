@@ -248,6 +248,41 @@ async function backBetweenTabs() {
   await page.getByRole('button', { name: 'ยกเลิก', exact: true }).click(); await page.evaluate(() => { location.href = '/owner' }); await page.waitForURL('**/owner', { timeout: 5000 }).catch(() => {})
   check('leaving after the form is closed: not asked', asked === 1 && new URL(page.url()).pathname === '/owner', `${asked} ${page.url()}`); await x.context.close()
 }
+// Back out of the back office: the page is not always loaded anew (iPad, links inside the app), so the browser's own
+// question is not enough. History is <visitor page>, /cafe, its tabs
+async function backOut(ipad) {
+  const x = await openContext(browser, { ...session, intercept }), { page } = x, tag = ipad ? 'no question of the browser (iPad): ' : ''
+  if (ipad) await x.context.addInitScript(() => window.addEventListener('beforeunload', e => e.stopImmediatePropagation()))
+  let asked = 0, answer = false; page.on('dialog', d => { asked++; void (answer ? d.accept() : d.dismiss()) })
+  const menu = page.getByRole('navigation', { name: 'เมนูหลัก' }), field = page.getByPlaceholder('Fresh Milk'), where = () => { const u = new URL(page.url()); return u.pathname + u.search }
+  const back = async () => { asked = 0; await page.evaluate(() => history.back()); await page.waitForTimeout(1500) }
+  const open = async () => { await page.goto(APP + '/about'); await page.goto(APP + PAGES.dashboard); await page.getByText('ยอดขาย (วันนี้)').waitFor() }
+  const type = async () => { await menu.getByRole('link', { name: /วัตถุดิบ$/ }).click(); await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).click(); await field.fill('พิมพ์ค้างไว้') }
+
+  await open(); await type(); await back()
+  check(tag + 'Back between tabs with typed text: not asked', asked === 0 && where() === '/cafe', `${asked} ${where()}`)
+  await page.evaluate(() => { window.same = true }); await back()
+  check(tag + 'Back out with typed text: asked once, and stays', asked === 1 && where() === '/cafe' && await page.evaluate(() => window.same === true), `${asked} ${where()}`)
+  await back(); check(tag + 'Back out again: asked again', asked === 1 && where() === '/cafe', `${asked} ${where()}`)
+  await page.evaluate(() => history.forward()); await field.waitFor({ timeout: 5000 }).catch(() => {})
+  check(tag + 'Forward after staying: the tab, with what was typed', where() === '/cafe?tab=stock' && await field.inputValue().catch(() => '') === 'พิมพ์ค้างไว้', where())
+  await back(); answer = true; await back(); await page.waitForURL('**/about', { timeout: 5000 }).catch(() => {})
+  check(tag + 'Back out, answered "leave": goes, asked only once', asked === 1 && where() === '/about', `${asked} ${where()}`)
+
+  answer = false; await open(); await menu.getByRole('link', { name: /วัตถุดิบ$/ }).click(); await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).waitFor()
+  await back(); check(tag + 'nothing typed, Back: the first tab', where() === '/cafe' && asked === 0, `${asked} ${where()}`)
+  await back(); await page.waitForURL('**/about', { timeout: 5000 }).catch(() => {})
+  check(tag + 'nothing typed, Back again: out with one press, not asked', asked === 0 && where() === '/about', `${asked} ${where()}`)
+
+  // opened straight on a tab, and loaded again in the middle
+  await page.goto(APP + PAGES.stock); await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).click(); await page.reload()
+  await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).click(); await field.fill('พิมพ์ค้างไว้'); await back()
+  check(tag + 'opened on a tab, loaded again, Back: asked once, and stays', asked === 1 && where() === '/cafe?tab=stock' && await field.inputValue().catch(() => '') === 'พิมพ์ค้างไว้', `${asked} ${where()}`)
+  // out and in again with Forward: the question is still there
+  answer = true; await back(); await page.waitForURL('**/about', { timeout: 5000 }).catch(() => {}); await page.evaluate(() => history.forward()); await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).click(); await field.fill('พิมพ์อีก')
+  answer = false; await back(); check(tag + 'out and in again with Forward, typed, Back: asked, and stays', asked === 1 && where() === '/cafe?tab=stock', `${asked} ${where()}`)
+  await x.context.close()
+}
 // settings changed without typing in a field that is still there: links inside the page and signing out ask too
 async function settingsLeave() {
   let settings = { payment_banks: '[]', receipt_show_staff: 'true' }, refuse = false
@@ -339,7 +374,7 @@ async function receivedAlready() {
 const run = f => () => f().catch(e => check(f.name, false, String(e).slice(0, 300)))
 const jobs = Object.keys(PAGES).flatMap(n => [[n, 390], [n, 1440]])
 const more = [
-  run(menuKind), run(menuHalfSaved), run(importNoCategories), run(stockKeepsForm), run(baseUnread), run(baseInUse), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), run(yesterdayOnly), run(backBetweenTabs), run(settingsLeave), run(healthUnread), run(scheduleUnread), run(touchSizes), run(receivedAlready), () => fails('dashboard', 'ทำเลย'),
+  run(menuKind), run(menuHalfSaved), run(importNoCategories), run(stockKeepsForm), run(baseUnread), run(baseInUse), run(retryKeepsForm), run(forgottenHistory), run(templateConfirm), run(scheduleDay), run(yesterdayOnly), run(backBetweenTabs), run(backOut), run(function backOutIpad() { return backOut(true) }), run(settingsLeave), run(healthUnread), run(scheduleUnread), run(touchSizes), run(receivedAlready), () => fails('dashboard', 'ทำเลย'),
   () => fails('categories', 'ยังไม่มีหมวดหมู่'), () => fails('menu', 'ไม่พบเมนู'), () => fails('recipecost', 'ยังไม่มีวัตถุดิบ'), () => fails('stock', 'ยังไม่มีวัตถุดิบ'), () => fails('health', 'ยังไม่ได้ตั้งชื่อร้าน'),
   () => form('stock', /วัตถุดิบชนิดใหม่/), () => form('stock', /รับของ/), () => form('categories', /เพิ่มหมวดหมู่/), () => form('recipecost', 'ราคาและกำไร'), () => form('recipecost', 'ต้นทุนร้าน'), () => form('menu', /เพิ่มเมนู/), () => form('employees', /เพิ่มพนักงาน/), () => form('team', /เชิญสมาชิก/),
 ]
