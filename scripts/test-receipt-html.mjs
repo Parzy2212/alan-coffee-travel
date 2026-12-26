@@ -55,12 +55,17 @@ for (const lang of ['en', 'th', 'lo']) for (const mm of [58, 80]) {
 results['summary 58'] = buildSummaryHtml(summary, 'Test Shop', 58)
 results['summary before open 58'] = buildSummaryHtml({ ...summary, opening_cash: 135000 }, 'Test Shop', 58)
 results['summary alone 80'] = buildSummaryHtml({ ...summary, no_checker: true, difference: 0, diff_reason: null, recounts: 0, carried_over: null, movements: [], sales: { bills: 0, void_bills: 0, by_method: {} } }, 'Test Shop', 80)
+// a bank deposit (139) is listed apart from the paid-outs that are costs, and the two add up to the paid-out figure
+const { DEPOSIT_CATEGORY } = await load('lib/print/shift-summary')
+const slip = buildSummaryHtml({ ...summary, paid_out: 705000, movements: [...summary.movements, { kind: 'paid_out', amount: 700000, category: DEPOSIT_CATEGORY, note: 'BCEL' }] }, 'Test Shop', 58)
+const deposit = slip.includes(`${DEPOSIT_CATEGORY} (1)`) && slip.includes('-700,000') && slip.includes('BCEL 700,000') && slip.includes('จ่ายออก (1)') && slip.includes('-5,000') && !slip.includes('705,000')
 rmSync(out, { recursive: true, force: true })
 
 const FIXTURE = 'scripts/fixtures/receipt-html.json'
 if (process.argv[2] === '--write') { writeFileSync(FIXTURE, JSON.stringify(results, null, 1) + '\n'); console.log(`written: ${Object.keys(results).length} documents`); process.exit(0) }
 const want = JSON.parse(readFileSync(FIXTURE, 'utf8'))
 let bad = 0
+console.log(deposit ? 'PASS' : 'FAIL', 'summary with a bank deposit'); if (!deposit) bad++
 for (const name of new Set([...Object.keys(want), ...Object.keys(results)])) {
   const ok = want[name] === results[name]
   console.log(ok ? 'PASS' : 'FAIL', name); if (!ok) { bad++; console.log(' want', want[name]?.slice(0, 400), '\n got ', results[name]?.slice(0, 400)) }

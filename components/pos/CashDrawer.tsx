@@ -7,7 +7,7 @@ import { isAutoPrintOn } from '@/lib/thermal-printer'
 import { say } from '@/lib/pos-i18n'
 import { HeldAtClose, type HeldForClose } from '@/components/pos/HeldAtClose'
 import { DRAWER_KEYS, IN_CATEGORIES, OUT_CATEGORIES, useCashDrawer, type Field } from '@/components/pos/terminal/useCashDrawer'
-import { METHOD_LABEL, cashBeforeOpen, dateTime, fmt, sign, time } from '@/lib/print/shift-summary'
+import { DEPOSIT_CATEGORY, splitPaidOut, METHOD_LABEL, cashBeforeOpen, dateTime, fmt, sign, time } from '@/lib/print/shift-summary'
 
 const GOLD  = '#c9a84c'
 const BLACK = '#0f0f0f'
@@ -203,6 +203,7 @@ export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; h
     )
   } else if (session.status === 'counted' && result) {
     const d = result.difference, before = cashBeforeOpen(session.opening_cash, result)
+    const { costs, costTotal, deposits, deposited } = splitPaidOut(result.paid_out, moves)
     title = 'ผลการนับ และยืนยัน 2 คน'
     body = (
       <>
@@ -213,7 +214,8 @@ export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; h
           {line('ขายเงินสด (หักเงินทอนแล้ว)', `${result.cash_sales < 0 ? '−' : '+'}${fmt(Math.abs(result.cash_sales))}`)}
           {(sales?.refund_bills ?? 0) > 0 && <div style={{ fontSize: 11, color: MUTED }}>หักคืนเงินบิลกะก่อน {sales?.refund_bills} บิลแล้ว ({fmt(sales?.refund_cash)})</div>}
           {(sales?.test_bills ?? 0) > 0 && <div style={{ fontSize: 12, color: ORANGE, margin: '2px 0' }}>บิลทดสอบ {sales?.test_bills} บิล {fmt(sales?.test_total)} ₭ ไม่นับในเงินสดที่ควรมี ถ้ารับเงินจริงไว้ เงินจะเกิน</div>}
-          {result.paid_out > 0 && line(`− จ่ายออก ${moves.filter(m => m.kind === 'paid_out').length} รายการ`, fmt(result.paid_out))}
+          {costTotal > 0 && line(`− จ่ายออก ${costs.length} รายการ`, fmt(costTotal))}
+          {deposits.length > 0 && line(`− ${DEPOSIT_CATEGORY}`, fmt(deposited))}
           {result.paid_in > 0 && line(`+ ใส่เงินเข้า ${moves.filter(m => m.kind === 'paid_in').length} รายการ`, fmt(result.paid_in))}
           <div style={{ borderTop: `1px solid ${LINE}`, margin: '6px 0' }} />
           {line('เงินสดที่ควรมี', `${fmt(result.expected)} ₭`, '#fff', true)}

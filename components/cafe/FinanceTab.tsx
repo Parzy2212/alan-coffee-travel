@@ -5,7 +5,7 @@ import {
   BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer,
 } from 'recharts'
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
-import { cashBeforeOpen } from '@/lib/print/shift-summary'
+import { DEPOSIT_CATEGORY, splitPaidOut, cashBeforeOpen } from '@/lib/print/shift-summary'
 import { MoneyInput } from '@/components/MoneyInput'
 import {
   GOLD, CARD, BORDER, RED, GREEN, ORANGE,
@@ -360,7 +360,9 @@ function ShiftReport() {
                     <td style={{ ...cell, color: color(sumOver(list)) }}>{signed(sumOver(list))}</td>
                     <td style={{ ...cell, fontWeight: 700, color: color(sumShort(list) + sumOver(list)) }}>{signed(sumShort(list) + sumOver(list))}</td>
                   </tr>
-                  {open === name && list.map(r => (
+                  {open === name && list.map(r => {
+                    const { costTotal, deposited } = splitPaidOut(r.paid_out, r.movements)
+                    return (
                     <tr key={r.id} style={{ backgroundColor: '#0f0f0f' }}>
                       <td colSpan={5} style={{ padding: '8px 12px', fontSize: 12, color: 'rgba(255,255,255,0.7)', lineHeight: 1.6 }}>
                         <div>
@@ -373,7 +375,8 @@ function ShiftReport() {
                           {r.carried_over !== null && r.carried_over !== r.opening_cash ? ` (ยกมา ${fmtLAK(r.carried_over)}: ${r.opening_reason ?? '-'})` : ''}
                           {cashBeforeOpen(r.opening_cash, r) ? ` · หักเงินสดก่อนเปิดกะ ${signed(-cashBeforeOpen(r.opening_cash, r))} (รวมในเงินเปิดแล้ว)` : ''}
                           {' · '}ขายเงินสด {fmtLAK(r.cash_sales)}
-                          {r.paid_out > 0 ? ` · จ่ายออก ${fmtLAK(r.paid_out)}` : ''}
+                          {costTotal > 0 ? ` · จ่ายออก ${fmtLAK(costTotal)}` : ''}
+                          {deposited > 0 ? ` · ${DEPOSIT_CATEGORY} ${fmtLAK(deposited)}` : ''}
                           {r.paid_in > 0 ? ` · ใส่เข้า ${fmtLAK(r.paid_in)}` : ''}
                         </div>
                         {r.diff_reason && <div>เหตุผล: {r.diff_reason}</div>}
@@ -392,7 +395,8 @@ function ShiftReport() {
                         )}
                       </td>
                     </tr>
-                  ))}
+                    )
+                  })}
                 </React.Fragment>
               ))}
               <tr style={{ borderTop: `1px solid ${BORDER}`, fontWeight: 700 }}>

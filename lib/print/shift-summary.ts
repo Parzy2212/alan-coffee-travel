@@ -4,6 +4,17 @@ import type { Block } from '@/lib/print/doc'
 export const METHOD_LABEL: Record<string, string> = { cash: 'เงินสด', transfer: 'โอน', qr: 'QR', card: 'บัตร', split: 'แยกจ่าย (บิลเก่า)' }
 
 export type Movement = { id?: string; kind: 'paid_out' | 'paid_in'; amount: number; category: string; note: string | null; at?: string; by?: string | null }
+// Money taken to the bank or kept by the owner: out of the drawer like any paid-out, but not a cost, so it is shown apart.
+// The same words are in migration 139, which writes no expense for them
+export const DEPOSIT_CATEGORY = 'ฝากธนาคาร / เจ้าของเก็บ'
+// `total` is the paid-out figure the database saved for the shift; `movements` are the shift's entries
+export function splitPaidOut<M extends { kind: string; amount: number; category: string; voided?: boolean }>(total: number, movements: M[]) {
+  const outs = movements.filter(m => m.kind === 'paid_out' && !m.voided)
+  const deposits = outs.filter(m => m.category === DEPOSIT_CATEGORY)
+  const deposited = deposits.reduce((sum, m) => sum + Number(m.amount), 0)
+  return { costs: outs.filter(m => m.category !== DEPOSIT_CATEGORY), costTotal: total - deposited, deposits, deposited }
+}
+
 export type MethodSum = { bills: number; amount?: number }
 export type Sales = {
   bills: number; void_bills: number; refund_bills?: number; by_method: Record<string, MethodSum>
@@ -74,11 +85,15 @@ export function buildSummaryBlocks(s: Summary, shopName: string): Block[] {
   const before = cashBeforeOpen(s.opening_cash, s)
   if (before) out.push(row('หักเงินสดก่อนเปิดกะ', sign(-before)), sub('(รวมอยู่ในเงินเปิดกะแล้ว)'))
   out.push(row('ขายเงินสด', fmt(s.cash_sales)))
-  const outs = s.movements.filter(m => m.kind === 'paid_out')
+  const { costs, costTotal, deposits, deposited } = splitPaidOut(s.paid_out, s.movements)
   const ins  = s.movements.filter(m => m.kind === 'paid_in')
-  if (outs.length) {
-    out.push(row(`จ่ายออก (${outs.length})`, `-${fmt(s.paid_out)}`))
-    for (const m of outs) out.push(sub(`${m.category}${m.note ? ' ' + m.note : ''} ${fmt(m.amount)}`))
+  if (costs.length) {
+    out.push(row(`จ่ายออก (${costs.length})`, `-${fmt(costTotal)}`))
+    for (const m of costs) out.push(sub(`${m.category}${m.note ? ' ' + m.note : ''} ${fmt(m.amount)}`))
+  }
+  if (deposits.length) {
+    out.push(row(`${DEPOSIT_CATEGORY} (${deposits.length})`, `-${fmt(deposited)}`))
+    for (const m of deposits) out.push(sub(`${m.note ? m.note + ' ' : ''}${fmt(m.amount)}`))
   }
   if (ins.length) {
     out.push(row(`ใส่เงินเข้า (${ins.length})`, `+${fmt(s.paid_in)}`))
