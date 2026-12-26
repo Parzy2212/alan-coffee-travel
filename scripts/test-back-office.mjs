@@ -273,7 +273,7 @@ async function touchSizes() {
     const x = await openContext(browser, { ...session, size: { width: 390, height: 844 }, intercept }), { page } = x
     await page.goto(APP + PAGES[name]); await page.waitForTimeout(3000)
     const small = await page.evaluate(() => [...document.querySelectorAll('.cafe-scope :is(button, select, textarea, input:not([type=checkbox], [type=radio], [type=file]))')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).visibility !== 'hidden' && (r.width < 43.5 || r.height < 43.5) && !e.closest('table input, .cafe-sidebar') }).map(e => `${(e.getAttribute('aria-label') || e.textContent || e.placeholder || e.tagName).trim().slice(0, 20)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`).slice(0, 8))
-    check(`${name} 390: touch areas 44x44`, !small.length && await page.locator('.cafe-scope button:visible').count() > 1, JSON.stringify(small)); await x.context.close()
+    check(`${name} 390: touch areas 44x44`, !small.length && await page.locator('.cafe-scope button:visible').count() > 0 && !/กำลังโหลด|กำลังตรวจสอบ/.test(await page.locator('body').innerText()), JSON.stringify(small)); await x.context.close()
   }
 }
 // the answer of a stock receipt was lost and it is saved already: red here made people receive it again
