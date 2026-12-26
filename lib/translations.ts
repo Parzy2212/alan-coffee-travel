@@ -49,7 +49,6 @@ const strings = {
   home_stay_button: { en: 'See the rooms on Airbnb', lo: 'ເບິ່ງຫ້ອງໃນ Airbnb', th: 'ดูห้องบน Airbnb' },
   footer_name: { en: 'Alan Coffee & Travel, Attapeu, Laos', lo: 'Alan Coffee & Travel ອັດຕະປື ລາວ', th: 'Alan Coffee & Travel อัตตะปือ ลาว' },
   footer_join: { en: 'Become a guide', lo: 'ສະໝັກເປັນໄກດ໌', th: 'สมัครเป็นไกด์' },
-  footer_staff: { en: 'For staff', lo: 'ສຳລັບພະນັກງານ', th: 'สำหรับพนักงาน' },
 
   // ── About and contact ──
   about_intro: { en: 'Alan Coffee & Travel is in Attapeu, in the south of Laos. This site is about Attapeu: places to visit, and how to reach us.', lo: 'Alan Coffee & Travel ຢູ່ອັດຕະປື ພາກໃຕ້ຂອງລາວ ເວັບນີ້ເລົ່າເລື່ອງອັດຕະປື ບ່ອນທ່ຽວ ແລະ ຊ່ອງທາງຕິດຕໍ່ເຮົາ', th: 'Alan Coffee & Travel อยู่ที่อัตตะปือ ทางใต้ของลาว เว็บนี้เล่าเรื่องอัตตะปือ ที่เที่ยว และช่องทางติดต่อเรา' },

@@ -12,7 +12,6 @@ export function ShopsClosed() {
           พนักงานที่มีบัญชีแล้ว เข้าสู่ระบบได้เลย ถ้ายังไม่มีบัญชี ให้ขอลิงก์คำเชิญจากเจ้าของร้าน
         </p>
         <Link href="/login" style={{ display: 'block', padding: 14, borderRadius: 10, backgroundColor: GOLD, color: '#000', fontSize: 15, fontWeight: 700, textDecoration: 'none' }}>เข้าสู่ระบบ</Link>
-        <Link href="/" style={{ display: 'block', padding: 14, marginTop: 8, color: 'rgba(255,255,255,0.7)', fontSize: 14, textDecoration: 'none' }}>กลับหน้าหลัก</Link>
       </div>
     </main>
   )

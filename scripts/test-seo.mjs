@@ -9,8 +9,8 @@ import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 
 const BASE = `http://localhost:${process.argv[2] ?? process.env.PORT ?? 3170}`, SITE = 'https://alancoffeetravel.com'
-const LISTED = ['/', '/destinations', '/history', '/food', '/map', '/about', '/contact', '/experiences', '/pos-product', '/pos-product/pricing', '/destinations/test-falls']
-const PRIVATE = ['/login', '/forgot-password', '/accept-invite', '/onboarding', '/signup', '/account/profile', '/account/activity', '/admin/login', '/dashboard', '/pos', '/cafe', '/cafe/import', '/owner', '/queue', '/staff', '/staff/verify/x', '/shop/billing', '/shop/settings', '/shop/team']
+const LISTED = ['/', '/destinations', '/history', '/food', '/map', '/about', '/contact', '/experiences', '/destinations/test-falls']
+const PRIVATE = ['/pos-product', '/pos-product/pricing', '/login', '/forgot-password', '/accept-invite', '/onboarding', '/signup', '/account/profile', '/account/activity', '/admin/login', '/dashboard', '/pos', '/cafe', '/cafe/import', '/owner', '/queue', '/staff', '/staff/verify/x', '/shop/billing', '/shop/settings', '/shop/team']
 const PLACE = { id: 'p1', slug: 'test-falls', title_en: 'Test Falls', excerpt_en: 'A test place.', region: 'Attapeu', status: 'active', image_urls: ['https://example.com/tall.jpg'] }
 const TRIP = { id: 'e1', slug: 'test-trip', title_en: 'Test Trip', status: 'active', guides: { id: 'g1', name: 'Hidden Name', slug: 'hidden-slug' } }
 

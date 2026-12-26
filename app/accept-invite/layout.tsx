@@ -1,1 +1,1 @@
-export { default, metadata } from '@/components/PrivateSection'
+export { default, metadata } from '@/components/PosSection'

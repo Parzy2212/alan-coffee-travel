@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { isPosPath } from '@/lib/pos-routes'
 
 const THROTTLE_KEY = 'alan_install_prompt_dismissed'
 const THROTTLE_MS  = 7 * 24 * 60 * 60 * 1000 // 1 week
@@ -60,8 +61,8 @@ export function InstallPrompt() {
     }}>
       <img src="/icons/icon-72x72.png" alt="" width={44} height={44} style={{ borderRadius: 10, flexShrink: 0 }} />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 700, color: '#fff', marginBottom: 2 }}>Install Alan Cafe OS</div>
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>Add to home screen for offline access</div>
+        <div style={{ fontSize: 14, fontWeight: 700, color: '#fff', marginBottom: 2 }}>Install {isPosPath(pathname) ? 'Alan Cafe OS' : 'Alan Coffee & Travel'}</div>
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>{isPosPath(pathname) ? 'Add to home screen for offline access' : 'Add to home screen'}</div>
       </div>
       <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
         <button onClick={handleDismiss} style={{

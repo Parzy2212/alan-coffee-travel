@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { getInvitationDetails } from '@/lib/invitations'
-import Link from 'next/link'
 import { ShopsClosed } from '@/components/ShopsClosed'
 
 const GOLD = '#c9a84c'
@@ -89,12 +88,10 @@ export default function SignupPage() {
 
       {/* Logo */}
       <div style={{ textAlign: 'center', marginBottom: 40 }}>
-        <Link href="/" style={{ textDecoration: 'none' }}>
-          <div style={{ fontSize: 28, fontWeight: 800, color: GOLD, fontFamily: 'var(--font-heading)', letterSpacing: '-0.5px' }}>
-            ALAN
-            <span style={{ color: 'rgba(201,168,76,0.8)', fontSize: 13, letterSpacing: '3px', fontWeight: 600, marginLeft: 10 }}>CafeOS</span>
-          </div>
-        </Link>
+        <div style={{ fontSize: 28, fontWeight: 800, color: GOLD, fontFamily: 'var(--font-heading)', letterSpacing: '-0.5px' }}>
+          ALAN
+          <span style={{ color: 'rgba(201,168,76,0.8)', fontSize: 13, letterSpacing: '3px', fontWeight: 600, marginLeft: 10 }}>CafeOS</span>
+        </div>
       </div>
 
       {/* Card */}
@@ -217,9 +214,6 @@ export default function SignupPage() {
         </div>
       </div>
 
-      <Link href="/" style={{ marginTop: 12, color: 'rgba(255,255,255,0.65)', fontSize: 14, textDecoration: 'none', padding: 12 }}>
-        ← กลับหน้าหลัก
-      </Link>
     </main>
   )
 }
