@@ -6,12 +6,12 @@ import { say, t, type PosWord } from '@/lib/pos-i18n'
 import { isAutoPrintOn } from '@/lib/thermal-printer'
 import { HeldAtClose, type HeldForClose } from '@/components/pos/HeldAtClose'
 import { DRAWER_KEYS, IN_CATEGORIES, OUT_CATEGORIES, useCashDrawer, type Field } from '@/components/pos/terminal/useCashDrawer'
-import { cashBeforeOpen, dateTime, fmt, sign, time } from '@/lib/print/shift-summary'
+import { DEPOSIT_CATEGORY, cashBeforeOpen, dateTime, fmt, sign, splitPaidOut, time } from '@/lib/print/shift-summary'
 import { Dialog } from '@/components/pos/look/Dialog'
 import css from '@/app/pos/look.module.css'
 
 // the database keeps the Thai words; only what is shown is translated
-const CATEGORY_WORD: Record<string, PosWord> = { 'ซื้อน้ำแข็ง': 'cIce', 'ซื้อนม/วัตถุดิบ': 'cSupplies', 'ค่าส่งของ': 'cDelivery', 'เติมเงินทอน': 'cChange', 'อื่นๆ': 'cOther' }
+const CATEGORY_WORD: Record<string, PosWord> = { 'ซื้อน้ำแข็ง': 'cIce', 'ซื้อนม/วัตถุดิบ': 'cSupplies', 'ค่าส่งของ': 'cDelivery', [DEPOSIT_CATEGORY]: 'cDeposit', 'เติมเงินทอน': 'cChange', 'อื่นๆ': 'cOther' }
 const METHOD_WORD: Record<string, PosWord> = { cash: 'cash', transfer: 'transferShort', qr: 'qr', card: 'mCard', split: 'mSplitOld' }
 
 export function NewCashDrawer({ shopId, held, onClose }: { shopId: string | null; held: HeldForClose; onClose: () => void }) {
@@ -143,7 +143,7 @@ export function NewCashDrawer({ shopId, held, onClose }: { shopId: string | null
   } else if (session.status === 'counted' && result) {
     title = w('confirmTitle')
     const before = cashBeforeOpen(session.opening_cash, result)
-    const count = (kind: 'paid_out' | 'paid_in') => moves.filter(m => m.kind === kind).length
+    const { costs, costTotal, deposits, deposited } = splitPaidOut(result.paid_out, moves)
     body = (<>
       <HeldAtClose key="confirm" {...held} busy={busy} />
       {card(<>
@@ -152,8 +152,9 @@ export function NewCashDrawer({ shopId, held, onClose }: { shopId: string | null
         {line(w('cashSales'), `${result.cash_sales < 0 ? '−' : '+'}${fmt(Math.abs(result.cash_sales))}`)}
         {(sales?.refund_bills ?? 0) > 0 && note(w('refundNote', { n: sales?.refund_bills ?? 0, a: fmt(sales?.refund_cash) }))}
         {(sales?.test_bills ?? 0) > 0 && <div className={css.warn}>{w('testNote', { n: sales?.test_bills ?? 0, a: fmt(sales?.test_total) })}</div>}
-        {result.paid_out > 0 && line(`− ${w('paidOutN', { n: count('paid_out') })}`, fmt(result.paid_out))}
-        {result.paid_in > 0 && line(`+ ${w('paidInN', { n: count('paid_in') })}`, fmt(result.paid_in))}
+        {costTotal > 0 && line(`− ${w('paidOutN', { n: costs.length })}`, fmt(costTotal))}
+        {deposits.length > 0 && line(`− ${w('cDeposit')}`, fmt(deposited))}
+        {result.paid_in > 0 && line(`+ ${w('paidInN', { n: moves.filter(m => m.kind === 'paid_in').length })}`, fmt(result.paid_in))}
         {line(w('cashExpected'), fmt(result.expected), css.strong)}
         {line(w('countedAmt'), fmt(result.counted), css.strong)}
         {verdict(result.difference)}

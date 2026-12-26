@@ -1,13 +1,21 @@
 // Opening a shift while another device sells: the database refuses the old amount, and the screen asks for a new count and
 // the PIN again, so nobody opens with an amount they did not count. Closing with a difference still asks for a reason.
+// A bank deposit (139) is saved through its own function, shown apart from the costs, and saves nothing without 139.
+// HIDDEN=1 also checks the shift report of the finance tab; the app must then be built with 'finance' added to CAFE_TABS.
 // Needs a production build with the stub address (see test-pos-look.mjs), no database.
 //   node scripts/test-pos-drawer-open.mjs [http://localhost:3160] [shotsDir]
 import { mkdirSync } from 'node:fs'
 import { launch, openPos, RECIPES } from './pos-look-stub.mjs'
+// after the stub above, which sets what this module needs
+const { openContext } = await import('./local-copy-browser.mjs')
 const APP = process.argv[2] ?? 'http://localhost:3160', SHOTS = process.argv[3]
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 let bad = 0
 const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); if (!ok) bad++ }
+const DEPOSIT = 'ฝากธนาคาร / เจ้าของเก็บ'
+// width of the till screens: SIZE=390 for a phone
+const SIZE = process.env.SIZE === '390' ? { width: 390, height: 844 } : undefined
+const MORE = { th: 'ฝึกขาย / แจ้งปัญหา', lo: 'ຝຶກຂາຍ / ແຈ້ງບັນຫາ', en: 'Practise / report' }
 const COUNTED = { counted_at: '2026-01-01T10:00:00Z', counted_by: 'Noi' }
 const W = {
   th: { shift: 'เปิด/ปิดกะ', pin: 'PIN ของคุณ', start: 'เริ่มกะ', again: 'มีบิลเงินสดเข้ามาใหม่ ยอดเปลี่ยนแล้ว นับเงินในลิ้นชักอีกครั้ง', pin4: 'ใส่ PIN 4 หลัก' },
@@ -17,7 +25,7 @@ const W = {
 
 // answers the drawer functions the way migrations 059 and 120 do
 async function drawer(browser, look, lang, session) {
-  const x = await openPos(browser, APP, { look, lang }), calls = [], d = { cash: 500000, wait: 0, moves: [], session, result: session ? { counted: 140000, expected: 150000, difference: -10000, cash_before_open: 99999, cash_sales: 85000, paid_out: 0, paid_in: 0, recounts: 0 } : null }
+  const x = await openPos(browser, APP, { look, lang, size: SIZE }), calls = [], d = { cash: 500000, wait: 0, moves: [], session, result: session ? { counted: 140000, expected: 150000, difference: -10000, cash_before_open: 99999, cash_sales: 85000, paid_out: 0, paid_in: 0, recounts: 0 } : null }
   await x.context.route(u => u.pathname.startsWith('/rest/v1/rpc/cash_'), async route => {
     if (route.request().method() === 'OPTIONS') return route.fallback()
     const fn = new URL(route.request().url()).pathname.split('/').pop(), args = route.request().postDataJSON()
@@ -32,7 +40,14 @@ async function drawer(browser, look, lang, session) {
     }
     if (fn === 'cash_session_count') {
       d.session = { ...d.session, status: 'counted', counted_at: '2026-01-02T09:00:00Z', counted_by: 'Noi' }
-      d.result = { counted: args.p_counted, expected: args.p_counted, difference: 0, cash_before_open: 0, cash_sales: 28000, paid_out: 0, paid_in: 0, recounts: 0 }
+      const paidOut = d.moves.filter(m => m.kind === 'paid_out').reduce((a, m) => a + m.amount, 0)
+      d.result = { counted: args.p_counted, expected: args.p_counted, difference: 0, cash_before_open: 0, cash_sales: 28000, paid_out: paidOut, paid_in: 0, recounts: 0 }
+      return answer({ ok: true })
+    }
+    if (fn === 'cash_movement_void') { d.moves = d.moves.filter(m => m.id !== args.p_movement_id); return answer({ ok: true }) }
+    if (fn === 'cash_deposit_add') { // 139, which fixes the kind and the category itself
+      if (d.without139) return answer({ code: 'PGRST202', message: 'Could not find the function public.cash_deposit_add(p_amount, p_note, p_pin, p_request_id, p_shop_id) in the schema cache' }, 404)
+      d.moves.push({ id: `m${d.moves.length}`, kind: 'paid_out', amount: args.p_amount, category: DEPOSIT, note: args.p_note, at: '2026-01-02T02:00:00Z', by: 'Noi' })
       return answer({ ok: true })
     }
     if (fn === 'cash_movement_add') { // 123: an id seen before is not saved again
@@ -44,6 +59,8 @@ async function drawer(browser, look, lang, session) {
     return refuse('REASON_REQUIRED')
   })
   const p = x.page, box = p.getByRole('dialog')
+  // on a phone the new look keeps the drawer in the menu
+  if (SIZE && look === 'new') await p.getByRole('button', { name: MORE[lang] }).click()
   await p.getByRole('button', { name: W[lang].shift }).first().click()
   const pad = async digits => { for (const n of digits) await box.locator('button', { hasText: n === '⌫' ? /^(⌫|ลบ)$/ : new RegExp(`^${n}$`) }).click() }
   return { x, p, box, d, calls, pad }
@@ -181,6 +198,93 @@ async function lostAnswer(browser, look) {
   await x.context.close()
 }
 
+const D = {
+  th: { out: /^(จ่ายออก|จ่ายเงินออก)$/, name: DEPOSIT, ice: 'ซื้อน้ำแข็ง', save: /^บันทึก/, notReady: 'ยังบันทึกฝากธนาคารไม่ได้', count: /นับเงิน/, confirm: 'ยืนยันยอดที่นับ', costs: '− จ่ายออก 1 รายการ', cancel: /^ยกเลิกรายการ$|^ยกเลิก$/, doCancel: 'ยกเลิกรายการนี้' },
+  lo: { out: 'ຈ່າຍອອກ', name: 'ຝາກທະນາຄານ / ເຈົ້າຂອງເກັບ', ice: 'ຊື້ນ້ຳກ້ອນ', save: /ບັນທຶກ/, notReady: 'ຍັງບັນທຶກການຝາກທະນາຄານບໍ່ໄດ້', count: /ນັບເງິນ/, costs: '− ຈ່າຍອອກ 1 ລາຍການ' },
+  en: { out: 'Pay out', name: 'Bank deposit / owner keeps', ice: 'Ice', save: /^Save/, notReady: 'Bank deposits cannot be saved yet', count: /Count the cash/i, costs: '− Paid out, 1 entries' },
+}
+const OPEN = { id: 's1', status: 'open', opened_at: '2026-01-02T01:00:00Z', opened_by: 'Noi', opening_cash: 1000000, carried_over: 1000000, opening_reason: null, counted_at: null, counted_by: null }
+const phone = (p, n) => SHOTS && p.screenshot({ path: `${SHOTS}/${n}.png` })
+
+async function deposit(browser, look, lang) {
+  const tag = `${look} ${lang}: deposit`, w = D[lang], { x, p, box, d, calls, pad } = await drawer(browser, look, lang, { ...OPEN })
+  const fill = async (category, amount) => {
+    await box.getByRole('button', { name: w.out, exact: true }).first().click()
+    await pad(amount); await box.getByRole('button', { name: category, exact: true }).click()
+    await box.getByRole('button', { name: /PIN/ }).first().click(); await pad('1111')
+  }
+  const save = () => box.getByRole('button', { name: w.save }).last().click()
+  // the list is back: the amount just typed is also on the form, so waiting for it alone proves nothing
+  const listed = () => box.getByRole('button', { name: w.count }).first().waitFor()
+  const added = () => calls.filter(c => /_add$/.test(c.fn))
+
+  d.without139 = true
+  await fill(w.name, '700000'); await save()
+  await box.getByText(w.notReady).waitFor()
+  await phone(p, `not-installed-${look}-${lang}`)
+  check(`${tag}: without 139 it says so and saves nothing, also not as an ordinary paid-out`, !d.moves.length && added().length === 1 && added()[0].fn === 'cash_deposit_add', JSON.stringify(calls))
+
+  d.without139 = false
+  await phone(p, `choose-${look}-${lang}`)
+  await save(); await listed(); await box.getByText(w.name).first().waitFor()
+  check(`${tag}: saved through its own function, listed by name`, added().length === 2 && added()[1].fn === 'cash_deposit_add' && added()[1].args.p_amount === 700000 && !('p_category' in added()[1].args), JSON.stringify(calls))
+  await fill(w.ice, '30000'); await save(); await listed()
+  check(`${tag}: another paid-out goes the usual way`, added()[2]?.fn === 'cash_movement_add' && added()[2].args.p_category === 'ซื้อน้ำแข็ง', JSON.stringify(calls))
+  await box.getByText(w.name).first().scrollIntoViewIfNeeded()
+  await phone(p, `list-${look}-${lang}`)
+
+  if (lang === 'th') {
+    await fill(w.name, '5000'); await save(); await listed()
+    await box.getByText('5,000').first().waitFor() // the list is read again after the form closes
+    await box.getByRole('button', { name: w.cancel }).last().click()
+    await box.getByText(w.name).waitFor()
+    await box.locator('input:not([type=password]), textarea').first().fill('ใส่ยอดผิด')
+    await box.getByRole('button', { name: /PIN/ }).first().click(); await pad('2222')
+    await box.getByRole('button', { name: w.doCancel }).click()
+    await listed()
+    check(`${tag}: voiding it works`, calls.at(-1).fn === 'cash_movement_void' && d.moves.map(m => m.amount).join() === '700000,30000', JSON.stringify(d.moves))
+  }
+
+  await box.getByRole('button', { name: w.count }).first().click()
+  await pad('298000'); await box.getByRole('button', { name: /PIN/ }).first().click(); await pad('1111')
+  await box.locator('button', { hasText: { th: 'ยืนยันยอดที่นับ', lo: 'ຢືນຢັນຍອດທີ່ນັບ', en: 'Confirm the count' }[lang] }).last().click()
+  await box.getByText(w.costs).waitFor()
+  const lines = await box.innerText()
+  await box.getByText(w.costs).scrollIntoViewIfNeeded()
+  await phone(p, `close-${look}-${lang}`)
+  check(`${tag}: at shift close it has its own line and is not in the paid-out costs`, lines.includes(`− ${w.name}`) && /700,000/.test(lines) && lines.includes('30,000') && !lines.includes('730,000') && !x.errors.length, lines)
+  await x.context.close()
+}
+
+async function report(browser) {
+  const move = (amount, category, voided = false) => ({ kind: 'paid_out', amount, category, note: null, voided })
+  const row = { id: 's1', opened_at: '2026-01-02T01:00:00Z', counted_at: '2026-01-02T09:00:00Z', closed_at: '2026-01-02T09:05:00Z', counted_by: 'Noi', checked_by: 'Boss', no_checker: false, opening_cash: 1000000, carried_over: 1000000, opening_reason: null, cash_sales: 28000, paid_out: 730000, paid_in: 0, expected: 298000, counted: 298000, difference: 0, diff_reason: null, recounts: 0, movements: [move(700000, DEPOSIT), move(30000, 'ซื้อน้ำแข็ง'), move(5000, DEPOSIT, true)] }
+  for (const [name, size] of [['390', { width: 390, height: 844 }], ['1366', { width: 1366, height: 768 }]]) {
+    const x = await openContext(browser, { size, signedIn: { id: 'aaaaaaaa-0000-4000-8000-00000000000a', email: 'owner@local.test' }, intercept: u => {
+      if (!u.pathname.startsWith('/rest/v1/')) return null
+      const t = u.pathname.slice('/rest/v1/'.length)
+      // the back office opens on the overview before it moves to the tab: that page needs answers of the right shape
+      const sum = { net: 0, gross: 0, discount: 0, bills: 0, items: 0, profit: 0, items_without_cost: 0, net_with_cost: 0 }
+      const answers = {
+        'rpc/cash_session_report': [row], 'rpc/real_shop_role_in': true, shop_users: [{ shop_id: 'aaaaaaaa-0000-4000-8000-000000000001', role: 'owner' }], 'rpc/get_current_cash_balance': 0,
+        'rpc/sales_summary': { ...sum, days: [], menus: [] }, 'rpc/get_queue_performance': { peak_hour: null, orders_per_hour: 0 }, 'rpc/get_stock_value': { total_value: 0, low_count: 0, top_used: [] },
+      }
+      return { status: 200, body: answers[t] ?? [] }
+    } })
+    // the finance tab asks only how many capital rows there are, which the answer says in a header
+    await x.context.route(u => u.pathname === '/rest/v1/initial_capital', route => route.request().method() === 'OPTIONS' ? route.fallback()
+      : route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': '*', 'content-range': '0-0/1' }, contentType: 'application/json', body: '[]' }))
+    await x.page.goto(`${APP}/cafe?tab=finance`)
+    await x.page.getByText('▸ Noi').click({ timeout: 20000 })
+    const all = x.page.getByText(/ควรมี .*นับได้/).locator('xpath=ancestor::td')
+    const text = await all.innerText()
+    await all.scrollIntoViewIfNeeded()
+    await phone(x.page, `finance-${name}`)
+    check(`finance ${name}: the shift shows the deposit apart from the paid-out costs, by name`, /จ่ายออก [^·]*30,000/.test(text) && new RegExp(`${DEPOSIT} [^·]*700,000`).test(text) && !text.includes('730,000') && !x.errors.length, text)
+    await x.context.close()
+  }
+}
+
 const browser = await launch()
 const run = (name, job) => job().catch(e => check(name, false, String(e).slice(0, 500)))
 for (const [look, lang] of [['new', 'th'], ['classic', 'th'], ['new', 'lo'], ['new', 'en']]) await run(`${look} ${lang}: opening`, () => opening(browser, look, lang))
@@ -190,4 +294,8 @@ for (const look of ['new', 'classic']) await run(`${look}: count with a refused 
 for (const look of ['new', 'classic']) await run(`${look}: count with unreadable storage`, () => unreadableQueue(browser, look))
 for (const look of ['new', 'classic']) await run(`${look}: closing`, () => closing(browser, look))
 for (const look of ['new', 'classic']) await run(`${look}: lost answer`, () => lostAnswer(browser, look))
+for (const look of ['new', 'classic']) await run(`${look} th: deposit`, () => deposit(browser, look, 'th'))
+// the classic look is Thai only
+for (const lang of ['lo', 'en']) await run(`new ${lang}: deposit`, () => deposit(browser, 'new', lang))
+if (process.env.HIDDEN) await run('finance shift report', () => report(browser))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)

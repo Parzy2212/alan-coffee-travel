@@ -10,13 +10,13 @@ import { getPendingOrders, isStuck } from '@/lib/offline-queue'
 import { isAutoPrintOn, printSlip } from '@/lib/thermal-printer'
 import { PrintError, printErrorText } from '@/lib/print/print-error'
 import { msg, type Msg } from '@/lib/pos-i18n'
-import { buildSummaryBlocks, fmt, type DrawerState, type Summary } from '@/lib/print/shift-summary'
+import { DEPOSIT_CATEGORY, buildSummaryBlocks, fmt, type DrawerState, type Summary } from '@/lib/print/shift-summary'
 
 export type Field = 'amount' | 'pin' | 'mgr'
 export type View = 'main' | 'move' | 'count' | 'recount' | 'cancel'
 export const DRAWER_KEYS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '00', '0', '⌫'] as const
 // stored in the database as written here
-export const OUT_CATEGORIES = ['ซื้อน้ำแข็ง', 'ซื้อนม/วัตถุดิบ', 'ค่าส่งของ', 'อื่นๆ']
+export const OUT_CATEGORIES = ['ซื้อน้ำแข็ง', 'ซื้อนม/วัตถุดิบ', 'ค่าส่งของ', DEPOSIT_CATEGORY, 'อื่นๆ']
 export const IN_CATEGORIES  = ['เติมเงินทอน', 'อื่นๆ']
 
 export function drawerErrorText(text: string): Msg {
@@ -29,6 +29,7 @@ export function drawerErrorText(text: string): Msg {
   if (text.includes('already counted'))       return msg('errNoEdit')
   if (text.includes('movement not found'))    return msg('errNoEntry')
   if (text.includes('RECEIVE_PAID_OUT'))      return msg('errFromStock')
+  if (/Could not find the function public\.cash_deposit_add/.test(text)) return msg('errDepositNotReady')
   if (/fetch|network|timeout|abort/i.test(text)) return msg('errDrawerNet')
   return { raw: text }
 }
@@ -144,7 +145,12 @@ export function useCashDrawer(shopId: string | null) {
     if (category === 'อื่นๆ' && !note.trim()) { setErr(msg('errOtherDetail')); return }
     if (pin.length !== 4) { setErr(msg('errPin4')); setField('pin'); return }
     entryId.current ||= crypto.randomUUID()
-    const r = await call('cash_movement_add', { p_shop_id: shopId, p_pin: pin, p_kind: kind, p_amount: Number(amount), p_category: category, p_note: note.trim() || null, p_request_id: entryId.current })
+    const entry = { p_shop_id: shopId, p_pin: pin, p_amount: Number(amount), p_note: note.trim() || null, p_request_id: entryId.current }
+    // A deposit has its own function, there only once migration 139 is: without it nothing is saved, where
+    // cash_movement_add would save it and the database would book it as an expense
+    const r = category === DEPOSIT_CATEGORY
+      ? await call('cash_deposit_add', entry)
+      : await call('cash_movement_add', { ...entry, p_kind: kind, p_category: category })
     if (!r) return
     entryId.current = ''
     resetInputs('main')
