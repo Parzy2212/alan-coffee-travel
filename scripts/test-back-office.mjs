@@ -280,7 +280,17 @@ async function settingsLeave() {
   check('switch put back: not asked', asked === 0 && page.url().endsWith('/loyalty'), `${asked} ${page.url()}`)
   await change(); answer = true; asked = 0; await page.getByRole('link', { name: /หน้าขาย/ }).filter({ visible: true }).first().click(); await page.waitForURL('**/pos', { timeout: 8000 }).catch(() => {})
   check('answered "leave": goes, asked only once', asked === 1 && page.url().endsWith('/pos'), `${asked} ${page.url()}`)
-  await change(); asked = 0; await signOut(); await page.waitForURL(u => u.pathname !== '/cafe', { timeout: 8000 }).catch(() => {})
+  // a backup with shop costs reloads the page by itself: what is still unsaved elsewhere is asked about, else no question
+  const restore = async () => {
+    await page.locator('input[type=file]').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ shop_name: 'From Backup', cost_cup_lid: '900' })) })
+    asked = 0; await page.evaluate(() => { window.before = true }); await page.getByRole('button', { name: /ยืนยันนำเข้า/ }).click(); await page.waitForTimeout(2500)
+    return page.evaluate(() => !window.before)
+  }
+  answer = false; await open(); let reloaded = await restore(); check('backup used, nothing else unsaved: reloads without a question', reloaded && asked === 0, `${reloaded} ${asked}`)
+  await open(); const menu = page.getByRole('navigation', { name: 'เมนูหลัก' })
+  await menu.getByRole('link', { name: /วัตถุดิบ$/ }).click(); await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).click(); await page.getByPlaceholder('Fresh Milk').fill('พิมพ์ค้างไว้')
+  await menu.getByRole('link', { name: /ตั้งค่าร้าน$/ }).click(); reloaded = await restore(); check('backup used, text typed on another tab: asked, and it stays', !reloaded && asked === 1 && await page.getByPlaceholder('Fresh Milk').inputValue() === 'พิมพ์ค้างไว้', `${reloaded} ${asked}`)
+  answer = true; await change(); asked = 0; await signOut(); await page.waitForURL(u => u.pathname !== '/cafe', { timeout: 8000 }).catch(() => {})
   check('sign out answered "leave": signed out, asked only once', asked === 1 && new URL(page.url()).pathname !== '/cafe' && await page.evaluate(() => !localStorage.getItem('alan_pos_session')), `${asked} ${page.url()}`); await x.context.close()
 }
 // part of the data unread: no score, what could not be checked is named, and "try again" gives one

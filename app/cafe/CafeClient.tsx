@@ -1,6 +1,6 @@
 'use client'
 
-import { leaveWithoutAsking, markSaved, useUnsaved } from '@/lib/unsaved'
+import { markSaved, mayLeave, useUnsaved } from '@/lib/unsaved'
 import Link from 'next/link'
 import { lazy, Suspense, useEffect, useState, useCallback, useRef } from 'react'
 import {
@@ -1298,6 +1298,7 @@ function SettingsTab() {
   const [importPreview,  setImportPreview]  = useState<Record<string, string> | null>(null)
   const [importError,    setImportError]    = useState<string | null>(null)
   const [importing,      setImporting]      = useState(false)
+  const [costsImported,  setCostsImported]  = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   // On a failed load the form would hold defaults, and saving would overwrite the real settings with them.
@@ -1330,6 +1331,14 @@ function SettingsTab() {
 
   useEffect(() => { loadSettings() }, [])
 
+  // The ต้นทุนเมนู tab holds the costs it loaded earlier; reload so it can't save them back over the import.
+  // Here and not in confirmImport: only after drawing is it known what is still unsaved, here or on another tab.
+  useEffect(() => {
+    if (!costsImported) return
+    setCostsImported(false)
+    if (mayLeave()) window.location.reload()
+  }, [costsImported])
+
   // Writes the given keys as the signed-in user (both RPCs are owner-only); returns the keys that failed
   // and the first error message (an RPC error doesn't throw).
   async function writeSettings(entries: [string, string][]): Promise<{ failed: string[]; reason: string }> {
@@ -1351,11 +1360,11 @@ function SettingsTab() {
       const { failed, reason } = await writeSettings(SAVABLE_SETTING_KEYS.map(k => [k, String(settings[k] ?? '')]))
       if (failed.length) { setSaveError(`บันทึกไม่สำเร็จ ${failed.length} รายการ (${reason}): ${failed.join(', ')}`); return }
       setStored(settings)
+      markSaved()
       applyShopSettingsToDevice(settings)
       const { logAccountEvent } = await import('@/lib/account-events')
       await logAccountEvent('shop_settings_updated' as never, 'Shop settings updated').catch(() => {})
       setSaved(true)
-      markSaved()
       setTimeout(() => setSaved(false), 3000)
     } catch {
       setSaveError('บันทึกไม่สำเร็จ — เชื่อมต่อไม่ได้')
@@ -1421,10 +1430,9 @@ function SettingsTab() {
       applyShopSettingsToDevice(applied)
       setImportPreview(null)
       if (failed.length) { setImportError(`นำเข้าไม่สำเร็จ ${failed.length} รายการ (${reason}): ${failed.join(', ')}`); return }
-      // The ต้นทุนเมนู tab holds the costs it loaded earlier; reload so it can't save them back over the import
-      if (Object.keys(importPreview).some(k => (COST_KEYS as string[]).includes(k))) { leaveWithoutAsking(); window.location.reload(); return }
-      setSaved(true)
+      if (Object.keys(importPreview).some(k => (COST_KEYS as string[]).includes(k))) { markSaved(); setCostsImported(true) }
       markSaved()
+      setSaved(true)
       setTimeout(() => setSaved(false), 3000)
     } catch {
       setImportError('นำเข้าไม่สำเร็จ — เชื่อมต่อไม่ได้')

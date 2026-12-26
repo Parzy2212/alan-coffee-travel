@@ -31,14 +31,11 @@ const unsaved = () => changed.size > 0 || [...before].some(([el, was]) => el.isC
 // "leave" was answered on our own question, so the browser does not ask the same again
 let agreed = false
 
-/** for a button that leaves the page; false = the person wants to stay */
+/** for what leaves the page without a link; false = the person wants to stay */
 export function mayLeave() {
   agreed = !unsaved() || window.confirm('มีข้อมูลที่ยังไม่ได้บันทึก ออกจากหน้านี้เลยไหม')
   return agreed
 }
-
-/** a reload the page does by itself after saving */
-export function leaveWithoutAsking() { agreed = true }
 
 /** Asks before leaving with something unsaved. A closed form is not counted. The browser's own question is not
  *  enough: it does not come for links that change the page without loading it, nor on an iPad. */
