@@ -770,7 +770,7 @@ function RecipeCard({
                     />
                     <Bar dataKey="sales" radius={[3, 3, 0, 0]}>
                       {history.map((d, i) => (
-                        <Cell key={i} fill={d.sales > 0 ? GOLD : 'rgba(255,255,255,0.55)'} />
+                        <Cell key={i} fill={d.sales > 0 ? GOLD : 'rgba(255,255,255,0.06)'} />
                       ))}
                     </Bar>
                   </BarChart>

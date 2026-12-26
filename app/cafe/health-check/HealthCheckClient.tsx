@@ -93,7 +93,7 @@ export function HealthCheckClient() {
         }}>
           <div style={{ position: 'relative', width: 80, height: 80, flexShrink: 0 }}>
             <svg width="80" height="80" style={{ transform: 'rotate(-90deg)' }}>
-              <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth="8" />
+              <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="8" />
               <circle cx="40" cy="40" r="34" fill="none" stroke={scoreColor} strokeWidth="8"
                 strokeDasharray={`${2 * Math.PI * 34}`}
                 strokeDashoffset={`${2 * Math.PI * 34 * (1 - (score ?? 0) / 100)}`}

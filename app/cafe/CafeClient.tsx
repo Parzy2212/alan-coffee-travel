@@ -586,7 +586,7 @@ function DashboardTab() {
                 width={42}
               />
               <Tooltip
-                cursor={{ fill: 'rgba(255,255,255,0.55)' }}
+                cursor={{ fill: 'rgba(255,255,255,0.04)' }}
                 contentStyle={{ backgroundColor: '#1e1e1e', border: `1px solid ${BORDER}`, borderRadius: 8, fontSize: 12 }}
                 labelStyle={{ color: GOLD, fontWeight: 700 }}
                 formatter={(v, name) => name === 'sales'
