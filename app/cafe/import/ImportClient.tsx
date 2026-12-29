@@ -69,7 +69,7 @@ export function ImportClient() {
     setMenuRows(prev => { const next = [...prev]; next[i] = { ...next[i], [key]: val, _error: undefined }; return next })
   }
   function updateInvRow(i: number, key: keyof InventoryRow, val: string) {
-    setInvRows(prev => { const next = [...prev]; next[i] = { ...next[i], [key]: val, _error: undefined }; return next })
+    setInvRows(prev => { const next = [...prev]; next[i] = { ...next[i], [key]: val, _error: undefined, _ask: false }; return next })
   }
 
   function addRow() {
@@ -152,6 +152,8 @@ export function ImportClient() {
   const usedRows  = mode === 'menu' ? menuRows.filter(menuRowUsed) : invRows.filter(invRowUsed)
   const validRows = usedRows.filter(r => !r._error).length
   const hasErrors = (mode === 'menu' ? menuRows : invRows).some(r => r._error)
+  // rows with an error first get that repaired
+  const asked     = mode === 'menu' ? [] : invRows.flatMap((r, i) => r._ask && !r._error ? [{ r, n: i + 1 }] : [])
   const headers   = mode === 'menu' ? MENU_HEADERS : INV_HEADERS
   const table: { error?: string; cells: { value: string; set: (v: string) => void; placeholder: string; inputMode?: 'numeric' | 'decimal' }[] }[] = mode === 'menu'
     ? menuRows.map((row, ri) => ({ error: row._error, cells: MENU_COLS.map(c => ({ ...c, value: row[c.key], set: v => updateMenuRow(ri, c.key, v) })) }))
@@ -182,22 +184,6 @@ export function ImportClient() {
             พิมพ์หรือวาง CSV เพื่อเพิ่มเมนูหรือวัตถุดิบหลายรายการพร้อมกัน — กด Tab เพื่อย้ายช่อง, Enter ขึ้นแถวใหม่
           </div>
         </div>
-
-        {/* Result */}
-        {submitResult && (
-          <div style={{
-            padding: '14px 18px', borderRadius: 12, marginBottom: 20,
-            backgroundColor: submitResult.errors.length === 0 ? `${GREEN}10` : `${RED}10`,
-            border: `1px solid ${submitResult.errors.length === 0 ? GREEN : RED}33`,
-          }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: submitResult.errors.length === 0 ? GREEN : '#fff', marginBottom: submitResult.errors.length ? 6 : 0 }}>
-              {submitResult.created > 0 ? `สร้างสำเร็จ ${submitResult.created} รายการ` : 'ไม่มีรายการที่สร้างได้'}
-            </div>
-            {submitResult.errors.map((e, i) => (
-              <div key={i} style={{ fontSize: 12, color: RED }}>{e}</div>
-            ))}
-          </div>
-        )}
 
         {/* Nothing can be typed while the rows are being sent: the answer replaces the table */}
         <fieldset disabled={submitting} className={css.locked}>
@@ -295,6 +281,30 @@ export function ImportClient() {
 
         </fieldset>
 
+        {asked.length > 0 && (
+          <div role="alert" style={{ padding: '14px 18px', borderRadius: 12, marginBottom: 20, border: `1px solid ${GOLD}`, fontSize: 13 }}>
+            {asked.map(({ r, n }) => <div key={n}>แถว {n}: {r.name} จำนวน {r.current_qty} ราคา/หน่วย {r.cost_per_unit} ถูกไหม</div>)}
+            <button onClick={() => setInvRows(prev => prev.map(r => r._error ? r : { ...r, _ask: false }))} style={{ marginTop: 10, minHeight: 44, padding: '7px 16px', borderRadius: 7, border: 'none', backgroundColor: GOLD, color: '#000', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>ถูกแล้วทั้งหมด</button>
+            <div style={{ marginTop: 6, color: 'rgba(255,255,255,0.55)' }}>ถ้าไม่ถูก ให้แก้ตัวเลขในแถวนั้น</div>
+          </div>
+        )}
+
+        {/* Result, next to the button: at the top it is off the screen of a phone */}
+        {submitResult && (
+          <div role="status" style={{
+            padding: '14px 18px', borderRadius: 12, marginBottom: 20,
+            backgroundColor: submitResult.errors.length === 0 ? `${GREEN}10` : `${RED}10`,
+            border: `1px solid ${submitResult.errors.length === 0 ? GREEN : RED}33`,
+          }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: submitResult.errors.length === 0 ? GREEN : '#fff', marginBottom: submitResult.errors.length ? 6 : 0 }}>
+              {submitResult.created > 0 ? `สร้างสำเร็จ ${submitResult.created} รายการ` : 'ไม่มีรายการที่สร้างได้'}
+            </div>
+            {submitResult.errors.map((e, i) => (
+              <div key={i} style={{ fontSize: 12, color: RED }}>{e}</div>
+            ))}
+          </div>
+        )}
+
         {/* Submit */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
           <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>
@@ -303,11 +313,11 @@ export function ImportClient() {
           </div>
           <button
             onClick={() => void handleSubmit()}
-            disabled={submitting || usedRows.length === 0 || hasErrors}
+            disabled={submitting || usedRows.length === 0 || hasErrors || asked.length > 0}
             style={{
               padding: '10px 28px', borderRadius: 10, border: 'none',
-              backgroundColor: validRows > 0 && !hasErrors ? GOLD : 'rgba(255,255,255,0.08)',
-              color: validRows > 0 && !hasErrors ? '#000' : 'rgba(255,255,255,0.55)',
+              backgroundColor: validRows > 0 && !hasErrors && !asked.length ? GOLD : 'rgba(255,255,255,0.08)',
+              color: validRows > 0 && !hasErrors && !asked.length ? '#000' : 'rgba(255,255,255,0.55)',
               fontWeight: 800, fontSize: 14, cursor: submitting ? 'wait' : 'pointer',
               opacity: submitting ? 0.7 : 1,
             }}

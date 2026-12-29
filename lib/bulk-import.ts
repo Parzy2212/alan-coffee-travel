@@ -16,6 +16,8 @@ export type InventoryRow = {
   current_qty: string
   cost_per_unit: string
   _error?: string
+  /** the amounts can be read two ways: the owner says whether they are right */
+  _ask?: boolean
 }
 
 // Cells copied from Excel come with tabs between them, a CSV file with commas and quotes round a cell that has a comma
@@ -41,11 +43,11 @@ function readPrice(text: string): number {
   return /^\d{1,3}(\.\d{3})+$/.test(t) ? Number(t.replace(/\./g, '')) : readNumber(t)
 }
 
-// "Latte,25,000 ₭,..." without quotes: the comma inside the price would cut it in two. The pieces go back together with
-// whatever is written next to them, and readPrice takes or refuses the whole.
+// "Latte,25,000 ₭,..." without quotes: the comma inside the price would cut it in two. A price of up to three digits (or
+// 1.250) with more digits after the comma is one amount: all of it goes to readPrice, which takes or refuses the whole.
 function quoteSplitPrice(line: string): string {
   if (line.includes('\t')) return line
-  return line.replace(/^((?:\s*"(?:[^"]|"")*"\s*|[^,]*),)([^,\d"]*\d{1,3}(?:\s*,\s*\d{3})*\s*,\s*\d{3}(?!\d)[^,"]*)(?=,|$)/,
+  return line.replace(/^((?:\s*"(?:[^"]|"")*"\s*|[^,]*),)([^,\d"]*\d{1,3}(?:\.\d{3})*\s*(?:,\s*\d+\s*)*,\s*\d[^,"]*)(?=,|$)/,
     (_, name: string, price: string) => `${name}"${price.replace(/\s*,\s*/g, ',').trim()}"`)
 }
 
@@ -70,14 +72,16 @@ export function parseCSVtoInventoryRows(csv: string): InventoryRow[] {
   const rows: InventoryRow[] = []
   for (const line of lines) {
     const cols = splitLine(line)
-    // One comma too many, or "1,500" at the end, which is 1,500 pieces or 1 piece at 500: the row asks for the amounts again
-    const unclear = cols.length > 5 || (!line.includes('\t') && /,\s*[1-9]\d{0,2}\s*,\s*\d{3}(?!\d)[^,"]*$/.test(line))
+    // "1,500" at the end is 1 piece at 500, or 1,500 pieces with the cost left out. "25,000" can only be one amount.
+    const end = line.includes('\t') ? null : /,\s*[1-9]\d{0,2}\s*,\s*(\d{3})(?!\d)[^,"]*$/.exec(line)
+    const unclear = cols.length > 5 || !!end?.[1].startsWith('0')
     rows.push({
       name:          cols[0] ?? '',
       name_lo:       cols[1] ?? '',
       unit:          cols[2] ?? 'g',
       current_qty:   unclear ? '' : cols[3] ?? '',
       cost_per_unit: unclear ? '' : cols[4] ?? '',
+      _ask:          !unclear && !!end,
     })
   }
   return rows
@@ -98,6 +102,8 @@ export function validateInventoryRows(rows: InventoryRow[]): InventoryRow[] {
   return rows.map(row => {
     const errors: string[] = []
     if (!row.name.trim()) errors.push('ต้องมีชื่อ')
+    // a number here means a column is missing and the amounts have moved
+    if (/^\d/.test(row.unit.trim())) errors.push('หน่วยต้องเป็นตัวหนังสือ เช่น g')
     if (isNaN(readNumber(row.current_qty))) errors.push('จำนวนต้องเป็นตัวเลข เช่น 1500 หรือ 1.5')
     if (isNaN(readNumber(row.cost_per_unit))) errors.push('ราคา/หน่วยต้องเป็นตัวเลข เช่น 1500 หรือ 1.5 ถ้าไม่มีให้ใส่ 0')
     return { ...row, _error: errors.length ? errors.join(', ') : undefined }
