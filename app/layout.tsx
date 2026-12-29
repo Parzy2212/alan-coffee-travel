@@ -1,11 +1,11 @@
 import JsonLd from '@/components/JsonLd'
 import type { Metadata } from 'next'
-import Script from 'next/script'
 import { LanguageProvider } from '@/contexts/LanguageContext'
 import { THAI_FIRST } from '@/lib/thai-first'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { PWAProvider } from '@/components/PWAProvider'
 import { InstallPrompt } from '@/components/InstallPrompt'
+import Analytics from '@/components/site/Analytics'
 import SiteStats from '@/components/site/SiteStats'
 import { FACEBOOK_URL, PHONE } from '@/lib/contact'
 import { ROOMS_OPEN } from '@/lib/open-parts'
@@ -151,18 +151,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </PWAProvider>
         {/* after the pages, so a "not found" page has said so before the view is counted */}
         <SiteStats />
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-CM6TTHL7CZ"
-          strategy="lazyOnload"
-        />
-        <Script id="google-analytics" strategy="lazyOnload">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-CM6TTHL7CZ');
-          `}
-        </Script>
+        <Analytics />
       </body>
     </html>
   )

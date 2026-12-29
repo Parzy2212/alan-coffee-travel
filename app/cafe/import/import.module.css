@@ -1,0 +1,19 @@
+.number { width: 32px; text-align: center; color: rgba(255, 255, 255, 0.55); font-size: 12px; }
+.action { white-space: nowrap; text-align: center; padding: 0 8px; }
+.locked { border: 0; margin: 0; padding: 0; min-width: 0; }
+
+/* On a phone every cell of a row is on the screen, with its name above it: an amount nobody sees is not checked */
+@media (max-width: 640px) {
+  .table, .table tbody { display: block; min-width: 0 !important; }
+  .table thead { display: none; }
+  .table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; }
+  .table td { display: block; border: 0 !important; min-width: 0; }
+  .table td::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 12px; color: #c9a84c; }
+  .table td.number { width: auto; text-align: left; align-self: center; }
+  .table td.action { text-align: right; padding: 0; }
+  .table td.number, .table td.action { order: -1; }
+  .table td.number::before, .table td.action::before { display: none; }
+  .table td.wide { grid-column: 1 / -1; }
+  .table input { font-size: 16px !important; }
+  .action button { min-width: 44px; min-height: 44px; }
+}

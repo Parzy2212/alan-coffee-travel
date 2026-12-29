@@ -187,6 +187,7 @@ const LOOK = {
   inSince:        ['In since {t}', 'เข้างาน {t}', 'ເຂົ້າວຽກ {t}'],
   leaveUnsaved:   ['Leave without saving', 'ออกโดยไม่บันทึก', 'ອອກໂດຍບໍ່ບັນທຶກ'],
   leaveWarn:      ['If you leave without saving, your hours of work are lost.', 'ถ้าออกโดยไม่บันทึก ชั่วโมงทำงานครั้งนี้จะหาย', 'ຖ້າອອກໂດຍບໍ່ບັນທຶກ ຊົ່ວໂມງວຽກຄັ້ງນີ້ຈະຫາຍ'],
+  leaveNoNet:     ['The PIN screen needs the internet, so you cannot leave yet. You can keep selling. Try again when the internet is back', 'หน้าใส่ PIN ต้องใช้เน็ต ตอนนี้จึงยังออกไม่ได้ ขายต่อได้ตามปกติ เน็ตกลับแล้วลองใหม่', 'ໜ້າໃສ່ PIN ຕ້ອງໃຊ້ເນັດ ຕອນນີ້ຈຶ່ງຍັງອອກບໍ່ໄດ້ ຂາຍຕໍ່ໄດ້ຕາມປົກກະຕິ ເນັດກັບມາແລ້ວລອງໃໝ່'],
   toReceive:      ['Amount due', 'ยอดที่ต้องรับ', 'ຍອດທີ່ຕ້ອງຮັບ'],
   shortBy:        ['Still short', 'ยังขาด', 'ຍັງຂາດ'],
   transferShort:  ['Transfer', 'โอน', 'ໂອນ'],
@@ -681,6 +682,8 @@ const LOOK = {
   errNoClockIn:   ['The account on this device may not start work in this shop (signed out, or the account was closed). Ask the manager to sign in again with the cashier account of the shop', 'บัญชีบนเครื่องนี้ไม่มีสิทธิ์เข้างานของร้านนี้ (หลุดจากระบบ หรือบัญชีถูกปิด) ให้ผู้จัดการเข้าสู่ระบบใหม่ด้วยบัญชีแคชเชียร์ของร้าน', 'ບັນຊີໃນເຄື່ອງນີ້ບໍ່ມີສິດເຂົ້າວຽກຂອງຮ້ານນີ້ (ຫຼຸດຈາກລະບົບ ຫຼືບັນຊີຖືກປິດ) ໃຫ້ຜູ້ຈັດການເຂົ້າສູ່ລະບົບໃໝ່ດ້ວຍບັນຊີແຄຊເຍຂອງຮ້ານ'],
   outNoRight:     ['The end of work was not saved: this start of work was not found, or the account on this device may not do it (signed out, or closed). Tell the manager', 'บันทึกเวลาออกไม่ได้: ไม่พบเวลาเข้างานครั้งนี้ หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์ (หลุดจากระบบ/บัญชีถูกปิด) แจ้งผู้จัดการ', 'ບັນທຶກເວລາອອກບໍ່ໄດ້: ບໍ່ພົບເວລາເຂົ້າວຽກຄັ້ງນີ້ ຫຼືບັນຊີໃນເຄື່ອງນີ້ບໍ່ມີສິດ (ຫຼຸດຈາກລະບົບ/ບັນຊີຖືກປິດ) ແຈ້ງຜູ້ຈັດການ'],
   outFailed:      ['The end of work was not saved: {d}', 'บันทึกเวลาออกไม่ได้: {d}', 'ບັນທຶກເວລາອອກບໍ່ໄດ້: {d}'],
+  noAnswer:       ['the system does not answer', 'ระบบไม่ตอบ', 'ລະບົບບໍ່ຕອບ'],
+  noNetOrAnswer:  ['the internet is down or the system does not answer', 'เน็ตหลุดหรือระบบไม่ตอบ', 'ເນັດຫຼຸດ ຫຼືລະບົບບໍ່ຕອບ'],
   shopLoading:    ['The shop is still loading. Try again in a moment', 'ยังโหลดข้อมูลร้านไม่เสร็จ ลองใหม่อีกครั้ง', 'ຍັງໂຫຼດຂໍ້ມູນຮ້ານບໍ່ແລ້ວ ລໍຖ້າຈັກໜ້ອຍ ແລ້ວລອງໃໝ່'],
   // taking money
   payFailed:      ['Something went wrong. The bill was not saved, try again', 'เกิดข้อผิดพลาด ยังไม่ได้บันทึกบิล ลองใหม่อีกครั้ง', 'ເກີດຂໍ້ຜິດພາດ ຍັງບໍ່ໄດ້ບັນທຶກບິນ ລອງໃໝ່ອີກຄັ້ງ'],

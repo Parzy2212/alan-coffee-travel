@@ -103,9 +103,7 @@ export function TopBar(p: TopBarProps) {
 
 function StaffButton({ employee, onClockOut, className }: { employee: ActiveEmployee; onClockOut: () => void; className: string }) {
   const { lang } = useLang()
-  const { confirming, setConfirming, loading, err, clearErr, handleClockOut } = useClockOut({ employee, onClockOut })
-  // while it is saving the answer must be seen, or a failed clock-out would go unnoticed
-  const close = () => { if (loading) return; clearErr(); setConfirming(false) }
+  const { confirming, setConfirming, loading, err, noAnswer, close, leaveUnsaved, handleClockOut } = useClockOut({ employee, onClockOut })
   const since = new Date(employee.clockedInAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
   return (
     <>
@@ -115,9 +113,9 @@ function StaffButton({ employee, onClockOut, className }: { employee: ActiveEmpl
       {confirming && (
         <Dialog narrow ownKeys title={t('leaveShift', lang)} sub={`${employee.name} · ${t('inSince', lang, { t: since })}`} onClose={close}
           foot={<>
-            {err && <div role="alert" className={css.alert}>{err}<br />{t('leaveWarn', lang)}</div>}
+            {err && <div role="alert" className={css.alert}>{err}<br />{t(noAnswer ? 'leaveNoNet' : 'leaveWarn', lang)}</div>}
             <button className={css.btnMain} onClick={handleClockOut} disabled={loading}>{loading ? t('saving', lang) : t(err ? 'retry' : 'confirm', lang)}</button>
-            {err && <button className={css.btn} onClick={() => { close(); onClockOut() }}>{t('leaveUnsaved', lang)}</button>}
+            {err && !noAnswer && <button className={css.btn} onClick={leaveUnsaved} disabled={loading}>{t('leaveUnsaved', lang)}</button>}
             <button className={css.btn} onClick={close} disabled={loading}>{t('cancel', lang)}</button>
           </>} />
       )}

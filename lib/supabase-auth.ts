@@ -51,5 +51,6 @@ export function isNotShopStaff(message: string): boolean {
 export function dbErrorText(error: { code?: string; message: string }): string {
   if (error.code === '42501') return 'บัญชีนี้ไม่มีสิทธิ์ทำรายการนี้ (ต้องเข้าสู่ระบบด้วยบัญชีเจ้าของร้านหรือผู้จัดการ)'
   if (isNetworkError(error)) return 'เชื่อมต่อไม่ได้ อินเทอร์เน็ตอาจหลุด'
-  return error.message
+  // an error page from the network in between: empty, or HTML
+  return !error.message || /^\s*</.test(error.message) ? 'ระบบไม่ตอบตามปกติ ลองอีกครั้ง' : error.message
 }

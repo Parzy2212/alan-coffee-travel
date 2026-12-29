@@ -64,6 +64,22 @@ async function run(lang) {
   await y.context.close()
   const c = await openPos(browser, APP, { look: 'new', lang, size }) // the refused price stays with the bill, so on a till of its own
   c.state.refuse = { checkout_order: 'PRICE_CHANGED' }; await c.page.locator('main button', { hasText: w.item }).first().click(); await payOn(c.page); await told(c.page, 'payment refused, PRICE_CHANGED'); await c.context.close()
+  // clocking out, in both looks; the buttons of the classic one are Thai only
+  for (const look of ['new', 'classic']) for (const [name, fail] of [
+    ['no answer', s => { s.down = true }],
+    ['only the saving hangs', s => { s.hang.pos_shift_end = true }],
+    ['refused', s => { s.refuse = { pos_shift_end: 'boom' } }],
+  ]) {
+    const o = await openPos(browser, APP, { look, lang, size }), part = o.page.locator(look === 'new' ? '[role=dialog]' : 'header')
+    fail(o.state)
+    await o.page.locator('button[title*="พนักงานขาย"]').filter({ visible: true }).first().click()
+    await part.getByRole('button', { name: look === 'new' ? { lo: 'ຢືນຢັນ', en: 'Confirm' }[lang] : 'ยืนยัน', exact: true }).click()
+    const box = part.getByRole('alert'); await box.waitFor({ timeout: 15000 })
+    const text = await box.innerText()
+    check(`${lang}: ${look} clock-out, ${name}`, w.mine.test(text) && !/[\u0E01-\u0E5B]|Failed to fetch|TypeError|TimeoutError/.test(text), JSON.stringify(text.slice(0, 200)))
+    if (SHOTS) await o.page.screenshot({ path: `${SHOTS}/clock-out-${lang}-${look}-${name.replace(/\W+/g, '-')}.png` })
+    await o.context.close()
+  }
   const z = await openPos(browser, APP, { look: 'new', lang, size: { width: 1366, height: 768 }, init: () => indexedDB.deleteDatabase('alan-cafe-offline') })
   z.state.down = true; await z.page.reload(); await z.page.waitForTimeout(12000)
   for (const text of await z.page.locator('[role=alert]:visible, [role=status]:visible').allInnerTexts()) check(`${lang}: opened without an answer`, !/[\u0E01-\u0E5B]|Failed to fetch|TypeError/.test(text), JSON.stringify(text.slice(0, 160)))

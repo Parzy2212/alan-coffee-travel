@@ -17,15 +17,18 @@ export function OfflineIndicator() {
   }, [])
 
   useEffect(() => {
-    if (!prevOnline && online) {
-      setFlash(true)
-      // Do NOT reset dismissed — user's explicit dismiss stays in effect
-      const t = setTimeout(() => setFlash(false), 3000)
-      setPrevOnline(online)
-      return () => clearTimeout(t)
-    }
+    if (prevOnline === online) return
+    // Do NOT reset dismissed — user's explicit dismiss stays in effect
+    setFlash(online)
     setPrevOnline(online)
   }, [online, prevOnline])
+
+  // apart from the effect above: that one runs again at once, which stopped the timer and left the strip over the buttons
+  useEffect(() => {
+    if (!flash) return
+    const t = setTimeout(() => setFlash(false), 3000)
+    return () => clearTimeout(t)
+  }, [flash])
 
   function dismiss() {
     try { sessionStorage.setItem(DISMISS_KEY, '1') } catch {}
