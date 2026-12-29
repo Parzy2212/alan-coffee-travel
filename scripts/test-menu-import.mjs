@@ -41,10 +41,10 @@ async function run(name, { paste, typed, stock, sent, refused, shot, shows, says
     const got = posts.map(p => stock ? [p.name, p.current_qty, p.cost_per_unit] : [p.product_name, p.price_lak])
     check(name, JSON.stringify(got) === JSON.stringify(refused ? [] : sent), `sent ${JSON.stringify(got)}`)
     if (body) check(`${name}: everything else that was written is sent`, Object.entries(body).every(([k, v]) => posts[0]?.[k] === v), JSON.stringify(posts[0]))
-    if (then) await then(page, (what, ok) => check(`${name}: ${what}`, ok))
     if (stays) check(`${name}: only the row that failed stays`, await page.locator('tbody tr').count() === 1 && await page.locator('[data-cell="0-0"]').inputValue() === stays)
     if (refused) check(`${name}: the row is marked`, await page.getByText('⚠').count() > 0)
     if (says) check(`${name}: the reason is on the screen`, await onScreen(page.getByText(says)))
+    if (then) await then(page, (what, ok) => check(`${name}: ${what}`, ok))
   } catch (e) { check(`${name}: finished`, false, String(e).slice(0, 200)) } finally { await context.close() }
 }
 const cases = [
