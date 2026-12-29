@@ -29,6 +29,7 @@ async function run(lang) {
   const payOn = async p => { await p.evaluate(() => document.activeElement?.blur()); await p.keyboard.press('Space'); await p.locator('input[type=number], [role=dialog]').first().waitFor(); await p.evaluate(() => document.activeElement?.blur()); await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(200); await p.keyboard.press('Enter') }
   const pay = () => payOn(p)
   await p.locator('main button', { hasText: w.item }).first().click()
+  check(`${lang}: the till opened in this language`, await p.getByRole('button', { name: w.orders }).first().isVisible())
   for (const text of REFUSED) {
     state.refuse = { checkout_order: text }
     await pay(); await told(p, `payment refused, ${text}`)
