@@ -129,7 +129,8 @@ export default function POSClient() {
   const [pinnedIds,    setPinnedIds]    = useState<string[]>(() => getPinnedRecipes())
   const [confirmClear,  setConfirmClear]  = useState(false)
   // a line taken off can be put back until the bill changes in any other way (`after` is then no longer the cart)
-  const [takenOff, setTakenOff] = useState<{ line: CartItem; before: CartItem[]; after: CartItem[] } | null>(null)
+  // `restore`: brings back the discount and customer that went with the last line
+  const [takenOff, setTakenOff] = useState<{ line: CartItem; before: CartItem[]; after: CartItem[]; restore?: () => void } | null>(null)
   const [activeL1,     setActiveL1]     = useState<string>('All')
   const [activeL2,     setActiveL2]     = useState<string | null>(null)
 
@@ -170,7 +171,9 @@ export default function POSClient() {
   const practiceNow = useRef(false)
   useEffect(() => { practiceNow.current = testMode }, [testMode])
   const [showReport, setShowReport] = useState(false)
-  useOneTap(`${showReport} ${showDrawer}`)
+  // putting a line back moves the discount buttons under the finger, as a window that closes does
+  const [putBacks, setPutBacks] = useState(0)
+  useOneTap(`${showReport} ${showDrawer} ${putBacks}`)
   const { lang } = useLang()
   const [pwaPrompt,         setPwaPrompt]         = useState<BeforeInstallPromptEvent | null>(null)
   const [printFallbackLang, setPrintFallbackLang] = useState<'lo' | 'th' | null>(null)
@@ -536,8 +539,22 @@ export default function POSClient() {
     const line = cart.find(i => i.cartKey === cartKey)
     if (!line) return
     const after = cart.filter(i => i !== line)
+    // with the last line the guest may be gone too: discount and customer must not wait for the next one
+    if (after.length === 0) emptyBill()
     setCart(after)
-    setTakenOff({ line, before: cart, after })
+    setTakenOff({ line, before: cart, after, restore: after.length > 0 ? undefined : () => {
+      setDiscountPreset(discountPreset)
+      setDiscountOtherAmt(discountOtherAmt)
+      setDiscountOtherReason(discountOtherReason)
+      setSelectedCustomer(selectedCustomer)
+    } })
+  }
+
+  function putBack() {
+    if (!takenOff) return
+    setCart(takenOff.before)
+    takenOff.restore?.()
+    setPutBacks(n => n + 1)
   }
 
   function decrement(cartKey: string) {
@@ -1033,7 +1050,10 @@ export default function POSClient() {
       {showCustomerSelector && (
         <Look.Customer
           shopId={shopId}
-          onSelect={c => { setSelectedCustomer(c); setShowCustomerSelector(false) }}
+          onSelect={c => {
+            setSelectedCustomer(c); setShowCustomerSelector(false)
+            if (cart.length === 0) setTakenOff(null) // the next guest: that line was someone else's
+          }}
           onClose={() => setShowCustomerSelector(false)}
         />
       )}
@@ -1276,7 +1296,7 @@ export default function POSClient() {
             onDecrement={decrement} onIncrement={incrementCartItem} onEdit={setEditingCartKey}
             onDelete={takeOff}
             takenOff={takenOff && takenOff.after === cart ? takenOff.line : null}
-            onPutBack={() => { if (takenOff) setCart(takenOff.before) }}
+            onPutBack={putBack}
             selectedCustomer={selectedCustomer} onPickCustomer={() => setShowCustomerSelector(true)} onRemoveCustomer={() => setSelectedCustomer(null)}
             discountPreset={discountPreset} setDiscountPreset={setDiscountPreset}
             discountOtherAmt={discountOtherAmt} setDiscountOtherAmt={setDiscountOtherAmt}
