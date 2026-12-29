@@ -86,7 +86,7 @@ export function NewChargePopup(props: ChargeProps) {
           <div className={css.payTop}>
             <div className={css.segment} {...explained('payMethod')}>
               {PAY_METHODS.map(m => (
-                <button key={m.value} aria-pressed={method === m.value} className={method === m.value ? css.on : ''}
+                <button key={m.value} disabled={!c.canPay[m.value]} aria-pressed={method === m.value} className={method === m.value ? css.on : ''}
                   onClick={() => { c.setMethod(m.value); c.setErrMsg('') }}>{t(PAY_WORD[m.value], lang)}</button>
               ))}
             </div>
@@ -95,6 +95,9 @@ export function NewChargePopup(props: ChargeProps) {
           </div>
 
           <div className={css.payBody}>
+            {c.notSet && method !== 'qr' && method !== 'transfer' && (
+              <div role="note" className={css.sec}>{t(c.notSet, lang)} <a className={css.link} href="/cafe?tab=settings" target="_blank" rel="noopener noreferrer">{t('openSettings', lang)}</a></div>
+            )}
             {method === 'cash' && (<>
               <div className={css.quick} {...explained('quickCash')}>
                 <button className={c.received === exact ? css.picked : ''} onClick={() => c.pick(exact)}>{t('exact', lang)}<small aria-hidden="true">{num(Number(exact))}</small></button>

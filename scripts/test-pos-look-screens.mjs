@@ -49,7 +49,7 @@ async function pc() {
   await p.locator('aside').getByRole('button', { name: 'รับเงิน', exact: true }).click(); await b(p, 'พอดี').click()
   await look(x, 'pc-4-cash'); check('manager PIN field', await p.getByPlaceholder('PIN ผู้จัดการ').isVisible())
   await p.getByPlaceholder('PIN ผู้จัดการ').fill('9999'); await p.locator('button', { hasText: /^รับเงินแล้ว/ }).click(); await p.getByText('PIN ผู้จัดการไม่ถูกต้อง').waitFor(); check('wrong manager PIN: no bill', !state.rpc.some(r => r.fn === 'checkout_order'))
-  await b(p, 'QR โค้ด').click(); await p.getByText('ไม่มี QR ของร้านให้แสดง').waitFor(); await look(x, 'pc-5-qr-empty')
+  await b(p, 'QR โค้ด').click(); await p.getByText('02000000').waitFor(); await look(x, 'pc-5-qr')
   await p.getByRole('dialog').getByRole('button', { name: 'โอน', exact: true }).click(); await look(x, 'pc-6-transfer', { shot: false })
   await b(p, 'จ่ายสองแบบ').click(); await b(p, 'แบ่งครึ่ง').click(); await b(p, 'ชื่อ เบอร์โทร โต๊ะ หมายเหตุ').click(); await look(x, 'pc-7-split')
   await p.keyboard.press('Escape'); check('Esc closes payment', !await p.getByRole('dialog').count())
@@ -155,7 +155,7 @@ async function phone() {
   await p.locator('main button', { hasText: 'ชาดำเย็น' }).first().click(); await look(x, 'phone-2-options'); check('phone: a drink named iced starts as iced', await p.getByRole('dialog').getByRole('button', { name: 'เย็น', pressed: true }).count() === 1); await p.locator('button', { hasText: 'เพิ่มลงบิล' }).click()
   await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click(); await look(x, 'phone-1-sell')
   await b(p, 'ดูบิล · 2').click(); await look(x, 'phone-3-bill'); await b(p, 'กลับไปเมนู').click()
-  await p.locator('button', { hasText: 'รับเงิน 53,000' }).click(); await b(p, '100,000').click(); await look(x, 'phone-4-cash'); await b(p, 'QR โค้ด').click(); await p.getByText('ไม่มี QR').waitFor(); await look(x, 'phone-5-qr', { shot: false })
+  await p.locator('button', { hasText: 'รับเงิน 53,000' }).click(); await b(p, '100,000').click(); await look(x, 'phone-4-cash'); await b(p, 'QR โค้ด').click(); await p.getByText('02000000').waitFor(); await look(x, 'phone-5-qr', { shot: false })
   await b(p, 'เงินสด').click(); await p.locator('button', { hasText: 'ทอน 47,000' }).click(); await b(p, 'บิลใหม่').waitFor(); await look(x, 'phone-6-done', { shot: false }); await b(p, 'บิลใหม่').click(); check('phone sale', state.orders.length === 1)
   await p.locator('header button', { hasText: 'คิว' }).click(); await look(x, 'phone-7-drawer', { shot: false }); await b(p, 'ปิด').click(); await p.waitForTimeout(600) // the menu button lies under this one: sooner is a double tap and is ignored
   await b(p, 'ฝึกขาย / แจ้งปัญหา').click(); await look(x, 'phone-8-more', { shot: false }); check('phone: held bills and shift are in the menu', await p.getByRole('dialog').getByRole('button', { name: /บิลที่พัก/ }).isVisible() && await p.getByRole('dialog').getByRole('button', { name: 'เปิด/ปิดกะ' }).isVisible())

@@ -101,7 +101,9 @@ async function whilePaying(label, size) {
   await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click(); await p.getByRole('button', { name: /^รับเงิน/ }).locator('visible=true').first().click()
   const pay = p.getByRole('dialog', { name: 'รับเงิน', exact: true }), says = pay.getByRole('status', { name: /ไม่มีเน็ต/ }).or(pay.locator('[role=status]', { hasText: 'ไม่มีเน็ต' })); await pay.waitFor()
   check(`${label}: online, nothing about the internet in the payment window`, !await says.count())
-  state.down = true; await x.context.setOffline(true); await says.waitFor({ timeout: 5000 }).catch(() => {})
+  // a device that has never loaded the accounts
+  await p.keyboard.press('Escape'); await pay.waitFor({ state: 'detached' }); await p.evaluate(() => localStorage.removeItem('pos_pay_setup'))
+  state.down = true; await x.context.setOffline(true); await p.getByRole('button', { name: /^รับเงิน/ }).locator('visible=true').first().click(); await pay.waitFor(); await says.waitFor({ timeout: 5000 }).catch(() => {})
   check(`${label}: payment window says no internet and that the bill is kept`, await says.count() === 1 && (await says.innerText()).includes('เก็บในเครื่องนี้'))
   await pay.getByRole('button', { name: 'โอน', exact: true }).click(); await p.waitForTimeout(500)
   check(`${label}: transfer: says it could not load, not that the shop has no account`, (await pay.innerText()).includes('โหลดบัญชีร้านไม่ได้') && !(await pay.innerText()).includes('ยังไม่ได้ใส่บัญชี'), await pay.innerText())
@@ -111,17 +113,17 @@ async function whilePaying(label, size) {
   state.down = false; await x.context.setOffline(false); await pay.getByText('02000000').waitFor({ timeout: 8000 }).catch(() => {})
   check(`${label}: internet back: the QR comes by itself, the note is gone`, await pay.getByText('02000000').count() === 1 && !await says.count())
   state.down = true; await x.context.setOffline(true); await says.waitFor({ timeout: 5000 }).catch(() => {})
-  await pay.getByRole('button', { name: 'เงินสด', exact: true }).click(); await p.keyboard.press('3'); await pay.getByRole('button', { name: /^รับเงินแล้ว/ }).click()
+  await pay.getByRole('button', { name: 'เงินสด', exact: true }).click(); await p.keyboard.type('50000'); await pay.getByRole('button', { name: /^รับเงินแล้ว/ }).click()
   const done = p.getByRole('alertdialog'); await done.waitFor(); await p.waitForTimeout(500)
   check(`${label}: sold: says the bill waits on this device`, (await done.innerText()).includes('บิลนี้เก็บในเครื่องนี้แล้ว'), await done.innerText())
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/sold-offline-${label}.png` })
   // the next sale goes through: nothing about waiting, although the earlier bill may still be on the device
   await done.waitFor({ state: 'detached' }); await x.context.setOffline(false); state.down = false; await p.locator('header [role=status]', { hasText: 'ไม่มีเน็ต' }).waitFor({ state: 'detached' })
   const sell = async () => { await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click(); await p.getByRole('button', { name: /^รับเงิน/ }).locator('visible=true').first().click(); await pay.waitFor() }
-  await sell(); await p.keyboard.press('3'); await pay.getByRole('button', { name: /^รับเงินแล้ว/ }).click(); await done.waitFor()
+  await sell(); await p.keyboard.type('50000'); await pay.getByRole('button', { name: /^รับเงินแล้ว/ }).click(); await done.waitFor()
   check(`${label}: sold online: no word about waiting`, !(await done.innerText()).includes('เก็บในเครื่องนี้'), await done.innerText()); await done.waitFor({ state: 'detached' })
   // only the settings fail, the POS itself counts as online: it still comes by itself
-  state.refuse = { get_site_settings: 'down' }; await sell(); await pay.getByRole('button', { name: 'QR โค้ด', exact: true }).click(); await pay.getByText('โหลด QR ร้านไม่ได้').waitFor(); state.refuse = null
+  await p.evaluate(() => localStorage.removeItem('pos_pay_setup')); state.refuse = { get_site_settings: 'down' }; await sell(); await pay.getByRole('button', { name: 'QR โค้ด', exact: true }).click(); await pay.getByText('โหลด QR ร้านไม่ได้').waitFor(); state.refuse = null
   await pay.getByText('02000000').waitFor({ timeout: 13000 }).catch(() => {}); check(`${label}: settings failed while online: the QR comes by itself`, await pay.getByText('02000000').count() === 1)
   check(`${label}: no page errors`, !x.errors.length, x.errors.join(' | '))
   await x.context.close()

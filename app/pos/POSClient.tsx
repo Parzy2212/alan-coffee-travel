@@ -67,6 +67,7 @@ import { t } from '@/lib/pos-i18n'
 import { NewStuckBills } from '@/components/pos/look/NewStuckBills'
 import { OvernightDialog } from '@/components/pos/look/OvernightDialog'
 import { PracticeEnded } from '@/components/pos/look/PracticeEnded'
+import { savePaySetup } from '@/lib/pay-setup'
 import { forgetHeld, rememberHeld, unsureHeld } from '@/components/pos/terminal/lost-held'
 import { thisVisit, whileBillMoves } from '@/components/pos/terminal/useOneTab'
 import { useOvernight } from '@/components/pos/terminal/useOvernight'
@@ -256,6 +257,7 @@ export default function POSClient() {
         }
         setPosSettings(next)
         try { localStorage.setItem('pos_site_settings_cache', JSON.stringify(next)) } catch { /* ignore */ }
+        savePaySetup(data)
         applyShopSettingsToDevice(data as Record<string, unknown>)
       }
     })

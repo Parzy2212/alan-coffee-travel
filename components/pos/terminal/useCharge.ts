@@ -8,8 +8,9 @@ import type { PosCustomer } from '@/lib/customers'
 import { enqueueOrder } from '@/lib/offline-queue'
 import { useLang, type Lang } from '@/contexts/LanguageContext'
 import { BAD_MANAGER_PIN } from '@/lib/employee-pin'
-import { t } from '@/lib/pos-i18n'
-import type { Sweetness, PaymentMethod, PaymentBank } from '@/components/pos/terminal/types'
+import { t, type PosWord } from '@/lib/pos-i18n'
+import { readPaySetup, savePaySetup } from '@/lib/pay-setup'
+import type { Sweetness, PaymentMethod } from '@/components/pos/terminal/types'
 import { forgetSending, rememberSending } from '@/components/pos/terminal/sending'
 import { useRetryWhile } from '@/components/pos/terminal/useRetryWhile'
 import { thisVisit } from '@/components/pos/terminal/useOneTab'
@@ -46,12 +47,10 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   const [method,         setMethod]         = useState<PaymentMethod>('cash')
   const [receiptLang,    setReceiptLang]    = useState<Lang>(defaultLang ?? 'en')
   const [received,       setReceived]       = useState('')
-  const [selectedBank,   setSelectedBank]   = useState<string | null>(null)
-  const [banks,          setBanks]          = useState<PaymentBank[]>([])
-  const [banksLoaded,    setBanksLoaded]    = useState(false)
-  const [banksFailed,    setBanksFailed]    = useState(false)
-  const [qrNumber,       setQrNumber]       = useState('')
-  const [qrName,         setQrName]         = useState('')
+  const [pickedBank,     setSelectedBank]   = useState<string | null>(null)
+  const [paySetup,       setPaySetup]       = useState(readPaySetup)
+  const [setupFresh,     setSetupFresh]     = useState(false) // loaded since this window was opened
+  const [setupFailed,    setSetupFailed]    = useState(false)
   const [showExtra,      setShowExtra]      = useState(false)
   const [customer,       setCustomer]       = useState('')
   const [phone,          setPhone]          = useState('')
@@ -84,12 +83,20 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   // The server refused the prices of this window. It keeps them until it is closed, so the same press can only be refused
   // again, or, when the internet is gone by then, be kept on this device and refused later with the money already taken.
   const [pricesRefused, setPricesRefused] = useState(!!pricesOutdated)
-  const paidInto = banks.find(b => b.id === selectedBank)
+  const banksLoaded = paySetup !== null
+  const { banks, qrNumber, qrName } = paySetup ?? { banks: [], qrNumber: '', qrName: '' }
+  // Not known on this device yet: every way to pay stays open, the shop may have a printed QR
+  const hasQr = !banksLoaded || qrNumber !== '', hasBank = !banksLoaded || banks.length > 0
+  const canPay: Record<PaymentMethod, boolean> = { cash: true, qr: hasQr, transfer: hasBank, split: hasQr || hasBank }
+  const notSet: PosWord | null = hasQr && hasBank ? null : hasQr ? 'noBank' : hasBank ? 'noQr' : 'payNotSet'
+  // gone when the owner took the chosen account away meanwhile
+  const paidInto = banks.find(b => b.id === pickedBank)
+  const selectedBank = paidInto?.id ?? null
   const cashOk = !pricesRefused && (
     (method === 'cash' && received !== '' && receivedNum >= finalTotal) ||
-    (method === 'qr') ||
+    (method === 'qr' && hasQr) ||
     (method === 'transfer' && selectedBank !== null) ||
-    (method === 'split' && splitTotal >= finalTotal && splitXferNum <= finalTotal))
+    (method === 'split' && (splitXferNum === 0 || hasQr || hasBank) && splitTotal >= finalTotal && splitXferNum <= finalTotal))
 
   // Keyboard shortcuts inside ChargePopup. No dependency list on purpose: the handler is
   // re-attached after every render so Enter always confirms with what is on screen now
@@ -131,19 +138,14 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   // A failed answer is not "the shop has no account"
   const loadBanks = useCallback(async () => {
     const { data, error } = await supabase.rpc('get_site_settings')
-    setBanksFailed(!!error)
+    setSetupFailed(!!error)
     if (error) return
-    if (data?.payment_banks) {
-      try { setBanks(JSON.parse(data.payment_banks)) } catch { setBanks([]) }
-    }
-    setQrNumber((data?.qr_payment_number as string) ?? '')
-    setQrName((data?.qr_payment_name as string) ?? '')
-    setBanksLoaded(true)
+    setPaySetup(savePaySetup(data))
+    setSetupFresh(true)
   }, [])
-  // when the QR or transfer tab is first opened, at once when the internet is back, and until it works
-  const wantsBanks = (method === 'transfer' || method === 'qr') && !banksLoaded
-  useEffect(() => { if (wantsBanks) void loadBanks() }, [wantsBanks, online, loadBanks])
-  useRetryWhile(wantsBanks && banksFailed, loadBanks)
+  // when the window opens, at once when the internet is back, and until it works
+  useEffect(() => { if (!setupFresh) void loadBanks() }, [setupFresh, online, loadBanks])
+  useRetryWhile(!setupFresh && setupFailed, loadBanks)
 
   // An amount chosen with a button is whole: the next digit begins a new amount instead of being added behind it
   const picked = useRef(false)
@@ -287,7 +289,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
 
   return {
     method, setMethod, receiptLang, setReceiptLang, received, exact, selectedBank, setSelectedBank,
-    banks, banksLoaded, banksFailed: !banksLoaded && (banksFailed || !online), qrNumber, qrName, showExtra, setShowExtra, customer, setCustomer, phone,
+    banks, banksLoaded, banksFailed: !banksLoaded && (setupFailed || !online), qrNumber, qrName, canPay, notSet, showExtra, setShowExtra, customer, setCustomer, phone,
     setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg: pricesRefused ? (online ? translateError('PRICE_CHANGED') : t('priceNoNet', lang)) : errMsg, setErrMsg, splitCash, setSplitCash,
     splitTransfer, setSplitTransfer, slipRef, setSlipRef, mgrPin, setMgrPin, approvedDiscount, discountAmt,
     needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk, pricesRefused,

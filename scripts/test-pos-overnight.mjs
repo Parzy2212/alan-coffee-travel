@@ -81,7 +81,7 @@ await Promise.all(['new', 'classic'].map(async look => {
     release(); await forgot(p); await drawn(p)
     check(`${look}: a warning that goes by itself does not hand focus back to the charge button`, await onBody(p))
     await p.keyboard.type('1234'); await p.keyboard.press('Enter'); await drawn(p)
-    await p.keyboard.press('1'); await drawn(p); await p.keyboard.press('Enter')
+    await p.keyboard.type('50000'); await drawn(p); await p.keyboard.press('Enter') // enough to pay the bill, if they reached the payment
     await p.waitForTimeout(1500) // time for a sale to reach the stub, if one were sent
     check(`${look}: keys meant for the PIN save no bill`, sales(s) === 0, `sales ${sales(s)}`)
   })
@@ -107,7 +107,7 @@ await Promise.all(['new', 'classic'].map(async look => {
   })
   await run(browser, 'refusal with money already entered', look, {}, async (p, s) => {
     await bill(p, look); await charge(p, look); await payBox(p).first().waitFor()
-    await p.keyboard.press('4') // 100,000 received
+    await p.keyboard.type('100000')
     s.refuse = { checkout_order: 'SHIFT_OVERNIGHT' } // and the server then knows of no old shift any more
     const before = calls(s, 'cash_session_state')
     await p.keyboard.press('Enter'); await warn(p).waitFor(); await asked(p, s, 'cash_session_state', before + 1)

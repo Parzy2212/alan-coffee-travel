@@ -22,7 +22,7 @@ export function ChargePopup(props: ChargeProps) {
     setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg, setErrMsg, splitCash, setSplitCash,
     splitTransfer, setSplitTransfer, slipRef, setSlipRef, mgrPin, setMgrPin, approvedDiscount, discountAmt,
     needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk,
-    pressKey, pick, confirm,
+    pressKey, pick, confirm, canPay, notSet,
   } = useCharge(props)
 
   // v2 rule: primary button is a gold outline on transparent/tinted fill, never a solid gold block —
@@ -126,8 +126,8 @@ export function ChargePopup(props: ChargeProps) {
             {/* Method selector — 2x2 grid, all 4 real methods */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               {PAY_METHODS.map((m, i) => (
-                <button key={m.value} onClick={() => { setMethod(m.value); setErrMsg('') }} style={{
-                  padding: '14px', borderRadius: RADIUS.lg, cursor: 'pointer', textAlign: 'left',
+                <button key={m.value} disabled={!canPay[m.value]} onClick={() => { setMethod(m.value); setErrMsg('') }} style={{
+                  padding: '14px', borderRadius: RADIUS.lg, cursor: canPay[m.value] ? 'pointer' : 'not-allowed', opacity: canPay[m.value] ? 1 : 0.4, textAlign: 'left',
                   border: `1px solid ${method === m.value ? STATE_SELECTED_BORDER : BORDER_DEFAULT}`,
                   backgroundColor: method === m.value ? STATE_SELECTED_BG : BG_CARD_ALT,
                   color: method === m.value ? GOLD : TEXT_2,
@@ -140,6 +140,10 @@ export function ChargePopup(props: ChargeProps) {
                 </button>
               ))}
             </div>
+
+            {notSet && method !== 'qr' && method !== 'transfer' && (
+              <div role="note" style={{ fontSize: 13, color: TEXT_2 }}>{t(notSet, 'th')} <a href="/cafe?tab=settings" target="_blank" rel="noopener noreferrer" style={{ color: GOLD, fontWeight: 600 }}>{t('openSettings', 'th')}</a></div>
+            )}
 
             {/* ── CASH ── */}
             {method === 'cash' && (<>

@@ -112,6 +112,7 @@
 .menuPart { padding: 8px 12px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
 .segment { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .segment > button { min-height: 44px; padding: 0 8px; border: 1px solid var(--ctl); border-radius: 10px; }
+.segment > button:disabled { background: var(--raised); color: var(--mute); border-color: transparent; }
 .segment > .on { border-color: var(--river); }
 .phoneOnly { display: none !important; }
 

@@ -199,6 +199,7 @@ const LOOK = {
   moneyIn:        ['Money has arrived', 'เงินเข้าแล้ว', 'ເງິນເຂົ້າແລ້ວ'],
   pickBank:       ['Choose a bank first', 'เลือกธนาคารก่อน', 'ເລືອກທະນາຄານກ່ອນ'],
   noBank:         ['No bank account set up yet', 'ยังไม่ได้ใส่บัญชีธนาคารของร้าน', 'ຍັງບໍ່ໄດ້ໃສ່ບັນຊີທະນາຄານຂອງຮ້ານ'],
+  payNotSet:      ['QR and transfer are not set up yet. The owner sets them in shop settings', 'ยังไม่ได้ตั้งค่ารับ QR และโอน เจ้าของตั้งได้ที่ ตั้งค่าร้าน', 'ຍັງບໍ່ໄດ້ຕັ້ງຄ່າຮັບ QR ແລະ ໂອນ ເຈົ້າຂອງຕັ້ງໄດ້ທີ່ ຕັ້ງຄ່າຮ້ານ'],
   openSettings:   ['Open shop settings', 'ไปหน้าตั้งค่าร้าน', 'ໄປໜ້າຕັ້ງຄ່າຮ້ານ'],
   scanHint:       ['Let the customer scan. Check that the money arrived before you confirm.', 'ให้ลูกค้าสแกน แล้วดูว่าเงินเข้าก่อนกดยืนยัน', 'ໃຫ້ລູກຄ້າສະແກນ ແລ້ວເບິ່ງວ່າເງິນເຂົ້າກ່ອນກົດຢືນຢັນ'],
   transferHint:   ['Let the customer transfer to this account. Check that the money arrived before you confirm.', 'ให้ลูกค้าโอนเข้าบัญชีนี้ แล้วดูว่าเงินเข้าก่อนกดยืนยัน', 'ໃຫ້ລູກຄ້າໂອນເຂົ້າບັນຊີນີ້ ແລ້ວເບິ່ງວ່າເງິນເຂົ້າກ່ອນກົດຢືນຢັນ'],
