@@ -71,10 +71,11 @@ export function ImportClient() {
     if (!csvText.trim()) return
     if (mode === 'menu') {
       const parsed = validateMenuRows(parseCSVtoMenuRows(csvText))
-      setMenuRows(parsed.length > 0 ? parsed : [EMPTY_MENU_ROW()])
+      // rows already typed stay
+      setMenuRows(prev => { const all = [...prev.filter(r => r.product_name.trim() || r.price_lak), ...parsed]; return all.length ? all : [EMPTY_MENU_ROW()] })
     } else {
       const parsed = validateInventoryRows(parseCSVtoInventoryRows(csvText))
-      setInvRows(parsed.length > 0 ? parsed : [EMPTY_INV_ROW()])
+      setInvRows(prev => { const all = [...prev.filter(r => r.name.trim() || Number(r.current_qty) !== 0), ...parsed]; return all.length ? all : [EMPTY_INV_ROW()] })
     }
     setCsvText(''); setShowCsv(false)
   }
@@ -119,12 +120,12 @@ export function ImportClient() {
     let res: { created: number; errors: string[] }
     if (mode === 'menu') {
       const validated = validateMenuRows(menuRows.filter(r => r.product_name.trim()))
-      setMenuRows(prev => prev.map(r => r.product_name.trim() ? (validated.find(v => v.product_name === r.product_name) ?? r) : r))
+      setMenuRows(prev => prev.map(r => r.product_name.trim() ? validateMenuRows([r])[0] : r))
       if (validated.some(r => r._error)) return
       res = await bulkInsertMenuItems(validated)
     } else {
       const validated = validateInventoryRows(invRows.filter(r => r.name.trim()))
-      setInvRows(prev => prev.map(r => r.name.trim() ? (validated.find(v => v.name === r.name) ?? r) : r))
+      setInvRows(prev => prev.map(r => r.name.trim() ? validateInventoryRows([r])[0] : r))
       if (validated.some(r => r._error)) return
       res = await bulkInsertInventory(validated)
     }
@@ -136,8 +137,8 @@ export function ImportClient() {
   }
 
   const validRows = mode === 'menu'
-    ? menuRows.filter(r => r.product_name.trim()).length
-    : invRows.filter(r => r.name.trim()).length
+    ? menuRows.filter(r => r.product_name.trim() && !r._error).length
+    : invRows.filter(r => r.name.trim() && !r._error).length
   const hasErrors = mode === 'menu'
     ? menuRows.some(r => r._error)
     : invRows.some(r => r._error)
@@ -230,8 +231,8 @@ export function ImportClient() {
         )}
 
         {/* Spreadsheet table */}
-        <div ref={tableRef} style={{ backgroundColor: '#161616', borderRadius: 14, border: '1px solid rgba(255,255,255,0.07)', overflow: 'hidden', marginBottom: 16 }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <div ref={tableRef} style={{ backgroundColor: '#161616', borderRadius: 14, border: '1px solid rgba(255,255,255,0.07)', overflowX: 'auto', marginBottom: 16 }}>
+          <table style={{ width: '100%', minWidth: mode === 'menu' ? 540 : 640, borderCollapse: 'collapse' }}>
             <thead>
               <tr>
                 {(mode === 'menu' ? MENU_HEADERS : INV_HEADERS).map((h, i) => (
@@ -252,7 +253,8 @@ export function ImportClient() {
                         onKeyDown={e => handleKeyDown(e, ri, ci, 4)}
                         style={{ ...cellStyle, ...(row._error && { border: `1px solid ${RED}` }) }}
                         placeholder={col === 'price_lak' ? '15000' : col === 'category' ? 'Coffee' : ''}
-                        type={col === 'price_lak' ? 'number' : 'text'}
+                        // a number box shows nothing at all for "25,000"
+                        type="text" inputMode={col === 'price_lak' ? 'numeric' : undefined}
                       />
                     </td>
                   ))}
@@ -273,7 +275,7 @@ export function ImportClient() {
                         onKeyDown={e => handleKeyDown(e, ri, ci, 5)}
                         style={cellStyle}
                         placeholder={col === 'unit' ? 'g' : col === 'current_qty' ? '1000' : col === 'cost_per_unit' ? '80' : ''}
-                        type={['current_qty', 'cost_per_unit'].includes(col) ? 'number' : 'text'}
+                        type="text" inputMode={['current_qty', 'cost_per_unit'].includes(col) ? 'decimal' : undefined}
                       />
                     </td>
                   ))}
@@ -300,7 +302,7 @@ export function ImportClient() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
           <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>
             {validRows > 0 ? `${validRows} รายการพร้อมนำเข้า` : 'ยังไม่มีข้อมูล'}
-            {hasErrors && <span style={{ color: RED, marginLeft: 8 }}>· มีข้อผิดพลาด — ตรวจสอบก่อน</span>}
+            {hasErrors && <div role="alert" style={{ color: RED, marginTop: 4 }}>{(mode === 'menu' ? menuRows : invRows).map((r, i) => r._error && <div key={i}>แถว {i + 1}: {r._error}</div>)}</div>}
           </div>
           <button
             onClick={() => void handleSubmit()}

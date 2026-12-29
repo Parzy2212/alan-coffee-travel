@@ -1,0 +1,56 @@
+// Bringing in many menu items or ingredients: the amount that is sent is the amount that was pasted or typed. No database.
+// App built/run with NEXT_PUBLIC_SUPABASE_URL=http://stub.localhost:54999 (see local-copy-browser.mjs):
+//   COPY_JWT_SECRET=any-long-text node scripts/test-menu-import.mjs [http://localhost:3150] [shotsDir]
+import { mkdirSync } from 'node:fs'
+import { launch, openContext } from './local-copy-browser.mjs'
+const APP = process.argv[2] ?? 'http://localhost:3150', SHOTS = process.argv[3]
+if (SHOTS) mkdirSync(SHOTS, { recursive: true })
+let bad = 0
+const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); if (!ok) bad++ }
+const SHOP = '00000000-0000-4000-8000-0000000000a1', USER = '00000000-0000-4000-8000-0000000000b1'
+const browser = await launch()
+async function run(name, { paste, typed, stock, sent, refused, shot, shows, says, rows }) {
+  const posts = [], table = stock ? 'inventory' : 'recipes'
+  const { page, context } = await openContext(browser, { size: { width: 393, height: 830 }, signedIn: { id: USER, email: 'x@local.test' }, intercept: (u, q) => {
+    if (!u.pathname.startsWith('/rest/v1/')) return
+    const t = u.pathname.replace('/rest/v1/', '')
+    if (t === table && q.method() === 'POST') { posts.push(q.postDataJSON()); return { status: 201, body: [] } }
+    return { status: 200, body: t === 'shop_users' ? [{ shop_id: SHOP, role: 'owner', active: true, user_id: USER }] : [] }
+  } })
+  page.setDefaultTimeout(9000)
+  try {
+    await page.goto(APP + '/cafe/import'); const go = page.getByRole('button', { name: /^นำเข้า \d+ รายการ$/ }); await go.waitFor()
+    if (stock) await page.getByRole('button', { name: /วัตถุดิบ/ }).first().click()
+    for (const [cell, v] of typed ?? []) await page.locator(`[data-cell="${cell}"]`).fill(v)
+    if (paste) { await page.getByRole('button', { name: /วาง CSV/ }).click(); await page.getByLabel('ข้อความ CSV').fill(paste); await page.getByRole('button', { name: 'นำเข้า CSV' }).click() }
+    if (SHOTS && shot) await page.screenshot({ path: `${SHOTS}/${shot}.png` })
+    for (const v of shows ?? []) {
+      const box = page.locator(`input[value="${v}"]`)
+      check(`${name}: ${v} can be read whole on a phone`, await box.count() === 1 && await box.evaluate(e => e.scrollWidth <= e.clientWidth))
+    }
+    if (rows) check(`${name}: no empty rows left above`, await page.locator('tbody tr').count() === rows)
+    if (await go.isEnabled()) await go.click()
+    await page.waitForTimeout(900)
+    const got = posts.map(p => stock ? [p.name, p.current_qty, p.cost_per_unit] : [p.product_name, p.price_lak])
+    check(name, JSON.stringify(got) === JSON.stringify(refused ? [] : sent), `sent ${JSON.stringify(got)}`)
+    if (refused) check(`${name}: the row is marked`, await page.getByText('⚠').count() > 0)
+    if (says) check(`${name}: the reason is on the screen`, await page.getByText(says).isVisible())
+  } catch (e) { check(`${name}: finished`, false, String(e).slice(0, 200)) } finally { await context.close() }
+}
+const cases = [
+  ['plain number', { paste: 'Espresso, 15000, ເອສເປຣໂຊ, Coffee', sent: [['Espresso', 15000]] }],
+  ['copied from Excel (tabs)', { paste: 'Latte\t25,000\tລາເຕ້\tCoffee\nMocha\t30000\t\t', sent: [['Latte', 25000], ['Mocha', 30000]], shot: 'excel' }],
+  ['price in quotes', { paste: 'Latte, "25,000", ລາເຕ້, Coffee', sent: [['Latte', 25000]] }],
+  ['price with a bare comma', { paste: 'Latte,25,000,ລາເຕ້,Coffee\nSet,1,250,000', sent: [['Latte', 25000], ['Set', 1250000]], shows: ['1250000', 'ລາເຕ້', 'Coffee'], rows: 2, shot: 'million' }],
+  ['price with the currency', { paste: 'Latte\t25,000 ₭', sent: [['Latte', 25000]] }],
+  ['price typed with a comma', { typed: [['0-0', 'Latte'], ['0-1', '25,000']], sent: [['Latte', 25000]] }],
+  ['price 0 is refused', { paste: 'Latte, 0', refused: true }],
+  ['price with a letter is refused', { paste: 'Latte, 25k', refused: true, says: /แถว 1: ราคาต้อง/, shot: 'refused' }],
+  ['pasting keeps the row already typed', { typed: [['0-0', 'Tea'], ['0-1', '12000']], paste: 'Latte, 25000', sent: [['Tea', 12000], ['Latte', 25000]] }],
+  ['stock: amounts with a comma', { stock: true, paste: 'Beans\tເມັດ\tg\t1,500\t2,250.5', sent: [['Beans', 1500, 2250.5]], shows: ['Beans', 'ເມັດ', '1,500', '2,250.5'], rows: 1, shot: 'stock' }],
+  ['two rows with one name keep their own price', { typed: [['0-0', 'Tea'], ['0-1', '12000']], paste: 'Tea, 9000', sent: [['Tea', 12000], ['Tea', 9000]] }],
+  ['stock: plain', { stock: true, paste: 'Beans, ເມັດ, g, 1000, 80', sent: [['Beans', 1000, 80]] }],
+  ['stock: a comma nobody can place is refused', { stock: true, paste: 'Beans,ເມັດ,g,100,1,500', refused: true }],
+]
+await Promise.all([0, 1, 2].map(async k => { for (let i = k; i < cases.length; i += 3) await run(...cases[i]) }))
+await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)
