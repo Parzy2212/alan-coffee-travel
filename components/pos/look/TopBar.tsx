@@ -74,7 +74,7 @@ export function TopBar(p: TopBarProps) {
       <button {...explained('more')} ref={p.moreBtnRef} className={css.topBtn} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-label={t('more', lang)}>
         {/* three dots alone told nobody that practising and reporting are in here */}
         <span className={css.wideOnly}>{t('more', lang)}</span><span className={css.phoneOnly} aria-hidden="true"><Icon name="more" /></span>
-        {heldBadge && <span className={css.phoneOnly}>{heldBadge}</span>}
+        {p.heldCount > 0 && <span className={`${css.count} ${css.moreCount}`}>{p.heldCount}</span>}
       </button>
 
       {open && (
