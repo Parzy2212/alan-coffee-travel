@@ -104,7 +104,7 @@ async function overPayment() {
   const x = await openPos(browser, APP, { look: 'new', size: PC }), { page: p, state } = x
   await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click(); await p.locator('aside').getByRole('button', { name: 'รับเงิน', exact: true }).click()
   const pay = p.getByRole('dialog').filter({ has: p.locator('[class*=payRight]') }); await pay.waitFor()
-  await p.keyboard.press('3'); await pay.getByText('22,000').first().waitFor(); const before = await pay.innerText() // 50,000 typed for 28,000: one Enter away from sold
+  await p.keyboard.type('50000'); await pay.getByText('22,000').first().waitFor(); const before = await pay.innerText() // 50,000 typed for 28,000: one Enter away from sold
   await p.getByRole('dialog').locator('[data-help-ui]').first().click(); await p.locator('[class*=helpBar] button').first().click()
   const note = p.locator('textarea'); await note.click(); await p.keyboard.type('50000 broken 123'); await p.keyboard.press('Enter')
   check('over payment: digits stay in the report', (await note.inputValue()).startsWith('50000 broken 123'))
@@ -118,7 +118,7 @@ async function doubleTap(label, size, spot, touch = false) {
   const x = await openPos(browser, APP, { look: 'new', size, touch }), { page: p, state } = x
   await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click()
   await p.getByRole('button', { name: /^รับเงิน/ }).locator('visible=true').first().click()
-  const pay = p.locator('[class*=payRight]'); await pay.waitFor(); await p.keyboard.press('3')
+  const pay = p.locator('[class*=payRight]'); await pay.waitFor(); await p.keyboard.type('50000')
   const twice = async (px, py) => { if (!touch) return p.mouse.dblclick(px, py); await p.touchscreen.tap(px, py); await p.touchscreen.tap(px, py) }
   const middle = async l => { const b = await l.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2] }
   await p.getByRole('dialog').locator('[data-help-ui]').first().click()

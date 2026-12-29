@@ -17,12 +17,12 @@ export function ChargePopup(props: ChargeProps) {
   const isSmall = useIsSmall()
   const overlayRef = useRef<HTMLDivElement>(null)
   const {
-    method, setMethod, receiptLang, setReceiptLang, received, setReceived, selectedBank, setSelectedBank,
+    method, setMethod, receiptLang, setReceiptLang, received, exact, selectedBank, setSelectedBank,
     banks, banksLoaded, banksFailed, qrNumber, qrName, showExtra, setShowExtra, customer, setCustomer, phone,
     setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg, setErrMsg, splitCash, setSplitCash,
     splitTransfer, setSplitTransfer, slipRef, setSlipRef, mgrPin, setMgrPin, approvedDiscount, discountAmt,
     needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk,
-    pressKey, confirm,
+    pressKey, pick, confirm,
   } = useCharge(props)
 
   // v2 rule: primary button is a gold outline on transparent/tinted fill, never a solid gold block —
@@ -152,7 +152,7 @@ export function ChargePopup(props: ChargeProps) {
 
               <div style={{ display: 'flex', gap: 6 }}>
                 {QUICK_AMTS.map(amt => (
-                  <button key={amt} onClick={() => setReceived(String(amt))} style={{
+                  <button key={amt} onClick={() => pick(String(amt))} style={{
                     flex: 1, height: 48, borderRadius: RADIUS.md,
                     border: `1px solid ${received === String(amt) ? STATE_SELECTED_BORDER : BORDER_DEFAULT}`,
                     backgroundColor: received === String(amt) ? STATE_SELECTED_BG : BG_CARD_ALT,
@@ -161,7 +161,7 @@ export function ChargePopup(props: ChargeProps) {
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>{amt / 1000}K</button>
                 ))}
-                <button onClick={() => setReceived(String(Math.ceil(finalTotal)))} style={{
+                <button onClick={() => pick(exact)} style={{
                   flex: 1, height: 48, borderRadius: RADIUS.md,
                   border: `1px solid ${received === String(Math.ceil(finalTotal)) && received !== '' ? STATE_SELECTED_BORDER : BORDER_DEFAULT}`,
                   backgroundColor: received === String(Math.ceil(finalTotal)) && received !== '' ? STATE_SELECTED_BG : BG_CARD_ALT,

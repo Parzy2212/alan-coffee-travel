@@ -78,7 +78,7 @@ export function KeyboardShortcuts({ onClose }: KeyboardShortcutsProps) {
                       marginBottom: 3,
                     }}
                   >
-                    <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>{'word' in s ? t(s.word, 'th') : s.amount}</span>
+                    <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>{t(s.word, 'th')}</span>
                     <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                       {s.keys.map((k, j) => (
                         <span key={j}>

@@ -37,6 +37,27 @@ async function looks(look) {
   check(`${look}: no page errors`, !x.errors.length, x.errors.join())
   await x.context.close()
 }
+// money typed in the payment window is the money received, on a real keyboard and on the keys on the screen
+async function money(look) {
+  const x = await openPos(browser, APP, { look, size: { width: 1366, height: 768 } }), { page: p, state } = x
+  await p.locator(look === 'new' ? 'main button' : 'button', { hasText: 'ครัวซองต์' }).first().click(); await p.waitForTimeout(400)
+  await p.locator('button', { hasText: look === 'new' ? /^รับเงิน$/ : /^ชำระเงิน/ }).last().click()
+  const button = name => p.getByRole('button', { name, exact: true }).last()
+  await button('00').waitFor(); await p.evaluate(() => document.activeElement?.blur())
+  // the bill is 28,000: the change on screen tells what was counted as received
+  const change = async (name, want) => check(`${look}: ${name}`, await p.getByText(want).first().waitFor({ timeout: 2500 }).then(() => true, () => false), (await p.locator('body').innerText()).match(/ทอน.{0,30}/s)?.[0])
+  await p.keyboard.type('50000'); await change('typing 50000 is 50,000', /22,000/)
+  await p.keyboard.press('Backspace'); await p.keyboard.press('Enter'); await p.waitForTimeout(200)
+  check(`${look}: Backspace takes the last digit off, 5,000 pays nothing`, !state.orders.length)
+  await button(/^20,000/).click(); await p.keyboard.type('60000'); await change('digits after a quick amount begin a new one', /32,000/)
+  await button(/^50,000/).click(); await button('7').click(); await button('00').click(); await button('00').click(); await change('so do the keys on the screen', /42,000/)
+  await p.evaluate(() => document.activeElement?.blur()); await p.keyboard.press('Space'); await p.waitForTimeout(200)
+  await p.keyboard.press('Enter'); await p.waitForTimeout(800)
+  const sold = state.rpc.filter(r => r.fn === 'checkout_order')
+  check(`${look}: Space is the exact amount, Enter sells once with it`, sold.length === 1 && sold[0].args.p_amount_received === 28000, JSON.stringify(sold.map(r => r.args.p_amount_received)))
+  check(`${look}: money: no page errors`, !x.errors.length, x.errors.join())
+  await x.context.close()
+}
 async function defaults() {
   for (const [name, opts, want] of [
     ['mouse PC, no choice', { size: { width: 1366, height: 768 } }, 'new'],
@@ -73,6 +94,7 @@ async function newDay(look) {
   check(`${look}: new day over an open payment: the PIN takes no money`, !state.orders.length && JSON.parse(await bill(p)).length === 1, `${state.orders.length} sold`)
   await x.context.close()
 }
+await Promise.all(['classic', 'new'].map(l => money(l).catch(e => check(`${l}: money finished`, false, String(e).slice(0, 400)))))
 await Promise.all(['classic', 'new'].map(l => newDay(l).catch(e => check(`${l}: new day finished`, false, String(e).slice(0, 400)))))
 for (const f of [() => beforeThePad('classic'), () => beforeThePad('new'), () => looks('classic'), () => looks('new'), defaults]) await f().catch(e => check('finished', false, String(e.stack).slice(0, 700)))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)

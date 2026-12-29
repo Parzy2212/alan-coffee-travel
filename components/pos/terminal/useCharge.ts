@@ -72,6 +72,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   const [serverWantsPin, setServerWantsPin] = useState(false)
   const needsMgrPin   = serverWantsPin || Math.min(discountAmt, subtotal) > discountCapLak
   const finalTotal    = Math.max(subtotal - discountAmt, 0)
+  const exact         = String(Math.ceil(finalTotal))
   const receivedNum   = received ? (parseInt(received, 10) || 0) : 0
   const splitCashNum  = parseInt(splitCash, 10)  || 0
   const splitXferNum  = parseInt(splitTransfer, 10) || 0
@@ -107,13 +108,12 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
         confirm()
         return
       }
-      // Number keys on cash tab: 1=exact, 2-5=presets
+      // Cash tab: what is typed is the money received, as on the keys on the screen
       if (!isInput && method === 'cash') {
-        if (e.key === '1') { e.preventDefault(); setReceived(String(finalTotal)); return }
-        if (e.key === '2') { e.preventDefault(); setReceived('20000'); return }
-        if (e.key === '3') { e.preventDefault(); setReceived('50000'); return }
-        if (e.key === '4') { e.preventDefault(); setReceived('100000'); return }
-        if (e.key === '5') { e.preventDefault(); setReceived('200000'); return }
+        if (/^[0-9]$/.test(e.key)) { e.preventDefault(); pressKey(e.key); return }
+        if (e.key === 'Backspace') { e.preventDefault(); pressKey('⌫'); return }
+        // on a button Space presses that button
+        if (e.code === 'Space' && tag !== 'BUTTON') { e.preventDefault(); pick(exact); return }
       }
     }
     document.addEventListener('keydown', h)
@@ -145,7 +145,13 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   useEffect(() => { if (wantsBanks) void loadBanks() }, [wantsBanks, online, loadBanks])
   useRetryWhile(wantsBanks && banksFailed, loadBanks)
 
+  // An amount chosen with a button is whole: the next digit begins a new amount instead of being added behind it
+  const picked = useRef(false)
+  function pick(amount: string) { setReceived(amount); picked.current = true }
   function pressKey(key: string) {
+    const startsNew = picked.current && key !== '⌫'
+    picked.current = false
+    if (startsNew) { setReceived(/^0+$/.test(key) ? '' : key); return }
     if (key === '⌫') { setReceived(p => p.slice(0, -1)); return }
     if (key === '00' && received === '') return
     if (received.length >= 9) return
@@ -280,11 +286,11 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   }
 
   return {
-    method, setMethod, receiptLang, setReceiptLang, received, setReceived, selectedBank, setSelectedBank,
+    method, setMethod, receiptLang, setReceiptLang, received, exact, selectedBank, setSelectedBank,
     banks, banksLoaded, banksFailed: !banksLoaded && (banksFailed || !online), qrNumber, qrName, showExtra, setShowExtra, customer, setCustomer, phone,
     setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg: pricesRefused ? (online ? translateError('PRICE_CHANGED') : t('priceNoNet', lang)) : errMsg, setErrMsg, splitCash, setSplitCash,
     splitTransfer, setSplitTransfer, slipRef, setSlipRef, mgrPin, setMgrPin, approvedDiscount, discountAmt,
     needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk, pricesRefused,
-    pressKey, confirm,
+    pressKey, pick, confirm,
   }
 }

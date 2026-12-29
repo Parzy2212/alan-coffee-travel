@@ -62,9 +62,9 @@ async function pc() {
   await bin.first().click(); await p.locator('aside').getByRole('button', { name: 'เพิ่มจำนวน', exact: true }).first().click(); check('after another change nothing can be put back', !await b(p, 'เอากลับมา').isVisible())
   await b(p, 'ล้างบิล').click(); await b(p, 'ยืนยัน').click(); check('clear bill', await p.getByText('ยังไม่มีรายการ').first().isVisible())
   await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click(); check('the next bill starts without the old discount', !/−|ลด /.test(await p.locator('aside').innerText()), await p.locator('aside').innerText()); await b(p, 'ล้างบิล').click(); await b(p, 'ยืนยัน').click()
-  // keyboard: digit adds, Space pays, 4 = 100,000, Enter confirms
+  // keyboard: digit adds, Space pays, the digits are the money received, Enter confirms
   await p.locator('body').click({ position: { x: 5, y: 5 } })
-  await p.keyboard.press('3'); await p.keyboard.press('Space'); await p.keyboard.press('4'); check('keys 3, Space, 4', await p.locator('button', { hasText: 'รับเงินแล้ว ทอน 72,000' }).isVisible())
+  await p.keyboard.press('3'); await p.keyboard.press('Space'); await p.keyboard.type('100000'); check('keys 3, Space, 100000', await p.locator('button', { hasText: 'รับเงินแล้ว ทอน 72,000' }).isVisible())
   await p.keyboard.press('Enter'); await b(p, 'บิลใหม่').waitFor(); await look(x, 'pc-8-done'); await b(p, 'บิลใหม่').click()
   await p.keyboard.press('/'); check('/ goes to search', await p.evaluate(() => document.activeElement.tagName) === 'INPUT'); await p.keyboard.press('Escape'); await p.evaluate(() => document.activeElement.blur())
   await p.keyboard.press('F1'); check('F1 shortcuts', await p.locator('body').innerText().then(t => /คีย์ลัด|Shortcut|ปุ่มลัด/i.test(t))); await p.keyboard.press('Escape')

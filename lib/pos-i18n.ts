@@ -525,6 +525,8 @@ const LOOK = {
   testPinNeed:    ['Enter the 4-digit manager PIN', 'ใส่ PIN ผู้จัดการ 4 หลัก', 'ໃສ່ PIN ຜູ້ຈັດການ 4 ຕົວ'],
   kAdd:           ['Add menu item 1 to 9 to the bill', 'เพิ่มเมนูที่ 1–9 ลงตะกร้า', 'ເພີ່ມເມນູທີ 1–9 ໃສ່ບິນ'],
   kPay:           ['Open payment (when the bill has items)', 'เปิดชำระเงิน (ถ้ามีสินค้าในตะกร้า)', 'ເປີດຮັບເງິນ (ຖ້າບິນມີລາຍການ)'],
+  kTypeCash:      ['Type the cash received', 'พิมพ์จำนวนเงินที่รับมา', 'ພິມຈຳນວນເງິນທີ່ຮັບມາ'],
+  kEraseCash:     ['Erase the last digit', 'ลบตัวเลขตัวท้าย', 'ລຶບຕົວເລກຕົວທ້າຍ'],
   kExact:         ['Exact cash', 'ชำระพอดี (เงินสด)', 'ຈ່າຍພໍດີ (ເງິນສົດ)'],
   kConfirm:       ['Confirm the payment', 'ยืนยันการชำระเงิน', 'ຢືນຢັນການຮັບເງິນ'],
   kHold:          ['Hold the bill', 'พักออเดอร์ปัจจุบัน', 'ພັກບິນ'],

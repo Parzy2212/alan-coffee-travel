@@ -20,7 +20,7 @@ export function NewShortcuts({ onClose }: { onClose: () => void }) {
           <div className={css.groupTitle}>{t(g.word, lang)}</div>
           {SHORTCUTS.filter(s => s.group === g.group).map((s, i) => (
             <div key={i} className={css.total}>
-              <span>{'word' in s ? t(s.word, lang) : s.amount}</span>
+              <span>{t(s.word, lang)}</span>
               <span className={css.row}>{s.keys.map(k => <kbd key={k} className={css.tag}>{k}</kbd>)}</span>
             </div>
           ))}

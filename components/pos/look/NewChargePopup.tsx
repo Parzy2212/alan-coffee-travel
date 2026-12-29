@@ -32,7 +32,7 @@ export function NewChargePopup(props: ChargeProps) {
   const sentDiscount = Math.min(c.discountAmt, subtotal)
   const byBank = method === 'qr' || method === 'transfer'
   const entered = method === 'cash' ? c.received !== '' : method === 'split' && (c.splitCash !== '' || c.splitTransfer !== '')
-  const exact = String(Math.ceil(finalTotal))
+  const exact = c.exact
 
   const confirmText = loading ? t('saving', lang)
     : method === 'cash' ? (!entered ? t('enterAmount', lang) : changeAmt < 0 ? t('notEnough', lang) : changeAmt > 0 ? t('gotCashChange', lang, { n: num(changeAmt) }) : t('gotCash', lang))
@@ -97,9 +97,9 @@ export function NewChargePopup(props: ChargeProps) {
           <div className={css.payBody}>
             {method === 'cash' && (<>
               <div className={css.quick} {...explained('quickCash')}>
-                <button className={c.received === exact ? css.picked : ''} onClick={() => c.setReceived(exact)}>{t('exact', lang)}<small aria-hidden="true">{num(Number(exact))}</small></button>
+                <button className={c.received === exact ? css.picked : ''} onClick={() => c.pick(exact)}>{t('exact', lang)}<small aria-hidden="true">{num(Number(exact))}</small></button>
                 {QUICK_AMTS.map(amt => (
-                  <button key={amt} className={c.received === String(amt) ? css.picked : ''} onClick={() => c.setReceived(String(amt))}>{num(amt)}</button>
+                  <button key={amt} className={c.received === String(amt) ? css.picked : ''} onClick={() => c.pick(String(amt))}>{num(amt)}</button>
                 ))}
               </div>
               <div className={css.keys} {...explained('cashKeys')}>
