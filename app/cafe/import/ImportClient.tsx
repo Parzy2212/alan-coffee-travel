@@ -122,18 +122,17 @@ export function ImportClient() {
       const validated = validateMenuRows(menuRows.filter(r => r.product_name.trim()))
       setMenuRows(prev => prev.map(r => r.product_name.trim() ? validateMenuRows([r])[0] : r))
       if (validated.some(r => r._error)) return
-      res = await bulkInsertMenuItems(validated)
+      const sent = await bulkInsertMenuItems(validated); res = sent
+      // rows that did not get in stay, to be sent again
+      if (sent.created > 0) setMenuRows(sent.failed.length ? sent.failed : [EMPTY_MENU_ROW()])
     } else {
       const validated = validateInventoryRows(invRows.filter(r => r.name.trim()))
       setInvRows(prev => prev.map(r => r.name.trim() ? validateInventoryRows([r])[0] : r))
       if (validated.some(r => r._error)) return
-      res = await bulkInsertInventory(validated)
+      const sent = await bulkInsertInventory(validated); res = sent
+      if (sent.created > 0) setInvRows(sent.failed.length ? sent.failed : [EMPTY_INV_ROW()])
     }
     setSubmitResult(res)
-    if (res.created > 0) {
-      if (mode === 'menu') { setMenuRows([EMPTY_MENU_ROW()]); localStorage.removeItem(LS_MENU_DRAFT) }
-      else { setInvRows([EMPTY_INV_ROW()]); localStorage.removeItem(LS_INV_DRAFT) }
-    }
   }
 
   const validRows = mode === 'menu'

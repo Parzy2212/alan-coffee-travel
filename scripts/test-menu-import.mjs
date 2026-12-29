@@ -9,12 +9,12 @@ let bad = 0
 const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); if (!ok) bad++ }
 const SHOP = '00000000-0000-4000-8000-0000000000a1', USER = '00000000-0000-4000-8000-0000000000b1'
 const browser = await launch()
-async function run(name, { paste, typed, stock, sent, refused, shot, shows, says, rows }) {
+async function run(name, { paste, typed, stock, sent, refused, shot, shows, says, rows, stays }) {
   const posts = [], table = stock ? 'inventory' : 'recipes'
   const { page, context } = await openContext(browser, { size: { width: 393, height: 830 }, signedIn: { id: USER, email: 'x@local.test' }, intercept: (u, q) => {
     if (!u.pathname.startsWith('/rest/v1/')) return
     const t = u.pathname.replace('/rest/v1/', '')
-    if (t === table && q.method() === 'POST') { posts.push(q.postDataJSON()); return { status: 201, body: [] } }
+    if (t === table && q.method() === 'POST') { const row = q.postDataJSON(); posts.push(row); if ((row.product_name ?? row.name) === 'Broken') return { status: 500, body: { message: 'no' } }; return { status: 201, body: [] } }
     return { status: 200, body: t === 'shop_users' ? [{ shop_id: SHOP, role: 'owner', active: true, user_id: USER }] : [] }
   } })
   page.setDefaultTimeout(9000)
@@ -33,6 +33,7 @@ async function run(name, { paste, typed, stock, sent, refused, shot, shows, says
     await page.waitForTimeout(900)
     const got = posts.map(p => stock ? [p.name, p.current_qty, p.cost_per_unit] : [p.product_name, p.price_lak])
     check(name, JSON.stringify(got) === JSON.stringify(refused ? [] : sent), `sent ${JSON.stringify(got)}`)
+    if (stays) check(`${name}: only the row that failed stays`, await page.locator('tbody tr').count() === 1 && await page.locator('[data-cell="0-0"]').inputValue() === stays)
     if (refused) check(`${name}: the row is marked`, await page.getByText('⚠').count() > 0)
     if (says) check(`${name}: the reason is on the screen`, await page.getByText(says).isVisible())
   } catch (e) { check(`${name}: finished`, false, String(e).slice(0, 200)) } finally { await context.close() }
@@ -43,6 +44,13 @@ const cases = [
   ['price in quotes', { paste: 'Latte, "25,000", ລາເຕ້, Coffee', sent: [['Latte', 25000]] }],
   ['price with a bare comma', { paste: 'Latte,25,000,ລາເຕ້,Coffee\nSet,1,250,000', sent: [['Latte', 25000], ['Set', 1250000]], shows: ['1250000', 'ລາເຕ້', 'Coffee'], rows: 2, shot: 'million' }],
   ['price with the currency', { paste: 'Latte\t25,000 ₭', sent: [['Latte', 25000]] }],
+  ['price with a dot for thousands', { paste: 'Latte\t25.000\nSet\t1.250.000', sent: [['Latte', 25000], ['Set', 1250000]] }],
+  ['price typed with a dot for thousands', { typed: [['0-0', 'Latte'], ['0-1', '25.000']], sent: [['Latte', 25000]] }],
+  ['a row without a price is not lost', { paste: 'Latte\t25000\nMocha\t', refused: true, says: /แถว 2: ราคาต้อง/ }],
+  ['a negative price is refused', { paste: 'Latte\t-25000', refused: true }],
+  ['a row the server refuses stays', { paste: 'Latte\t25000\r\nBroken\t9000\r\n', sent: [['Latte', 25000], ['Broken', 9000]], stays: 'Broken' }],
+  ['stock: 1.500 can mean two amounts and is refused', { stock: true, paste: 'Beans\t\tg\t1.500\t80', refused: true, says: /แถว 1: จำนวนต้อง/ }],
+  ['stock: half a kilo', { stock: true, paste: 'Beans\t\tkg\t0.500\t80000', sent: [['Beans', 0.5, 80000]] }],
   ['price typed with a comma', { typed: [['0-0', 'Latte'], ['0-1', '25,000']], sent: [['Latte', 25000]] }],
   ['price 0 is refused', { paste: 'Latte, 0', refused: true }],
   ['price with a letter is refused', { paste: 'Latte, 25k', refused: true, says: /แถว 1: ราคาต้อง/, shot: 'refused' }],
@@ -52,5 +60,5 @@ const cases = [
   ['stock: plain', { stock: true, paste: 'Beans, ເມັດ, g, 1000, 80', sent: [['Beans', 1000, 80]] }],
   ['stock: a comma nobody can place is refused', { stock: true, paste: 'Beans,ເມັດ,g,100,1,500', refused: true }],
 ]
-await Promise.all([0, 1, 2].map(async k => { for (let i = k; i < cases.length; i += 3) await run(...cases[i]) }))
+await Promise.all([0, 1, 2, 3].map(async k => { for (let i = k; i < cases.length; i += 4) await run(...cases[i]) }))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)

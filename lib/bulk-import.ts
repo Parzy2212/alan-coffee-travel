@@ -26,23 +26,30 @@ function splitLine(line: string): string[] {
 }
 
 // The whole text must be a number: parseInt("25,000") is 25, and that would become the price
+// "1.500" can be 1.5 or 1,500, so an amount written like that is asked for again
 function readNumber(text: string): number {
   const t = text.replace(/₭|กีบ|ກີບ|kip|lak/gi, '').trim()
+  if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(t)) return NaN
   return /^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/.test(t) ? Number(t.replace(/,/g, '')) : NaN
 }
 
+// Kip has no small change, so in a price a dot before three digits can only mean thousands
+function readPrice(text: string): number {
+  const t = text.replace(/₭|กีบ|ກີບ|kip|lak/gi, '').trim()
+  return /^\d{1,3}(\.\d{3})+$/.test(t) ? Number(t.replace(/\./g, '')) : readNumber(t)
+}
+
 export function parseCSVtoMenuRows(csv: string): ImportRow[] {
-  const lines = csv.trim().split('\n').filter(l => l.trim())
+  const lines = csv.split(/\r?\n/).filter(l => l.trim())
   const rows: ImportRow[] = []
   for (const line of lines) {
     const cols = splitLine(line)
-    if (cols.length < 2) continue
     // "Latte,25,000,..." without quotes: the comma inside the price cut it in two
-    while (/^\d{1,3}(,\d{3})*$/.test(cols[1]) && /^\d{3}$/.test(cols[2] ?? '')) cols.splice(1, 2, `${cols[1]},${cols[2]}`)
-    const price = readNumber(cols[1])
+    while (/^\d{1,3}(,\d{3})*$/.test(cols[1] ?? '') && /^\d{3}$/.test(cols[2] ?? '')) cols.splice(1, 2, `${cols[1]},${cols[2]}`)
+    const price = readPrice(cols[1] ?? '')
     rows.push({
       product_name:    cols[0] ?? '',
-      price_lak:       isNaN(price) ? cols[1] : String(price),
+      price_lak:       isNaN(price) ? cols[1] ?? '' : String(price),
       product_name_lo: cols[2] ?? '',
       category:        cols[3] ?? '',
     })
@@ -51,11 +58,10 @@ export function parseCSVtoMenuRows(csv: string): ImportRow[] {
 }
 
 export function parseCSVtoInventoryRows(csv: string): InventoryRow[] {
-  const lines = csv.trim().split('\n').filter(l => l.trim())
+  const lines = csv.split(/\r?\n/).filter(l => l.trim())
   const rows: InventoryRow[] = []
   for (const line of lines) {
     const cols = splitLine(line)
-    if (cols.length < 2) continue
     // one comma too many: which number it belongs to cannot be known, so the row asks for the amount again
     const unclear = cols.length > 5
     rows.push({
@@ -73,7 +79,7 @@ export function validateMenuRows(rows: ImportRow[]): ImportRow[] {
   return rows.map(row => {
     const errors: string[] = []
     if (!row.product_name.trim())  errors.push('ต้องมีชื่อ')
-    const price = readNumber(row.price_lak)
+    const price = readPrice(row.price_lak)
     if (!Number.isInteger(price))  errors.push('ราคาต้องเป็นตัวเลขเต็ม เช่น 25000')
     else if (price === 0)          errors.push('ราคาต้องมากกว่า 0')
     return { ...row, _error: errors.length ? errors.join(', ') : undefined }
@@ -84,8 +90,8 @@ export function validateInventoryRows(rows: InventoryRow[]): InventoryRow[] {
   return rows.map(row => {
     const errors: string[] = []
     if (!row.name.trim()) errors.push('ต้องมีชื่อ')
-    if (isNaN(readNumber(row.current_qty))) errors.push('จำนวนต้องเป็นตัวเลข')
-    if (isNaN(readNumber(row.cost_per_unit || '0'))) errors.push('ต้นทุนต้องเป็นตัวเลข')
+    if (isNaN(readNumber(row.current_qty))) errors.push('จำนวนต้องเป็นตัวเลข เช่น 1500 หรือ 1.5')
+    if (isNaN(readNumber(row.cost_per_unit || '0'))) errors.push('ราคา/หน่วยต้องเป็นตัวเลข เช่น 1500 หรือ 1.5')
     return { ...row, _error: errors.length ? errors.join(', ') : undefined }
   })
 }
@@ -117,12 +123,13 @@ async function getCategories() {
   return _catCache
 }
 
-export async function bulkInsertMenuItems(rows: ImportRow[]): Promise<{ created: number; errors: string[] }> {
+export async function bulkInsertMenuItems(rows: ImportRow[]): Promise<{ created: number; errors: string[]; failed: ImportRow[] }> {
   const valid = rows.filter(r => !r._error && r.product_name.trim())
-  if (valid.length === 0) return { created: 0, errors: ['ไม่มีรายการที่ถูกต้อง'] }
+  if (valid.length === 0) return { created: 0, errors: ['ไม่มีรายการที่ถูกต้อง'], failed: rows }
 
   const [shopId, cats] = await Promise.all([getShopId(), getCategories()])
   const errs: string[] = []
+  const failed: typeof valid = []
   let created = 0
 
   for (const row of valid) {
@@ -130,25 +137,26 @@ export async function bulkInsertMenuItems(rows: ImportRow[]): Promise<{ created:
     const { error } = await authClient.from('recipes').insert({
       product_name:    row.product_name.trim(),
       product_name_lo: row.product_name_lo.trim() || null,
-      price_lak:       readNumber(row.price_lak),
+      price_lak:       readPrice(row.price_lak),
       category_id:     categoryId,
       requires_customization: asksDrinkOptions(categoryId, cats),
       is_active:       true,
       shop_id:         shopId,
     })
-    if (error) errs.push(`${row.product_name}: ${dbErrorText(error)}`)
+    if (error) { errs.push(`${row.product_name}: ${dbErrorText(error)}`); failed.push(row) }
     else created++
   }
 
-  return { created, errors: errs }
+  return { created, errors: errs, failed }
 }
 
-export async function bulkInsertInventory(rows: InventoryRow[]): Promise<{ created: number; errors: string[] }> {
+export async function bulkInsertInventory(rows: InventoryRow[]): Promise<{ created: number; errors: string[]; failed: InventoryRow[] }> {
   const valid = rows.filter(r => !r._error && r.name.trim())
-  if (valid.length === 0) return { created: 0, errors: ['ไม่มีรายการที่ถูกต้อง'] }
+  if (valid.length === 0) return { created: 0, errors: ['ไม่มีรายการที่ถูกต้อง'], failed: rows }
 
   const shopId = await getShopId()
   const errs: string[] = []
+  const failed: typeof valid = []
   let created = 0
 
   for (const row of valid) {
@@ -161,9 +169,9 @@ export async function bulkInsertInventory(rows: InventoryRow[]): Promise<{ creat
       is_active:     true,
       shop_id:       shopId,
     })
-    if (error) errs.push(`${row.name}: ${dbErrorText(error)}`)
+    if (error) { errs.push(`${row.name}: ${dbErrorText(error)}`); failed.push(row) }
     else created++
   }
 
-  return { created, errors: errs }
+  return { created, errors: errs, failed }
 }
