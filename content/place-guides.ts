@@ -21,6 +21,8 @@ const BE_READY: Text = {
   lo: 'ໂຫຼດແຜນທີ່ໄວ້ໃນໂທລະສັບກ່ອນ ແລະ ບອກຄົນອື່ນວ່າຈະໄປໃສ',
 }
 const LEAVE_BY_3: Text = { en: 'Leave the waterfall by 3 pm, so that you are back before dark.', th: 'ออกจากน้ำตกก่อนบ่าย 3 โมง จะได้กลับถึงก่อนมืด', lo: 'ອອກຈາກນ້ຳຕົກກ່ອນ 15:00 ເພື່ອກັບຮອດກ່ອນມືດ' }
+// where the last part is walked, how long that takes is not known
+const BACK_BY_3: Text = { en: 'Be back at your vehicle by 3 pm, so that you are home before dark.', th: 'กลับมาถึงรถก่อนบ่าย 3 โมง จะได้กลับถึงก่อนมืด', lo: 'ກັບມາຮອດລົດກ່ອນ 15:00 ເພື່ອກັບຮອດກ່ອນມືດ' }
 const FULL_TANK: Text = { en: 'Take a full tank, water, food and cash in kip.', th: 'เติมน้ำมันเต็มถัง เอาน้ำ อาหาร และเงินกีบไปด้วย', lo: 'ຕື່ມນ້ຳມັນເຕັມຖັງ ເອົານ້ຳດື່ມ ອາຫານ ແລະ ເງິນກີບໄປນຳ' }
 const USED_PATHS: Text = { en: 'Walk only on paths people use and never touch metal objects: old bombs are still in the ground.', th: 'เดินเฉพาะทางที่คนใช้กัน และอย่าจับวัตถุโลหะ เพราะยังมีระเบิดเก่าอยู่ในดิน', lo: 'ຍ່າງສະເພາະທາງທີ່ມີຄົນໃຊ້ ແລະ ຢ່າຈັບວັດຖຸໂລຫະ ເພາະຍັງມີລະເບີດເກົ່າຢູ່ໃນດິນ' }
 const FAST_WATER: Text = {
@@ -71,6 +73,7 @@ export const PLACE_GUIDES: Record<string, PlaceGuide> = {
   },
   'tad-sepa': {
     km: 58, minutes: 90, road: WEST_ROAD,
+    unsure: { en: 'last part on foot or by boat', th: 'ช่วงสุดท้ายเดินเท้าหรือไปทางเรือ', lo: 'ຊ່ວງສຸດທ້າຍຍ່າງ ຫຼື ໄປທາງເຮືອ' },
     before: [
       {
         en: 'Do not set off by road in the rainy season (May to October): it may be impassable.',
@@ -87,7 +90,7 @@ export const PLACE_GUIDES: Record<string, PlaceGuide> = {
         th: 'ไปกับคนนำทางในพื้นที่ การท่องเที่ยวลาวระบุว่าหาได้ที่หมู่บ้าน Ban Mai ถามเราก่อน เพราะเรายังไม่ได้ยืนยัน',
         lo: 'ໄປກັບຄົນນຳທາງໃນທ້ອງຖິ່ນ ການທ່ອງທ່ຽວລາວບອກວ່າຫາໄດ້ຢູ່ບ້ານ Ban Mai ຖາມພວກເຮົາກ່ອນ ເພາະຍັງບໍ່ໄດ້ຢືນຢັນ',
       },
-      FAST_WATER, BE_READY, LEAVE_BY_3, FULL_TANK, USED_PATHS,
+      FAST_WATER, BE_READY, BACK_BY_3, FULL_TANK, USED_PATHS,
     ],
     more: [{
       en: 'The waterfall is curved like a horseshoe. Lonely Planet advises going in the dry months. The way there passes villages hit by the flood of 2018.',
@@ -120,13 +123,7 @@ export const PLACE_GUIDES: Record<string, PlaceGuide> = {
         th: 'ช่วงสุดท้ายราว 1.5 กม. (วัดเป็นเส้นตรง) เรายังไม่ได้ยืนยันเส้นทาง เตรียมตัวเดินป่า',
         lo: 'ຊ່ວງສຸດທ້າຍປະມານ 1.5 ກມ (ວັດເປັນເສັ້ນຊື່) ພວກເຮົາຍັງບໍ່ໄດ້ຢືນຢັນເສັ້ນທາງ ກຽມຕົວຍ່າງປ່າ',
       },
-      FAST_WATER, BE_READY,
-      {
-        en: 'Be back at your vehicle by 3 pm, so that you are home before dark.',
-        th: 'กลับมาถึงรถก่อนบ่าย 3 โมง จะได้กลับถึงก่อนมืด',
-        lo: 'ກັບມາຮອດລົດກ່ອນ 15:00 ເພື່ອກັບຮອດກ່ອນມືດ',
-      },
-      FULL_TANK, USED_PATHS,
+      FAST_WATER, BE_READY, BACK_BY_3, FULL_TANK, USED_PATHS,
     ],
     sources: [TOURISM_LAOS, TRAVEL_ADVICE, { publisher: 'Lao News Agency (KPL)', title: 'Xeponglai waterfall', url: 'https://kpl.gov.la/EN/detail.aspx?id=76171' }, lonelyPlanet('Tat Sae Pong Lai', 'tat-sae-pong-lai/1625543')],
   },

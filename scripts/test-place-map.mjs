@@ -36,9 +36,9 @@ check('the drawn road is about as long as the distance we write', Object.entries
 }))
 // a visitor reads these before setting off: each warning by name, in the list "Before you go"
 const warns = (slug, ...words) => words.every(w => PLACE_GUIDES[slug].before.some(t => w.test(t.en)))
-const RAIN = /Do not (go|set off by road) in the rainy season \(May to October\)/, TELL = /tell someone where you are going/, FLOOD = /rise dramatically within hours/, BOMBS = /only on paths people use.*old bombs/
-check('Sae Pong Lai: rains, rough road, the unconfirmed last part, tell someone', warns('sae-pong-lai-waterfall', RAIN, /only by motorbike or 4WD/, /local guide/, /last part, about 1\.5 km/, TELL, FLOOD, BOMBS))
-check('Tad Sepa: rains, a local guide, tell someone', warns('tad-sepa', RAIN, /on foot/, /local guide/, TELL, FLOOD, BOMBS))
+const RAIN = /Do not (go|set off by road) in the rainy season \(May to October\)/, TELL = /tell someone where you are going/, FLOOD = /rise dramatically within hours.*further up the river/, BACK = /back at your vehicle by 3 pm/, BOMBS = /only on paths people use.*old bombs/
+check('Sae Pong Lai: rains, rough road, the unconfirmed last part, tell someone', warns('sae-pong-lai-waterfall', RAIN, /only by motorbike or 4WD/, /local guide/, /last part, about 1\.5 km/, BACK, TELL, FLOOD, BOMBS))
+check('Tad Sepa: rains, a local guide, tell someone', warns('tad-sepa', RAIN, /on foot.*not confirmed how far a motorbike can go/, /Ban Mai.*not confirmed/, /local guide/, BACK, TELL, FLOOD, BOMBS))
 check('Nong Fa: dry season, guide, the night, permit, tell someone', warns('nong-fa-lake', /only in the dry season/, /local guide/, /spend the night/, /permit/, TELL, BOMBS))
 check('Tad Hua Khon: rising water, tell someone', warns('tad-hua-khon', FLOOD, TELL, BOMBS))
 check('the bomb warning says "only" in Thai and Lao too', Object.values(PLACE_GUIDES).flatMap(g => g.before).filter(t => /old bombs/.test(t.en)).every(t => t.th.includes('เฉพาะ') && t.lo.includes('ສະເພາະ')))
@@ -89,6 +89,11 @@ async function mapPage(width) {
     check(`${width}: ${name}: the whole pop-up is inside the map`, await popupInside(page, name))
     await shot(page, `map-${width}-${name.split(' ')[0]}`)
   }
+  await page.getByRole('button', { name: /^Tad Sepa/ }).first().click()
+  const sepa = page.locator('.dest-popup', { hasText: 'Tad Sepa' })
+  await sepa.waitFor()
+  check(`${width}: Tad Sepa: the pop-up says that you do not ride to the waterfall`, (await sepa.locator('.dest-popup-trip').innerText()) === '58 km · 1 h 30 min · last part on foot or by boat')
+  await shot(page, `map-${width}-TadSepa`)
   // the known road ends before this place: the rest is dashed, up to the pin
   await page.getByRole('button', { name: /^Sae Pong Lai/ }).first().click()
   const pong = page.locator('.dest-popup', { hasText: 'Sae Pong Lai' })
