@@ -123,7 +123,7 @@ const strings = {
   place_on_map: { en: 'Show on the map', lo: 'ເບິ່ງໃນແຜນທີ່', th: 'ดูบนแผนที่' },
   place_by_motorbike: { en: 'One way from ALAN Hotel, by motorbike', lo: 'ຂາໄປ ຈາກໂຮງແຮມ ALAN ໂດຍລົດຈັກ', th: 'ขาไป จากโรงแรม ALAN โดยมอเตอร์ไซค์' },
   place_distance: { en: 'From ALAN Hotel, one way', lo: 'ຈາກໂຮງແຮມ ALAN ຂາໄປ', th: 'จากโรงแรม ALAN ขาไป' },
-  place_map_sub: { en: 'Distances are one way from ALAN Hotel, about 3.5 km from the town centre; times by motorbike. Choose a place to see the road. A dashed road has not been checked.', lo: 'ໄລຍະທາງຂາໄປຈາກໂຮງແຮມ ALAN ເຊິ່ງຫ່າງຈາກໃຈກາງເມືອງປະມານ 3.5 ກມ ເວລາຄິດຈາກລົດຈັກ ເລືອກບ່ອນເພື່ອເບິ່ງເສັ້ນທາງ ເສັ້ນປະແມ່ນທາງທີ່ຍັງບໍ່ໄດ້ກວດ', th: 'ระยะทางขาไปจากโรงแรม ALAN ซึ่งห่างใจกลางเมืองราว 3.5 กม. เวลาคิดจากมอเตอร์ไซค์ เลือกสถานที่เพื่อดูเส้นทาง เส้นประคือทางที่ยังไม่ได้ตรวจ' },
+  place_map_sub: { en: 'Distances are one way from ALAN Hotel, about 3.5 km from the town centre; times by motorbike. Choose a place to see the road. A dashed line is not a checked road.', lo: 'ໄລຍະທາງຂາໄປຈາກໂຮງແຮມ ALAN ເຊິ່ງຫ່າງຈາກໃຈກາງເມືອງປະມານ 3.5 ກມ ເວລາຄິດຈາກລົດຈັກ ເລືອກບ່ອນເພື່ອເບິ່ງເສັ້ນທາງ ເສັ້ນປະບໍ່ແມ່ນທາງທີ່ກວດແລ້ວ', th: 'ระยะทางขาไปจากโรงแรม ALAN ซึ่งห่างใจกลางเมืองราว 3.5 กม. เวลาคิดจากมอเตอร์ไซค์ เลือกสถานที่เพื่อดูเส้นทาง เส้นประไม่ใช่ทางที่ตรวจแล้ว' },
   place_road: { en: 'The road', lo: 'ທາງ', th: 'ถนน' },
   place_before: { en: 'Before you go', lo: 'ກ່ອນໄປ', th: 'ก่อนไป' },
   place_lao_unchecked: { en: '', lo: 'ຂໍ້ຄວາມພາສາລາວໃນໜ້ານີ້ເປັນຄຳແປ ຍັງບໍ່ທັນມີຄົນລາວກວດ', th: '' },

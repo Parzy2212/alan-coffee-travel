@@ -36,9 +36,9 @@ check('the drawn road is about as long as the distance we write', Object.entries
 }))
 // a visitor reads these before setting off: each warning by name, in the list "Before you go"
 const warns = (slug, ...words) => words.every(w => PLACE_GUIDES[slug].before.some(t => w.test(t.en)))
-const RAIN = /Do not (go|set off by road) in the rainy season \(May to October\)/, TELL = /tell someone where you are going/, FLOOD = /rise within hours/, BOMBS = /only on paths people use.*old bombs/
-check('Sae Pong Lai: rains, rough road, the unconfirmed last part, tell someone', warns('sae-pong-lai-waterfall', RAIN, /motorbike or 4WD/, /last part, about 1\.5 km/, TELL, FLOOD, BOMBS))
-check('Tad Sepa: rains, a local guide, tell someone', warns('tad-sepa', RAIN, /local guide/, TELL, FLOOD, BOMBS))
+const RAIN = /Do not (go|set off by road) in the rainy season \(May to October\)/, TELL = /tell someone where you are going/, FLOOD = /rise dramatically within hours/, BOMBS = /only on paths people use.*old bombs/
+check('Sae Pong Lai: rains, rough road, the unconfirmed last part, tell someone', warns('sae-pong-lai-waterfall', RAIN, /only by motorbike or 4WD/, /local guide/, /last part, about 1\.5 km/, TELL, FLOOD, BOMBS))
+check('Tad Sepa: rains, a local guide, tell someone', warns('tad-sepa', RAIN, /on foot/, /local guide/, TELL, FLOOD, BOMBS))
 check('Nong Fa: dry season, guide, the night, permit, tell someone', warns('nong-fa-lake', /only in the dry season/, /local guide/, /spend the night/, /permit/, TELL, BOMBS))
 check('Tad Hua Khon: rising water, tell someone', warns('tad-hua-khon', FLOOD, TELL, BOMBS))
 check('the bomb warning says "only" in Thai and Lao too', Object.values(PLACE_GUIDES).flatMap(g => g.before).filter(t => /old bombs/.test(t.en)).every(t => t.th.includes('เฉพาะ') && t.lo.includes('ສະເພາະ')))
@@ -91,7 +91,9 @@ async function mapPage(width) {
   }
   // the known road ends before this place: the rest is dashed, up to the pin
   await page.getByRole('button', { name: /^Sae Pong Lai/ }).first().click()
-  await page.locator('.dest-popup', { hasText: 'Sae Pong Lai' }).waitFor()
+  const pong = page.locator('.dest-popup', { hasText: 'Sae Pong Lai' })
+  await pong.waitFor()
+  check(`${width}: Sae Pong Lai: the pop-up says that the last part is not confirmed`, (await pong.locator('.dest-popup-trip').innerText()) === '63 km · 1 h 40 min · last part not confirmed')
   await line(page).first().waitFor()
   const dashes = await line(page).evaluateAll(all => all.map(p => p.getAttribute('stroke-dasharray') !== null))
   check(`${width}: Sae Pong Lai: the road, then a dashed line for the last part`, dashes.join() === 'false,true', dashes.join())

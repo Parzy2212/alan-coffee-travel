@@ -8,6 +8,7 @@ export type PlaceGuide = {
   minutes?: number // by motorbike, from Google Maps; left out where Google has no usable road
   about?: true // measured on OpenStreetMap, nobody has checked the road: drawn as a dashed line
   pinOnly?: true // Google Maps leads through Vietnam: open the pin, not directions
+  unsure?: Text // part of the way we have not confirmed, said in the map's pop-up
   road: Text
   before: Text[]
   more?: Text[]
@@ -23,9 +24,9 @@ const LEAVE_BY_3: Text = { en: 'Leave the waterfall by 3 pm, so that you are bac
 const FULL_TANK: Text = { en: 'Take a full tank, water, food and cash in kip.', th: 'เติมน้ำมันเต็มถัง เอาน้ำ อาหาร และเงินกีบไปด้วย', lo: 'ຕື່ມນ້ຳມັນເຕັມຖັງ ເອົານ້ຳດື່ມ ອາຫານ ແລະ ເງິນກີບໄປນຳ' }
 const USED_PATHS: Text = { en: 'Walk only on paths people use and never touch metal objects: old bombs are still in the ground.', th: 'เดินเฉพาะทางที่คนใช้กัน และอย่าจับวัตถุโลหะ เพราะยังมีระเบิดเก่าอยู่ในดิน', lo: 'ຍ່າງສະເພາະທາງທີ່ມີຄົນໃຊ້ ແລະ ຢ່າຈັບວັດຖຸໂລຫະ ເພາະຍັງມີລະເບີດເກົ່າຢູ່ໃນດິນ' }
 const FAST_WATER: Text = {
-  en: 'Between May and October the water can rise within hours. Stay out of it when it rains, or has just rained.',
-  th: 'ช่วงเดือนพฤษภาคมถึงตุลาคม น้ำอาจขึ้นสูงภายในไม่กี่ชั่วโมง อย่าลงน้ำตอนฝนตกหรือฝนเพิ่งหยุด',
-  lo: 'ແຕ່ເດືອນພຶດສະພາ ຫາ ເດືອນຕຸລາ ນ້ຳອາດຂຶ້ນສູງພາຍໃນບໍ່ເທົ່າໃດຊົ່ວໂມງ ຢ່າລົງນ້ຳຕອນຝົນຕົກ ຫຼື ຝົນຫາກໍ່ເຊົາ',
+  en: 'Between May and October the water can rise dramatically within hours. Stay out of it when it rains or has rained, also further up the river.',
+  th: 'ช่วงเดือนพฤษภาคมถึงตุลาคม น้ำอาจขึ้นสูงภายในไม่กี่ชั่วโมง อย่าลงน้ำเมื่อฝนตกหรือเพิ่งตก รวมถึงฝนที่ต้นน้ำ',
+  lo: 'ແຕ່ເດືອນພຶດສະພາ ຫາ ເດືອນຕຸລາ ນ້ຳອາດຂຶ້ນສູງພາຍໃນບໍ່ເທົ່າໃດຊົ່ວໂມງ ຢ່າລົງນ້ຳເມື່ອຝົນຕົກ ຫຼື ຫາກໍ່ຕົກ ລວມທັງຝົນຢູ່ຕົ້ນນ້ຳ',
 }
 const TEMPLE: Text = { en: 'Cover your shoulders and knees.', th: 'แต่งกายให้ปิดไหล่และเข่า', lo: 'ນຸ່ງເຄື່ອງປົກບ່າ ແລະ ຫົວເຂົ່າ' }
 const TOWN_ROAD: Text = {
@@ -72,14 +73,19 @@ export const PLACE_GUIDES: Record<string, PlaceGuide> = {
     km: 58, minutes: 90, road: WEST_ROAD,
     before: [
       {
-        en: 'Do not set off by road in the rainy season (May to October): it may be impassable. Tourism Laos says people then go by boat.',
-        th: 'อย่าไปทางถนนในหน้าฝน (พฤษภาคมถึงตุลาคม) เพราะอาจผ่านไม่ได้ การท่องเที่ยวลาวระบุว่าช่วงนั้นไปทางเรือ',
-        lo: 'ຢ່າໄປທາງບົກໃນລະດູຝົນ (ພຶດສະພາ ຫາ ຕຸລາ) ເພາະອາດຜ່ານບໍ່ໄດ້ ການທ່ອງທ່ຽວລາວບອກວ່າຊ່ວງນັ້ນໄປທາງເຮືອ',
+        en: 'Do not set off by road in the rainy season (May to October): it may be impassable.',
+        th: 'อย่าไปทางถนนในหน้าฝน (พฤษภาคมถึงตุลาคม) เพราะอาจผ่านไม่ได้',
+        lo: 'ຢ່າໄປທາງບົກໃນລະດູຝົນ (ພຶດສະພາ ຫາ ຕຸລາ) ເພາະອາດຜ່ານບໍ່ໄດ້',
       },
       {
-        en: 'Go with a local guide. Tourism Laos says to find one in Ban Mai village.',
-        th: 'ไปกับคนนำทางในพื้นที่ การท่องเที่ยวลาวระบุว่าหาได้ที่บ้านใหม่',
-        lo: 'ໄປກັບຄົນນຳທາງໃນທ້ອງຖິ່ນ ການທ່ອງທ່ຽວລາວບອກວ່າຫາໄດ້ຢູ່ບ້ານໃໝ່',
+        en: 'Tourism Laos says the waterfall is reached on foot, or by boat in the rainy season. We have not confirmed how far a motorbike can go.',
+        th: 'การท่องเที่ยวลาวระบุว่าต้องเดินเท้าเข้าไป หรือไปทางเรือในหน้าฝน เรายังไม่ได้ยืนยันว่ามอเตอร์ไซค์ไปได้ถึงไหน',
+        lo: 'ການທ່ອງທ່ຽວລາວບອກວ່າຕ້ອງຍ່າງເຂົ້າໄປ ຫຼື ໄປທາງເຮືອໃນລະດູຝົນ ພວກເຮົາຍັງບໍ່ໄດ້ຢືນຢັນວ່າລົດຈັກໄປໄດ້ຮອດໃສ',
+      },
+      {
+        en: 'Go with a local guide. Tourism Laos names the village Ban Mai for this; ask us first, we have not confirmed it.',
+        th: 'ไปกับคนนำทางในพื้นที่ การท่องเที่ยวลาวระบุว่าหาได้ที่หมู่บ้าน Ban Mai ถามเราก่อน เพราะเรายังไม่ได้ยืนยัน',
+        lo: 'ໄປກັບຄົນນຳທາງໃນທ້ອງຖິ່ນ ການທ່ອງທ່ຽວລາວບອກວ່າຫາໄດ້ຢູ່ບ້ານ Ban Mai ຖາມພວກເຮົາກ່ອນ ເພາະຍັງບໍ່ໄດ້ຢືນຢັນ',
       },
       FAST_WATER, BE_READY, LEAVE_BY_3, FULL_TANK, USED_PATHS,
     ],
@@ -92,6 +98,7 @@ export const PLACE_GUIDES: Record<string, PlaceGuide> = {
   },
   'sae-pong-lai-waterfall': {
     km: 63, minutes: 100, road: WEST_ROAD,
+    unsure: { en: 'last part not confirmed', th: 'ช่วงสุดท้ายยังไม่ยืนยัน', lo: 'ຊ່ວງສຸດທ້າຍຍັງບໍ່ໄດ້ຢືນຢັນ' },
     before: [
       {
         en: 'Do not go in the rainy season (May to October) without asking us about the road first. Sources disagree on whether it is open all year.',
@@ -99,25 +106,36 @@ export const PLACE_GUIDES: Record<string, PlaceGuide> = {
         lo: 'ໃນລະດູຝົນ (ພຶດສະພາ ຫາ ຕຸລາ) ຢ່າໄປໂດຍບໍ່ຖາມສະພາບທາງນຳພວກເຮົາກ່ອນ ແຕ່ລະແຫຼ່ງບອກບໍ່ກົງກັນວ່າໄປໄດ້ຕະຫຼອດປີຫຼືບໍ່',
       },
       {
-        en: 'The road is rough. Lonely Planet advises a motorbike or 4WD.',
-        th: 'ทางไม่ดี Lonely Planet แนะนำมอเตอร์ไซค์หรือรถขับเคลื่อนสี่ล้อ',
-        lo: 'ທາງບໍ່ດີ Lonely Planet ແນະນຳລົດຈັກ ຫຼື ລົດຂັບເຄື່ອນສີ່ລໍ້',
+        en: 'Go with a local guide. Tourism Laos says this waterfall is reached with one, on foot or by boat.',
+        th: 'ไปกับคนนำทางในพื้นที่ การท่องเที่ยวลาวระบุว่าน้ำตกนี้ต้องเดินเท้าหรือไปทางเรือกับคนนำทาง',
+        lo: 'ໄປກັບຄົນນຳທາງໃນທ້ອງຖິ່ນ ການທ່ອງທ່ຽວລາວບອກວ່ານ້ຳຕົກນີ້ຕ້ອງຍ່າງ ຫຼື ໄປທາງເຮືອກັບຄົນນຳທາງ',
+      },
+      {
+        en: 'The road is rough. Lonely Planet says to go only by motorbike or 4WD.',
+        th: 'ทางไม่ดี Lonely Planet ให้ไปเฉพาะมอเตอร์ไซค์หรือรถขับเคลื่อนสี่ล้อ',
+        lo: 'ທາງບໍ່ດີ Lonely Planet ໃຫ້ໄປສະເພາະລົດຈັກ ຫຼື ລົດຂັບເຄື່ອນສີ່ລໍ້',
       },
       {
         en: 'We have not confirmed the way for the last part, about 1.5 km in a straight line. Be ready to walk through the forest.',
         th: 'ช่วงสุดท้ายราว 1.5 กม. (วัดเป็นเส้นตรง) เรายังไม่ได้ยืนยันเส้นทาง เตรียมตัวเดินป่า',
         lo: 'ຊ່ວງສຸດທ້າຍປະມານ 1.5 ກມ (ວັດເປັນເສັ້ນຊື່) ພວກເຮົາຍັງບໍ່ໄດ້ຢືນຢັນເສັ້ນທາງ ກຽມຕົວຍ່າງປ່າ',
       },
-      FAST_WATER, BE_READY, LEAVE_BY_3, FULL_TANK, USED_PATHS,
+      FAST_WATER, BE_READY,
+      {
+        en: 'Be back at your vehicle by 3 pm, so that you are home before dark.',
+        th: 'กลับมาถึงรถก่อนบ่าย 3 โมง จะได้กลับถึงก่อนมืด',
+        lo: 'ກັບມາຮອດລົດກ່ອນ 15:00 ເພື່ອກັບຮອດກ່ອນມືດ',
+      },
+      FULL_TANK, USED_PATHS,
     ],
-    sources: [TRAVEL_ADVICE, { publisher: 'Lao News Agency (KPL)', title: 'Xeponglai waterfall', url: 'https://kpl.gov.la/EN/detail.aspx?id=76171' }, lonelyPlanet('Tat Sae Pong Lai', 'tat-sae-pong-lai/1625543')],
+    sources: [TOURISM_LAOS, TRAVEL_ADVICE, { publisher: 'Lao News Agency (KPL)', title: 'Xeponglai waterfall', url: 'https://kpl.gov.la/EN/detail.aspx?id=76171' }, lonelyPlanet('Tat Sae Pong Lai', 'tat-sae-pong-lai/1625543')],
   },
   'nong-fa-lake': {
     km: 165, about: true, pinOnly: true,
     road: {
-      en: 'A long way through the mountains, and sources disagree on how good the road is. Ask us before you go. Google Maps may lead you through Vietnam, so do not follow its route.',
-      th: 'ทางไกลผ่านภูเขา ข้อมูลสภาพถนนแต่ละแหล่งบอกไม่ตรงกัน ถามเราก่อนไป Google Maps อาจพาอ้อมผ่านเวียดนาม อย่าไปตามเส้นทางนั้น',
-      lo: 'ທາງໄກຜ່ານພູ ຂໍ້ມູນສະພາບທາງແຕ່ລະແຫຼ່ງບອກບໍ່ກົງກັນ ຖາມພວກເຮົາກ່ອນໄປ Google Maps ອາດພາອ້ອມຜ່ານຫວຽດນາມ ຢ່າໄປຕາມເສັ້ນທາງນັ້ນ',
+      en: 'A long way through the mountains, part of it a dirt road. Ask us before you go. Google Maps may lead you through Vietnam, so do not follow its route.',
+      th: 'ทางไกลผ่านภูเขา บางช่วงเป็นทางดิน ถามเราก่อนไป Google Maps อาจพาอ้อมผ่านเวียดนาม อย่าไปตามเส้นทางนั้น',
+      lo: 'ທາງໄກຜ່ານພູ ບາງຊ່ວງເປັນທາງດິນ ຖາມພວກເຮົາກ່ອນໄປ Google Maps ອາດພາອ້ອມຜ່ານຫວຽດນາມ ຢ່າໄປຕາມເສັ້ນທາງນັ້ນ',
     },
     before: [
       {
