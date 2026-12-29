@@ -80,6 +80,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   // cash handed over (cash bill, or the cash part of a split bill) and the transfer part of a split bill
   const cashIn        = method === 'cash' ? receivedNum : method === 'split' ? splitCashNum : 0
   const xferIn        = method === 'split' ? splitXferNum : 0
+  const byBank        = method === 'qr' || method === 'transfer' || xferIn > 0
   // The server refused the prices of this window. It keeps them until it is closed, so the same press can only be refused
   // again, or, when the internet is gone by then, be kept on this device and refused later with the money already taken.
   const [pricesRefused, setPricesRefused] = useState(!!pricesOutdated)
@@ -219,7 +220,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
       p_discount_reason: sentDiscount > 0 ? (discountReason || null) : null,
       p_table_number:    table || null,
       p_customer_name:   customerName || null,
-      p_staff_note:      [staffNote, method === 'transfer' && paidInto ? `โอนเข้า ${paidInto.name} ${paidInto.account_number}` : null, slipRef ? `อ้างอิง: ${slipRef}` : null].filter(Boolean).join(' · ') || null,
+      p_staff_note:      [staffNote, (method === 'transfer' || xferIn > 0) && paidInto ? `โอนเข้า ${paidInto.name} ${paidInto.account_number}` : null, slipRef ? `อ้างอิง: ${slipRef}` : null].filter(Boolean).join(' · ') || null,
       p_is_test:         !!isTestMode,
       p_expected_total:  subtotal - sentDiscount,
       // each part of a split bill, as handed over; the change comes out of the cash part (059)
@@ -292,7 +293,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
     banks, banksLoaded, banksFailed: !banksLoaded && (setupFailed || !online), qrNumber, qrName, canPay, notSet, showExtra, setShowExtra, customer, setCustomer, phone,
     setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg: pricesRefused ? (online ? translateError('PRICE_CHANGED') : t('priceNoNet', lang)) : errMsg, setErrMsg, splitCash, setSplitCash,
     splitTransfer, setSplitTransfer, slipRef, setSlipRef, mgrPin, setMgrPin, approvedDiscount, discountAmt,
-    needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk, pricesRefused,
+    needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk, pricesRefused, byBank, xferIn,
     pressKey, pick, confirm,
   }
 }

@@ -9,7 +9,7 @@ import css from '@/app/pos/look.module.css'
 
 export function NewOrderSuccess({ queue, total, change = 0, splitParts, onDismiss, printStatus = 'off', printError, onRetryPrint, stockWarnings = [], waitsHere }: OrderSuccessProps) {
   const { lang } = useLang()
-  const { count, paused } = useSuccessCountdown({ onDismiss, printStatus, stockWarnings })
+  const { count, paused } = useSuccessCountdown({ onDismiss, printStatus, stockWarnings, change })
   return (
     <div role="alertdialog" aria-live="polite" aria-label={t('soldOk', lang)} className={css.done}>
       <div className={css.doneIn}>

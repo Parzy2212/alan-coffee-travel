@@ -118,10 +118,11 @@ async function whilePaying(label, size) {
   check(`${label}: sold: says the bill waits on this device`, (await done.innerText()).includes('บิลนี้เก็บในเครื่องนี้แล้ว'), await done.innerText())
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/sold-offline-${label}.png` })
   // the next sale goes through: nothing about waiting, although the earlier bill may still be on the device
-  await done.waitFor({ state: 'detached' }); await x.context.setOffline(false); state.down = false; await p.locator('header [role=status]', { hasText: 'ไม่มีเน็ต' }).waitFor({ state: 'detached' })
+  const newBill = async () => { await done.getByRole('button', { name: 'บิลใหม่' }).click(); await done.waitFor({ state: 'detached' }) }
+  await newBill(); await x.context.setOffline(false); state.down = false; await p.locator('header [role=status]', { hasText: 'ไม่มีเน็ต' }).waitFor({ state: 'detached' })
   const sell = async () => { await p.locator('main button', { hasText: 'ครัวซองต์' }).first().click(); await p.getByRole('button', { name: /^รับเงิน/ }).locator('visible=true').first().click(); await pay.waitFor() }
   await sell(); await p.keyboard.type('50000'); await pay.getByRole('button', { name: /^รับเงินแล้ว/ }).click(); await done.waitFor()
-  check(`${label}: sold online: no word about waiting`, !(await done.innerText()).includes('เก็บในเครื่องนี้'), await done.innerText()); await done.waitFor({ state: 'detached' })
+  check(`${label}: sold online: no word about waiting`, !(await done.innerText()).includes('เก็บในเครื่องนี้'), await done.innerText()); await newBill()
   // only the settings fail, the POS itself counts as online: it still comes by itself
   await p.evaluate(() => localStorage.removeItem('pos_pay_setup')); state.refuse = { get_site_settings: 'down' }; await sell(); await pay.getByRole('button', { name: 'QR โค้ด', exact: true }).click(); await pay.getByText('โหลด QR ร้านไม่ได้').waitFor(); state.refuse = null
   await pay.getByText('02000000').waitFor({ timeout: 13000 }).catch(() => {}); check(`${label}: settings failed while online: the QR comes by itself`, await pay.getByText('02000000').count() === 1)
