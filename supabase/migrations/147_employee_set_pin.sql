@@ -55,15 +55,15 @@ BEGIN
     IF v_wait > 0 THEN
       RETURN jsonb_build_object('ok', false, 'error', 'locked', 'wait', v_wait);
     END IF;
+    -- every try counts, also one that is saved: trying PINs on one cashier until one is "taken" would find the PIN of
+    -- somebody else. Ten a day are free; the owner is not limited.
+    PERFORM public.pin_attempt_record(v_scope, false, 10, 60, 1800);
   END IF;
 
   -- hashes are salted, so the unique index never sees two equal PINs. People who left count too: they can be switched on again.
   IF EXISTS (SELECT 1 FROM public.employees e
              WHERE e.shop_id = p_shop_id AND e.id IS DISTINCT FROM p_employee_id AND e.pin_hash = crypt(p_pin, e.pin_hash)) THEN
-    -- "taken" tells a manager that somebody has this PIN, so guesses are counted; an error here would undo the count
-    IF NOT v_owner THEN
-      PERFORM public.pin_attempt_record(v_scope, false, 5, 60, 1800);
-    END IF;
+    -- an answer, not an error: an error would undo the count above
     RETURN jsonb_build_object('ok', false, 'error', 'pin_taken');
   END IF;
 

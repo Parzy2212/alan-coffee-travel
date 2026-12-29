@@ -33,7 +33,7 @@ BEGIN
   END IF;
   -- NaN and Infinity are numerics too, and both are "above 0"
   IF p_yield IS NULL OR p_yield <= 0 OR p_yield >= 1000000000 THEN
-    RAISE EXCEPTION 'the amount a base recipe makes must be above 0' USING ERRCODE = '22023';
+    RAISE EXCEPTION 'the amount a base recipe makes must be above 0 and below 1,000,000,000' USING ERRCODE = '22023';
   END IF;
   IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) = 0 THEN
     RAISE EXCEPTION 'a base recipe needs at least one ingredient' USING ERRCODE = '22023';

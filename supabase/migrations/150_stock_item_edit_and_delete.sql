@@ -24,12 +24,13 @@ AS $function$
 BEGIN
   PERFORM public.require_real_shop_role('{owner,manager}'::text[]);
   -- a stored amount says nothing about its unit: another unit would turn 500 g in a recipe into 500 kg
-  IF NULLIF(p_unit, '') IS DISTINCT FROM (SELECT unit FROM inventory WHERE id = p_id FOR UPDATE) AND NULLIF(p_unit, '') IS NOT NULL AND (
-       EXISTS (SELECT 1 FROM stock_movements WHERE inventory_id = p_id)
+  IF NULLIF(p_unit, '') IS DISTINCT FROM (SELECT unit FROM inventory WHERE id = p_id FOR NO KEY UPDATE) AND NULLIF(p_unit, '') IS NOT NULL AND (
+       EXISTS (SELECT 1 FROM inventory WHERE id = p_id AND current_qty <> 0)
+    OR EXISTS (SELECT 1 FROM stock_movements WHERE inventory_id = p_id)
     OR EXISTS (SELECT 1 FROM recipe_ingredients WHERE inventory_id = p_id)
     OR EXISTS (SELECT 1 FROM recipe_base_ingredients WHERE inventory_id = p_id)
     OR EXISTS (SELECT 1 FROM shops WHERE extra_shot_inventory_id = p_id)) THEN
-    RAISE EXCEPTION 'เปลี่ยนหน่วยไม่ได้ วัตถุดิบนี้ถูกใช้แล้ว ให้สร้างวัตถุดิบใหม่' USING ERRCODE = '22023';
+    RAISE EXCEPTION 'เปลี่ยนหน่วยไม่ได้ วัตถุดิบนี้มีของในสต็อกหรือถูกใช้แล้ว ให้สร้างวัตถุดิบใหม่' USING ERRCODE = '22023';
   END IF;
   UPDATE inventory SET
     name = COALESCE(NULLIF(p_name,''), name),

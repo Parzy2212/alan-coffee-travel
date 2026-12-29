@@ -1,4 +1,5 @@
--- 146: a place for menu pictures. Uploading one failed because the bucket was never made.
+-- 146: a place for menu pictures; there was none. The page can use it after its own change (it still asks to overwrite,
+-- which is not allowed here).
 -- Everybody may see the pictures (the till shows them by address); only the owner may add one, in recipes/, JPEG or PNG up to 2 MB.
 -- Undo: rollback-146.sql. Runs once: the gate stops a second run.
 BEGIN;

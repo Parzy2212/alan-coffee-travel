@@ -27,18 +27,22 @@ CREATE FUNCTION public.set_recipe_cup_cost(p_recipe_id uuid)
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
+DECLARE
+  v_cost numeric;
 BEGIN
-  UPDATE public.recipes r
-     SET cost_per_cup_lak = (
-       SELECT round(public.variant_unit_cost(v.id, 'normal', 0))
-       FROM public.menu_variants v
-       WHERE v.recipe_id = r.id AND v.is_active
-         -- variant_unit_cost is 0 for a variant without lines; that is "no recipe", not free
-         AND EXISTS (SELECT 1 FROM public.recipe_ingredients ri
-                     WHERE ri.recipe_id = r.id AND (ri.variant_id IS NULL OR ri.variant_id = v.id))
-       ORDER BY v.price_lak, v.sort_order
-       LIMIT 1)
-   WHERE r.id = p_recipe_id;
+  -- first wait for anybody who is changing this recipe, then read: otherwise the cost of the old recipe is stored
+  PERFORM 1 FROM public.recipes WHERE id = p_recipe_id FOR NO KEY UPDATE;
+  SELECT round(public.variant_unit_cost(v.id, 'normal', 0)) INTO v_cost
+  FROM public.menu_variants v
+  WHERE v.recipe_id = p_recipe_id AND v.is_active
+    -- variant_unit_cost is 0 for a variant without lines; that is "no recipe", not free
+    AND EXISTS (SELECT 1 FROM public.recipe_ingredients ri
+                WHERE ri.recipe_id = p_recipe_id AND (ri.variant_id IS NULL OR ri.variant_id = v.id))
+  ORDER BY v.price_lak, v.sort_order
+  LIMIT 1;
+  -- the same cost is not written again: every open till reloads its menu when a menu item changes
+  UPDATE public.recipes SET cost_per_cup_lak = v_cost
+  WHERE id = p_recipe_id AND cost_per_cup_lak IS DISTINCT FROM v_cost;
 END
 $function$;
 REVOKE ALL ON FUNCTION public.set_recipe_cup_cost(uuid) FROM PUBLIC, anon, authenticated;
