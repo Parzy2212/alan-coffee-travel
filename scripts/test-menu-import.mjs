@@ -9,12 +9,12 @@ let bad = 0
 const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); if (!ok) bad++ }
 const SHOP = '00000000-0000-4000-8000-0000000000a1', USER = '00000000-0000-4000-8000-0000000000b1'
 const browser = await launch()
-async function run(name, { paste, typed, stock, sent, refused, shot, shows, says, rows, stays }) {
+async function run(name, { paste, typed, stock, sent, refused, shot, shows, says, rows, stays, slow }) {
   const posts = [], table = stock ? 'inventory' : 'recipes'
   const { page, context } = await openContext(browser, { size: { width: 393, height: 830 }, signedIn: { id: USER, email: 'x@local.test' }, intercept: (u, q) => {
     if (!u.pathname.startsWith('/rest/v1/')) return
     const t = u.pathname.replace('/rest/v1/', '')
-    if (t === table && q.method() === 'POST') { const row = q.postDataJSON(); posts.push(row); if ((row.product_name ?? row.name) === 'Broken') return { status: 500, body: { message: 'no' } }; return { status: 201, body: [] } }
+    if (t === table && q.method() === 'POST') { const row = q.postDataJSON(); posts.push(row); if (slow) return new Promise(done => setTimeout(() => done({ status: 201, body: [] }), 1500)); if ((row.product_name ?? row.name) === 'Broken') return { status: 500, body: { message: 'no' } }; return { status: 201, body: [] } }
     return { status: 200, body: t === 'shop_users' ? [{ shop_id: SHOP, role: 'owner', active: true, user_id: USER }] : [] }
   } })
   page.setDefaultTimeout(9000)
@@ -26,11 +26,13 @@ async function run(name, { paste, typed, stock, sent, refused, shot, shows, says
     if (SHOTS && shot) await page.screenshot({ path: `${SHOTS}/${shot}.png` })
     for (const v of shows ?? []) {
       const box = page.locator(`input[value="${v}"]`)
-      check(`${name}: ${v} can be read whole on a phone`, await box.count() === 1 && await box.evaluate(e => e.scrollWidth <= e.clientWidth))
+      check(`${name}: ${v} can be read whole on a phone`, await box.count() === 1 && await box.evaluate(e => { const r = e.getBoundingClientRect(); return e.scrollWidth <= e.clientWidth && r.left >= 0 && r.right <= innerWidth }))
     }
     if (rows) check(`${name}: no empty rows left above`, await page.locator('tbody tr').count() === rows)
     if (await go.isEnabled()) await go.click()
-    await page.waitForTimeout(900)
+    if (slow) check(`${name}: the table is locked`, await page.locator('[data-cell="0-0"]').isDisabled() && await page.getByRole('button', { name: /เพิ่มแถว/ }).isDisabled())
+    await page.waitForTimeout(slow ? 2300 : 900)
+    if (slow) check(`${name}: open again afterwards`, await page.locator('[data-cell="0-0"]').isEnabled())
     const got = posts.map(p => stock ? [p.name, p.current_qty, p.cost_per_unit] : [p.product_name, p.price_lak])
     check(name, JSON.stringify(got) === JSON.stringify(refused ? [] : sent), `sent ${JSON.stringify(got)}`)
     if (stays) check(`${name}: only the row that failed stays`, await page.locator('tbody tr').count() === 1 && await page.locator('[data-cell="0-0"]').inputValue() === stays)
@@ -60,8 +62,35 @@ const cases = [
   ['a price without a name is not lost', { typed: [['0-0', 'Tea'], ['0-1', '12000'], ['1-1', '25000']], refused: true, says: /แถว 2: ต้องมีชื่อ/ }],
   ['pasting keeps a row that only has its Lao name', { typed: [['0-2', 'ຊາ']], paste: 'Latte, 25000', refused: true, says: /แถว 1: ต้องมีชื่อ/ }],
   ['stock: a cost without a name is not lost', { stock: true, typed: [['0-0', 'Beans'], ['0-3', '1000'], ['1-4', '80']], refused: true, says: /แถว 2: ต้องมีชื่อ/ }],
+  ['price without quotes: 25,000 ₭', { paste: 'Latte,25,000 ₭,ລາເຕ້', sent: [['Latte', 25000]], shows: ['ລາເຕ້'] }],
+  ['price without quotes: 25,000 kip', { paste: 'Latte,25,000 kip,ລາເຕ້', sent: [['Latte', 25000]], shows: ['ລາເຕ້'] }],
+  ['price without quotes: ₭25,000', { paste: 'Latte,₭25,000,ລາເຕ້', sent: [['Latte', 25000]], shows: ['ລາເຕ້'] }],
+  ['price without quotes: 25,000.00', { paste: 'Latte,25,000.00,ລາເຕ້', sent: [['Latte', 25000]], shows: ['ລາເຕ້'] }],
+  ['price without quotes:  25, 000', { paste: 'Latte, 25, 000,ລາເຕ້', sent: [['Latte', 25000]], shows: ['ລາເຕ້'] }],
+  ['price of a million with the currency', { paste: 'Set,1,250,000 ກີບ', sent: [['Set', 1250000]] }],
+  ['a million copied from Excel', { paste: 'Set\t1,250,000', sent: [['Set', 1250000]] }],
+  ['stock refused: a comma too many in the middle', { stock: true, paste: 'Beans,,g,1,500,80', refused: true, says: /แถว 1: จำนวนต้อง/ }],
+  ['tabs are never joined', { paste: 'Water\t10\t500', sent: [['Water', 10]], shows: ['500'] }],
+  ['price with kip in words', { paste: 'Latte\t25,000 kip\nTea\t9000 ກີບ', sent: [['Latte', 25000], ['Tea', 9000]] }],
+  ['another currency is refused', { paste: 'Latte,25,000 USD', refused: true, says: /แถว 1: ราคาต้อง/ }],
+  ['minus before a split price is refused', { paste: 'Latte,-25,000', refused: true, says: /แถว 1: ราคาต้อง/ }],
+  ['Lao digits are refused', { paste: 'Latte\t໒໕໐໐໐', refused: true, says: /แถว 1: ราคาต้อง/ }],
+  ['a heading line is refused', { paste: 'name,price,lao,category\nTea,9000', refused: true, says: /แถว 1: ราคาต้อง/ }],
+  ['stock refused: 1,500 at the end can mean two things', { stock: true, paste: 'Beans,,g,1,500', refused: true, says: /แถว 1: จำนวนต้อง/ }],
+  ['stock refused: 25,000 at the end', { stock: true, paste: 'Milk,,ml,25,000', refused: true, says: /แถว 1: จำนวนต้อง/ }],
+  ['stock refused: semicolons', { stock: true, paste: 'Beans;;g;500;80', refused: true, says: /แถว 1: จำนวนต้อง/ }],
+  ['stock refused: spaces', { stock: true, paste: 'Beans g 500 80', refused: true, says: /แถว 1: จำนวนต้อง/ }],
+  ['stock refused: a heading line', { stock: true, paste: 'Dairy\nMilk,,ml,2000,15', refused: true, says: /แถว 1: จำนวนต้อง/ }],
+  ['stock refused: a missing column', { stock: true, paste: 'Beans,g,1000,80', refused: true, says: /แถว 1: ราคา/ }],
+  ['stock refused: an empty amount', { stock: true, paste: 'Beans\t\tg\t\t80', refused: true, says: /แถว 1: จำนวนต้อง/ }],
+  ['stock refused: an empty cost', { stock: true, paste: 'Beans,,g,500,', refused: true, says: /แถว 1: ราคา/ }],
+  ['stock refused: a cost with a letter', { stock: true, paste: 'Beans,,g,100,25k', refused: true, says: /แถว 1: ราคา/ }],
+  ['stock: a cost of 0 that is written', { stock: true, paste: 'Beans,,g,1500,0', sent: [['Beans', 1500, 0]] }],
+  ['a price alone says what is missing', { typed: [['0-1', '25000']], refused: true, says: /แถว 1: ต้องมีชื่อ/ }],
+  ['nothing typed while sending is lost', { paste: 'Latte\t25000', sent: [['Latte', 25000]], slow: true }],
+  ['stock: long names and amounts on a phone', { stock: true, paste: 'Arabica coffee beans dark roast\tເມັດກາເຟອາຣາບິກາ\tg\t1,250,000\t1,250,000.5\nMilk\t\tml\t25.000\t18', refused: true, says: /แถว 2: จำนวนต้อง/, shows: ['Arabica coffee beans dark roast', 'ເມັດກາເຟອາຣາບິກາ', '1,250,000', '1,250,000.5', '25.000'], shot: 'long' }],
   ['stock: plain', { stock: true, paste: 'Beans, ເມັດ, g, 1000, 80', sent: [['Beans', 1000, 80]] }],
   ['stock: a comma nobody can place is refused', { stock: true, paste: 'Beans,ເມັດ,g,100,1,500', refused: true }],
 ]
-await Promise.all([0, 1, 2, 3].map(async k => { for (let i = k; i < cases.length; i += 4) await run(...cases[i]) }))
+await Promise.all([0, 1, 2, 3, 4, 5].map(async k => { for (let i = k; i < cases.length; i += 6) await run(...cases[i]) }))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)

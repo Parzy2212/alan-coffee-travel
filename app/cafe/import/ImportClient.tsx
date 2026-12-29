@@ -1,6 +1,7 @@
 'use client'
 
 import { INPUT_BORDER } from '@/components/cafe/shared'
+import css from './import.module.css'
 import { useEffect, useRef, useState } from 'react'
 import {
   parseCSVtoMenuRows, parseCSVtoInventoryRows,
@@ -26,6 +27,15 @@ const invRowUsed  = (r: InventoryRow) => !!(r.name.trim() || r.name_lo.trim()) |
 
 const MENU_HEADERS    = ['ชื่อเมนู (EN)', 'ราคา LAK', 'ชื่อ Lao', 'หมวดหมู่']
 const INV_HEADERS     = ['ชื่อวัตถุดิบ', 'ชื่อ Lao', 'หน่วย', 'จำนวนปัจจุบัน', 'ราคา/หน่วย LAK']
+// text boxes, also for amounts: a number box shows nothing at all for "25,000"
+const MENU_COLS = [
+  { key: 'product_name', placeholder: '' }, { key: 'price_lak', placeholder: '15000', inputMode: 'numeric' },
+  { key: 'product_name_lo', placeholder: '' }, { key: 'category', placeholder: 'Coffee' },
+] as const
+const INV_COLS = [
+  { key: 'name', placeholder: '' }, { key: 'name_lo', placeholder: '' }, { key: 'unit', placeholder: 'g' },
+  { key: 'current_qty', placeholder: '1000', inputMode: 'decimal' }, { key: 'cost_per_unit', placeholder: '80', inputMode: 'decimal' },
+] as const
 
 export function ImportClient() {
   const [mode,       setMode]       = useState<Mode>('menu')
@@ -139,12 +149,13 @@ export function ImportClient() {
     setSubmitResult(res)
   }
 
-  const validRows = mode === 'menu'
-    ? menuRows.filter(r => r.product_name.trim() && !r._error).length
-    : invRows.filter(r => r.name.trim() && !r._error).length
-  const hasErrors = mode === 'menu'
-    ? menuRows.some(r => r._error)
-    : invRows.some(r => r._error)
+  const usedRows  = mode === 'menu' ? menuRows.filter(menuRowUsed) : invRows.filter(invRowUsed)
+  const validRows = usedRows.filter(r => !r._error).length
+  const hasErrors = (mode === 'menu' ? menuRows : invRows).some(r => r._error)
+  const headers   = mode === 'menu' ? MENU_HEADERS : INV_HEADERS
+  const table: { error?: string; cells: { value: string; set: (v: string) => void; placeholder: string; inputMode?: 'numeric' | 'decimal' }[] }[] = mode === 'menu'
+    ? menuRows.map((row, ri) => ({ error: row._error, cells: MENU_COLS.map(c => ({ ...c, value: row[c.key], set: v => updateMenuRow(ri, c.key, v) })) }))
+    : invRows.map((row, ri) => ({ error: row._error, cells: INV_COLS.map(c => ({ ...c, value: row[c.key], set: v => updateInvRow(ri, c.key, v) })) }))
 
   const cellStyle: React.CSSProperties = {
     border: `1px solid ${INPUT_BORDER}`, backgroundColor: 'transparent', color: '#fff', fontSize: 13,
@@ -188,6 +199,8 @@ export function ImportClient() {
           </div>
         )}
 
+        {/* Nothing can be typed while the rows are being sent: the answer replaces the table */}
+        <fieldset disabled={submitting} className={css.locked}>
         {/* Mode tabs */}
         <div style={{ display: 'flex', gap: 0, marginBottom: 20, backgroundColor: '#161616', borderRadius: 10, padding: 4, width: 'fit-content', border: '1px solid rgba(255,255,255,0.07)' }}>
           {(['menu', 'inventory'] as const).map(m => (
@@ -235,57 +248,36 @@ export function ImportClient() {
 
         {/* Spreadsheet table */}
         <div ref={tableRef} style={{ backgroundColor: '#161616', borderRadius: 14, border: '1px solid rgba(255,255,255,0.07)', overflowX: 'auto', marginBottom: 16 }}>
-          <table style={{ width: '100%', minWidth: mode === 'menu' ? 540 : 640, borderCollapse: 'collapse' }}>
+          <table className={css.table} style={{ width: '100%', minWidth: mode === 'menu' ? 540 : 640, borderCollapse: 'collapse' }}>
             <thead>
               <tr>
-                {(mode === 'menu' ? MENU_HEADERS : INV_HEADERS).map((h, i) => (
+                <th className={css.number} style={thStyle}>#</th>
+                {headers.map((h, i) => (
                   <th key={i} style={{ ...thStyle, width: i === 0 ? '30%' : 'auto' }}>{h}</th>
                 ))}
-                <th style={{ ...thStyle, width: 36 }} />
+                <th style={{ ...thStyle, width: 56 }} />
               </tr>
             </thead>
             <tbody>
-              {mode === 'menu' ? menuRows.map((row, ri) => (
-                <tr key={ri} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)', backgroundColor: row._error ? `${RED}08` : 'transparent' }}>
-                  {(['product_name', 'price_lak', 'product_name_lo', 'category'] as const).map((col, ci) => (
-                    <td key={col} style={{ padding: 0, borderRight: '1px solid rgba(255,255,255,0.04)' }}>
-                      <input aria-label={`${MENU_HEADERS[ci]} แถว ${ri + 1}`}
+              {table.map((row, ri) => (
+                <tr key={ri} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)', backgroundColor: row.error ? `${RED}08` : 'transparent' }}>
+                  <td className={css.number}>{ri + 1}</td>
+                  {row.cells.map((cell, ci) => (
+                    <td key={headers[ci]} data-label={headers[ci]} className={ci === 0 ? css.wide : undefined} style={{ padding: 0, borderRight: '1px solid rgba(255,255,255,0.04)' }}>
+                      <input aria-label={`${headers[ci]} แถว ${ri + 1}`}
                         data-cell={`${ri}-${ci}`}
-                        value={row[col]}
-                        onChange={e => updateMenuRow(ri, col, e.target.value)}
-                        onKeyDown={e => handleKeyDown(e, ri, ci, 4)}
-                        style={{ ...cellStyle, ...(row._error && { border: `1px solid ${RED}` }) }}
-                        placeholder={col === 'price_lak' ? '15000' : col === 'category' ? 'Coffee' : ''}
-                        // a number box shows nothing at all for "25,000"
-                        type="text" inputMode={col === 'price_lak' ? 'numeric' : undefined}
+                        value={cell.value}
+                        onChange={e => cell.set(e.target.value)}
+                        onKeyDown={e => handleKeyDown(e, ri, ci, row.cells.length)}
+                        style={{ ...cellStyle, ...(row.error && { border: `1px solid ${RED}` }) }}
+                        placeholder={cell.placeholder}
+                        type="text" inputMode={cell.inputMode}
                       />
                     </td>
                   ))}
-                  <td style={{ padding: '0 8px', textAlign: 'center' }}>
-                    {row._error
-                      ? <span title={row._error} style={{ color: RED, fontSize: 14, cursor: 'help' }}>⚠</span>
-                      : <button onClick={() => removeRow(ri)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 14, padding: 4 }}>×</button>}
-                  </td>
-                </tr>
-              )) : invRows.map((row, ri) => (
-                <tr key={ri} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)', backgroundColor: row._error ? `${RED}08` : 'transparent' }}>
-                  {(['name', 'name_lo', 'unit', 'current_qty', 'cost_per_unit'] as const).map((col, ci) => (
-                    <td key={col} style={{ padding: 0, borderRight: '1px solid rgba(255,255,255,0.04)' }}>
-                      <input aria-label={`${INV_HEADERS[ci]} แถว ${ri + 1}`}
-                        data-cell={`${ri}-${ci}`}
-                        value={row[col]}
-                        onChange={e => updateInvRow(ri, col, e.target.value)}
-                        onKeyDown={e => handleKeyDown(e, ri, ci, 5)}
-                        style={cellStyle}
-                        placeholder={col === 'unit' ? 'g' : col === 'current_qty' ? '1000' : col === 'cost_per_unit' ? '80' : ''}
-                        type="text" inputMode={['current_qty', 'cost_per_unit'].includes(col) ? 'decimal' : undefined}
-                      />
-                    </td>
-                  ))}
-                  <td style={{ padding: '0 8px', textAlign: 'center' }}>
-                    {row._error
-                      ? <span title={row._error} style={{ color: RED, fontSize: 14, cursor: 'help' }}>⚠</span>
-                      : <button onClick={() => removeRow(ri)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 14, padding: 4 }}>×</button>}
+                  <td className={css.action}>
+                    {row.error && <span title={row.error} style={{ color: RED, fontSize: 14, cursor: 'help' }}>⚠</span>}
+                    <button aria-label={`ลบแถว ${ri + 1}`} onClick={() => removeRow(ri)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 14, padding: 4 }}>×</button>
                   </td>
                 </tr>
               ))}
@@ -301,6 +293,8 @@ export function ImportClient() {
           </div>
         </div>
 
+        </fieldset>
+
         {/* Submit */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
           <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>
@@ -309,7 +303,7 @@ export function ImportClient() {
           </div>
           <button
             onClick={() => void handleSubmit()}
-            disabled={submitting || validRows === 0 || hasErrors}
+            disabled={submitting || usedRows.length === 0 || hasErrors}
             style={{
               padding: '10px 28px', borderRadius: 10, border: 'none',
               backgroundColor: validRows > 0 && !hasErrors ? GOLD : 'rgba(255,255,255,0.08)',

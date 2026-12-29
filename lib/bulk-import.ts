@@ -25,27 +25,35 @@ function splitLine(line: string): string[] {
     .map(c => c.replace(/,$/, '').trim().replace(/^"|"$/g, '').replace(/""/g, '"'))
 }
 
+const withoutCurrency = (text: string) => text.trim().replace(/^(₭|กีบ|ກີບ|kip|lak)|(₭|กีบ|ກີບ|kip|lak)$/i, '').trim()
+
 // The whole text must be a number: parseInt("25,000") is 25, and that would become the price
 // "1.500" can be 1.5 or 1,500, so an amount written like that is asked for again
 function readNumber(text: string): number {
-  const t = text.replace(/₭|กีบ|ກີບ|kip|lak/gi, '').trim()
+  const t = withoutCurrency(text)
   if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(t)) return NaN
   return /^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/.test(t) ? Number(t.replace(/,/g, '')) : NaN
 }
 
 // Kip has no small change, so in a price a dot before three digits can only mean thousands
 function readPrice(text: string): number {
-  const t = text.replace(/₭|กีบ|ກີບ|kip|lak/gi, '').trim()
+  const t = withoutCurrency(text)
   return /^\d{1,3}(\.\d{3})+$/.test(t) ? Number(t.replace(/\./g, '')) : readNumber(t)
+}
+
+// "Latte,25,000 ₭,..." without quotes: the comma inside the price would cut it in two. The pieces go back together with
+// whatever is written next to them, and readPrice takes or refuses the whole.
+function quoteSplitPrice(line: string): string {
+  if (line.includes('\t')) return line
+  return line.replace(/^((?:\s*"(?:[^"]|"")*"\s*|[^,]*),)([^,\d"]*\d{1,3}(?:\s*,\s*\d{3})*\s*,\s*\d{3}(?!\d)[^,"]*)(?=,|$)/,
+    (_, name: string, price: string) => `${name}"${price.replace(/\s*,\s*/g, ',').trim()}"`)
 }
 
 export function parseCSVtoMenuRows(csv: string): ImportRow[] {
   const lines = csv.split(/\r?\n/).filter(l => l.trim())
   const rows: ImportRow[] = []
   for (const line of lines) {
-    const cols = splitLine(line)
-    // "Latte,25,000,..." without quotes: the comma inside the price cut it in two
-    while (/^\d{1,3}(,\d{3})*$/.test(cols[1] ?? '') && /^\d{3}$/.test(cols[2] ?? '')) cols.splice(1, 2, `${cols[1]},${cols[2]}`)
+    const cols = splitLine(quoteSplitPrice(line))
     const price = readPrice(cols[1] ?? '')
     rows.push({
       product_name:    cols[0] ?? '',
@@ -62,14 +70,14 @@ export function parseCSVtoInventoryRows(csv: string): InventoryRow[] {
   const rows: InventoryRow[] = []
   for (const line of lines) {
     const cols = splitLine(line)
-    // one comma too many: which number it belongs to cannot be known, so the row asks for the amount again
-    const unclear = cols.length > 5
+    // One comma too many, or "1,500" at the end, which is 1,500 pieces or 1 piece at 500: the row asks for the amounts again
+    const unclear = cols.length > 5 || (!line.includes('\t') && /,\s*[1-9]\d{0,2}\s*,\s*\d{3}(?!\d)[^,"]*$/.test(line))
     rows.push({
       name:          cols[0] ?? '',
       name_lo:       cols[1] ?? '',
       unit:          cols[2] ?? 'g',
-      current_qty:   unclear ? '' : cols[3] ?? '0',
-      cost_per_unit: unclear ? '' : cols[4] ?? '0',
+      current_qty:   unclear ? '' : cols[3] ?? '',
+      cost_per_unit: unclear ? '' : cols[4] ?? '',
     })
   }
   return rows
@@ -91,7 +99,7 @@ export function validateInventoryRows(rows: InventoryRow[]): InventoryRow[] {
     const errors: string[] = []
     if (!row.name.trim()) errors.push('ต้องมีชื่อ')
     if (isNaN(readNumber(row.current_qty))) errors.push('จำนวนต้องเป็นตัวเลข เช่น 1500 หรือ 1.5')
-    if (isNaN(readNumber(row.cost_per_unit || '0'))) errors.push('ราคา/หน่วยต้องเป็นตัวเลข เช่น 1500 หรือ 1.5')
+    if (isNaN(readNumber(row.cost_per_unit))) errors.push('ราคา/หน่วยต้องเป็นตัวเลข เช่น 1500 หรือ 1.5 ถ้าไม่มีให้ใส่ 0')
     return { ...row, _error: errors.length ? errors.join(', ') : undefined }
   })
 }
@@ -165,7 +173,7 @@ export async function bulkInsertInventory(rows: InventoryRow[]): Promise<{ creat
       name_lo:       row.name_lo.trim() || null,
       unit:          row.unit.trim() || 'g',
       current_qty:   readNumber(row.current_qty),
-      cost_per_unit: readNumber(row.cost_per_unit || '0'),
+      cost_per_unit: readNumber(row.cost_per_unit),
       is_active:     true,
       shop_id:       shopId,
     })
