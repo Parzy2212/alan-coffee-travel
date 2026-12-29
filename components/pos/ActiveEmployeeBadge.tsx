@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import type { ActiveEmployee } from '@/lib/active-employee'
+import { t } from '@/lib/pos-i18n'
+import { NETWORK_TIMEOUT_MS } from '@/components/pos/terminal/helpers'
 
 const GOLD = '#c9a84c'
 
@@ -10,38 +12,73 @@ export interface ActiveEmployeeBadgeProps {
   onClockOut: () => void
 }
 
+// 4xx: the server works and said no. Anything else without the expected answer (nothing, a broken server, the login
+// page of a Wi-Fi with status 200) means that the PIN screen would not work either.
+const isRefusal = (status: number) => status >= 400 && status < 500
+
+async function serverWorks() {
+  const { authClient } = await import('@/lib/supabase-auth')
+  const { data, status } = await authClient.from('employee_shifts').select('id').limit(1).retry(false).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
+  return Array.isArray(data) || isRefusal(status)
+}
+
 // Leaving the shift, with the choice to retry or leave unsaved; shared by both looks
 export function useClockOut({ employee, onClockOut }: ActiveEmployeeBadgeProps) {
   const [confirming, setConfirming] = useState(false)
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
+  const [noAnswer, setNoAnswer] = useState(false)
+
+  const failNoAnswer = () => { setNoAnswer(true); setErr('บันทึกเวลาออกไม่ได้เพราะเน็ตหลุดหรือระบบไม่ตอบ') }
+  // while it is saving the answer must be seen, or a failed clock-out would go unnoticed
+  const close = () => { if (loading) return; setErr(''); setConfirming(false) }
+
+  // Leaving ends at the PIN screen, which needs the server: without an answer the till would be locked until the
+  // internet is back. So the server is asked first, also when it answered a moment ago.
+  const leaveUnsaved = async () => {
+    setLoading(true)
+    const works = await serverWorks()
+    setLoading(false)
+    if (!works) { failNoAnswer(); return }
+    setErr(''); setConfirming(false)
+    onClockOut()
+  }
 
   // A shift left open is closed as 0 minutes at the next PIN entry, so the hours would be lost:
   // a failed save is shown and the cashier chooses to retry or to leave without saving.
   const handleClockOut = async () => {
-    if (!employee.shiftId) { onClockOut(); return }
-    setLoading(true); setErr('')
+    if (!employee.shiftId) { await leaveUnsaved(); return }
+    setLoading(true); setErr(''); setNoAnswer(false)
     const { authClient } = await import('@/lib/supabase-auth')
-    const { data, error } = await authClient
+    // asked at the same time, so that the cashier does not wait twice when nothing answers
+    const working = serverWorks()
+    const { data, error, status } = await authClient
       .rpc('pos_shift_end', { p_shift_id: employee.shiftId })
-      .abortSignal(AbortSignal.timeout(10000))
+      .abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
+    const res = data as { success?: boolean; error?: string } | null
+    if (!isRefusal(status) && typeof res?.success !== 'boolean') {
+      const works = await working
+      setLoading(false)
+      // only the saving got no answer: the next person can still take over
+      if (works) setErr('บันทึกเวลาออกไม่ได้: ระบบไม่ตอบ'); else failNoAnswer()
+      return
+    }
     setLoading(false)
     if (error) {
       setErr(error.code === '42501' ? 'บันทึกเวลาออกไม่ได้: ไม่พบเวลาเข้างานครั้งนี้ หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์ (หลุดจากระบบ/บัญชีถูกปิด) แจ้งผู้จัดการ'
-        : error.code ? `บันทึกเวลาออกไม่ได้ (${error.message})` : 'บันทึกเวลาออกไม่ได้เพราะเน็ตหลุด')
+        : `บันทึกเวลาออกไม่ได้ (${error.message})`)
       return
     }
     // ALREADY_CLOCKED_OUT = closed on another device: the hours are saved, so leaving is fine
-    const res = data as { success: boolean; error?: string }
-    if (!res.success && res.error !== 'ALREADY_CLOCKED_OUT') { setErr(`บันทึกเวลาออกไม่ได้ (${res.error ?? 'ไม่ทราบสาเหตุ'})`); return }
+    if (!res?.success && res?.error !== 'ALREADY_CLOCKED_OUT') { setErr(`บันทึกเวลาออกไม่ได้ (${res?.error ?? 'ไม่ทราบสาเหตุ'})`); return }
     onClockOut()
   }
 
-  return { confirming, setConfirming, loading, err, setErr, handleClockOut }
+  return { confirming, setConfirming, loading, err, noAnswer, close, leaveUnsaved, handleClockOut }
 }
 
 export function ActiveEmployeeBadge({ employee, onClockOut }: ActiveEmployeeBadgeProps) {
-  const { confirming, setConfirming, loading, err, setErr, handleClockOut } = useClockOut({ employee, onClockOut })
+  const { confirming, setConfirming, loading, err, noAnswer, close, leaveUnsaved, handleClockOut } = useClockOut({ employee, onClockOut })
 
   const initial = employee.name.trim()[0]?.toUpperCase() ?? '?'
   const roleLabel = employee.role === 'manager' ? 'ผู้จัดการ' : 'พนักงาน'
@@ -53,7 +90,11 @@ export function ActiveEmployeeBadge({ employee, onClockOut }: ActiveEmployeeBadg
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         {err
-          ? <span role="alert" style={{ color: '#ff8080', fontSize: 13 }}>{err} ถ้าออกโดยไม่บันทึก ชั่วโมงทำงานครั้งนี้จะหาย</span>
+          // under the top bar (56 px): inside it there is no room for a sentence
+          ? <span role="alert" style={{
+              position: 'fixed', top: 56, left: 0, right: 0, zIndex: 40, padding: '10px 20px',
+              backgroundColor: '#2a1414', borderBottom: '1px solid rgba(255,107,107,0.4)', color: '#ff8080', fontSize: 14,
+            }}>{err} {t(noAnswer ? 'leaveNoNet' : 'leaveWarn', 'th')}</span>
           : <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13 }}>เลิกงาน?</span>}
         <button
           onClick={handleClockOut}
@@ -66,9 +107,10 @@ export function ActiveEmployeeBadge({ employee, onClockOut }: ActiveEmployeeBadg
         >
           {loading ? '...' : err ? 'ลองใหม่' : 'ยืนยัน'}
         </button>
-        {err && (
+        {err && !noAnswer && (
           <button
-            onClick={() => { setErr(''); setConfirming(false); onClockOut() }}
+            onClick={leaveUnsaved}
+            disabled={loading}
             style={{
               padding: '0 12px', height: 32, borderRadius: 6,
               border: '1px solid rgba(255,107,107,0.4)', backgroundColor: 'transparent',
@@ -79,7 +121,8 @@ export function ActiveEmployeeBadge({ employee, onClockOut }: ActiveEmployeeBadg
           </button>
         )}
         <button
-          onClick={() => { setErr(''); setConfirming(false) }}
+          onClick={close}
+          disabled={loading}
           style={{
             padding: '0 12px', height: 32, borderRadius: 6,
             border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.04)',

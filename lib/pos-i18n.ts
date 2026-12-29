@@ -187,6 +187,7 @@ const LOOK = {
   inSince:        ['In since {t}', 'เข้างาน {t}', 'ເຂົ້າວຽກ {t}'],
   leaveUnsaved:   ['Leave without saving', 'ออกโดยไม่บันทึก', 'ອອກໂດຍບໍ່ບັນທຶກ'],
   leaveWarn:      ['If you leave without saving, your hours of work are lost.', 'ถ้าออกโดยไม่บันทึก ชั่วโมงทำงานครั้งนี้จะหาย', 'ຖ້າອອກໂດຍບໍ່ບັນທຶກ ຊົ່ວໂມງວຽກຄັ້ງນີ້ຈະຫາຍ'],
+  leaveNoNet:     ['The PIN screen needs the internet, so you cannot leave yet. You can keep selling. Try again when the internet is back', 'หน้าใส่ PIN ต้องใช้เน็ต ตอนนี้จึงยังออกไม่ได้ ขายต่อได้ตามปกติ เน็ตกลับแล้วลองใหม่', 'ໜ້າໃສ່ PIN ຕ້ອງໃຊ້ເນັດ ຕອນນີ້ຈຶ່ງຍັງອອກບໍ່ໄດ້ ຂາຍຕໍ່ໄດ້ຕາມປົກກະຕິ ເນັດກັບມາແລ້ວລອງໃໝ່'],
   toReceive:      ['Amount due', 'ยอดที่ต้องรับ', 'ຍອດທີ່ຕ້ອງຮັບ'],
   shortBy:        ['Still short', 'ยังขาด', 'ຍັງຂາດ'],
   transferShort:  ['Transfer', 'โอน', 'ໂອນ'],
