@@ -4,7 +4,7 @@
 
 import { useEffect } from 'react'
 import { say, t } from '@/lib/pos-i18n'
-import { reasonWord, useStuckBills, type StuckArgs, type StuckSummary } from '@/components/pos/terminal/useStuckBills'
+import { canRemove, canSellAgain, isOldFormat, reasonOf, reasonWord, useStuckBills, type StuckArgs, type StuckSummary } from '@/components/pos/terminal/useStuckBills'
 
 const RED  = '#e05555'
 const GOLD = '#c9a84c'
@@ -45,18 +45,16 @@ export function StuckBillsBanner({ shopId }: { shopId: string | null }) {
             </div>
             <div style={{ padding: '14px 20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)', lineHeight: 1.7, backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 10, padding: '10px 14px' }}>
-                บิลเหล่านี้เก็บเงินลูกค้าแล้ว แต่ยอดยังไม่ขึ้นในรายงาน ทำตามนี้:<br />
-                1. กด &ldquo;ส่งอีกครั้ง&rdquo; แล้วรอสักครู่ ถ้าบิลหายจากรายการ แปลว่าเข้าระบบแล้ว จบ<br />
-                2. ถ้าบิลยังอยู่ ถ่ายรูปหน้านี้ส่งเจ้าของร้าน<br />
-                3. ขายบิลนี้ใหม่ในหน้าขายตามรายการด้านล่าง ไม่ต้องเก็บเงินลูกค้าอีก<br />
-                4. ให้ผู้จัดการกด &ldquo;ขายใหม่แล้ว ลบบิลค้างนี้&rdquo; ทันที อย่ากด &ldquo;ส่งอีกครั้ง&rdquo; กับบิลนี้อีก ยอดจะซ้ำ
+                {t('stuckIntro', 'th')}<br />
+                1. {t('stuck1', 'th')}<br />
+                2. {t('stuck2', 'th')}
               </div>
               {note && <div role="alert" style={{ color: '#ffd28a', fontSize: 13 }}>{say(note, 'th')}</div>}
 
               {stuck.map(o => {
                 const args = ((o.payload.args ?? o.payload) as StuckArgs) || {}
                 const sum = (o.payload.summary ?? {}) as StuckSummary
-                const oldFormat = o.payload.fn !== 'checkout_order'
+                const oldFormat = isOldFormat(o), reason = reasonOf(o)
                 const extra = [
                   args.p_table_number && `โต๊ะ ${args.p_table_number}`,
                   args.p_customer_name && `ลูกค้า ${args.p_customer_name}`,
@@ -77,7 +75,12 @@ export function StuckBillsBanner({ shopId }: { shopId: string | null }) {
                       {extra && <div>{extra}</div>}
                       {typeof sum.received === 'number' && <div>รับเงินมา {sum.received.toLocaleString('en-US')} LAK</div>}
                     </div>
-                    <div style={{ fontSize: 12, color: '#ff9a9a', marginTop: 6 }}>สาเหตุ: {t(reasonWord(o.rejected ?? ''), 'th')} {o.rejected ? <span style={{ color: 'rgba(255,255,255,0.4)' }}>({o.rejected})</span> : null}</div>
+                    <div style={{ fontSize: 12, color: '#ff9a9a', marginTop: 6 }}>สาเหตุ: {t(reasonWord(reason), 'th')} {reason ? <span style={{ color: 'rgba(255,255,255,0.4)' }}>({reason})</span> : null}</div>
+                    {!oldFormat && (
+                      <div style={{ fontSize: 13, color: '#fff', marginTop: 6, lineHeight: 1.6 }}>
+                        {canSellAgain(o) ? <>3. {t('stuck3', 'th')}<br />4. {t('stuck4', 'th')}</> : t('stuckWait', 'th')}
+                      </div>
+                    )}
 
                     {removing === o.id ? (
                       <div style={{ marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -91,7 +94,7 @@ export function StuckBillsBanner({ shopId }: { shopId: string | null }) {
                     ) : (
                       <div style={{ marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         <button onClick={() => void sendAgain(o.id)} style={{ ...btn, border: `1px solid ${GOLD}`, backgroundColor: `${GOLD}1a`, color: GOLD }}>ส่งอีกครั้ง</button>
-                        <button onClick={() => askRemove(o.id)} style={{ ...btn, border: `1px solid ${RED}88`, backgroundColor: 'transparent', color: '#ff9a9a' }}>ขายใหม่แล้ว ลบบิลค้างนี้</button>
+                        {canRemove(o) && <button onClick={() => askRemove(o.id)} style={{ ...btn, border: `1px solid ${RED}88`, backgroundColor: 'transparent', color: '#ff9a9a' }}>{t(oldFormat ? 'removeStuck' : 'soldAgain', 'th')}</button>}
                       </div>
                     )}
                   </div>

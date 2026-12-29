@@ -9,6 +9,8 @@ export type OfflineOrder = {
   attempts: number
   lastAttempt: number | null
   rejected?: string    // the server's refusal; set = no more automatic sending
+  refused?: string     // the last refusal, kept when the bill is sent again
+  lastError?: string   // what the last send without a decision said; '' = no answer, so the bill may be in the system
 }
 
 /** After this many sends without an answer the bill is shown to the cashier (sending still goes on). */
@@ -21,15 +23,21 @@ function tx(db: IDBDatabase, mode: IDBTransactionMode) {
   return db.transaction(STORE, mode).objectStore(STORE)
 }
 
-export async function enqueueOrder(payload: Record<string, unknown>, id: string = crypto.randomUUID()): Promise<string> {
-  const db  = await openDB()
-  const row: OfflineOrder = { id, payload, createdAt: Date.now(), attempts: 0, lastAttempt: null }
-  await new Promise<void>((res, rej) => {
-    // put, not add: saving the same checkout again (same id) must not fail
-    const req = tx(db, 'readwrite').put(row)
-    req.onsuccess = () => res()
-    req.onerror   = () => rej(req.error)
+/** Resolves once the change is on the disk: a request that succeeded can still be undone when its transaction aborts (storage full). */
+async function write(change: (store: IDBObjectStore) => void): Promise<void> {
+  const db = await openDB()
+  await new Promise<void>((resolve, reject) => {
+    const t = db.transaction(STORE, 'readwrite', { durability: 'strict' })
+    t.oncomplete = () => resolve()
+    t.onabort = () => reject(t.error ?? new Error('storage write aborted'))
+    change(t.objectStore(STORE))
   })
+}
+
+export async function enqueueOrder(payload: Record<string, unknown>, id: string = crypto.randomUUID()): Promise<string> {
+  const row: OfflineOrder = { id, payload, createdAt: Date.now(), attempts: 0, lastAttempt: null }
+  // put, not add: saving the same checkout again (same id) must not fail
+  await write(s => { s.put(row) })
   tryRegisterSync()
   return id
 }
@@ -44,26 +52,13 @@ export async function getPendingOrders(): Promise<OfflineOrder[]> {
 }
 
 export async function removeOrder(id: string): Promise<void> {
-  const db = await openDB()
-  await new Promise<void>((res, rej) => {
-    const req = tx(db, 'readwrite').delete(id)
-    req.onsuccess = () => res()
-    req.onerror   = () => rej(req.error)
-  })
+  await write(s => { s.delete(id) })
 }
 
 async function patchOrder(id: string, patch: (o: OfflineOrder) => OfflineOrder): Promise<void> {
-  const db = await openDB()
-  const existing: OfflineOrder | undefined = await new Promise((res, rej) => {
-    const req = tx(db, 'readonly').get(id)
-    req.onsuccess = () => res(req.result)
-    req.onerror   = () => rej(req.error)
-  })
-  if (!existing) return
-  await new Promise<void>((res, rej) => {
-    const req = tx(db, 'readwrite').put(patch(existing))
-    req.onsuccess = () => res()
-    req.onerror   = () => rej(req.error)
+  await write(s => {
+    const req = s.get(id)
+    req.onsuccess = () => { if (req.result) s.put(patch(req.result as OfflineOrder)) }
   })
 }
 
@@ -72,7 +67,7 @@ async function patchOrder(id: string, patch: (o: OfflineOrder) => OfflineOrder):
  * at the "shown" level so the bill keeps showing on the selling screen until it really gets in.
  */
 export async function retryOrder(id: string): Promise<void> {
-  await patchOrder(id, ({ rejected: _dropped, ...o }) => ({ ...o, attempts: Math.max(o.attempts, STALLED_AFTER), lastAttempt: null }))
+  await patchOrder(id, ({ rejected, lastError: _dropped, ...o }) => ({ ...o, refused: rejected ?? o.refused, attempts: Math.max(o.attempts, STALLED_AFTER), lastAttempt: null }))
 }
 
 export async function getPendingCount(): Promise<number> {
@@ -97,11 +92,11 @@ export function isStuck(o: OfflineOrder): boolean {
   return !!o.rejected || o.attempts >= STALLED_AFTER
 }
 
-export type ReplayResult = 'ok' | 'retry' | { rejected: string }
+export type ReplayResult = 'ok' | { retry: string } | { rejected: string }
 
 /**
- * Sends the waiting bills. 'retry' = no answer from the server (try again later, with a
- * growing pause). { rejected } = the server answered and refused the bill: sending it
+ * Sends the waiting bills. { retry } = no decision on the bill (try again later, with a
+ * growing pause); its text is what the server said, '' when nothing came back. { rejected } = the server answered and refused the bill: sending it
  * again cannot work, so it is kept, marked, and shown to the cashier instead.
  */
 export async function replayQueue(
@@ -113,13 +108,13 @@ export async function replayQueue(
     if (order.rejected) { failed++; continue }
     const delay = Math.min(1000 * 2 ** order.attempts, 30000)
     if (order.lastAttempt && Date.now() - order.lastAttempt < delay) { failed++; continue }
-    let result: ReplayResult = 'retry'
+    let result: ReplayResult = { retry: '' }
     try { result = await submitFn(order.payload, order) } catch (e) { console.warn('[offline-queue] no answer, will retry:', e) }
     if (result === 'ok') { await removeOrder(order.id); replayed++; continue }
     failed++
-    const reason = result === 'retry' ? undefined : result.rejected
+    const outcome = 'rejected' in result ? { rejected: result.rejected, refused: result.rejected } : { lastError: result.retry }
     try {
-      await patchOrder(order.id, o => ({ ...o, attempts: o.attempts + 1, lastAttempt: Date.now(), ...(reason ? { rejected: reason } : {}) }))
+      await patchOrder(order.id, o => ({ ...o, attempts: o.attempts + 1, lastAttempt: Date.now(), ...outcome }))
     } catch (e) {
       // the bill is still in the queue; go on with the next one
       console.warn('[offline-queue] could not update the retry count:', e)

@@ -2,7 +2,7 @@
 
 import { useLang } from '@/contexts/LanguageContext'
 import { say, t, type PosWord } from '@/lib/pos-i18n'
-import { reasonWord, useStuckBills, type StuckArgs, type StuckSummary } from '@/components/pos/terminal/useStuckBills'
+import { canRemove, canSellAgain, isOldFormat, reasonOf, reasonWord, useStuckBills, type StuckArgs, type StuckSummary } from '@/components/pos/terminal/useStuckBills'
 import { Dialog } from '@/components/pos/look/Dialog'
 import { num } from '@/components/pos/look/words'
 import css from '@/app/pos/look.module.css'
@@ -23,14 +23,14 @@ export function NewStuckBills({ shopId }: { shopId: string | null }) {
           <div className={css.card}>
             {w('stuckIntro')}
             <ol style={{ listStyle: 'decimal', paddingLeft: 20 }}>
-              {(['stuck1', 'stuck2', 'stuck3', 'stuck4'] as const).map(k => <li key={k}>{w(k)}</li>)}
+              {(['stuck1', 'stuck2'] as const).map(k => <li key={k}>{w(k)}</li>)}
             </ol>
           </div>
           {s.note && <div role="alert" className={css.alert}>{say(s.note, lang)}</div>}
           {s.stuck.map(o => {
             const args = ((o.payload.args ?? o.payload) as StuckArgs) || {}
             const sum = (o.payload.summary ?? {}) as StuckSummary
-            const oldFormat = o.payload.fn !== 'checkout_order'
+            const oldFormat = isOldFormat(o), reason = reasonOf(o)
             const extra = [
               args.p_table_number && w('tableN', { n: args.p_table_number }),
               args.p_customer_name && w('customerN', { n: args.p_customer_name }),
@@ -52,7 +52,10 @@ export function NewStuckBills({ shopId }: { shopId: string | null }) {
                   {extra && <div>{extra}</div>}
                   {typeof sum.received === 'number' && <div>{w('receivedN', { n: num(sum.received) })}</div>}
                 </div>
-                <div className={`${css.bad} ${css.wrap}`}>{w('causeIs')} {w(reasonWord(o.rejected ?? ''))} {o.rejected && <span className={css.sec}>({o.rejected})</span>}</div>
+                <div className={`${css.bad} ${css.wrap}`}>{w('causeIs')} {w(reasonWord(reason))} {reason && <span className={css.sec}>({reason})</span>}</div>
+                {canSellAgain(o) ? !oldFormat && (
+                  <ol start={3} style={{ listStyle: 'decimal', paddingLeft: 20 }}><li>{w('stuck3')}</li><li>{w('stuck4')}</li></ol>
+                ) : !oldFormat && <div className={`${css.strong} ${css.wrap}`}>{w('stuckWait')}</div>}
                 {s.removing === o.id ? (<>
                   <form onSubmit={e => { e.preventDefault(); void s.confirmRemove(o.id) }}>
                   <input className={css.field} type="password" inputMode="numeric" maxLength={4} autoFocus value={s.pin} aria-label={w('managerPin')} placeholder={w('managerPin')}
@@ -65,7 +68,7 @@ export function NewStuckBills({ shopId }: { shopId: string | null }) {
                 </>) : (
                   <div className={css.two}>
                     <button className={css.btnMain} onClick={() => void s.sendAgain(o.id)}>{w('sendAgain')}</button>
-                    <button className={css.btn} onClick={() => s.askRemove(o.id)}>{w('soldAgain')}</button>
+                    {canRemove(o) && <button className={css.btn} onClick={() => s.askRemove(o.id)}>{w(oldFormat ? 'removeStuck' : 'soldAgain')}</button>}
                   </div>
                 )}
               </div>

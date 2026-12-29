@@ -30,6 +30,17 @@ export function reasonWord(text: string): PosWord {
   return 'whyOther'
 }
 
+/** What the server last said about a bill; '' = it never answered. */
+export const reasonOf = (o: OfflineOrder) => o.rejected ?? o.lastError ?? o.refused ?? ''
+
+/** Only a bill the server surely does not have. One without an answer may be in the system already: selling it again counts it twice. */
+export const canSellAgain = (o: OfflineOrder) => !!(o.rejected || o.refused) || /Could not find the function|shop not found/.test(o.lastError ?? '')
+
+/** A practice bill of an old version, never a real sale. */
+export const isOldFormat = (o: OfflineOrder) => o.payload.fn !== 'checkout_order'
+
+export const canRemove = (o: OfflineOrder) => canSellAgain(o) || isOldFormat(o)
+
 const REMOVED_KEY = 'alan_removed_offline_bills'
 
 // The remove button deletes the only copy of the bill, so keep a note of what was removed and by whom.
@@ -73,6 +84,8 @@ export function useStuckBills(shopId: string | null) {
 
   async function confirmRemove(id: string) {
     if (busy) return
+    const target = stuck.find(o => o.id === id)
+    if (!target || !canRemove(target)) { setRemoving(null); setNote(msg('stuckWait')); return }
     if (!shopId || !/^\d{4}$/.test(pin)) { setNote(msg('testPinNeed')); return }
     setBusy(true); setNote(null)
     try {
@@ -83,8 +96,7 @@ export function useStuckBills(shopId: string | null) {
       }
       const manager = ((data ?? []) as { name: string; role: string }[]).find(e => e.role === 'manager' || e.role === 'owner')
       if (!manager) { setNote(msg('notMgrPin')); return }
-      const target = stuck.find(o => o.id === id)
-      if (target) noteRemoved(target, manager.name)
+      noteRemoved(target, manager.name)
       await removeOrder(id)
       setRemoving(null)
       await refresh()

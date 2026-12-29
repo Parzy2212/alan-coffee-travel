@@ -272,6 +272,13 @@ export default function POSClient() {
   }, [refused, mounted])
 
 
+  // unsent bills live only on this device: ask the browser not to clear them when the disk is nearly full
+  useEffect(() => {
+    navigator.storage?.persist?.().then(
+      kept => { if (!kept) console.warn('[POS] the browser may clear the storage of this device') },
+      e => console.warn('[POS] storage.persist failed:', e))
+  }, [])
+
   // Replay offline queue when back online or SW triggers it
   useEffect(() => {
     if (!online || !shopId) return
@@ -287,10 +294,11 @@ export default function POSClient() {
         // read-only, lock, deadlock and timeout classes are temporary. No Postgres code (gateway page, captive portal,
         // PostgREST's own PGRST errors) = try later; StuckBillsBanner shows the bill if that drags on.
         // not a refusal of the bill: the device lost its sign-in (e.g. a token refresh failed); it sends by itself once signed in again
-        if (isNotShopStaff(error.message)) return 'retry'
+        if (isNotShopStaff(error.message)) return { retry: error.message }
         const code = (error as { code?: string }).code ?? ''
+        if (code.startsWith('PGRST')) return { retry: error.message }
         const refused = /^[0-9A-Z]{5}$/.test(code) && !/^(08|25|40|53|55|57|58|XX)/.test(code) && status !== 408 && status !== 429
-        return refused ? { rejected: error.message } : 'retry'
+        return refused ? { rejected: error.message } : { retry: '' }
       }).catch(e => console.warn('[POS] offline queue replay failed:', e)).finally(() => { running = false; window.dispatchEvent(new Event('alan:queue-changed')) })
     }
     replay()
