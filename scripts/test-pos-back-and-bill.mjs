@@ -35,8 +35,14 @@ for (const look of ['new', 'classic']) {
     const cash = p.getByText(look === 'new' ? 'ยอดที่ต้องรับ' : 'รับชำระเงิน').first(), here = () => new URL(p.url()).pathname === '/pos'
     const back = async () => { await p.evaluate(() => { history.back() }); await p.waitForTimeout(700) }
     await item(p, look, 'ครัวซองต์').click(); await p.waitForTimeout(300)
-    await item(p, look, 'ลาเต้').click(); await p.waitForTimeout(400); await back()
+    await item(p, look, 'ลาเต้').click(); await p.waitForTimeout(400)
+    // a step added without a tap is one the browser may skip, and the next Back would then leave the till
+    await p.evaluate(() => { window.steps = 0; const push = history.pushState.bind(history); history.pushState = (...a) => { window.steps++; return push(...a) } })
+    await back()
     ok('Back closes the drink options, the bill stays', here() && await p.evaluate(() => JSON.parse(localStorage.getItem('pos_cart')).length) === 1 && await item(p, look, 'ครัวซองต์').isVisible())
+    await back()
+    ok('a second Back with no tap between stays on the till', here())
+    ok('Back adds no step of its own', await p.evaluate(() => window.steps) === 0, String(await p.evaluate(() => window.steps)))
     if (look === 'new') {
       await p.getByRole('button', { name: /^ดูบิล/ }).click(); await p.locator('aside').waitFor(); await back()
       ok('Back closes the open bill', here() && !await p.locator('aside').isVisible())

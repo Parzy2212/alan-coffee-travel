@@ -27,7 +27,7 @@ export async function recoverSending(): Promise<'none' | 'kept' | 'failed'> {
   const bill = readSending()
   if (!bill) return 'none'
   try {
-    await enqueueOrder({ ...bill.payload, args: { ...bill.payload.args, p_queue_number: nextOfflineQueueNumber() } }, bill.id)
+    await enqueueOrder({ ...bill.payload, args: { ...bill.payload.args, p_queue_number: nextOfflineQueueNumber() } }, bill.id, true)
     localStorage.removeItem('pos_cart')
   } catch (e) {
     console.error('payment: the bill without an answer could not be put with the waiting bills', e)

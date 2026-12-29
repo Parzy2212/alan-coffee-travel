@@ -2,8 +2,9 @@ import { useEffect, useRef } from 'react'
 
 // Back gives no time to ask or to close anything, so there is one more step under the page with the same address: Back
 // lands there first. Every step above it is marked, so there is only one.
-export function layFloor() {
-  if (window.history.state?.backStep === 'page') return
+export function layFloor(e?: Event) {
+  // the Escape that Back itself sends is no tap of a person: a step laid for it would let the next Back leave
+  if (e?.isTrusted === false || window.history.state?.backStep === 'page') return
   window.history.replaceState({ backStep: 'floor' }, '')
   window.history.pushState({ backStep: 'page' }, '')
 }

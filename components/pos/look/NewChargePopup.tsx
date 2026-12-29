@@ -36,7 +36,7 @@ export function NewChargePopup(props: ChargeProps) {
 
   const confirmText = loading ? t('saving', lang)
     : method === 'cash' ? (!entered ? t('enterAmount', lang) : changeAmt < 0 ? t('notEnough', lang) : changeAmt > 0 ? t('gotCashChange', lang, { n: num(changeAmt) }) : t('gotCash', lang))
-    : method === 'transfer' && !c.selectedBank ? t('pickBank', lang)
+    : method === 'transfer' && !c.selectedBank && c.banksLoaded ? t('pickBank', lang)
     : method === 'split' ? (c.splitTotal < finalTotal ? t('notEnough', lang) : c.splitXferNum > finalTotal ? t('transferOver', lang) : changeAmt > 0 ? t('gotCashChange', lang, { n: num(changeAmt) }) : t('gotCash', lang))
     : t('moneyIn', lang)
 

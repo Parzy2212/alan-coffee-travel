@@ -11,7 +11,7 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 let bad = 0
 const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, extra); if (!ok) bad++ }
 const browser = await chromium.launch({ channel: 'msedge' })
-const M = { new: { qr: /^QR โค้ด$/, transfer: /^โอน$/, split: /^จ่ายสองแบบ$/ }, classic: { qr: /QR Code/, transfer: /โอนเงิน/, split: /แยกบิล/ } }
+const M = { new: { cash: /^เงินสด$/, qr: /^QR โค้ด$/, transfer: /^โอน$/, split: /^จ่ายสองแบบ$/ }, classic: { cash: /💵 เงินสด/, qr: /QR Code/, transfer: /โอนเงิน/, split: /แยกบิล/ } }
 
 async function open(look, opts = {}) {
   const x = await openPos(browser, APP, { look, size: { width: 1366, height: 768 }, ...opts }), p = x.page
@@ -51,17 +51,27 @@ async function run(look) {
   check(`${look}: no page errors`, !a.errors.length, a.errors.join(' | '))
   await a.context.close()
 
-  if (look === 'new') {
-    const n = await open(look)
-    await n.pay(); await n.p.waitForTimeout(500); n.state.down = true; await n.context.setOffline(true); await n.p.waitForTimeout(2500)
-    const usual = n.p.getByText('รับเงินได้ตามปกติ'), check1 = n.p.getByText(/ไม่มีเน็ต.*เงินเข้า/)
-    check('no internet, cash: take money as usual', await usual.count() === 1)
-    for (const m of ['qr', 'transfer']) { await n.method(m).click(); await n.p.waitForTimeout(200); check(`no internet, ${m}: says to check the money, not "as usual"`, await usual.count() === 0 && await check1.count() === 1) }
-    await n.shot('no-net-transfer')
-    await n.method('split').click(); await n.p.locator('input[type=number]').nth(1).fill('18000')
-    check('no internet, two ways: says to check the money', await usual.count() === 0 && await check1.count() === 1)
-    await n.context.close()
+  const n = await open(look)
+  await n.pay()
+  const scan = n.p.getByText('ให้ลูกค้าสแกน แล้วดูว่าเงินเข้าก่อนกดยืนยัน'), transfer = n.p.getByText('ให้ลูกค้าโอนเข้าบัญชีนี้ แล้วดูว่าเงินเข้าก่อนกดยืนยัน')
+  await n.method('qr').click(); await n.p.waitForTimeout(300)
+  check(`${look}: QR: says to check that the money arrived`, await scan.count() === 1)
+  await n.method('transfer').click(); await n.p.waitForTimeout(300)
+  check(`${look}: transfer: says to check that the money arrived`, await transfer.count() === 1)
+  await n.shot('transfer')
+  await n.p.locator('button', { hasText: M[look].cash }).last().click()
+  n.state.down = true; await n.context.setOffline(true); await n.p.waitForTimeout(2500)
+  const usual = n.p.getByText('รับเงินได้ตามปกติ'), check1 = n.p.getByText(/ไม่มีเน็ต.*เงินเข้า/)
+  if (look === 'new') check('no internet, cash: take money as usual', await usual.count() === 1)
+  check(`${look}: no internet, cash: nothing about the bank`, await check1.count() === 0)
+  for (const m of ['qr', 'transfer']) {
+    await n.method(m).click(); await n.p.waitForTimeout(200)
+    check(`${look}: no internet, ${m}: says to check the money, not "as usual"`, await usual.count() === 0 && await check1.count() === 1 && await (m === 'qr' ? scan : transfer).count() === 1)
+    await n.shot(`no-net-${m}`)
   }
+  await n.method('split').click(); await n.p.locator('input[type=number]').nth(1).fill('18000')
+  check(`${look}: no internet, two ways: says to check the money`, await usual.count() === 0 && await check1.count() === 1)
+  await n.context.close()
 }
 await Promise.all(['new', 'classic'].map(l => run(l).catch(e => check(`${l}: finished`, false, String(e).slice(0, 500)))))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)

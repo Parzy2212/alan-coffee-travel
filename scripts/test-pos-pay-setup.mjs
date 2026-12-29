@@ -60,6 +60,15 @@ async function run(look) {
   const never = await open(look, { hold: { get_site_settings: new Promise(() => {}) } })
   await never.pay(); await never.p.waitForTimeout(400)
   check(`${look}: not known yet: all four stay open`, await never.on() === 'cash,qr,transfer,split', await never.on())
+  never.state.down = true; await never.context.setOffline(true)
+  await never.method('transfer').click(); await never.p.waitForTimeout(400)
+  if (SHOTS) for (const width of [1366, 390]) { await never.p.setViewportSize({ width, height: width === 390 ? 844 : 768 }); await never.p.waitForTimeout(300); await never.p.screenshot({ path: `${SHOTS}/transfer-never-${look}-${width}.png` }) }
+  await never.p.setViewportSize({ width: 1366, height: 768 })
+  const ready = await confirm(never.p, look).isEnabled().catch(() => false)
+  check(`${look}: not known yet: a transfer can be confirmed, no account to choose is asked`, ready && !await never.p.getByText('เลือกธนาคารก่อน').count(), await never.p.locator('button:disabled').allInnerTexts().then(t => t.join('|')))
+  if (ready) await confirm(never.p, look).click()
+  await never.p.waitForFunction(() => JSON.parse(localStorage.getItem('pos_cart') ?? '[]').length === 0, null, { timeout: 5000 }).catch(() => {})
+  check(`${look}: not known yet: the transfer is kept on this device`, await never.p.evaluate(() => JSON.parse(localStorage.getItem('pos_cart') ?? '[]').length) === 0)
   await never.context.close()
 }
 await Promise.all(['new', 'classic'].map(l => run(l).catch(e => check(`${l}: finished`, false, String(e).slice(0, 500)))))

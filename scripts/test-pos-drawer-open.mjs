@@ -34,6 +34,12 @@ async function drawer(browser, look, lang, session) {
     const refuse = message => answer({ code: '22023', message }, 400)
     if (fn === 'cash_session_state') { await new Promise(ok => setTimeout(ok, d.wait)); return answer({ session: d.session, carried_over: d.cash, cash_since_count: d.cash - 500000, carried_from: COUNTED, movements: d.moves, sales: { bills: 1, void_bills: 0, by_method: { cash: { bills: 1 } }, total: 50000 }, result: d.result }) }
     calls.push({ fn, args })
+    await new Promise(ok => setTimeout(ok, d.saveWait ?? 0))
+    if (d.elsewhere) { // another device changed the shift before this arrived
+      const { message, session, result } = d.elsewhere
+      d.elsewhere = null; d.session = session; d.result = result
+      return refuse(message)
+    }
     if (fn === 'cash_session_open') {
       if (args.p_opening_cash !== d.cash && !args.p_reason) return refuse('REASON_REQUIRED')
       d.session = { id: 's1', status: 'open', opened_at: '2026-01-02T01:00:00Z', opened_by: 'Noi', opening_cash: args.p_opening_cash, carried_over: d.cash, opening_reason: args.p_reason, counted_at: null, counted_by: null }
@@ -116,11 +122,11 @@ const queue = (p, bill) => p.evaluate(bill => new Promise((done, fail) => {
 }), bill)
 const BILL = { id: 'aaaaaaaa-0000-4000-8000-0000000000b1', createdAt: Date.now(), attempts: 0, lastAttempt: null, payload: { fn: 'checkout_order', args: { p_cart: [{ recipe_id: RECIPES[2].id, qty: 1, customization: null }], p_expected_total: 28000, p_payment_method: 'cash', p_amount_received: 28000, p_discount_lak: 0 } } }
 async function counting(browser, look) {
-  const { x, p, box, calls, pad } = await drawer(browser, look, 'th', { id: 's1', status: 'open', opened_at: '2026-01-02T01:00:00Z', opened_by: 'Noi', opening_cash: 500000, carried_over: 500000, opening_reason: null, counted_at: null, counted_by: null })
+  const { x, p, box, d, calls, pad } = await drawer(browser, look, 'th', { id: 's1', status: 'open', opened_at: '2026-01-02T01:00:00Z', opened_by: 'Noi', opening_cash: 500000, carried_over: 500000, opening_reason: null, counted_at: null, counted_by: null })
   await box.getByRole('button', { name: /นับเงิน/ }).first().click()
   await pad('528000'); await box.getByRole('button', { name: /PIN/ }).first().click(); await pad('1111')
   const confirm = box.getByRole('button', { name: 'ยืนยันยอดที่นับ' }), counted = () => calls.filter(c => c.fn === 'cash_session_count')
-  return { x, p, box, calls, confirm, counted, done: () => confirm.waitFor({ state: 'detached' }) }
+  return { x, p, box, d, calls, confirm, counted, done: () => confirm.waitFor({ state: 'detached' }) }
 }
 async function waitingBill(browser, look) {
   const { x, p, box, calls, confirm, counted, done } = await counting(browser, look)
@@ -308,6 +314,50 @@ async function report(browser) {
   }
 }
 
+// Escape and the Back button close the drawer window as its close button does: not while it is saving
+async function closingKeys(browser, look) {
+  const { x, p, box, d, pad } = await drawer(browser, look, 'th', null)
+  const reopen = async () => { await p.getByRole('button', { name: W.th.shift }).first().click(); await box.getByText('500,000').first().waitFor() }
+  const gone = () => box.waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false)
+  await box.getByText('500,000').first().waitFor()
+  await p.keyboard.press('Escape')
+  check(`${look}: Escape closes the drawer window`, await gone())
+  if (!await box.count()) await reopen()
+  await p.evaluate(() => history.back())
+  check(`${look}: Back closes the drawer window and stays on the till`, await gone() && new URL(p.url()).pathname === '/pos', p.url())
+  if (!await box.count()) await reopen()
+  await box.getByRole('button', { name: /PIN/ }).last().click(); await pad('1111')
+  d.saveWait = 2500
+  await box.getByRole('button', { name: 'เริ่มกะ' }).click(); await p.waitForTimeout(400); await p.keyboard.press('Escape'); await p.waitForTimeout(300)
+  check(`${look}: Escape does nothing while the drawer is saving`, await box.isVisible())
+  await x.context.close()
+}
+
+// the shift was changed on another device: what was typed for the old one is gone, and no PIN stays behind
+async function changedElsewhere(browser, look) {
+  const open = { id: 's1', status: 'open', opened_at: '2026-01-02T01:00:00Z', opened_by: 'Noi', opening_cash: 500000, carried_over: 500000, opening_reason: null, counted_at: null, counted_by: null }
+  const a = await counting(browser, look)
+  a.d.elsewhere = { message: 'NO_OPEN_SESSION', session: null, result: null }
+  await a.confirm.click()
+  await a.box.getByText(/ยังไม่ได้เปิดกะ หรือกะนี้นับเงินไปแล้ว/).waitFor(); await a.box.getByText('500,000').first().waitFor()
+  await shot(a.p, `shift-closed-elsewhere-${look}`)
+  const start = a.box.getByRole('button', { name: /^(ต่อไป|เริ่มกะ)/ }).last()
+  const amountFirst = await a.box.getByRole('button', { name: /^เริ่มกะ/ }).count() === 0
+  await start.click(); await a.p.waitForTimeout(500)
+  check(`${look}: closed elsewhere: back to the amount, and one tap opens no shift`, amountFirst && !a.calls.some(c => c.fn === 'cash_session_open'), JSON.stringify(a.calls))
+  await a.x.context.close()
+
+  const b = await counting(browser, look)
+  b.d.elsewhere = { message: 'ALREADY_COUNTED', session: { ...open, status: 'counted', counted_at: '2026-01-02T09:00:00Z', counted_by: 'Noi' }, result: { counted: 528000, expected: 528000, difference: 0, cash_before_open: 0, cash_sales: 28000, paid_out: 0, paid_in: 0, recounts: 0 } }
+  await b.confirm.click()
+  await b.box.getByText(/กะนี้นับเงินไปแล้ว ถ้านับผิด/).waitFor()
+  const alone = b.box.getByRole('button', { name: /อยู่คนเดียว/ })
+  const counted = await alone.waitFor({ timeout: 4000 }).then(() => true, () => false)
+  if (counted) { await alone.click(); await b.p.waitForTimeout(500) }
+  check(`${look}: counted elsewhere: the count is shown and closing asks for the PIN again`, counted && !b.calls.some(c => c.fn === 'cash_session_close'), JSON.stringify(b.calls))
+  await b.x.context.close()
+}
+
 const browser = await launch()
 const run = (name, job) => job().catch(e => check(name, false, String(e).slice(0, 500)))
 for (const [look, lang] of [['new', 'th'], ['classic', 'th'], ['new', 'lo'], ['new', 'en']]) await run(`${look} ${lang}: opening`, () => opening(browser, look, lang))
@@ -315,6 +365,8 @@ for (const look of ['new', 'classic']) await run(`${look}: slow answer and old r
 for (const look of ['new', 'classic']) await run(`${look}: count with a waiting bill`, () => waitingBill(browser, look))
 for (const look of ['new', 'classic']) await run(`${look}: count with a refused bill`, () => refusedBill(browser, look))
 for (const look of ['new', 'classic']) await run(`${look}: count with unreadable storage`, () => unreadableQueue(browser, look))
+for (const look of ['new', 'classic']) await run(`${look}: drawer keys`, () => closingKeys(browser, look))
+for (const look of ['new', 'classic']) await run(`${look}: shift changed elsewhere`, () => changedElsewhere(browser, look))
 for (const look of ['new', 'classic']) await run(`${look}: closing`, () => closing(browser, look))
 for (const look of ['new', 'classic']) await run(`${look}: lost answer`, () => lostAnswer(browser, look))
 for (const look of ['new', 'classic']) await run(`${look} th: deposit`, () => deposit(browser, look, 'th'))

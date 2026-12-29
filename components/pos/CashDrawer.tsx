@@ -2,7 +2,7 @@
 
 // Cash drawer, classic look. State and actions are in useCashDrawer, shared with the new look.
 
-import { useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { isAutoPrintOn } from '@/lib/thermal-printer'
 import { say, t } from '@/lib/pos-i18n'
 import { HeldAtClose, type HeldForClose } from '@/components/pos/HeldAtClose'
@@ -27,6 +27,12 @@ export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; h
     session, carried, differs, result, sales, moves,
   } = useCashDrawer(shopId)
   const overlayRef = useRef<HTMLDivElement>(null)
+  // Escape, which Back sends too, does what the close button does
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onClose() }
+    document.addEventListener('keydown', h)
+    return () => document.removeEventListener('keydown', h)
+  }, [busy, onClose])
 
   // ── small building blocks ──────────────────────────────────────────────
   const label = (text: string) => <div style={{ fontSize: 11, color: MUTED, marginBottom: 5 }}>{text}</div>

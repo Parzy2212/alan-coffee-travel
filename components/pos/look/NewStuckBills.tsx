@@ -2,7 +2,7 @@
 
 import { useLang } from '@/contexts/LanguageContext'
 import { say, t, type PosWord } from '@/lib/pos-i18n'
-import { canRemove, canSellAgain, isOldFormat, reasonOf, reasonWord, useStuckBills, type StuckArgs, type StuckSummary } from '@/components/pos/terminal/useStuckBills'
+import { canRemove, canSellAgain, isOldFormat, reasonOf, reasonWordOf, useStuckBills, type StuckArgs, type StuckSummary } from '@/components/pos/terminal/useStuckBills'
 import { Dialog } from '@/components/pos/look/Dialog'
 import { num } from '@/components/pos/look/words'
 import css from '@/app/pos/look.module.css'
@@ -52,11 +52,11 @@ export function NewStuckBills({ shopId }: { shopId: string | null }) {
                   {extra && <div>{extra}</div>}
                   {typeof sum.received === 'number' && <div>{w('receivedN', { n: num(sum.received) })}</div>}
                 </div>
-                <div className={`${css.bad} ${css.wrap}`}>{w('causeIs')} {w(reasonWord(reason))} {reason && <span className={css.sec}>({reason})</span>}</div>
+                <div className={`${css.bad} ${css.wrap}`}>{w('causeIs')} {w(reasonWordOf(o))} {reason && <span className={css.sec}>({reason})</span>}</div>
                 {canSellAgain(o) ? !oldFormat && (
                   <ol start={3} style={{ listStyle: 'decimal', paddingLeft: 20 }}><li>{w('stuck3')}</li><li>{w('stuck4')}</li></ol>
                 ) : !oldFormat && <div className={`${css.strong} ${css.wrap}`}>{w('stuckWait')}</div>}
-                {s.removing === o.id ? (<>
+                {s.removing === o.id && canRemove(o) ? (<>
                   <form onSubmit={e => { e.preventDefault(); void s.confirmRemove(o.id) }}>
                   <input className={css.field} type="password" inputMode="numeric" maxLength={4} autoFocus value={s.pin} aria-label={w('managerPin')} placeholder={w('managerPin')}
                     onChange={e => s.setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} />

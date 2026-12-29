@@ -123,13 +123,19 @@ export function useCashDrawer(shopId: string | null) {
     try {
       const { data, error } = await authClient.rpc(fn, args)
       if (error) {
+        // The shift was changed on another device: what was typed for the old one must not go into the new one,
+        // and the screen starts again from what the server has
+        const moved = /SESSION_ALREADY_OPEN|NO_OPEN_SESSION|NOT_COUNTED|ALREADY_COUNTED|already counted/.test(error.message)
         // REASON_REQUIRED when opening: a sale came in after the amount was offered. The PIN goes too, so that
         // a second tap cannot open the shift with an amount nobody counted. The form is away until the new amount
         // is here, so that it cannot replace what is being typed.
         if (fn === 'cash_session_open' && error.message.includes('REASON_REQUIRED')) {
           resetInputs('main'); setSt(null); setErr(msg('errOpenChanged'))
-        } else setErr(drawerErrorText(error.message))
-        if (/REASON_REQUIRED|SESSION_ALREADY_OPEN|NO_OPEN_SESSION|NOT_COUNTED|ALREADY_COUNTED|already counted/.test(error.message)) void load()
+        } else {
+          if (moved) { resetInputs('main'); setSt(null); counterPin.current = '' }
+          setErr(drawerErrorText(error.message))
+        }
+        if (moved || error.message.includes('REASON_REQUIRED')) void load()
         return null
       }
       const r = data as Record<string, unknown> & { ok?: boolean; error?: string; wait?: number; need?: string }

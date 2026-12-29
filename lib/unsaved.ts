@@ -50,7 +50,7 @@ export function useUnsavedGuard() {
     const enter = (e: FocusEvent) => { if (isText(e.target) && !before.has(e.target)) before.set(e.target, typed(e.target)) }
     const leave = (e: BeforeUnloadEvent) => { if (!agreed && unsaved()) e.preventDefault() }
     // laid at the first tap or key, not on arrival: browsers skip steps that a page adds before it is used
-    const key = () => { agreed = false; layFloor() }
+    const key = (e: Event) => { agreed = false; layFloor(e) }
     const back = () => {
       if (window.history.state?.backStep !== 'floor') return
       if (mayLeave()) window.history.back()
@@ -58,7 +58,7 @@ export function useUnsavedGuard() {
     }
     const click = (e: MouseEvent) => {
       agreed = false
-      layFloor()
+      layFloor(e)
       const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href]') : null
       if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
       // the page stays open: a new tab, a download, a phone number, a tab of the back office

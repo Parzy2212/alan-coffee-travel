@@ -21,7 +21,7 @@ export function ChargePopup(props: ChargeProps) {
     banks, banksLoaded, banksFailed, qrNumber, qrName, showExtra, setShowExtra, customer, setCustomer, phone,
     setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg, clearErr, splitCash, setSplitCash,
     splitTransfer, setSplitTransfer, slipRef, setSlipRef, mgrPin, setMgrPin, approvedDiscount, discountAmt,
-    needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk, byBank, xferIn,
+    needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk, pricesRefused, byBank, xferIn,
     pressKey, pick, confirm, canPay, notSet,
   } = useCharge(props)
 
@@ -49,7 +49,7 @@ export function ChargePopup(props: ChargeProps) {
 
   const confirmLabel = loading ? 'กำลังบันทึก...'
     : method === 'cash' && received === '' ? 'กรอกจำนวนเงิน'
-    : method === 'transfer' && !selectedBank ? 'เลือกธนาคารก่อน'
+    : method === 'transfer' && !selectedBank && banksLoaded ? 'เลือกธนาคารก่อน'
     : method === 'split' && splitTotal < finalTotal ? `ขาดอีก ${(finalTotal - splitTotal).toLocaleString('en-US')} ₭`
     : byBank && method !== 'split' ? 'เห็นสลิปแล้ว — ยืนยันรับเงิน'
     : `ยืนยันชำระ ${fmtLak(finalTotal)}`
@@ -396,6 +396,11 @@ export function ChargePopup(props: ChargeProps) {
               </div>
             )}
 
+            {/* a split bill says its own, with the amount */}
+            {(method === 'qr' || method === 'transfer') && (
+              <div style={{ fontSize: 14, color: TEXT_1, textAlign: 'center' }}>{t(method === 'qr' ? 'scanHint' : 'transferHint', 'th')}</div>
+            )}
+
             {byBank && (
               <div>
                 <div style={{ ...overlineV2, marginBottom: 7 }}>เลขอ้างอิงสลิป (ไม่บังคับ)</div>
@@ -414,6 +419,10 @@ export function ChargePopup(props: ChargeProps) {
                   aria-label="PIN ผู้จัดการสำหรับส่วนลด"
                   style={{ ...inputStyleV2, fontFamily: FONT_MONO, letterSpacing: mgrPin ? '0.4em' : undefined }} />
               </div>
+            )}
+
+            {!props.online && byBank && !pricesRefused && !props.isTestMode && !(needsMgrPin && approvedDiscount.current < Math.min(discountAmt, subtotal)) && (
+              <div role="status" style={{ fontSize: 13, color: '#ffd28a', lineHeight: 1.6 }}>{t('payNoNetBank', 'th')}</div>
             )}
 
             {errMsg && (

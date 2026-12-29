@@ -4,7 +4,7 @@
 // They stay on this device until someone deals with them. Shared by both looks.
 
 import { useCallback, useEffect, useState } from 'react'
-import { getPendingOrders, isStuck, removeOrder, retryOrder, type OfflineOrder } from '@/lib/offline-queue'
+import { getPendingOrders, isStuck, isUnsure, removeOrderIf, retryOrder, QUEUE_CHANNEL, type OfflineOrder } from '@/lib/offline-queue'
 import { pinError } from '@/lib/employee-pin'
 import { authClient, isNotShopStaff } from '@/lib/supabase-auth'
 import { msg, type Msg, type PosWord } from '@/lib/pos-i18n'
@@ -33,8 +33,15 @@ export function reasonWord(text: string): PosWord {
 /** What the server last said about a bill; '' = it never answered. */
 export const reasonOf = (o: OfflineOrder) => o.rejected ?? o.lastError ?? o.refused ?? ''
 
+// these words tell staff to sell the bill again or to remove it, which is right only while the refusal is the last word
+const OFFER_REMOVAL: PosWord[] = ['whyDiscount', 'whyTestOff', 'whyOld', 'whyMenuGone']
+export function reasonWordOf(o: OfflineOrder): PosWord {
+  const word = reasonWord(reasonOf(o))
+  return !o.rejected && OFFER_REMOVAL.includes(word) ? 'whyNotYet' : word
+}
+
 /** Only a bill the server surely does not have. One without an answer may be in the system already: selling it again counts it twice. */
-export const canSellAgain = (o: OfflineOrder) => !!(o.rejected || o.refused) || /Could not find the function|shop not found/.test(o.lastError ?? '')
+export const canSellAgain = (o: OfflineOrder) => !!o.rejected || (/Could not find the function|shop not found/.test(o.lastError ?? '') && !isUnsure(o))
 
 /** A practice bill of an old version, never a real sale. */
 export const isOldFormat = (o: OfflineOrder) => o.payload.fn !== 'checkout_order'
@@ -70,7 +77,9 @@ export function useStuckBills(shopId: string | null) {
     void refresh()
     const id = setInterval(refresh, 15000)
     window.addEventListener('alan:queue-changed', refresh)
-    return () => { clearInterval(id); window.removeEventListener('alan:queue-changed', refresh) }
+    const changes = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(QUEUE_CHANNEL)
+    if (changes) changes.onmessage = () => void refresh()
+    return () => { clearInterval(id); window.removeEventListener('alan:queue-changed', refresh); changes?.close() }
   }, [refresh])
 
   async function sendAgain(id: string) {
@@ -96,9 +105,11 @@ export function useStuckBills(shopId: string | null) {
       }
       const manager = ((data ?? []) as { name: string; role: string }[]).find(e => e.role === 'manager' || e.role === 'owner')
       if (!manager) { setNote(msg('notMgrPin')); return }
-      noteRemoved(target, manager.name)
-      await removeOrder(id)
+      // a send may have started while the PIN was typed and checked
+      const removed = await removeOrderIf(id, canRemove)
       setRemoving(null)
+      if (removed) noteRemoved(removed, manager.name)
+      else setNote(msg('stuckWait'))
       await refresh()
       window.dispatchEvent(new Event('alan:queue-changed'))
     } catch {

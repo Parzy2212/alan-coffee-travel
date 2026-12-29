@@ -96,7 +96,8 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   const cashOk = !pricesRefused && (
     (method === 'cash' && received !== '' && receivedNum >= finalTotal) ||
     (method === 'qr' && hasQr) ||
-    (method === 'transfer' && selectedBank !== null) ||
+    // settings never loaded on this device: there is no account to choose, the shop's own is on paper
+    (method === 'transfer' && (selectedBank !== null || !banksLoaded)) ||
     (method === 'split' && (splitXferNum === 0 || hasQr || hasBank) && splitTotal >= finalTotal && splitXferNum <= finalTotal))
 
   // Keyboard shortcuts inside ChargePopup. No dependency list on purpose: the handler is
@@ -238,13 +239,13 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
     if (!args.p_is_test) rememberSending({ id: clientUuid.current, payload: waitingBill() })
 
     // ── Offline: save locally, send when back online ───────────────────────────
-    async function saveOffline() {
+    async function saveOffline(noAnswer: boolean) {
       // sent later it would fall outside the practice window, and the server then keeps it as a real sale (060)
       if (args.p_is_test) { setErr(msg('peOnline')); setLoading(false); return }
       const offlineQueue = nextOfflineQueueNumber()
       try {
         const bill = waitingBill()
-        await enqueueOrder({ ...bill, args: { ...bill.args, p_queue_number: offlineQueue } }, clientUuid.current)
+        await enqueueOrder({ ...bill, args: { ...bill.args, p_queue_number: offlineQueue } }, clientUuid.current, noAnswer)
         forgetSending()
       } catch (e) {
         forgetSending()
@@ -258,7 +259,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
     // navigator.onLine stays true when WiFi is up without internet, or when a virtual adapter
     // (Hyper-V, WSL, VPN) is up, so a network failure or a timeout below also saves offline.
     // The same client_uuid makes the later replay return the bill if the server did get it.
-    if (!navigator.onLine) { await saveOffline(); return }
+    if (!navigator.onLine) { await saveOffline(false); return }
 
     if (!customerId && customer.trim() && phone.trim()) {
       const { data: custData } = await authClient.rpc('upsert_customer', {
@@ -273,7 +274,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
     if (args.p_is_test && !onScreen.current) return
     // the tab that sells now has sent this bill itself; an answer here must not empty the bill it is working on
     if (!stillHere()) return
-    if (error && serverNotReached(status)) { await saveOffline(); return }
+    if (error && serverNotReached(status)) { await saveOffline(true); return }
     if (!args.p_is_test) forgetSending()
     if (error) {
       if (error.message.includes('TEST_MODE_OFF')) onTestModeOff?.()

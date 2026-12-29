@@ -4,7 +4,7 @@
 
 import { useEffect } from 'react'
 import { say, t } from '@/lib/pos-i18n'
-import { canRemove, canSellAgain, isOldFormat, reasonOf, reasonWord, useStuckBills, type StuckArgs, type StuckSummary } from '@/components/pos/terminal/useStuckBills'
+import { canRemove, canSellAgain, isOldFormat, reasonOf, reasonWordOf, useStuckBills, type StuckArgs, type StuckSummary } from '@/components/pos/terminal/useStuckBills'
 
 const RED  = '#e05555'
 const GOLD = '#c9a84c'
@@ -75,14 +75,14 @@ export function StuckBillsBanner({ shopId }: { shopId: string | null }) {
                       {extra && <div>{extra}</div>}
                       {typeof sum.received === 'number' && <div>รับเงินมา {sum.received.toLocaleString('en-US')} LAK</div>}
                     </div>
-                    <div style={{ fontSize: 12, color: '#ff9a9a', marginTop: 6 }}>สาเหตุ: {t(reasonWord(reason), 'th')} {reason ? <span style={{ color: 'rgba(255,255,255,0.4)' }}>({reason})</span> : null}</div>
+                    <div style={{ fontSize: 12, color: '#ff9a9a', marginTop: 6 }}>สาเหตุ: {t(reasonWordOf(o), 'th')} {reason ? <span style={{ color: 'rgba(255,255,255,0.4)' }}>({reason})</span> : null}</div>
                     {!oldFormat && (
                       <div style={{ fontSize: 13, color: '#fff', marginTop: 6, lineHeight: 1.6 }}>
                         {canSellAgain(o) ? <>3. {t('stuck3', 'th')}<br />4. {t('stuck4', 'th')}</> : t('stuckWait', 'th')}
                       </div>
                     )}
 
-                    {removing === o.id ? (
+                    {removing === o.id && canRemove(o) ? (
                       <div style={{ marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                         <input type="password" inputMode="numeric" maxLength={4} autoFocus value={pin} aria-label="PIN ผู้จัดการ" placeholder="PIN ผู้จัดการ"
                           onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
