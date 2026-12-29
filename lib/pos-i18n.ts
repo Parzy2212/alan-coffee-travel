@@ -424,6 +424,8 @@ const LOOK = {
   adderPin:       ['PIN of the person adding', 'PIN ของคนที่ใส่เงิน', 'PIN ຂອງຄົນທີ່ໃສ່ເງິນ'],
   savePayOut:     ['Save pay out', 'บันทึกจ่ายออก', 'ບັນທຶກຈ່າຍອອກ'],
   savePayIn:      ['Save money in', 'บันทึกใส่เงินเข้า', 'ບັນທຶກໃສ່ເງິນເຂົ້າ'],
+  nextPin:        ['Next: enter the PIN', 'ต่อไป: ใส่ PIN', 'ຕໍ່ໄປ: ໃສ່ PIN'],
+  editAmount:     ['Change the amount', 'แก้ยอด', 'ແກ້ຍອດ'],
   goBack:         ['Back', 'ย้อนกลับ', 'ກັບຄືນ'],
   moveWarn:       ['Saved at once and you cannot delete it. A mistake needs the manager PIN to cancel', 'บันทึกทันที ลบเองไม่ได้ ถ้าผิดต้องใช้ PIN ผู้จัดการยกเลิก', 'ບັນທຶກທັນທີ ລຶບເອງບໍ່ໄດ້ ຖ້າຜິດຕ້ອງໃຊ້ PIN ຜູ້ຈັດການຍົກເລີກ'],
   cancelEntry:    ['Cancel an entry (manager PIN)', 'ยกเลิกรายการ (PIN ผู้จัดการ)', 'ຍົກເລີກລາຍການ (PIN ຜູ້ຈັດການ)'],

@@ -80,9 +80,9 @@ async function opening(browser, look, lang) {
   await box.getByText(w.again).waitFor()
   await box.getByText('535,000').first().waitFor()
   await shot(p, `drawer-open-${look}-${lang}`)
-  await start.click(); await box.getByText(w.pin4).first().waitFor()
+  await pinBox.click(); await start.click(); await box.getByText(w.pin4).first().waitFor()
   check(`${tag}: refused, new amount and message shown; a second tap opens nothing because the PIN is empty`, calls.length === 1 && !d.session, JSON.stringify(calls))
-  await pinBox.click(); await pad('1111'); await start.click()
+  await pad('1111'); await start.click()
   await box.getByText('535,000').first().waitFor()
   await p.waitForTimeout(300)
   check(`${tag}: after a new count and PIN the shift opens with the new amount`, d.session?.opening_cash === 535000 && calls.length === 2 && !x.errors.length, JSON.stringify([calls, x.errors]))
@@ -201,9 +201,9 @@ async function lostAnswer(browser, look) {
 }
 
 const D = {
-  th: { manager: 'PIN ผู้จัดการ', payer: 'PIN ของคนที่จ่าย', needManager: 'ใส่ PIN ผู้จัดการ 4 หลัก', wrong: 'PIN ไม่ถูกต้อง', notManager: 'PIN นี้ไม่ใช่ของผู้จัดการ', back: 'ย้อนกลับ', out: /^(จ่ายออก|จ่ายเงินออก)$/, name: DEPOSIT, ice: 'ซื้อน้ำแข็ง', save: /^บันทึก/, notReady: 'ยังบันทึกฝากธนาคารไม่ได้', count: /นับเงิน/, confirm: 'ยืนยันยอดที่นับ', costs: '− จ่ายออก 1 รายการ', cancel: /^ยกเลิกรายการ$|^ยกเลิก$/, doCancel: 'ยกเลิกรายการนี้' },
-  lo: { manager: 'PIN ຜູ້ຈັດການ', payer: 'PIN ຂອງຄົນທີ່ຈ່າຍ', needManager: 'ໃສ່ PIN ຜູ້ຈັດການ 4 ຕົວ', wrong: 'PIN ບໍ່ຖືກຕ້ອງ', notManager: 'PIN ນີ້ບໍ່ແມ່ນຂອງຜູ້ຈັດການ', back: 'ກັບຄືນ', out: 'ຈ່າຍອອກ', name: 'ຝາກທະນາຄານ / ເຈົ້າຂອງເກັບ', ice: 'ຊື້ນ້ຳກ້ອນ', save: /ບັນທຶກ/, notReady: 'ຍັງບັນທຶກການຝາກທະນາຄານບໍ່ໄດ້', count: /ນັບເງິນ/, costs: '− ຈ່າຍອອກ 1 ລາຍການ' },
-  en: { manager: 'Manager PIN', payer: 'PIN of the person paying', needManager: 'Enter the 4-digit manager PIN', wrong: 'Wrong PIN', notManager: 'This PIN is not a manager', back: 'Back', out: 'Pay out', name: 'Bank deposit / owner keeps', ice: 'Ice', save: /^Save/, notReady: 'Bank deposits cannot be saved yet', count: /Count the cash/i, costs: '− Paid out, 1 entries' },
+  th: { manager: 'PIN ผู้จัดการ', payer: 'PIN ของคนที่จ่าย', needManager: 'ใส่ PIN ผู้จัดการ 4 หลัก', wrong: 'PIN ไม่ถูกต้อง', notManager: 'PIN นี้ไม่ใช่ของผู้จัดการ', back: 'ย้อนกลับ', edit: 'แก้ยอด', out: /^(จ่ายออก|จ่ายเงินออก)$/, name: DEPOSIT, ice: 'ซื้อน้ำแข็ง', save: /^บันทึก/, notReady: 'ยังบันทึกฝากธนาคารไม่ได้', count: /นับเงิน/, confirm: 'ยืนยันยอดที่นับ', costs: '− จ่ายออก 1 รายการ', cancel: /^ยกเลิกรายการ$|^ยกเลิก$/, doCancel: 'ยกเลิกรายการนี้' },
+  lo: { manager: 'PIN ຜູ້ຈັດການ', payer: 'PIN ຂອງຄົນທີ່ຈ່າຍ', needManager: 'ໃສ່ PIN ຜູ້ຈັດການ 4 ຕົວ', wrong: 'PIN ບໍ່ຖືກຕ້ອງ', notManager: 'PIN ນີ້ບໍ່ແມ່ນຂອງຜູ້ຈັດການ', back: 'ກັບຄືນ', edit: 'ແກ້ຍອດ', out: 'ຈ່າຍອອກ', name: 'ຝາກທະນາຄານ / ເຈົ້າຂອງເກັບ', ice: 'ຊື້ນ້ຳກ້ອນ', save: /ບັນທຶກ/, notReady: 'ຍັງບັນທຶກການຝາກທະນາຄານບໍ່ໄດ້', count: /ນັບເງິນ/, costs: '− ຈ່າຍອອກ 1 ລາຍການ' },
+  en: { manager: 'Manager PIN', payer: 'PIN of the person paying', needManager: 'Enter the 4-digit manager PIN', wrong: 'Wrong PIN', notManager: 'This PIN is not a manager', back: 'Back', edit: 'Change the amount', out: 'Pay out', name: 'Bank deposit / owner keeps', ice: 'Ice', save: /^Save/, notReady: 'Bank deposits cannot be saved yet', count: /Count the cash/i, costs: '− Paid out, 1 entries' },
 }
 const OPEN = { id: 's1', status: 'open', opened_at: '2026-01-02T01:00:00Z', opened_by: 'Noi', opening_cash: 1000000, carried_over: 1000000, opening_reason: null, counted_at: null, counted_by: null }
 const phone = (p, n) => SHOTS && p.screenshot({ path: `${SHOTS}/${n}.png` })
@@ -220,22 +220,23 @@ async function deposit(browser, look, lang) {
   const listed = () => box.getByRole('button', { name: w.count }).first().waitFor()
   const added = () => calls.filter(c => /_add$/.test(c.fn))
 
-  // a staff PIN typed before the category was chosen is not taken for the manager's
+  // a staff PIN typed for another category is not taken for the manager's
+  const edit = () => box.getByRole('button', { name: w.edit, exact: true }).click(), next = () => box.getByRole('button', { name: /PIN/ }).last().click(), choose = c => box.getByRole('button', { name: c, exact: true }).click()
   await box.getByRole('button', { name: w.out, exact: true }).first().click(); await pad('700000')
-  await box.getByRole('button', { name: /PIN/ }).first().click(); await pad('1111')
-  await box.getByRole('button', { name: w.name, exact: true }).click()
+  await choose(w.ice); await next(); await pad('1111')
+  await edit(); await choose(w.name); await next()
   const managerBox = box.getByRole('button', { name: look === 'classic' ? 'PIN' : w.manager, exact: true })
   check(`${tag}: asks for the PIN of a manager, and for no other`, await managerBox.count() === 1 && await box.getByText(w.manager, { exact: true }).count() === 1 && await box.getByText(w.payer, { exact: true }).count() === 0 && !(await managerBox.innerText()).includes('•'))
   await save(); await box.getByText(w.needManager).waitFor({ timeout: 5000 }).catch(() => {})
   check(`${tag}: without it nothing is sent`, !added().length && await box.getByText(w.needManager).count() === 1, JSON.stringify(calls))
   // the message moved the typing to the manager box: no tap on it is needed
   await pad('1111'); await save(); await box.getByText(w.notManager).waitFor({ timeout: 5000 }).catch(() => {})
-  check(`${tag}: a staff PIN is refused and a manager asked for, the entry stays to try again`, added().length === 1 && !d.moves.length && await box.getByText(w.notManager).count() === 1 && await box.getByText('700,000').count() === 1, JSON.stringify(calls))
+  check(`${tag}: a staff PIN is refused and a manager asked for, the entry stays to try again`, added().length === 1 && !d.moves.length && await box.getByText(w.notManager).count() === 1 && await box.getByText('700,000').count() > 0, JSON.stringify(calls))
   await pad('9999'); await save(); await box.getByText(w.wrong, { exact: true }).waitFor({ timeout: 5000 }).catch(() => {})
   check(`${tag}: a PIN of nobody is called wrong`, added().length === 2 && !d.moves.length && await box.getByText(w.wrong, { exact: true }).count() === 1)
-  await pad(MANAGER); await box.getByRole('button', { name: w.ice, exact: true }).click()
+  await pad(MANAGER); await edit(); await choose(w.ice); await next()
   check(`${tag}: another category asks for the payer again, the manager PIN is gone`, await box.getByText(w.payer, { exact: true }).count() === 1 && await box.getByText(w.manager, { exact: true }).count() === 0)
-  await box.getByRole('button', { name: w.name, exact: true }).click()
+  await edit(); await choose(w.name); await next()
   check(`${tag}: ... also after coming back to the deposit`, !(await managerBox.innerText()).includes('•'))
   await phone(p, `manager-pin-${look}-${lang}`)
   await box.getByRole('button', { name: w.back }).last().click(); calls.length = 0
