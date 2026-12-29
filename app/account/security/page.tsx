@@ -2,7 +2,6 @@ import { AccountLayout } from '@/components/AccountLayout'
 import { PasswordSection } from '@/components/account/PasswordSection'
 import { SessionsSection } from '@/components/account/SessionsSection'
 import { ActivitySection } from '@/components/account/ActivitySection'
-import { DangerZone } from '@/components/account/DangerZone'
 
 export const metadata = { title: 'Security — Alan Cafe OS' }
 
@@ -19,7 +18,6 @@ export default function SecurityPage() {
       <PasswordSection />
       <SessionsSection />
       <ActivitySection />
-      <DangerZone />
     </AccountLayout>
   )
 }
