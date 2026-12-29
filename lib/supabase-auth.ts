@@ -27,9 +27,10 @@ export function storedSession(): Session | null {
 }
 
 // supabase-js leaves an expired session it cannot renew on the device and only returns an error: whoever signs out
-// with no internet would be signed in again as soon as it is back
+// with no internet would be signed in again as soon as it is back.
+// 'local' = this device only. Without it supabase-js ends every session of the account, also the till's in mid-shift
 export async function endSession(): Promise<void> {
-  const { error } = await authClient.auth.signOut()
+  const { error } = await authClient.auth.signOut({ scope: 'local' })
   if (error && storedSession()) localStorage.removeItem(SESSION_KEY)
 }
 
