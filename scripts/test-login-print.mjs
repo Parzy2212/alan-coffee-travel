@@ -101,7 +101,7 @@ async function posRun(look, label, storage, on) {
   await page.getByRole('button', { name: 'เปิด/ปิดกะ' }).click()
   await page.getByRole('button', { name: 'นับเงินปิดกะ' }).click()
   const st = await rpcAs(CASHIER, 'cash_session_state', { p_shop_id: SHOP })
-  await digits(page, ['1', '00', '00', '0']); await L.pin(page, 'first').click(); await digits(page, '1357')
+  await digits(page, ['1', '00', '00', '0']); await page.getByRole('button', { name: 'ต่อไป: ใส่ PIN', exact: true }).click(); await digits(page, '1357')
   await page.getByRole('button', { name: 'ยืนยันยอดที่นับ' }).click()
   const want = on ? 'ยืนยันปิดกะ และพิมพ์ใบสรุป' : 'ยืนยันปิดกะ'
   await page.getByText('ผลการนับ และยืนยัน 2 คน').waitFor()

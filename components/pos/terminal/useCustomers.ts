@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import type { Customer, PosCustomer } from '@/lib/customers'
 import { createCustomer, findCustomerByPhone } from '@/lib/customers'
-import { msg, type Msg } from '@/lib/pos-i18n'
+import { msg, saidOf, type Msg } from '@/lib/pos-i18n'
 
 export interface CustomerSelectorProps {
   shopId?: string | null
@@ -39,7 +39,7 @@ export function useCustomerSearch() {
       setSearched(true)
     } catch (e) {
       setCustomers([]); setSearched(false)
-      setErr(e instanceof Error ? { raw: e.message } : msg('searchFailed'))
+      setErr(saidOf(e))
     }
     setLoading(false)
   }
@@ -82,7 +82,7 @@ export function useAddCustomer({ shopId, onSave, initialPhone = '' }: Omit<AddCu
       if (result) onSave(result)
       else setErr(msg('notSaved'))
     } catch (e) {
-      setErr(e instanceof Error ? { raw: e.message } : msg('wentWrong'))
+      setErr(saidOf(e))
     }
     setSaving(false)
   }

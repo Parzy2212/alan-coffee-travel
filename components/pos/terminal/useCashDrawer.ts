@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from '@/lib/supabase-auth'
+import { authClient, isNotShopStaff } from '@/lib/supabase-auth'
 import { getPendingOrders, isStuck } from '@/lib/offline-queue'
 import { isAutoPrintOn, printSlip } from '@/lib/thermal-printer'
 import { PrintError, printErrorText } from '@/lib/print/print-error'
@@ -20,7 +20,7 @@ export const OUT_CATEGORIES = ['ซื้อน้ำแข็ง', 'ซื้�
 export const IN_CATEGORIES  = ['เติมเงินทอน', 'อื่นๆ']
 
 export function drawerErrorText(text: string): Msg {
-  if (isNotShopStaff(text))                   return { raw: NOT_SHOP_STAFF_TEXT }
+  if (isNotShopStaff(text))                   return msg('errSignedOut')
   if (text.includes('SESSION_ALREADY_OPEN'))  return msg('errOpenAlready')
   if (text.includes('REASON_REQUIRED'))       return msg('errNeedReason')
   if (text.includes('NO_OPEN_SESSION'))       return msg('errNoOpen')
@@ -31,7 +31,7 @@ export function drawerErrorText(text: string): Msg {
   if (text.includes('RECEIVE_PAID_OUT'))      return msg('errFromStock')
   if (/Could not find the function public\.cash_deposit_add/.test(text)) return msg('errDepositNotReady')
   if (/fetch|network|timeout|abort/i.test(text)) return msg('errDrawerNet')
-  return { raw: text }
+  return msg('errUnknown', { d: text })
 }
 
 export function drawerPinErrorText(r: { error?: string; wait?: number; need?: string }): Msg {
@@ -64,6 +64,8 @@ export function useCashDrawer(shopId: string | null) {
   // blocks taps that land before `busy` re-renders the buttons as disabled
   const inFlight = useRef(false)
   const toldUnreadable = useRef(false)
+  // the amount in the box was offered, not typed: the first digit begins a new one
+  const offered = useRef(false)
   // one id per paid-out or paid-in entry, kept until the server says it is saved: when the answer got lost, the next try
   // carries the same id and is not saved again (123). Also after going back and typing it anew
   const entryId = useRef('')
@@ -75,7 +77,7 @@ export function useCashDrawer(shopId: string | null) {
     if (error) { setLoadErr(drawerErrorText(error.message)); return }
     const s = data as DrawerState
     setSt(s)
-    if (!s.session) setAmount(s.carried_over != null ? String(Math.round(s.carried_over)) : '')
+    if (!s.session) { setAmount(s.carried_over != null ? String(Math.round(s.carried_over)) : ''); offered.current = s.carried_over != null }
     if (s.session?.status === 'counted') setField(f => (f === 'amount' ? (counterPin.current ? 'mgr' : 'pin') : f))
   }, [shopId])
 
@@ -88,18 +90,27 @@ export function useCashDrawer(shopId: string | null) {
 
   // a deposit takes the PIN of a manager (141), every other entry the PIN of the person at the drawer
   const pinField: Field = category === DEPOSIT_CATEGORY ? 'mgr' : 'pin'
-  function chooseCategory(c: string) {
-    setCategory(c); setMgrPin('')
-    setField(f => f === 'amount' ? f : c === DEPOSIT_CATEGORY ? 'mgr' : 'pin')
+
+  // The amount and the PIN share one keypad, so they are two steps: first the amount, with no PIN box on the screen, then the
+  // PIN, with the amount shown. Side by side, a PIN typed without tapping its box was added to the amount and saved.
+  const amountStep = field === 'amount'
+  function editAmount() { setPin(''); setMgrPin(''); setErr(null); setField('amount') }
+  /** On the amount step: goes on to the PIN and says true. */
+  function toPin(f: Field): boolean {
+    if (!amountStep) return false
+    setErr(null); setField(f)
+    return true
   }
 
   function press(k: string) {
     const max = field === 'amount' ? 12 : 4
+    const fresh = offered.current && field === 'amount' && k !== '⌫'
+    if (field === 'amount') offered.current = false
     const set = field === 'amount' ? setAmount : field === 'pin' ? setPin : setMgrPin
     set(prev => {
       if (k === '⌫') return prev.slice(0, -1)
       if (field !== 'amount') return (prev + k).slice(0, max)
-      const next = (prev + k).replace(/^0+(?=\d)/, '')
+      const next = (fresh ? k : prev + k).replace(/^0+(?=\d)/, '')
       return next === '00' ? '0' : next.slice(0, max)
     })
   }
@@ -112,13 +123,19 @@ export function useCashDrawer(shopId: string | null) {
     try {
       const { data, error } = await authClient.rpc(fn, args)
       if (error) {
+        // The shift was changed on another device: what was typed for the old one must not go into the new one,
+        // and the screen starts again from what the server has
+        const moved = /SESSION_ALREADY_OPEN|NO_OPEN_SESSION|NOT_COUNTED|ALREADY_COUNTED|already counted/.test(error.message)
         // REASON_REQUIRED when opening: a sale came in after the amount was offered. The PIN goes too, so that
         // a second tap cannot open the shift with an amount nobody counted. The form is away until the new amount
         // is here, so that it cannot replace what is being typed.
         if (fn === 'cash_session_open' && error.message.includes('REASON_REQUIRED')) {
           resetInputs('main'); setSt(null); setErr(msg('errOpenChanged'))
-        } else setErr(drawerErrorText(error.message))
-        if (/REASON_REQUIRED|SESSION_ALREADY_OPEN|NO_OPEN_SESSION|NOT_COUNTED|ALREADY_COUNTED|already counted/.test(error.message)) void load()
+        } else {
+          if (moved) { resetInputs('main'); setSt(null); counterPin.current = '' }
+          setErr(drawerErrorText(error.message))
+        }
+        if (moved || error.message.includes('REASON_REQUIRED')) void load()
         return null
       }
       const r = data as Record<string, unknown> & { ok?: boolean; error?: string; wait?: number; need?: string }
@@ -142,6 +159,7 @@ export function useCashDrawer(shopId: string | null) {
   async function openDrawer() {
     if (amount === '') { setErr(msg('errDrawerAmount')); return }
     if (differs && !reason.trim()) { setErr(msg('errCarried')); return }
+    if (toPin('pin')) return
     if (pin.length !== 4) { setErr(msg('errPin4')); setField('pin'); return }
     const r = await call('cash_session_open', { p_shop_id: shopId, p_pin: pin, p_opening_cash: Number(amount), p_reason: differs ? reason.trim() : null })
     if (r) { resetInputs('main'); await load() }
@@ -151,6 +169,7 @@ export function useCashDrawer(shopId: string | null) {
     if (!amount || Number(amount) <= 0) { setErr(msg('errAmount')); setField('amount'); return }
     if (!category) { setErr(msg('errCategory')); return }
     if (category === 'อื่นๆ' && !note.trim()) { setErr(msg('errOtherDetail')); return }
+    if (toPin(pinField)) return
     const usedPin = pinField === 'mgr' ? mgrPin : pin
     if (usedPin.length !== 4) { setErr(msg(pinField === 'mgr' ? 'errMgrPin4' : 'errPin4')); setField(pinField); return }
     entryId.current ||= crypto.randomUUID()
@@ -178,6 +197,7 @@ export function useCashDrawer(shopId: string | null) {
 
   async function countCash() {
     if (amount === '') { setErr(msg('errCounted0')); setField('amount'); return }
+    if (toPin('pin')) return
     if (pin.length !== 4) { setErr(msg('errCounterPin')); setField('pin'); return }
     // The cash of a bill still waiting on this device is in the drawer, but the server would leave the bill out of this shift.
     try {
@@ -198,6 +218,7 @@ export function useCashDrawer(shopId: string | null) {
 
   async function recount() {
     if (amount === '') { setErr(msg('errRecount')); setField('amount'); return }
+    if (toPin('mgr')) return
     if (mgrPin.length !== 4) { setErr(msg('errMgrPin4')); setField('mgr'); return }
     const r = await call('cash_session_recount', { p_shop_id: shopId, p_manager_pin: mgrPin, p_counted: Number(amount) })
     if (r) { resetInputs('main', 'mgr'); await load() }
@@ -239,7 +260,7 @@ export function useCashDrawer(shopId: string | null) {
   const moves    = st?.movements ?? []
 
   return {
-    st, load, loadErr, view, setView, amount, pin, mgrPin, reason, setReason, note, setNote, category, chooseCategory, pinField, kind, setKind,
+    st, load, loadErr, view, setView, amount, pin, mgrPin, reason, setReason, note, setNote, category, setCategory, pinField, amountStep, editAmount, kind, setKind,
     cancelId, setCancelId, field, setField, busy, err, summary, printMsg, counterPin, resetInputs, press, openDrawer, saveMovement,
     cancelMovement, countCash, recount, closeDrawer, printSummary,
     session, carried, differs, result, sales, moves,

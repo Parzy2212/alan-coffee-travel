@@ -63,7 +63,7 @@ export function TopBar(p: TopBarProps) {
           placeholder={searchLabel} aria-label={searchLabel} />
         {p.searchQuery && <button onClick={() => p.setSearchQuery('')} aria-label={t('clearSearch', lang)}><Icon name="close" /></button>}
       </div>
-      <NewSyncStatus />
+      <NewSyncStatus onOpen={p.onQueue} />
       <button {...explained('queue')} className={css.topBtn} onClick={p.onQueue}>{t('queueShort', lang)}{queueNumber > 0 && <span className={css.count}>{queueNumber}</span>}</button>
       <button {...explained('heldBills')} className={`${css.topBtn} ${css.wideOnly}`} onClick={p.onHeld}>{t('heldBills', lang)}{heldBadge}</button>
       {p.employee && <StaffButton employee={p.employee} onClockOut={p.onClockOut} className={`${css.topBtn} ${css.wideOnly}`} />}
@@ -74,6 +74,7 @@ export function TopBar(p: TopBarProps) {
       <button {...explained('more')} ref={p.moreBtnRef} className={css.topBtn} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-label={t('more', lang)}>
         {/* three dots alone told nobody that practising and reporting are in here */}
         <span className={css.wideOnly}>{t('more', lang)}</span><span className={css.phoneOnly} aria-hidden="true"><Icon name="more" /></span>
+        {p.heldCount > 0 && <span className={`${css.count} ${css.moreCount}`}>{p.heldCount}</span>}
       </button>
 
       {open && (

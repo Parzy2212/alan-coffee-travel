@@ -10,6 +10,7 @@ import { useReprint, useVoid } from '@/components/pos/terminal/useOrderActions'
 import { Dialog } from '@/components/pos/look/Dialog'
 import { useDialog } from '@/components/pos/look/use-dialog'
 import { Icon } from '@/components/pos/look/icons'
+import { WaitingBills } from '@/components/pos/look/WaitingBills'
 import { kip, noteText, PAY_WORD } from '@/components/pos/look/words'
 import css from '@/app/pos/look.module.css'
 
@@ -27,6 +28,7 @@ export function NewOrdersDrawer(p: ComponentProps<typeof OrdersDrawer>) {
           <button className={css.icon} onClick={p.onClose} aria-label={t('close', lang)}><Icon name="close" /></button>
         </div>
         {[p.queueError, ...p.loadErrors].map(msg => msg && <div key={msg} role="alert" className={css.alert} style={{ margin: 12 }}>{msg}</div>)}
+        {p.open && <WaitingBills />}
         <div className={css.part}><span>{t('queueNow', lang)}</span><span>{p.queueEntries.length || ''}</span></div>
         <div className={css.queue}>
           {p.queueEntries.length === 0 && <div className={css.empty}>{t('noQueue', lang)}</div>}

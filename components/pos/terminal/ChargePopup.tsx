@@ -17,12 +17,12 @@ export function ChargePopup(props: ChargeProps) {
   const isSmall = useIsSmall()
   const overlayRef = useRef<HTMLDivElement>(null)
   const {
-    method, setMethod, receiptLang, setReceiptLang, received, setReceived, selectedBank, setSelectedBank,
+    method, setMethod, receiptLang, setReceiptLang, received, exact, selectedBank, setSelectedBank,
     banks, banksLoaded, banksFailed, qrNumber, qrName, showExtra, setShowExtra, customer, setCustomer, phone,
-    setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg, setErrMsg, splitCash, setSplitCash,
+    setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg, clearErr, splitCash, setSplitCash,
     splitTransfer, setSplitTransfer, slipRef, setSlipRef, mgrPin, setMgrPin, approvedDiscount, discountAmt,
-    needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk,
-    pressKey, confirm,
+    needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk, pricesRefused, byBank, xferIn,
+    pressKey, pick, confirm, canPay, notSet,
   } = useCharge(props)
 
   // v2 rule: primary button is a gold outline on transparent/tinted fill, never a solid gold block —
@@ -47,12 +47,11 @@ export function ChargePopup(props: ChargeProps) {
     fontFamily: FONT_MONO, fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: TEXT_2,
   }
 
-  const showSlipRef = method === 'qr' || method === 'transfer'
   const confirmLabel = loading ? 'กำลังบันทึก...'
     : method === 'cash' && received === '' ? 'กรอกจำนวนเงิน'
-    : method === 'transfer' && !selectedBank ? 'เลือกธนาคารก่อน'
+    : method === 'transfer' && !selectedBank && banksLoaded ? 'เลือกธนาคารก่อน'
     : method === 'split' && splitTotal < finalTotal ? `ขาดอีก ${(finalTotal - splitTotal).toLocaleString('en-US')} ₭`
-    : showSlipRef ? 'เห็นสลิปแล้ว — ยืนยันรับเงิน'
+    : byBank && method !== 'split' ? 'เห็นสลิปแล้ว — ยืนยันรับเงิน'
     : `ยืนยันชำระ ${fmtLak(finalTotal)}`
 
   return (
@@ -126,8 +125,8 @@ export function ChargePopup(props: ChargeProps) {
             {/* Method selector — 2x2 grid, all 4 real methods */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               {PAY_METHODS.map((m, i) => (
-                <button key={m.value} onClick={() => { setMethod(m.value); setErrMsg('') }} style={{
-                  padding: '14px', borderRadius: RADIUS.lg, cursor: 'pointer', textAlign: 'left',
+                <button key={m.value} disabled={!canPay[m.value]} onClick={() => { setMethod(m.value); clearErr() }} style={{
+                  padding: '14px', borderRadius: RADIUS.lg, cursor: canPay[m.value] ? 'pointer' : 'not-allowed', opacity: canPay[m.value] ? 1 : 0.4, textAlign: 'left',
                   border: `1px solid ${method === m.value ? STATE_SELECTED_BORDER : BORDER_DEFAULT}`,
                   backgroundColor: method === m.value ? STATE_SELECTED_BG : BG_CARD_ALT,
                   color: method === m.value ? GOLD : TEXT_2,
@@ -141,6 +140,10 @@ export function ChargePopup(props: ChargeProps) {
               ))}
             </div>
 
+            {notSet && method !== 'qr' && method !== 'transfer' && (
+              <div role="note" style={{ fontSize: 13, color: TEXT_2 }}>{t(notSet, 'th')} <a href="/cafe?tab=settings" target="_blank" rel="noopener noreferrer" style={{ color: GOLD, fontWeight: 600 }}>{t('openSettings', 'th')}</a></div>
+            )}
+
             {/* ── CASH ── */}
             {method === 'cash' && (<>
               <div style={{ backgroundColor: BG_CARD_ALT, borderRadius: RADIUS.lg, padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: `1px solid ${BORDER_DEFAULT}` }}>
@@ -152,7 +155,7 @@ export function ChargePopup(props: ChargeProps) {
 
               <div style={{ display: 'flex', gap: 6 }}>
                 {QUICK_AMTS.map(amt => (
-                  <button key={amt} onClick={() => setReceived(String(amt))} style={{
+                  <button key={amt} onClick={() => pick(String(amt))} style={{
                     flex: 1, height: 48, borderRadius: RADIUS.md,
                     border: `1px solid ${received === String(amt) ? STATE_SELECTED_BORDER : BORDER_DEFAULT}`,
                     backgroundColor: received === String(amt) ? STATE_SELECTED_BG : BG_CARD_ALT,
@@ -161,7 +164,7 @@ export function ChargePopup(props: ChargeProps) {
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>{amt / 1000}K</button>
                 ))}
-                <button onClick={() => setReceived(String(Math.ceil(finalTotal)))} style={{
+                <button onClick={() => pick(exact)} style={{
                   flex: 1, height: 48, borderRadius: RADIUS.md,
                   border: `1px solid ${received === String(Math.ceil(finalTotal)) && received !== '' ? STATE_SELECTED_BORDER : BORDER_DEFAULT}`,
                   backgroundColor: received === String(Math.ceil(finalTotal)) && received !== '' ? STATE_SELECTED_BG : BG_CARD_ALT,
@@ -198,41 +201,6 @@ export function ChargePopup(props: ChargeProps) {
                 </div>
               )}
             </>)}
-
-            {/* ── TRANSFER: pick a bank account ── */}
-            {method === 'transfer' && (
-              banksFailed ? (
-                <div role="alert" style={{ padding: 28, textAlign: 'center', color: TEXT_1, fontSize: 13 }}>{t('banksNotLoaded', 'th')}</div>
-              ) : !banksLoaded ? (
-                <div style={{ padding: 28, textAlign: 'center', color: TEXT_2, fontSize: 13 }}>กำลังโหลด...</div>
-              ) : banks.length === 0 ? (
-                <div style={{ padding: '28px 16px', textAlign: 'center', border: `1px dashed ${BORDER_DEFAULT}`, borderRadius: RADIUS.lg, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-                  <div style={{ fontSize: 40 }}>🏦</div>
-                  <div style={{ fontSize: 13, color: TEXT_2 }}>กรุณาเพิ่มธนาคารในตั้งค่า</div>
-                  <a href="/cafe?tab=settings" target="_blank" rel="noopener noreferrer" style={{ color: GOLD, fontSize: 12, textDecoration: 'none', fontWeight: 600, marginTop: 4 }}>⚙️ ไปหน้าตั้งค่า →</a>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {banks.map(bank => (
-                    <button key={bank.id} onClick={() => setSelectedBank(selectedBank === bank.id ? null : bank.id)} style={{
-                      padding: '12px 16px', borderRadius: RADIUS.lg, cursor: 'pointer', textAlign: 'left',
-                      border: `1px solid ${selectedBank === bank.id ? (bank.color || GOLD) : BORDER_DEFAULT}`,
-                      backgroundColor: selectedBank === bank.id ? (bank.color || GOLD) + '18' : BG_CARD_ALT,
-                      display: 'flex', alignItems: 'center', gap: 12, transition: 'all .15s',
-                    }}>
-                      <div style={{ width: 36, height: 36, borderRadius: RADIUS.md, backgroundColor: bank.color || GOLD, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>🏦</div>
-                      <div style={{ flex: 1, textAlign: 'left' }}>
-                        <div style={{ fontSize: 14, fontWeight: 600, color: TEXT_1 }}>{bank.name}</div>
-                        <div style={{ fontSize: 12, color: TEXT_2, marginTop: 2, fontFamily: FONT_MONO }}>
-                          {bank.account_number}{bank.account_name ? ' · ' + bank.account_name : ''}
-                        </div>
-                      </div>
-                      {selectedBank === bank.id && <span style={{ fontSize: 16, color: bank.color || GOLD }}>✓</span>}
-                    </button>
-                  ))}
-                </div>
-              )
-            )}
 
             {/* ── SPLIT ── */}
             {method === 'split' && (
@@ -274,6 +242,41 @@ export function ChargePopup(props: ChargeProps) {
                   backgroundColor: 'rgba(201,168,76,0.10)', color: GOLD, fontSize: 12, fontWeight: 600, cursor: 'pointer',
                 }}>แบ่งครึ่ง</button>
               </div>
+            )}
+
+            {/* ── TRANSFER: pick a bank account ── */}
+            {(method === 'transfer' || (xferIn > 0 && banks.length > 0)) && (
+              banksFailed ? (
+                <div role="alert" style={{ padding: 28, textAlign: 'center', color: TEXT_1, fontSize: 13 }}>{t('banksNotLoaded', 'th')}</div>
+              ) : !banksLoaded ? (
+                <div style={{ padding: 28, textAlign: 'center', color: TEXT_2, fontSize: 13 }}>กำลังโหลด...</div>
+              ) : banks.length === 0 ? (
+                <div style={{ padding: '28px 16px', textAlign: 'center', border: `1px dashed ${BORDER_DEFAULT}`, borderRadius: RADIUS.lg, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                  <div style={{ fontSize: 40 }}>🏦</div>
+                  <div style={{ fontSize: 13, color: TEXT_2 }}>กรุณาเพิ่มธนาคารในตั้งค่า</div>
+                  <a href="/cafe?tab=settings" target="_blank" rel="noopener noreferrer" style={{ color: GOLD, fontSize: 12, textDecoration: 'none', fontWeight: 600, marginTop: 4 }}>⚙️ ไปหน้าตั้งค่า →</a>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {banks.map(bank => (
+                    <button key={bank.id} onClick={() => setSelectedBank(selectedBank === bank.id ? null : bank.id)} style={{
+                      padding: '12px 16px', borderRadius: RADIUS.lg, cursor: 'pointer', textAlign: 'left',
+                      border: `1px solid ${selectedBank === bank.id ? (bank.color || GOLD) : BORDER_DEFAULT}`,
+                      backgroundColor: selectedBank === bank.id ? (bank.color || GOLD) + '18' : BG_CARD_ALT,
+                      display: 'flex', alignItems: 'center', gap: 12, transition: 'all .15s',
+                    }}>
+                      <div style={{ width: 36, height: 36, borderRadius: RADIUS.md, backgroundColor: bank.color || GOLD, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>🏦</div>
+                      <div style={{ flex: 1, textAlign: 'left' }}>
+                        <div style={{ fontSize: 14, fontWeight: 600, color: TEXT_1 }}>{bank.name}</div>
+                        <div style={{ fontSize: 12, color: TEXT_2, marginTop: 2, fontFamily: FONT_MONO }}>
+                          {bank.account_number}{bank.account_name ? ' · ' + bank.account_name : ''}
+                        </div>
+                      </div>
+                      {selectedBank === bank.id && <span style={{ fontSize: 16, color: bank.color || GOLD }}>✓</span>}
+                    </button>
+                  ))}
+                </div>
+              )
             )}
 
             {/* ── QR: nothing extra on the left, code itself lives on the right ── */}
@@ -338,7 +341,8 @@ export function ChargePopup(props: ChargeProps) {
             background: method === 'qr' ? 'radial-gradient(90% 70% at 50% 0%, rgba(201,168,76,0.07), transparent 70%)' : undefined,
           }}>
 
-            {method === 'qr' && (
+            {/* paid in two ways: what the shop has, for the part that is transferred */}
+            {(method === 'qr' || (xferIn > 0 && (!banksLoaded || qrNumber !== ''))) && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
                 {banksFailed ? (
                   <div role="alert" style={{ padding: 28, textAlign: 'center', color: TEXT_1, fontSize: 13 }}>{t('qrNotLoaded', 'th')}</div>
@@ -349,7 +353,7 @@ export function ChargePopup(props: ChargeProps) {
                     {qrFits(qrNumber) ? <QrImage text={qrNumber} label="QR Code" style={{ width: 220 }} /> : <div role="alert" style={{ fontSize: 13, color: TEXT_1 }}>{t('qrTooLong', 'th')}</div>}
                     {qrName && <div style={{ fontSize: 13, color: TEXT_2, fontWeight: 600 }}>{qrName}</div>}
                     <div style={{ fontSize: 11, color: TEXT_2, fontFamily: FONT_MONO, overflowWrap: 'anywhere' }}>{qrNumber}</div>
-                    <div style={{ fontSize: 24, fontWeight: 600, color: GOLD, fontFamily: FONT_MONO, fontVariantNumeric: 'tabular-nums' }}>{fmtLak(finalTotal)}</div>
+                    <div style={{ fontSize: 24, fontWeight: 600, color: GOLD, fontFamily: FONT_MONO, fontVariantNumeric: 'tabular-nums' }}>{fmtLak(xferIn || finalTotal)}</div>
                   </>
                 ) : (
                   <div style={{ padding: '24px 16px', textAlign: 'center', border: `1px dashed ${BORDER_DEFAULT}`, borderRadius: RADIUS.lg, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
@@ -388,10 +392,16 @@ export function ChargePopup(props: ChargeProps) {
                 <div style={overlineV2}>สรุปยอด</div>
                 <div style={{ fontSize: 32, fontWeight: 600, color: GOLD, fontFamily: FONT_MONO }}>{fmtLak(finalTotal)}</div>
                 <div style={{ fontSize: 13, color: TEXT_2 }}>เงินสด {splitCashNum.toLocaleString('en-US')} · โอน {splitXferNum.toLocaleString('en-US')}</div>
+                {xferIn > 0 && <div style={{ fontSize: 14, color: TEXT_1, textAlign: 'center' }}>{t('splitHint', 'th', { n: fmtLak(xferIn) })}</div>}
               </div>
             )}
 
-            {showSlipRef && (
+            {/* a split bill says its own, with the amount */}
+            {(method === 'qr' || method === 'transfer') && (
+              <div style={{ fontSize: 14, color: TEXT_1, textAlign: 'center' }}>{t(method === 'qr' ? 'scanHint' : 'transferHint', 'th')}</div>
+            )}
+
+            {byBank && (
               <div>
                 <div style={{ ...overlineV2, marginBottom: 7 }}>เลขอ้างอิงสลิป (ไม่บังคับ)</div>
                 <input value={slipRef} onChange={e => setSlipRef(e.target.value)} placeholder="เช่น 4 ตัวท้ายของเลขอ้างอิง"
@@ -409,6 +419,10 @@ export function ChargePopup(props: ChargeProps) {
                   aria-label="PIN ผู้จัดการสำหรับส่วนลด"
                   style={{ ...inputStyleV2, fontFamily: FONT_MONO, letterSpacing: mgrPin ? '0.4em' : undefined }} />
               </div>
+            )}
+
+            {!props.online && byBank && !pricesRefused && !props.isTestMode && !(needsMgrPin && approvedDiscount.current < Math.min(discountAmt, subtotal)) && (
+              <div role="status" style={{ fontSize: 13, color: '#ffd28a', lineHeight: 1.6 }}>{t('payNoNetBank', 'th')}</div>
             )}
 
             {errMsg && (

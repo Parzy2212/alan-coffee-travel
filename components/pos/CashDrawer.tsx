@@ -2,9 +2,9 @@
 
 // Cash drawer, classic look. State and actions are in useCashDrawer, shared with the new look.
 
-import { useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { isAutoPrintOn } from '@/lib/thermal-printer'
-import { say } from '@/lib/pos-i18n'
+import { say, t } from '@/lib/pos-i18n'
 import { HeldAtClose, type HeldForClose } from '@/components/pos/HeldAtClose'
 import { DRAWER_KEYS, IN_CATEGORIES, OUT_CATEGORIES, useCashDrawer, type Field } from '@/components/pos/terminal/useCashDrawer'
 import { DEPOSIT_CATEGORY, splitPaidOut, METHOD_LABEL, cashBeforeOpen, dateTime, fmt, sign, time } from '@/lib/print/shift-summary'
@@ -21,15 +21,21 @@ const LINE  = 'rgba(255,255,255,0.08)'
 
 export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; held: HeldForClose; onClose: () => void }) {
   const {
-    st, load, loadErr, view, amount, pin, mgrPin, reason, setReason, note, setNote, category, chooseCategory, pinField, kind, setKind,
+    st, load, loadErr, view, amount, pin, mgrPin, reason, setReason, note, setNote, category, setCategory, pinField, amountStep, editAmount, kind, setKind,
     cancelId, setCancelId, field, setField, busy, err, summary, printMsg, counterPin, resetInputs, press, openDrawer, saveMovement,
     cancelMovement, countCash, recount, closeDrawer, printSummary,
     session, carried, differs, result, sales, moves,
   } = useCashDrawer(shopId)
   const overlayRef = useRef<HTMLDivElement>(null)
+  // Escape, which Back sends too, does what the close button does
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onClose() }
+    document.addEventListener('keydown', h)
+    return () => document.removeEventListener('keydown', h)
+  }, [busy, onClose])
 
   // ── small building blocks ──────────────────────────────────────────────
-  const label = (t: string) => <div style={{ fontSize: 11, color: MUTED, marginBottom: 5 }}>{t}</div>
+  const label = (text: string) => <div style={{ fontSize: 11, color: MUTED, marginBottom: 5 }}>{text}</div>
   const box = (f: Field, value: string, placeholder: string, masked = false) => (
     <div onClick={() => setField(f)} role="button" aria-label={placeholder}
       style={{ padding: '10px 12px', borderRadius: 8, border: `2px solid ${field === f ? GOLD : 'rgba(255,255,255,0.12)'}`, backgroundColor: field === f ? `${GOLD}0d` : PANEL, cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: masked ? 'center' : 'flex-end', letterSpacing: masked ? 8 : 0 }}>
@@ -45,6 +51,22 @@ export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; h
       ))}
     </div>
   )
+  // the box being typed in stays next to the keys; on a wide screen the rest is beside them
+  const entry = (rest: ReactNode, typed: ReactNode, keysFirst = false) => (
+    <div style={{ display: 'flex', flexWrap: keysFirst ? 'wrap-reverse' : 'wrap', gap: 16, alignItems: keysFirst ? 'flex-end' : 'flex-start' }}>
+      <div style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>{rest}</div>
+      <div style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>{typed}{numpad}</div>
+    </div>
+  )
+  // on the PIN step: the amount as it will be saved
+  const entered = (text: string) => card(<>
+    <div style={{ fontSize: 12, color: MUTED }}>{text}</div>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <b style={{ flex: 1, minWidth: 0, fontSize: 24, color: GOLD, overflowWrap: 'anywhere' }}>{fmt(Number(amount))} ₭</b>
+      <button onClick={editAmount} disabled={busy} style={{ minHeight: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${LINE}`, background: 'none', color: '#fff', fontSize: 14, cursor: 'pointer' }}>{t('editAmount', 'th')}</button>
+    </div>
+  </>)
+  const save = (text: string, onClick: () => void) => primary(amountStep ? t('nextPin', 'th') : `${text} ${fmt(Number(amount))}`, onClick)
   const textInput = (value: string, set: (v: string) => void, placeholder: string) => (
     <input value={value} onChange={e => set(e.target.value)} placeholder={placeholder} maxLength={200}
       style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.14)', backgroundColor: PANEL, color: '#fff', fontSize: 14, outline: 'none', boxSizing: 'border-box' }} />
@@ -102,23 +124,23 @@ export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; h
     title = 'เปิดกะ: เงินเปิดลิ้นชัก'
     body = (
       <>
+        {amountStep ? entry(<>
         {carried !== null ? card(<>
           <div style={{ fontSize: 11, color: MUTED }}>ยกยอดจากกะก่อน</div>
           <div style={{ fontSize: 22, fontWeight: 800, color: GOLD, marginTop: 2 }}>{fmt(carried)} ₭</div>
           {st.carried_from && <div style={{ fontSize: 12, color: MUTED, marginTop: 2 }}>{st.carried_from.counted_by ?? '-'} นับได้ตอนปิดกะ {dateTime(st.carried_from.counted_at)}</div>}
           {!!st.cash_since_count && <div style={{ fontSize: 12, color: MUTED, marginTop: 2 }}>รวมเงินสดที่ขายหลังนับแล้ว {sign(st.cash_since_count)}</div>}
         </>) : card(<div style={{ fontSize: 13, color: MUTED }}>กะแรกของร้าน: นับเงินในลิ้นชักตอนนี้แล้วใส่ยอด</div>)}
-        <div>{label(carried !== null ? 'เงินในลิ้นชักตอนนี้ (แก้ได้ถ้าไม่ตรง)' : 'เงินในลิ้นชักตอนนี้')}{box('amount', amount, '0')}</div>
         {differs && (
           <div>
             <div style={{ fontSize: 12, color: RED, marginBottom: 5 }}>ไม่ตรงกับยอดยกมา {sign(Number(amount) - Math.round(carried ?? 0))} ₭ ต้องใส่เหตุผล</div>
             {textInput(reason, setReason, 'เช่น เจ้าของร้านเอาไปฝากธนาคาร')}
           </div>
         )}
-        <div>{label('PIN ของคุณ')}{box('pin', pin, 'PIN', true)}</div>
-        {numpad}
+        </>, <div>{label(carried !== null ? 'เงินในลิ้นชักตอนนี้ (แก้ได้ถ้าไม่ตรง)' : 'เงินในลิ้นชักตอนนี้')}{box('amount', amount, '0')}</div>)
+          : entry(entered('เงินในลิ้นชักตอนนี้'), <div>{label('PIN ของคุณ')}{box('pin', pin, 'PIN', true)}</div>)}
         {errBox}
-        {primary('เริ่มกะ', () => void openDrawer())}
+        {save('เริ่มกะ', () => void openDrawer())}
       </>
     )
   } else if (view === 'move') {
@@ -126,20 +148,20 @@ export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; h
     const cats = kind === 'paid_out' ? OUT_CATEGORIES : IN_CATEGORIES
     body = (
       <>
+        {amountStep ? entry(<>
         <div style={{ display: 'flex', gap: 6 }}>
           {(['paid_out', 'paid_in'] as const).map(k => (
-            <button key={k} onClick={() => { setKind(k); chooseCategory('') }}
+            <button key={k} onClick={() => { setKind(k); setCategory('') }}
               style={{ flex: 1, padding: '8px 0', borderRadius: 8, fontSize: 13, fontWeight: kind === k ? 800 : 500, cursor: 'pointer', border: `1px solid ${kind === k ? GOLD : LINE}`, backgroundColor: kind === k ? `${GOLD}18` : 'transparent', color: kind === k ? GOLD : MUTED }}>
               {k === 'paid_out' ? 'จ่ายออก' : 'ใส่เงินเข้า'}
             </button>
           ))}
         </div>
-        <div>{label('จำนวนเงิน')}{box('amount', amount, '0')}</div>
         <div>
           {label(kind === 'paid_out' ? 'จ่ายค่าอะไร (ต้องเลือก)' : 'ใส่เงินเพราะอะไร (ต้องเลือก)')}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {cats.map(cName => (
-              <button key={cName} onClick={() => chooseCategory(cName)}
+              <button key={cName} onClick={() => setCategory(cName)}
                 style={{ padding: '8px 12px', borderRadius: 999, fontSize: 13, cursor: 'pointer', border: `1px solid ${category === cName ? GOLD : 'rgba(255,255,255,0.14)'}`, backgroundColor: category === cName ? `${GOLD}22` : 'transparent', color: category === cName ? GOLD : '#fff', fontWeight: category === cName ? 700 : 400 }}>
                 {cName}
               </button>
@@ -147,12 +169,12 @@ export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; h
           </div>
         </div>
         {textInput(note, setNote, category === 'อื่นๆ' ? 'รายละเอียด (ต้องใส่)' : 'รายละเอียด เช่น น้ำแข็ง 3 ถุง ร้านป้าแดง')}
-        {pinField === 'mgr'
-          ? <div>{label('PIN ผู้จัดการ')}{box('mgr', mgrPin, 'PIN', true)}</div>
-          : <div>{label(kind === 'paid_out' ? 'PIN ของคนที่จ่าย' : 'PIN ของคนที่ใส่เงิน')}{box('pin', pin, 'PIN', true)}</div>}
-        {numpad}
+        </>, <div>{label('จำนวนเงิน')}{box('amount', amount, '0')}</div>, true)
+          : entry(entered(`${category}${note.trim() ? ` · ${note.trim()}` : ''}`), pinField === 'mgr'
+            ? <div>{label('PIN ผู้จัดการ')}{box('mgr', mgrPin, 'PIN', true)}</div>
+            : <div>{label(kind === 'paid_out' ? 'PIN ของคนที่จ่าย' : 'PIN ของคนที่ใส่เงิน')}{box('pin', pin, 'PIN', true)}</div>)}
         {errBox}
-        {primary(kind === 'paid_out' ? 'บันทึกจ่ายออก' : 'บันทึกใส่เงินเข้า', () => void saveMovement())}
+        {save(kind === 'paid_out' ? 'บันทึกจ่ายออก' : 'บันทึกใส่เงินเข้า', () => void saveMovement())}
         {secondary('ย้อนกลับ', () => resetInputs('main'))}
         <div style={{ fontSize: 11, color: MUTED }}>บันทึกทันที ลบเองไม่ได้ ถ้าผิดต้องใช้ PIN ผู้จัดการยกเลิก</div>
       </>
@@ -175,17 +197,18 @@ export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; h
     title = 'นับเงินสด (ไม่เห็นยอดก่อน)'
     body = (
       <>
+        {entry(<>
         <HeldAtClose key="count" {...held} busy={busy} />
-        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)' }}>นับเงินในลิ้นชักให้ครบ แล้วใส่ยอดที่นับได้</div>
-        <div>{label('ยอดที่นับได้')}{box('amount', amount, '0')}</div>
+        {amountStep ? <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)' }}>นับเงินในลิ้นชักให้ครบ แล้วใส่ยอดที่นับได้</div> : entered('ยอดที่นับได้')}
         {card(<>
           <div style={{ fontSize: 12, color: MUTED }}>เงินสดที่ควรมี</div>
           <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)', marginTop: 2 }}>ซ่อนไว้ จะแสดงหลังกด &quot;ยืนยันยอดที่นับ&quot;</div>
         </>)}
-        <div>{label('PIN ของคนนับ')}{box('pin', pin, 'PIN', true)}</div>
-        {numpad}
+        </>, amountStep
+          ? <div>{label('ยอดที่นับได้')}{box('amount', amount, '0')}</div>
+          : <div>{label('PIN ของคนนับ')}{box('pin', pin, 'PIN', true)}</div>)}
         {errBox}
-        {primary('ยืนยันยอดที่นับ', () => void countCash())}
+        {save('ยืนยันยอดที่นับ', () => void countCash())}
         {secondary('ย้อนกลับ', () => resetInputs('main'))}
         <div style={{ fontSize: 11, color: MUTED }}>กดแล้วแก้ยอดเองไม่ได้ ถ้านับผิดจริงต้องให้ผู้จัดการนับซ้ำ</div>
       </>
@@ -194,12 +217,14 @@ export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; h
     title = 'นับซ้ำ (PIN ผู้จัดการ)'
     body = (
       <>
-        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)' }}>ผู้จัดการนับเงินในลิ้นชักใหม่ แล้วใส่ยอด (แจ้งเจ้าของร้านทุกครั้ง)</div>
-        <div>{label('ยอดที่นับใหม่')}{box('amount', amount, '0')}</div>
-        <div>{label('PIN ผู้จัดการ')}{box('mgr', mgrPin, 'PIN', true)}</div>
-        {numpad}
+        {entry(<>
+          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)' }}>ผู้จัดการนับเงินในลิ้นชักใหม่ แล้วใส่ยอด (แจ้งเจ้าของร้านทุกครั้ง)</div>
+          {!amountStep && entered('ยอดที่นับใหม่')}
+        </>, amountStep
+          ? <div>{label('ยอดที่นับใหม่')}{box('amount', amount, '0')}</div>
+          : <div>{label('PIN ผู้จัดการ')}{box('mgr', mgrPin, 'PIN', true)}</div>)}
         {errBox}
-        {primary('บันทึกยอดนับใหม่', () => void recount())}
+        {save('บันทึกยอดนับใหม่', () => void recount())}
         {secondary('ย้อนกลับ', () => resetInputs('main', 'mgr'))}
       </>
     )
@@ -284,7 +309,7 @@ export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; h
     <div ref={overlayRef} onClick={e => { if (e.target === overlayRef.current && !busy) onClose() }}
       style={{ position: 'fixed', inset: 0, zIndex: 200, backgroundColor: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
       <div role="dialog" aria-label={title}
-        style={{ backgroundColor: '#111', border: `1px solid ${GOLD}44`, borderRadius: 16, width: '100%', maxWidth: 460, maxHeight: 'calc(100dvh - 24px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        style={{ backgroundColor: '#111', border: `1px solid ${GOLD}44`, borderRadius: 16, width: '100%', maxWidth: session && view === 'main' ? 460 : 760, maxHeight: 'calc(100dvh - 24px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ padding: '14px 18px', borderBottom: `1px solid ${LINE}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
           <div style={{ fontWeight: 800, fontSize: 16, color: '#fff' }}>{title}</div>
           <button onClick={onClose} disabled={busy} aria-label="ปิด" style={{ background: 'none', border: 'none', color: MUTED, fontSize: 24, cursor: 'pointer', lineHeight: 1 }}>×</button>

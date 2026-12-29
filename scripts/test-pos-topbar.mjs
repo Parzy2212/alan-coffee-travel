@@ -16,8 +16,22 @@ for (const [width, height] of [[1920, 1080], [1366, 768], [1300, 800], [1280, 80
   x.state.held = Array.from({ length: 12 }, (_, i) => ({ id: `00000000-0000-4000-8000-0000000009${i + 10}`, table_name: `T${i}`, customer_name: null, cart: [], total: 28000, note: null, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 9e6).toISOString() }))
   await x.page.evaluate(() => { const e = JSON.parse(localStorage.getItem('alan_active_employee')); localStorage.setItem('alan_active_employee', JSON.stringify({ ...e, name: 'Somphone Vongphachanh-Sisouk' })) })
   await x.page.reload(); await x.page.locator('header button', { hasText: '25' }).waitFor(); await x.page.waitForTimeout(400)
-  for (const net of ['online', 'no internet']) {
-    if (net !== 'online') { await x.context.setOffline(true); await x.page.locator('header [role=status]').waitFor() }
+  // with bills waiting on a phone the "no internet" label is a button that carries their number
+  for (const net of ['online', 'no internet', ...(width < 700 ? ['no internet, 3 bills waiting'] : [])]) {
+    if (net === 'no internet') { await x.context.setOffline(true); await x.page.locator('header [role=status]').waitFor() }
+    if (net.endsWith('waiting')) {
+      await x.page.evaluate(() => new Promise((done, fail) => {
+        const open = indexedDB.open('alan-cafe-offline')
+        open.onerror = () => fail(open.error)
+        open.onsuccess = () => {
+          const tx = open.result.transaction('pending-orders', 'readwrite')
+          for (const n of [1, 2, 3]) tx.objectStore('pending-orders').put({ id: `aaaaaaaa-0000-4000-8000-0000000000b${n}`, createdAt: Date.now(), attempts: 0, lastAttempt: null, payload: { fn: 'checkout_order', args: { p_queue_number: 900 + n } } })
+          tx.oncomplete = () => { open.result.close(); done() }
+        }
+      }))
+      await x.page.evaluate(() => window.dispatchEvent(new Event('alan:queue-changed')))
+      await x.page.locator('header button', { hasText: '· 3' }).waitFor()
+    }
     const a = await x.page.evaluate(audit)
     // the root hides what sticks out, so a button off the screen makes no sideways scroll
     const off = await x.page.evaluate(() => [...document.querySelectorAll('header button')].filter(b => b.getBoundingClientRect().right > innerWidth).map(b => `off the screen: ${b.ariaLabel ?? b.textContent}`))

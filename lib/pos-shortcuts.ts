@@ -2,18 +2,15 @@
 import type { PosWord } from '@/lib/pos-i18n'
 
 export type ShortcutGroup = 'Solo' | 'Payment' | 'Classic'
-// amount: a quick-pay button, shown as written
-export type Shortcut = { keys: string[]; group: ShortcutGroup } & ({ word: PosWord } | { amount: string })
+export type Shortcut = { keys: string[]; group: ShortcutGroup; word: PosWord }
 
 export const SHORTCUTS: Shortcut[] = [
   { keys: ['1-9'], word: 'kAdd', group: 'Solo' },
   { keys: ['Space'], word: 'kPay', group: 'Solo' },
   { keys: ['@'], word: 'pickCustomer', group: 'Solo' },
-  { keys: ['1'], word: 'kExact', group: 'Payment' },
-  { keys: ['2'], amount: '20,000 ₭', group: 'Payment' },
-  { keys: ['3'], amount: '50,000 ₭', group: 'Payment' },
-  { keys: ['4'], amount: '100,000 ₭', group: 'Payment' },
-  { keys: ['5'], amount: '200,000 ₭', group: 'Payment' },
+  { keys: ['0-9'], word: 'kTypeCash', group: 'Payment' },
+  { keys: ['Backspace'], word: 'kEraseCash', group: 'Payment' },
+  { keys: ['Space'], word: 'kExact', group: 'Payment' },
   { keys: ['Enter'], word: 'kConfirm', group: 'Payment' },
   { keys: ['Ctrl', 'P'], word: 'kPayOpen', group: 'Classic' },
   { keys: ['Ctrl', 'H'], word: 'kHold', group: 'Classic' },

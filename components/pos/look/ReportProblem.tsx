@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useLang } from '@/contexts/LanguageContext'
-import { t, type PosWord } from '@/lib/pos-i18n'
+import { saidOf, say, t, type Msg, type PosWord } from '@/lib/pos-i18n'
 import { REPORT_KINDS, submitReport, type ReportKind } from '@/lib/pos-report'
 import { getPendingCount } from '@/lib/offline-queue'
 import { Dialog } from '@/components/pos/look/Dialog'
@@ -30,7 +30,7 @@ export function ReportProblem({ shopId, employeeId, look, lastQueue, onClose }: 
   const [canSell, setCanSell] = useState<boolean | null>(null)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState('')
+  const [err, setErr] = useState<Msg | null>(null)
   // number null = waiting on this device
   const [sent, setSent] = useState<{ number: number | null; waitingBills: number | string } | null>(null)
   // a second press after a failure sends the same report, not another one
@@ -40,7 +40,7 @@ export function ReportProblem({ shopId, employeeId, look, lastQueue, onClose }: 
 
   async function submit() {
     if (!shopId || !kind || canSell === null) return
-    setBusy(true); setErr('')
+    setBusy(true); setErr(null)
     try {
       const waitingBills = await getPendingCount().catch((e: unknown) => `unreadable: ${String(e)}`)
       const number = await submitReport({
@@ -52,7 +52,7 @@ export function ReportProblem({ shopId, employeeId, look, lastQueue, onClose }: 
       })
       setSent({ number, waitingBills })
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+      setErr(saidOf(e))
     } finally {
       setBusy(false)
     }
@@ -81,7 +81,7 @@ export function ReportProblem({ shopId, employeeId, look, lastQueue, onClose }: 
 
   return (
     <Dialog key="form" ownKeys title={w('rpTitle')} onClose={() => { if (!busy) onClose() }} foot={<>
-      {err && <div role="alert" className={css.alert}>{w('rpFailed')}<br />{err}</div>}
+      {err && <div role="alert" className={css.alert}>{w('rpFailed')}<br />{say(err, lang)}</div>}
       {!shopId && <div role="alert" className={css.alert}>{w('rpNoShop')}</div>}
       <button className={css.btnMain} onClick={() => void submit()} disabled={busy || !shopId || !kind || canSell === null}>
         {w(busy ? 'saving' : !kind || canSell === null ? 'rpPickFirst' : 'rpSend')}

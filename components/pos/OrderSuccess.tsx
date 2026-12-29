@@ -54,10 +54,10 @@ export interface OrderSuccessProps {
 }
 
 // Counts down to the next bill, shared by both looks
-export function useSuccessCountdown({ onDismiss, printStatus, stockWarnings }: { onDismiss: () => void; printStatus: PrintStatus; stockWarnings: StockWarning[] }) {
+export function useSuccessCountdown({ onDismiss, printStatus, stockWarnings, change }: { onDismiss: () => void; printStatus: PrintStatus; stockWarnings: StockWarning[]; change: number }) {
   const [count, setCount] = useState(3)
-  // Hold the screen while printing, on a print error and on a stock warning, so none is skipped unseen
-  const paused = printStatus === 'printing' || printStatus === 'error' || stockWarnings.length > 0
+  // Hold the screen while printing, on a print error, on a stock warning and while change is counted out, so none is skipped unseen
+  const paused = printStatus === 'printing' || printStatus === 'error' || stockWarnings.length > 0 || change > 0
 
   useEffect(() => {
     if (paused) return
@@ -75,7 +75,7 @@ export function useSuccessCountdown({ onDismiss, printStatus, stockWarnings }: {
 
 export function OrderSuccess({ queue, total, change = 0, splitParts, onDismiss, printStatus = 'off', printError, onRetryPrint, stockWarnings = [] }: OrderSuccessProps) {
   const particles = useRef(mkParticles(52)).current
-  const { count, paused } = useSuccessCountdown({ onDismiss, printStatus, stockWarnings })
+  const { count, paused } = useSuccessCountdown({ onDismiss, printStatus, stockWarnings, change })
 
   return (
     <div

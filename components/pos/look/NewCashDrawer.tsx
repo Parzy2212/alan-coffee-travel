@@ -34,6 +34,19 @@ export function NewCashDrawer({ shopId, held, onClose }: { shopId: string | null
       {DRAWER_KEYS.map(k => <button key={k} onClick={() => d.press(k)}>{k === '⌫' ? w('del') : k}</button>)}
     </div>
   )
+  // the box being typed in stays next to the keys; on a wide screen the rest is beside them
+  const entry = (rest: ReactNode, typed: ReactNode, keysFirst = false) => (
+    <div className={`${css.typing} ${keysFirst ? css.keysFirst : ''}`}>
+      <div className={css.typingCol}>{rest}</div>
+      <div className={css.typingCol}>{typed}{numpad}</div>
+    </div>
+  )
+  // on the PIN step: the amount as it will be saved
+  const entered = (label: string) => card(<>
+    {note(label)}
+    <div className={css.row}><b className={`${css.grow} ${css.entered}`}>{fmt(Number(amount))}</b><button className={css.btn} onClick={d.editAmount} disabled={busy}>{w('editAmount')}</button></div>
+  </>)
+  const save = (label: string, onClick: () => void) => primary(d.amountStep ? w('nextPin') : `${label} ${fmt(Number(amount))}`, onClick)
   const text = (label: string, value: string, set: (v: string) => void, placeholder = '') => (
     <label className={css.label}>{label}<input className={css.field} value={value} maxLength={200} placeholder={placeholder} onChange={e => set(e.target.value)} /></label>
   )
@@ -71,80 +84,69 @@ export function NewCashDrawer({ shopId, held, onClose }: { shopId: string | null
     body = <div className={css.empty}>{w('loading')}</div>
   } else if (!session) {
     title = w('openTitle')
-    body = (<>
+    const inDrawer = w(carried !== null ? 'inDrawerFix' : 'inDrawer')
+    body = d.amountStep ? entry(<>
       {card(carried !== null ? (<>
         {note(w('carriedFromLast'))}
         <b>{fmt(carried)}</b>
         {st.carried_from && note(w('countedBy', { n: st.carried_from.counted_by ?? '-', t: dateTime(st.carried_from.counted_at) }))}
         {!!st.cash_since_count && note(w('cashSinceCount', { a: sign(st.cash_since_count) }))}
       </>) : note(w('firstShift')))}
-      {box('amount', w(carried !== null ? 'inDrawerFix' : 'inDrawer'), amount)}
       {differs && (<>
         <div className={css.bad}>{w('differsBy', { n: sign(Number(amount) - Math.round(carried ?? 0)) })}</div>
         {text(w('reason'), reason, setReason, w('egBank'))}
       </>)}
-      {box('pin', w('yourPin'), pin, true)}
-      {numpad}
-    </>)
-    foot = <>{errBox}{primary(w('startShift'), () => void d.openDrawer())}</>
+    </>, box('amount', inDrawer, amount)) : entry(entered(w('inDrawer')), box('pin', w('yourPin'), pin, true))
+    foot = <>{errBox}{save(w('startShift'), () => void d.openDrawer())}</>
   } else if (view === 'move') {
     title = w(kind === 'paid_out' ? 'payOutTitle' : 'payInTitle')
     const cats = kind === 'paid_out' ? OUT_CATEGORIES : IN_CATEGORIES
-    body = (<>
+    body = d.amountStep ? entry(<>
       <div className={css.segment}>
         {(['paid_out', 'paid_in'] as const).map(k => (
-          <button key={k} aria-pressed={kind === k} className={kind === k ? css.on : ''} onClick={() => { d.setKind(k); d.chooseCategory('') }}>{w(k === 'paid_out' ? 'payOut' : 'payIn')}</button>
+          <button key={k} aria-pressed={kind === k} className={kind === k ? css.on : ''} onClick={() => { d.setKind(k); d.setCategory('') }}>{w(k === 'paid_out' ? 'payOut' : 'payIn')}</button>
         ))}
       </div>
-      {box('amount', w('amount'), amount)}
       <div>
         <div className={css.sec}>{w(kind === 'paid_out' ? 'whatFor' : 'whyIn')}</div>
         <div className={css.options}>
-          {cats.map(c => <button key={c} aria-pressed={d.category === c} className={d.category === c ? css.on : ''} onClick={() => d.chooseCategory(c)}>{categoryLabel(c)}</button>)}
+          {cats.map(c => <button key={c} aria-pressed={d.category === c} className={d.category === c ? css.on : ''} onClick={() => d.setCategory(c)}>{categoryLabel(c)}</button>)}
         </div>
       </div>
       {text(w(d.category === 'อื่นๆ' ? 'detailNeeded' : 'note'), d.note, d.setNote, d.category === 'อื่นๆ' ? '' : w('detailEg'))}
-      {d.pinField === 'mgr' ? box('mgr', w('managerPin'), mgrPin, true) : box('pin', w(kind === 'paid_out' ? 'payerPin' : 'adderPin'), pin, true)}
-      {numpad}
+    </>, box('amount', w('amount'), amount), true) : entry(<>
+      {entered(`${categoryLabel(d.category)}${d.note.trim() ? ` · ${d.note.trim()}` : ''}`)}
       {note(w('moveWarn'))}
-    </>)
-    foot = <>{errBox}{primary(w(kind === 'paid_out' ? 'savePayOut' : 'savePayIn'), () => void d.saveMovement())}{plain(w('goBack'), () => d.resetInputs('main'))}</>
+    </>, d.pinField === 'mgr' ? box('mgr', w('managerPin'), mgrPin, true) : box('pin', w(kind === 'paid_out' ? 'payerPin' : 'adderPin'), pin, true))
+    foot = <>{errBox}{save(w(kind === 'paid_out' ? 'savePayOut' : 'savePayIn'), () => void d.saveMovement())}{plain(w('goBack'), () => d.resetInputs('main'))}</>
   } else if (view === 'cancel') {
     const m = moves.find(x => x.id === d.cancelId)
     title = w('cancelEntry')
-    body = (<>
+    body = entry(<>
       {m && card(line(`${time(m.at)} ${categoryLabel(m.category)}${m.note ? ' · ' + m.note : ''}`, `${m.kind === 'paid_out' ? '−' : '+'}${fmt(m.amount)}`))}
       {text(w('cancelReason'), reason, setReason)}
-      {box('mgr', w('managerPin'), mgrPin, true)}
-      {numpad}
-    </>)
+    </>, box('mgr', w('managerPin'), mgrPin, true))
     foot = <>{errBox}{primary(w('cancelThis'), () => void d.cancelMovement())}{plain(w('goBack'), () => d.resetInputs('main'))}</>
   } else if (view === 'count') {
     title = w('countTitle')
-    body = (<>
+    body = entry(<>
       <HeldAtClose key="count" {...held} busy={busy} />
-      <div>{w('countAll')}</div>
-      {box('amount', w('countedTotal'), amount)}
-      {card(<>{note(w('cashExpected'))}{note(w('hiddenUntil'))}</>)}
-      {box('pin', w('counterPin'), pin, true)}
-      {numpad}
-      {note(w('countWarn'))}
-    </>)
-    foot = <>{errBox}{primary(w('confirmCount'), () => void d.countCash())}{plain(w('goBack'), () => d.resetInputs('main'))}</>
+      {d.amountStep ? <div>{w('countAll')}</div> : entered(w('countedTotal'))}
+      {d.amountStep ? card(<>{note(w('cashExpected'))}{note(w('hiddenUntil'))}</>) : note(w('countWarn'))}
+    </>, d.amountStep ? box('amount', w('countedTotal'), amount) : box('pin', w('counterPin'), pin, true))
+    foot = <>{errBox}{save(w('confirmCount'), () => void d.countCash())}{plain(w('goBack'), () => d.resetInputs('main'))}</>
   } else if (view === 'recount') {
     title = w('recountTitle')
-    body = (<>
+    body = entry(<>
       <div>{w('recountHint')}</div>
-      {box('amount', w('newCount'), amount)}
-      {box('mgr', w('managerPin'), mgrPin, true)}
-      {numpad}
-    </>)
-    foot = <>{errBox}{primary(w('saveRecount'), () => void d.recount())}{plain(w('goBack'), () => d.resetInputs('main', 'mgr'))}</>
+      {!d.amountStep && entered(w('newCount'))}
+    </>, d.amountStep ? box('amount', w('newCount'), amount) : box('mgr', w('managerPin'), mgrPin, true))
+    foot = <>{errBox}{save(w('saveRecount'), () => void d.recount())}{plain(w('goBack'), () => d.resetInputs('main', 'mgr'))}</>
   } else if (session.status === 'counted' && result) {
     title = w('confirmTitle')
     const before = cashBeforeOpen(session.opening_cash, result)
     const { costs, costTotal, deposits, deposited } = splitPaidOut(result.paid_out, moves)
-    body = (<>
+    body = entry(<>
       <HeldAtClose key="confirm" {...held} busy={busy} />
       {card(<>
         {line(w('openingCash'), fmt(session.opening_cash))}
@@ -161,13 +163,13 @@ export function NewCashDrawer({ shopId, held, onClose }: { shopId: string | null
         {note(`${w('counterLine', { n: session.counted_by ?? '-', t: time(session.counted_at) })}${result.recounts > 0 ? ` · ${w('recountedN', { n: result.recounts })}` : ''}`)}
       </>)}
       {result.difference !== 0 && text(w('diffReasonAsk'), reason, setReason, w('egChange'))}
-      {!d.counterPin.current && box('pin', w('closerPin'), pin, true)}
-      {box('mgr', w('mgrCheck'), mgrPin, true)}
-      {numpad}
       {note(w('pinLockNote'))}
       {plain(w('closeAlone'), () => void d.closeDrawer(true))}
       {plain(w('managerRecount'), () => d.resetInputs('recount'))}
       {note(w('aloneNote'))}
+    </>, <>
+      {!d.counterPin.current && box('pin', w('closerPin'), pin, true)}
+      {box('mgr', w('mgrCheck'), mgrPin, true)}
     </>)
     foot = <>{errBox}{primary(w(isAutoPrintOn() ? 'closeAndPrint' : 'closeConfirm'), () => void d.closeDrawer(false))}</>
   } else {
@@ -209,5 +211,5 @@ export function NewCashDrawer({ shopId, held, onClose }: { shopId: string | null
   }
 
   // a tap outside or Esc must not close the window while it is saving
-  return <Dialog ownKeys title={title} onClose={() => { if (!busy) onClose() }} foot={foot}>{body}</Dialog>
+  return <Dialog ownKeys wide title={title} onClose={() => { if (!busy) onClose() }} foot={foot}>{body}</Dialog>
 }

@@ -43,7 +43,7 @@ async function open(look, opts = {}) {
 async function drawerRun(look) {
   const x = await open(look), { page: p, state } = x
   const pad = async digits => { for (const d of digits) await p.getByRole('dialog').locator('button', { hasText: new RegExp(`^${d}$`) }).click() }
-  const boxIs = async name => look === 'new' ? p.getByRole('dialog').getByRole('button', { name }).click() : p.getByRole('dialog').getByRole('button', { name: 'PIN' }).last().click()
+  const boxIs = async name => { await p.getByRole('dialog').getByRole('button', { name: /^ต่อไป/ }).click(); await p.getByRole('dialog').getByText(name, { exact: true }).waitFor() }
   const press = name => p.getByRole('dialog').getByRole('button', { name }).click()
   await p.locator('header button', { hasText: 'เปิด/ปิดกะ' }).click()
   await p.getByRole('dialog').getByText('100,000').first().waitFor()

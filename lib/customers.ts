@@ -1,5 +1,6 @@
 import { NETWORK_TIMEOUT_MS } from './network-status'
-import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from './supabase-auth'
+import { authClient, isNotShopStaff } from './supabase-auth'
+import { msg, SaidError } from './pos-i18n'
 import { serverNotReached } from '@/components/pos/terminal/helpers'
 
 export type VipTier = 'regular' | 'silver' | 'gold' | 'platinum'
@@ -55,19 +56,17 @@ export type LoyaltySettings = {
 
 // ── Queries ────────────────────────────────────────────────────────────────────
 
-function customerError(e: { code?: string; message: string }): Error {
-  if (isNotShopStaff(e.message)) return new Error(NOT_SHOP_STAFF_TEXT)
-  if (e.code === '42501') return new Error('ต้องล็อกอินเป็นเจ้าของหรือผู้จัดการร้าน ลองออกจากระบบแล้วเข้าใหม่')
-  if (e.message.includes('CUSTOMER_EXISTS')) return new Error('เบอร์นี้เป็นลูกค้าอยู่แล้ว ค้นหาด้วยเบอร์แทนการเพิ่มใหม่')
-  if (e.message.includes('PHONE_TOO_SHORT')) return new Error('พิมพ์เบอร์โทรให้ครบ')
-  if (e.message.includes('LOOKUP_PAUSED')) {
-    const s = e.message.match(/wait (\d+)/)?.[1]
-    return new Error(`ค้นเบอร์ที่ไม่มีในระบบบ่อยเกินไป รออีก ${s ?? '60'} วินาทีแล้วลองใหม่`)
-  }
-  if (e.message.includes('POINTS_NOT_ENOUGH')) return new Error('คะแนนไม่เพียงพอ')
-  if (e.message.includes('REQUEST_ID_USED')) return new Error('ครั้งก่อนหักแต้มไปแล้ว ปิดหน้าต่างนี้ แล้วดูแต้มล่าสุดก่อนแลกใหม่')
-  if (e.message.includes('POINTS_INVALID')) return new Error('คะแนนต้องเป็นทวีคูณของ 100')
-  return new Error(e.message)
+function customerError(e: { code?: string; message: string }): SaidError {
+  const wait = e.message.match(/LOOKUP_PAUSED.*?wait (\d+)/)?.[1] ?? 60
+  return new SaidError(isNotShopStaff(e.message) ? msg('errSignedOut')
+    : e.code === '42501' ? msg('custRole')
+    : e.message.includes('CUSTOMER_EXISTS') ? msg('custExists')
+    : e.message.includes('PHONE_TOO_SHORT') ? msg('phoneShort')
+    : e.message.includes('LOOKUP_PAUSED') ? msg('custPaused', { n: wait })
+    : e.message.includes('POINTS_NOT_ENOUGH') ? msg('custPointsLow')
+    : e.message.includes('REQUEST_ID_USED') ? msg('custUsed')
+    : e.message.includes('POINTS_INVALID') ? msg('custPoints100')
+    : e.code ? msg('errUnknown', { d: e.message }) : msg('errNet'))
 }
 
 // Back office (/cafe): owner/manager of the shop only.

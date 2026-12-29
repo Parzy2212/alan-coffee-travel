@@ -25,7 +25,7 @@ export function useTestPin({ onStart, onClose }: TestPinProps) {
     inFlight.current = false
     setLoading(false)
     if (r.ok) { onClose(); return }
-    setErr({ raw: r.error }); setPin('')
+    setErr(r.error); setPin('')
   }
 
   return { pin, setPin: (v: string) => setPin(v.replace(/\D/g, '').slice(0, 4)), err, loading, submit }

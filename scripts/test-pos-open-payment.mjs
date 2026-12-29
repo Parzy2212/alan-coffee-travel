@@ -13,7 +13,7 @@ const SHOP_COPY = { discount_round_step: 5000 }, RATES = JSON.stringify({ enable
 
 await Promise.all(['new', 'classic'].map(async look => {
   let answer; const late = new Promise(ok => { answer = ok })
-  const x = await openPos(browser, APP, { look, hold: { loyalty_settings: late, get_site_settings: late }, storage: { pos_site_settings_cache: JSON.stringify(SHOP_COPY),
+  const x = await openPos(browser, APP, { look, hold: { loyalty_settings: late, get_site_settings: late }, storage: { pos_site_settings_cache: JSON.stringify(SHOP_COPY), pos_pay_setup: JSON.stringify({ banks: [], qrNumber: '02000000', qrName: 'Test Shop' }),
     [`pos_loyalty:${SHOP}`]: RATES } }), { page: p, state } = x
   const is = look === 'new', sold = () => state.rpc.filter(r => r.fn === 'checkout_order')
   const pay = p.locator('button', { hasText: is ? /^รับเงิน$/ : /^ชำระเงิน/ }).last()

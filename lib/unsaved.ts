@@ -1,4 +1,5 @@
 import { useEffect, useId } from 'react'
+import { layFloor } from '@/lib/back-key'
 
 type TextField = HTMLInputElement | HTMLTextAreaElement
 
@@ -37,14 +38,6 @@ export function mayLeave() {
   return agreed
 }
 
-// Back out of the back office gives no time to ask, so there is one more step under it with the same address: Back lands
-// there first. Every step above it is marked, so there is only one.
-function layFloor() {
-  if (window.history.state?.backStep === 'page') return
-  window.history.replaceState({ backStep: 'floor' }, '')
-  window.history.pushState({ backStep: 'page' }, '')
-}
-
 /** a step for Back inside the back office */
 export function pushStep(address: string) {
   window.history.pushState({ backStep: 'page' }, '', address)
@@ -57,7 +50,7 @@ export function useUnsavedGuard() {
     const enter = (e: FocusEvent) => { if (isText(e.target) && !before.has(e.target)) before.set(e.target, typed(e.target)) }
     const leave = (e: BeforeUnloadEvent) => { if (!agreed && unsaved()) e.preventDefault() }
     // laid at the first tap or key, not on arrival: browsers skip steps that a page adds before it is used
-    const key = () => { agreed = false; layFloor() }
+    const key = (e: Event) => { agreed = false; layFloor(e) }
     const back = () => {
       if (window.history.state?.backStep !== 'floor') return
       if (mayLeave()) window.history.back()
@@ -65,7 +58,7 @@ export function useUnsavedGuard() {
     }
     const click = (e: MouseEvent) => {
       agreed = false
-      layFloor()
+      layFloor(e)
       const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href]') : null
       if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
       // the page stays open: a new tab, a download, a phone number, a tab of the back office

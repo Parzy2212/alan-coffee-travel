@@ -1,17 +1,17 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { getPendingCount } from '@/lib/offline-queue'
+import { getPendingOrders, type OfflineOrder } from '@/lib/offline-queue'
 import { useNetworkStatus } from '@/lib/network-status'
 import { useLang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
 
 export function useSyncStatus() {
   const online = useNetworkStatus()
-  const [pending, setPending] = useState(0)
+  const [bills, setBills] = useState<OfflineOrder[]>([])
 
   const refresh = useCallback(async () => {
-    try { setPending(await getPendingCount()) } catch {}
+    try { setBills((await getPendingOrders()).sort((a, b) => a.createdAt - b.createdAt)) } catch { /* storage blocked: a sale made without internet says so itself */ }
   }, [])
 
   useEffect(() => {
@@ -21,7 +21,7 @@ export function useSyncStatus() {
     return () => { clearInterval(id); window.removeEventListener('alan:queue-changed', refresh) }
   }, [refresh])
 
-  return { online, pending }
+  return { online, bills, pending: bills.length }
 }
 
 export function SyncStatus() {

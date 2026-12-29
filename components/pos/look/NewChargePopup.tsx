@@ -30,13 +30,13 @@ export function NewChargePopup(props: ChargeProps) {
   const c = useCharge(props)
   const { method, finalTotal, changeAmt, loading } = c
   const sentDiscount = Math.min(c.discountAmt, subtotal)
-  const byBank = method === 'qr' || method === 'transfer'
+  const { byBank, xferIn } = c
   const entered = method === 'cash' ? c.received !== '' : method === 'split' && (c.splitCash !== '' || c.splitTransfer !== '')
-  const exact = String(Math.ceil(finalTotal))
+  const exact = c.exact
 
   const confirmText = loading ? t('saving', lang)
     : method === 'cash' ? (!entered ? t('enterAmount', lang) : changeAmt < 0 ? t('notEnough', lang) : changeAmt > 0 ? t('gotCashChange', lang, { n: num(changeAmt) }) : t('gotCash', lang))
-    : method === 'transfer' && !c.selectedBank ? t('pickBank', lang)
+    : method === 'transfer' && !c.selectedBank && c.banksLoaded ? t('pickBank', lang)
     : method === 'split' ? (c.splitTotal < finalTotal ? t('notEnough', lang) : c.splitXferNum > finalTotal ? t('transferOver', lang) : changeAmt > 0 ? t('gotCashChange', lang, { n: num(changeAmt) }) : t('gotCash', lang))
     : t('moneyIn', lang)
 
@@ -73,7 +73,7 @@ export function NewChargePopup(props: ChargeProps) {
               <div>{t('transferShort', lang)} {num(c.splitXferNum)}</div>
             </div>
           )}
-          {byBank && <div className={`${css.payGap} ${css.payNote}`}>{t(method === 'qr' ? 'scanHint' : 'transferHint', lang)}</div>}
+          {byBank && <div className={`${css.payGap} ${css.payNote}`}>{method === 'split' ? t('splitHint', lang, { n: kip(xferIn, lang) }) : t(method === 'qr' ? 'scanHint' : 'transferHint', lang)}</div>}
           {entered && (
             <div className={css.payEnd} aria-live="polite">
               <div>{t(changeAmt < 0 ? 'shortBy' : 'change', lang)}</div>
@@ -86,8 +86,8 @@ export function NewChargePopup(props: ChargeProps) {
           <div className={css.payTop}>
             <div className={css.segment} {...explained('payMethod')}>
               {PAY_METHODS.map(m => (
-                <button key={m.value} aria-pressed={method === m.value} className={method === m.value ? css.on : ''}
-                  onClick={() => { c.setMethod(m.value); c.setErrMsg('') }}>{t(PAY_WORD[m.value], lang)}</button>
+                <button key={m.value} disabled={!c.canPay[m.value]} aria-pressed={method === m.value} className={method === m.value ? css.on : ''}
+                  onClick={() => { c.setMethod(m.value); c.clearErr() }}>{t(PAY_WORD[m.value], lang)}</button>
               ))}
             </div>
             <button {...EXPLAIN_UI} className={`${css.icon} ${css.billExplain} ${explain.on ? css.topOn : ''}`} onClick={explain.toggle} aria-pressed={explain.on} aria-label={HELP_UI[lang].button}>?</button>
@@ -95,11 +95,14 @@ export function NewChargePopup(props: ChargeProps) {
           </div>
 
           <div className={css.payBody}>
+            {c.notSet && method !== 'qr' && method !== 'transfer' && (
+              <div role="note" className={css.sec}>{t(c.notSet, lang)} <a className={css.link} href="/cafe?tab=settings" target="_blank" rel="noopener noreferrer">{t('openSettings', lang)}</a></div>
+            )}
             {method === 'cash' && (<>
               <div className={css.quick} {...explained('quickCash')}>
-                <button className={c.received === exact ? css.picked : ''} onClick={() => c.setReceived(exact)}>{t('exact', lang)}<small aria-hidden="true">{num(Number(exact))}</small></button>
+                <button className={c.received === exact ? css.picked : ''} onClick={() => c.pick(exact)}>{t('exact', lang)}<small aria-hidden="true">{num(Number(exact))}</small></button>
                 {QUICK_AMTS.map(amt => (
-                  <button key={amt} className={c.received === String(amt) ? css.picked : ''} onClick={() => c.setReceived(String(amt))}>{num(amt)}</button>
+                  <button key={amt} className={c.received === String(amt) ? css.picked : ''} onClick={() => c.pick(String(amt))}>{num(amt)}</button>
                 ))}
               </div>
               <div className={css.keys} {...explained('cashKeys')}>
@@ -109,7 +112,20 @@ export function NewChargePopup(props: ChargeProps) {
               </div>
             </>)}
 
-            {method === 'qr' && (
+            {method === 'split' && (<>
+              <div className={css.two} {...explained('paySplit')}>
+                <label className={css.label}>{t('cash', lang)}
+                  <input className={css.field} type="number" inputMode="numeric" placeholder="0" value={c.splitCash} onChange={e => c.setSplitCash(e.target.value.replace(/\D/g, ''))} />
+                </label>
+                <label className={css.label}>{t('transferShort', lang)}
+                  <input className={css.field} type="number" inputMode="numeric" placeholder="0" value={c.splitTransfer} onChange={e => c.setSplitTransfer(e.target.value.replace(/\D/g, ''))} />
+                </label>
+              </div>
+              <button {...explained('paySplit')} className={css.btn} onClick={() => { c.setSplitCash(String(Math.round(finalTotal / 2))); c.setSplitTransfer(String(Math.round(finalTotal / 2))) }}>{t('half', lang)}</button>
+            </>)}
+
+            {/* paid in two ways: what the shop has, for the part that is transferred */}
+            {(method === 'qr' || (xferIn > 0 && (!c.banksLoaded || c.qrNumber !== ''))) && (
               <div className={css.qr} {...explained('payQr')}>
                 {c.banksFailed ? <b role="alert">{t('qrNotLoaded', lang)}</b> : !c.banksLoaded ? t('loading', lang) : c.qrNumber ? (<>
                   {qrFits(c.qrNumber) ? <QrImage text={c.qrNumber} label="QR" style={{ width: 220 }} /> : <b role="alert">{t('qrTooLong', lang)}</b>}
@@ -123,7 +139,7 @@ export function NewChargePopup(props: ChargeProps) {
               </div>
             )}
 
-            {method === 'transfer' && (c.banksFailed ? <div role="alert" className={css.qr}><b>{t('banksNotLoaded', lang)}</b></div> : !c.banksLoaded ? <div className={css.empty}>{t('loading', lang)}</div> : c.banks.length === 0 ? (
+            {(method === 'transfer' || (xferIn > 0 && c.banks.length > 0)) && (c.banksFailed ? <div role="alert" className={css.qr}><b>{t('banksNotLoaded', lang)}</b></div> : !c.banksLoaded ? <div className={css.empty}>{t('loading', lang)}</div> : c.banks.length === 0 ? (
               <div className={css.qr}>
                 <b>{t('noBank', lang)}</b>
                 <a className={css.link} href="/cafe?tab=settings" target="_blank" rel="noopener noreferrer">{t('openSettings', lang)}</a>
@@ -141,18 +157,6 @@ export function NewChargePopup(props: ChargeProps) {
                 </button>
               )
             }))}
-
-            {method === 'split' && (<>
-              <div className={css.two} {...explained('paySplit')}>
-                <label className={css.label}>{t('cash', lang)}
-                  <input className={css.field} type="number" inputMode="numeric" placeholder="0" value={c.splitCash} onChange={e => c.setSplitCash(e.target.value.replace(/\D/g, ''))} />
-                </label>
-                <label className={css.label}>{t('transferShort', lang)}
-                  <input className={css.field} type="number" inputMode="numeric" placeholder="0" value={c.splitTransfer} onChange={e => c.setSplitTransfer(e.target.value.replace(/\D/g, ''))} />
-                </label>
-              </div>
-              <button {...explained('paySplit')} className={css.btn} onClick={() => { c.setSplitCash(String(Math.round(finalTotal / 2))); c.setSplitTransfer(String(Math.round(finalTotal / 2))) }}>{t('half', lang)}</button>
-            </>)}
 
             {byBank && (
               <label className={css.label} {...explained('slipRef')}>{t('slipRef', lang)}
@@ -189,7 +193,7 @@ export function NewChargePopup(props: ChargeProps) {
             {/* not beside a refused price: "you can take money" would be wrong there */}
             {!props.online && !c.pricesRefused && (!props.isTestMode && c.needsMgrPin && c.approvedDiscount.current < sentDiscount
               ? <div role="alert" className={css.alert}>{t('capNoNet', lang)}</div>
-              : <div role="status" className={css.note}>{t(props.isTestMode ? 'noNet' : 'payNoNet', lang)}</div>)}
+              : <div role="status" className={css.note}>{t(props.isTestMode ? 'noNet' : byBank ? 'payNoNetBank' : 'payNoNet', lang)}</div>)}
             {c.errMsg && <div role="alert" className={css.alert}>{c.errMsg}</div>}
             <button {...explained('payConfirm')} className={`${css.btnMain} ${css.big}`} onClick={c.confirm} disabled={loading || !c.cashOk}>{confirmText}</button>
           </div>

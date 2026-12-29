@@ -28,7 +28,7 @@ import { AppNav } from '@/components/AppNav'
 import { formatSecondary } from '@/lib/currency'
 import { effectivePrintLang, hasDismissedFallbackWarning, saveForReprint, printReceipt as thermalPrint, isAutoPrintOn, getSavedReceipt, dismissFallbackWarning } from '@/lib/thermal-printer'
 import { applyShopSettingsToDevice } from '@/lib/shop-device-settings'
-import { NETWORK_TIMEOUT_MS, offlineCheckoutArgs, MENU_CACHE_KEY, refreshCartItem, lineUnitPrice, cartKeyOf, pickVariant, queueErrText, heldErrText, serverNotReached, HELD_PRACTICE, sweetnessCode, BLACK, GOLD, RED, fmtLak, DISCOUNT_PRESETS } from '@/components/pos/terminal/helpers'
+import { NETWORK_TIMEOUT_MS, offlineCheckoutArgs, MENU_CACHE_KEY, refreshCartItem, lineUnitPrice, cartKeyOf, pickVariant, queueError, heldError, serverNotReached, HELD_PRACTICE, sweetnessCode, BLACK, GOLD, RED, fmtLak, DISCOUNT_PRESETS } from '@/components/pos/terminal/helpers'
 import type { Recipe, Category, CartItem, SuccessData, PosSettings, DiscountKey, QueueEntry, TodayOrder, HeldBill, HeldOrder, BeforeInstallPromptEvent, MenuVariant, PopupLine, PaymentMethod, QueueAction } from '@/components/pos/terminal/types'
 import { CustomPopup } from '@/components/pos/terminal/CustomPopup'
 import { ChargePopup } from '@/components/pos/terminal/ChargePopup'
@@ -59,14 +59,16 @@ import { NewOrdersDrawer } from '@/components/pos/look/NewOrdersDrawer'
 import { NewTestPin } from '@/components/pos/look/NewTestPin'
 import { NewShortcuts } from '@/components/pos/look/NewShortcuts'
 import { NewSettingsPopup } from '@/components/pos/look/NewSettingsPopup'
-import { printErrorText } from '@/lib/print/print-error'
+import { PrintError, printErrorText } from '@/lib/print/print-error'
 import { ReportProblem } from '@/components/pos/look/ReportProblem'
 import { useOneTap } from '@/components/pos/look/use-one-tap'
 import { sendWaitingReports } from '@/lib/pos-report'
-import { t } from '@/lib/pos-i18n'
+import { msg, say, saidOf, t, type Msg } from '@/lib/pos-i18n'
+import { useBackCloses } from '@/lib/back-key'
 import { NewStuckBills } from '@/components/pos/look/NewStuckBills'
 import { OvernightDialog } from '@/components/pos/look/OvernightDialog'
 import { PracticeEnded } from '@/components/pos/look/PracticeEnded'
+import { savePaySetup } from '@/lib/pay-setup'
 import { forgetHeld, rememberHeld, unsureHeld } from '@/components/pos/terminal/lost-held'
 import { thisVisit, whileBillMoves } from '@/components/pos/terminal/useOneTab'
 import { useOvernight } from '@/components/pos/terminal/useOvernight'
@@ -81,12 +83,12 @@ const NEW: typeof CLASSIC = { Option: NewCustomPopup, Charge: NewChargePopup, Su
 export default function POSClient() {
   const { employee: activeEmployee, ready: employeeReady, clockIn, clockOut } = useActiveEmployee()
   const [showAppMenu, setShowAppMenu] = useState(false)
-  const [heldErr,     setHeldErr]     = useState<string | null>(null)
-  const [heldLoadErr, setHeldLoadErr] = useState<string | null>(null)
+  const [heldErr,     setHeldErr]     = useState<Msg | null>(null)
+  const [heldLoadErr, setHeldLoadErr] = useState<Msg | null>(null)
   const [holdSaving,  setHoldSaving]  = useState(false)
-  const [queueErr,    setQueueErr]    = useState<string | null>(null)
-  const [queueLoadErr,  setQueueLoadErr]  = useState<string | null>(null)
-  const [ordersLoadErr, setOrdersLoadErr] = useState<string | null>(null)
+  const [queueErr,    setQueueErr]    = useState<Msg | null>(null)
+  const [queueLoadErr,  setQueueLoadErr]  = useState<Msg | null>(null)
+  const [ordersLoadErr, setOrdersLoadErr] = useState<Msg | null>(null)
   const resumingRef = useRef(false)
   // A tablet left signed in overnight never shows the PIN pad again, so yesterday's shift would
   // stay open for days. Ask for the PIN again on a new day; PinPad then closes the old shift.
@@ -119,7 +121,7 @@ export default function POSClient() {
   const [recipes,      setRecipes]      = useState<Recipe[]>([])
   const [categories,   setCategories]   = useState<Category[]>([])
   const [loading,      setLoading]      = useState(true)
-  const [menuNote,     setMenuNote]     = useState<string | null>(null)
+  const [menuNote,     setMenuNote]     = useState<Msg | null>(null)
   const menuSeq = useRef(0)
   // items of a bill the server refused for its prices, until the new menu is here. Without internet such a bill would be
   // kept on this device and refused again after the customer paid.
@@ -138,7 +140,7 @@ export default function POSClient() {
   const [posSettings,  setPosSettings]  = useState<PosSettings>({ shop_name: '', vat_percent: 0, discount_round_step: DEFAULT_DISCOUNT_ROUND_STEP, qr_payment_number: '', shop_line: '', shop_facebook: '', shop_address: '', shop_phone: '', receipt_footer: '' })
   const [pendingRecipe, setPendingRecipe] = useState<Recipe | null>(null)
   const [extraShotPrice, setExtraShotPrice] = useState<number | null>(null)
-  const [shotNote, setShotNote] = useState<string | null>(null)
+  const [shotNote, setShotNote] = useState<Msg | null>(null)
   const [categoriesFailed, setCategoriesFailed] = useState(false)
   const [editingCartKey, setEditingCartKey] = useState<string | null>(null)
   const [discountPreset,      setDiscountPreset]      = useState<DiscountKey | ''>('')
@@ -175,6 +177,7 @@ export default function POSClient() {
   const [putBacks, setPutBacks] = useState(0)
   useOneTap(`${showReport} ${showDrawer} ${putBacks}`)
   const { lang } = useLang()
+  const said = (m: Msg | null) => m && say(m, lang)
   const [pwaPrompt,         setPwaPrompt]         = useState<BeforeInstallPromptEvent | null>(null)
   const [printFallbackLang, setPrintFallbackLang] = useState<'lo' | 'th' | null>(null)
 
@@ -259,6 +262,7 @@ export default function POSClient() {
         }
         setPosSettings(next)
         try { localStorage.setItem('pos_site_settings_cache', JSON.stringify(next)) } catch { /* ignore */ }
+        savePaySetup(data)
         applyShopSettingsToDevice(data as Record<string, unknown>)
       }
     })
@@ -275,6 +279,13 @@ export default function POSClient() {
   }, [refused, mounted])
 
 
+  // unsent bills live only on this device: ask the browser not to clear them when the disk is nearly full
+  useEffect(() => {
+    navigator.storage?.persist?.().then(
+      kept => { if (!kept) console.warn('[POS] the browser may clear the storage of this device') },
+      e => console.warn('[POS] storage.persist failed:', e))
+  }, [])
+
   // Replay offline queue when back online or SW triggers it
   useEffect(() => {
     if (!online || !shopId) return
@@ -290,10 +301,11 @@ export default function POSClient() {
         // read-only, lock, deadlock and timeout classes are temporary. No Postgres code (gateway page, captive portal,
         // PostgREST's own PGRST errors) = try later; StuckBillsBanner shows the bill if that drags on.
         // not a refusal of the bill: the device lost its sign-in (e.g. a token refresh failed); it sends by itself once signed in again
-        if (isNotShopStaff(error.message)) return 'retry'
+        if (isNotShopStaff(error.message)) return { retry: error.message }
         const code = (error as { code?: string }).code ?? ''
+        if (code.startsWith('PGRST')) return { retry: error.message }
         const refused = /^[0-9A-Z]{5}$/.test(code) && !/^(08|25|40|53|55|57|58|XX)/.test(code) && status !== 408 && status !== 429
-        return refused ? { rejected: error.message } : 'retry'
+        return refused ? { rejected: error.message } : { retry: '' }
       }).catch(e => console.warn('[POS] offline queue replay failed:', e)).finally(() => { running = false; window.dispatchEvent(new Event('alan:queue-changed')) })
     }
     replay()
@@ -335,8 +347,8 @@ export default function POSClient() {
       if (!saved || seq !== menuSeq.current || answered) return !!saved
       // a menu already on screen is at least as new, and replacing it would touch the bill for nothing
       setRecipes(shown => shown.length > 0 ? shown : saved.data)
-      const at = new Date(saved.cachedAt).toLocaleString('th-TH', { timeZone: 'Asia/Vientiane', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-      setMenuNote(`โหลดเมนูจากระบบไม่ได้ ใช้เมนูที่บันทึกไว้ในเครื่อง (${at}) ราคาอาจไม่ใช่ล่าสุด`)
+      const at = new Date(saved.cachedAt).toLocaleString('en-GB', { timeZone: 'Asia/Vientiane', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
+      setMenuNote(msg('menuSaved', { at }))
       setLoading(false)
       return true
     }
@@ -369,7 +381,7 @@ export default function POSClient() {
       return
     }
     if (await showSaved() || seq !== menuSeq.current) return
-    setMenuNote(`โหลดเมนูไม่ได้ และเครื่องนี้ยังไม่มีเมนูที่บันทึกไว้: ${error.message}`)
+    setMenuNote(msg('menuNone', { d: queueError(error) }))
     setLoading(false)
   }, [])
 
@@ -396,9 +408,7 @@ export default function POSClient() {
     const { data, error } = await authClient.from('shops').select('extra_shot_price_lak').eq('id', shopId)
       .abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS)).maybeSingle()
     if (error) {
-      setShotNote(hadSaved
-        ? `โหลดราคา extra shot ไม่ได้ ใช้ราคาที่บันทึกไว้ในเครื่อง: ${error.message}`
-        : `โหลดราคา extra shot ไม่ได้ ปุ่ม extra shot จะไม่แสดงจนกว่าจะโหลดได้: ${error.message}`)
+      setShotNote(msg(hadSaved ? 'shotSaved' : 'shotNone', { d: queueError(error) }))
       return
     }
     setShotNote(null)
@@ -445,7 +455,8 @@ export default function POSClient() {
     const base = searchQuery.trim()
       ? (() => {
           const q = searchQuery.trim().toLowerCase()
-          return filtered.filter(r =>
+          // the whole menu: an item on sale must not look missing because another category is chosen
+          return recipes.filter(r =>
             r.product_name.toLowerCase().includes(q) ||
             (r.product_name_th ?? '').toLowerCase().includes(q) ||
             (r.product_name_lo ?? '').toLowerCase().includes(q)
@@ -459,7 +470,7 @@ export default function POSClient() {
       const bPin = pinnedIds.includes(b.id) ? 0 : 1
       return aPin - bPin
     })
-  }, [filtered, searchQuery, pinnedIds])
+  }, [filtered, recipes, searchQuery, pinnedIds])
 
   const subtotal   = cart.reduce((s, i) => s + lineUnitPrice(i) * i.qty, 0)
   const totalItems = cart.reduce((s, i) => s + i.qty, 0)
@@ -664,14 +675,14 @@ export default function POSClient() {
 
   async function reprintOrder(order: TodayOrder) {
     const saved = getSavedReceipt(order.queue_number, order.total_lak)
-    if (!saved) throw new Error('ไม่พบใบเสร็จของบิลนี้ในเครื่องนี้ (ขายจากเครื่องอื่น, ขายตอนออฟไลน์ หรือขายก่อนอัปเดตระบบ)')
+    if (!saved) throw new PrintError('noReceiptHere')
     await thermalPrint(saved)
   }
 
   // ── Queue ─────────────────────────────────────────────────────────────────
   const fetchTodayQueue = useCallback(async () => {
     const { data, error } = await authClient.rpc('get_today_pos_queue')
-    if (error) { setQueueLoadErr(`โหลดคิวไม่ได้: ${queueErrText(error)}`); return }
+    if (error) { setQueueLoadErr(msg('queueNotLoaded', { d: queueError(error) })); return }
     setQueueLoadErr(null)
     // ready bills wait for "ลูกค้ารับแล้ว"; keep them below the ones still to make
     const rows = (data as QueueEntry[]) ?? []
@@ -680,7 +691,7 @@ export default function POSClient() {
 
   const loadTodayOrders = useCallback(async () => {
     const { data, error } = await authClient.rpc('get_today_orders')
-    if (error) { setOrdersLoadErr(`โหลดออเดอร์วันนี้ไม่ได้: ${queueErrText(error)}`); return }
+    if (error) { setOrdersLoadErr(msg('todayNotLoaded', { d: queueError(error) })); return }
     setOrdersLoadErr(null)
     setTodayOrders((data as TodayOrder[]) ?? [])
   }, [])
@@ -694,7 +705,7 @@ export default function POSClient() {
       .order('created_at', { ascending: false })
       .abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
     const listed = (rows: HeldOrder[]) => [...unsureHeld().filter(b => !rows.some(r => r.id === b.id)), ...rows]
-    if (error) { setHeldLoadErr(`โหลดรายการบิลพักไม่ได้: ${heldErrText(error)}`); setHeldOrders(listed); return }
+    if (error) { setHeldLoadErr(msg('heldNotLoaded', { d: heldError(error) })); setHeldOrders(listed); return }
     const rows = (data as HeldOrder[]) ?? []
     // still on the server after the lost reply: that request never arrived, so the server's copy is the bill again
     forgetHeld(unsureBefore.filter(id => rows.some(r => r.id === id)))
@@ -736,8 +747,8 @@ export default function POSClient() {
     setHoldSaving(false)
     // the id is there already: the try before this one was saved, only its answer got lost
     const saved = !error || error.code === '23505'
-    if (!saved && serverNotReached(status)) { setHeldErr(t('holdUnsure', lang)); loadHeldOrders(); return }
-    if (!saved) { setHeldErr(`พักบิลไม่สำเร็จ ตะกร้ายังอยู่: ${heldErrText(error)}`); return }
+    if (!saved && serverNotReached(status)) { setHeldErr(msg('holdUnsure')); loadHeldOrders(); return }
+    if (!saved) { setHeldErr(msg('holdFailed', { d: heldError(error) })); return }
     // practice ended meanwhile: the bill on screen is the cashier's answer now, only the held copy is practice
     if (testMode && !practiceNow.current) { setShowHoldModal(false); loadHeldOrders(); return }
     emptyBill()
@@ -755,10 +766,10 @@ export default function POSClient() {
     return onTill
   }
   async function resumeNow(held: HeldOrder, mayWrite: () => Promise<boolean>): Promise<boolean> {
-    if (cart.length > 0) { setHeldErr('ตะกร้ายังมีรายการ พักหรือคิดเงินบิลปัจจุบันก่อน แล้วค่อยเรียกคืน'); return false }
+    if (cart.length > 0) { setHeldErr(msg('heldCartFull')); return false }
     // practice and real bills do not change into each other by being held
     const practice = held.note === HELD_PRACTICE
-    if (practice !== testMode) { setHeldErr(t(practice ? 'heldPractice' : 'heldReal', lang)); return false }
+    if (practice !== testMode) { setHeldErr(msg(practice ? 'heldPractice' : 'heldReal')); return false }
     setResumingId(held.id)
     setHeldErr(null)
     const unsure = unsureHeld().some(b => b.id === held.id)
@@ -769,9 +780,9 @@ export default function POSClient() {
       const memberId = held.bill?.customer_id
       if (memberId) {
         try { member = await findCustomerById(memberId, AbortSignal.timeout(NETWORK_TIMEOUT_MS)) }
-        catch (e) { setHeldErr(`${t('heldMemberErr', lang)} (${heldErrText(e as Error)})`); return false }
+        catch (e) { setHeldErr(msg('heldMemberErr', { d: saidOf(e) })); return false }
         // no longer a customer: said first, and the second press takes the bill without the member's discount
-        if (!member && toldNoMember.current !== held.id) { toldNoMember.current = held.id; setHeldErr(t('heldNoMember', lang)); return false }
+        if (!member && toldNoMember.current !== held.id) { toldNoMember.current = held.id; setHeldErr(msg('heldNoMember')); return false }
       }
       if (!stillHere()) return false
       rememberHeld(held)
@@ -780,7 +791,7 @@ export default function POSClient() {
       if (!await mayWrite()) return false // the kept copy stays
       if (error) {
         if (!unsure && !serverNotReached(status)) forgetHeld([held.id])
-        setHeldErr(`เรียกคืนบิลไม่สำเร็จ: ${heldErrText(error)}`); return false
+        setHeldErr(msg('heldNotBack', { d: heldError(error) })); return false
       }
       // the POS moved to another tab, which waits for this: the bill goes to it through the device, as every bill does.
       // Not sure who took it: the kept copy stays on the held list there
@@ -793,7 +804,7 @@ export default function POSClient() {
       forgetHeld([held.id])
       loadHeldOrders()
       // RLS refuses a delete by removing 0 rows (a viewer account), not with an error
-      if (!data?.length && !unsure) { setHeldErr('เรียกคืนไม่ได้: บิลนี้ถูกเรียกคืน/ลบไปแล้ว หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์'); return false }
+      if (!data?.length && !unsure) { setHeldErr(msg('heldGone')); return false }
       setCart(held.cart_items)
       // also when the held bill had none: what was picked on the empty till belongs to another guest
       setDiscountPreset(held.bill?.discount?.preset ?? '')
@@ -802,7 +813,7 @@ export default function POSClient() {
       setSelectedCustomer(member)
       if (practice && !practiceNow.current) practiceOver() // ended while waiting: ask about these items too
       // most likely taken by our own lost request, but another tablet could have: the list stays open to say so
-      if (!data?.length) { setHeldErr(t('heldUnsure', lang)); return false }
+      if (!data?.length) { setHeldErr(msg('heldUnsure')); return false }
       return true
     } finally {
       setResumingId(null)
@@ -826,8 +837,8 @@ export default function POSClient() {
     const { data, error } = await authClient.from('held_orders').delete().eq('id', id).select('id')
     const unsure = unsureHeld().some(b => b.id === id)
     if (!error) forgetHeld([id])
-    if (error) setHeldErr(`ลบบิลพักไม่สำเร็จ: ${heldErrText(error)}`)
-    else if (!data?.length && !unsure) setHeldErr('ลบไม่ได้: บิลนี้ถูกเรียกคืน/ลบไปแล้ว หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์')
+    if (error) setHeldErr(msg('heldNotDeleted', { d: heldError(error) }))
+    else if (!data?.length && !unsure) setHeldErr(msg('heldNoDelete'))
     loadHeldOrders()
   }
 
@@ -846,7 +857,7 @@ export default function POSClient() {
 
   async function updateQueueStatus(orderId: string, status: QueueAction) {
     const { error } = await authClient.rpc('update_queue_status', { p_order_id: orderId, p_status: status })
-    setQueueErr(error ? `เปลี่ยนสถานะคิวไม่สำเร็จ: ${queueErrText(error)}` : null)
+    setQueueErr(error && msg('queueNotSet', { d: queueError(error) }))
     fetchTodayQueue()
   }
 
@@ -861,6 +872,9 @@ export default function POSClient() {
     else openPayment()
   }, [mustClose, testMode, openPayment])
 
+  // every window POSClient can open belongs in this list, or digits add items behind it
+  const popup = !!pendingRecipe || !!editingCartKey || showCharge || showOrderSuccess || showHeldModal || showHoldModal || showSettings || showCustomerSelector
+    || showDrawer || showShiftClose || showShortcuts || showTestPin || showReport || !!showOvernight || practiceEnded
   // shown when no employee is clocked in
   const pinPadOpen = mounted && employeeReady && !activeEmployee && !!shopId
 
@@ -919,12 +933,8 @@ export default function POSClient() {
       }
 
       // Solo-operator shortcuts (no modifier, no input focus, no popup open)
-      // every window POSClient can open belongs in this list, or digits add items behind it
-      // and with nobody clocked in the digits are a PIN, also before the pad is there (slow internet)
-      const noPopup = !!activeEmployee && !pendingRecipe && !editingCartKey && !showCharge && !showOrderSuccess
-        && !showHeldModal && !showHoldModal && !showSettings && !showCustomerSelector
-        && !showDrawer && !showShiftClose && !showShortcuts && !showTestPin && !showReport && !showOvernight && !practiceEnded
-      if (!isInput && !e.ctrlKey && !e.metaKey && !e.altKey && noPopup) {
+      // with nobody clocked in the digits are a PIN, also before the pad is there (slow internet)
+      if (!isInput && !e.ctrlKey && !e.metaKey && !e.altKey && activeEmployee && !popup) {
         // Space → open payment
         if (e.key === ' ' && cart.length > 0) {
           e.preventDefault()
@@ -949,7 +959,10 @@ export default function POSClient() {
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [cart.length, showCharge, showHeldModal, showHoldModal, showSettings, showDrawer, showShortcuts, showOrderSuccess, showCustomerSelector, showShiftClose, showTestPin, showReport, showOvernight, practiceEnded, openCharge, pendingRecipe, editingCartKey, pinPadOpen, activeEmployee, displayRecipes, showAppMenu, handleMenuAdd, closeHold])
+  }, [cart.length, popup, showCharge, showHeldModal, showHoldModal, showSettings, showDrawer, showShortcuts, showOrderSuccess, showCustomerSelector, openCharge, pinPadOpen, activeEmployee, displayRecipes, showAppMenu, handleMenuAdd, closeHold])
+
+  // the phone's Back key closes the window on top; it leaves the POS only when there is no bill to lose
+  useBackCloses(() => pinPadOpen || (!popup && !showAppMenu && cart.length === 0))
 
   const cartPayload = cart.map(item => ({
     recipe_id:      item.recipe.id,
@@ -980,7 +993,7 @@ export default function POSClient() {
     void closePractice(cart.length > 0)
   }
   const startTestMode = async (managerPin: string): Promise<TestModeStartResult> => {
-    if (cart.length > 0 || resumingRef.current) return { ok: false, error: t('testNeedsEmpty', lang) }
+    if (cart.length > 0 || resumingRef.current) return { ok: false, error: msg('testNeedsEmpty') }
     const started = await openPractice(managerPin)
     if (started.ok) emptyBill() // a real customer or discount, and the offer to put back a real item
     return started
@@ -1085,7 +1098,7 @@ export default function POSClient() {
         </div>
       )}
       {showHoldModal && (
-        <Look.Hold onConfirm={(t, c) => holdCart(t, c)} onClose={closeHold} saving={holdSaving} error={heldErr} />
+        <Look.Hold onConfirm={(t, c) => holdCart(t, c)} onClose={closeHold} saving={holdSaving} error={said(heldErr)} />
       )}
       {showHeldModal && (
         <Look.Held
@@ -1095,8 +1108,8 @@ export default function POSClient() {
           onClose={closeHeld}
           onSold={() => { closeHeld(); setShowDrawer(true) }}
           resumingId={resumingId}
-          error={heldErr}
-          loadError={heldLoadErr}
+          error={said(heldErr)}
+          loadError={said(heldLoadErr)}
         />
       )}
       <Look.Drawer
@@ -1108,8 +1121,8 @@ export default function POSClient() {
         todayCount={todayCount}
         shopId={shopId}
         onUpdateQueue={updateQueueStatus}
-        queueError={queueErr}
-        loadErrors={[queueLoadErr, ordersLoadErr].filter((m): m is string => m !== null)}
+        queueError={said(queueErr)}
+        loadErrors={[queueLoadErr, ordersLoadErr].filter(m => m !== null).map(m => say(m, lang))}
         onVoided={() => { fetchTodayQueue(); loadTodayOrders() }}
         onReprint={reprintOrder}
       />
@@ -1280,8 +1293,8 @@ export default function POSClient() {
         <main className={lookCss.sell}>
           <MenuPanel
             notes={[
-              ...(menuNote ? [{ text: menuNote, onRetry: () => void loadMenu() }] : []),
-              ...(shotNote ? [{ text: shotNote, onRetry: () => void loadExtraShotPrice() }] : []),
+              ...(menuNote ? [{ text: say(menuNote, lang), onRetry: () => void loadMenu() }] : []),
+              ...(shotNote ? [{ text: say(shotNote, lang), onRetry: () => void loadExtraShotPrice() }] : []),
             ]}
             categories={categories} l1Categories={l1Categories} l2Categories={l2Categories}
             activeL1={activeL1} activeL2={activeL2} selectL1={selectL1} setActiveL2={setActiveL2}
@@ -1315,7 +1328,7 @@ export default function POSClient() {
 
           {menuNote && (
             <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 16px', backgroundColor: 'rgba(245,158,11,0.08)', borderBottom: '1px solid rgba(245,158,11,0.35)', fontSize: 12, color: '#f59e0b', lineHeight: 1.5, flexShrink: 0 }}>
-              <span style={{ flex: 1 }}>{menuNote}</span>
+              <span style={{ flex: 1 }}>{said(menuNote)}</span>
               <button onClick={() => { void loadMenu() }} style={{ padding: '4px 12px', borderRadius: 6, border: '1px solid rgba(245,158,11,0.5)', background: 'none', color: '#f59e0b', fontSize: 12, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}>
                 ลองใหม่
               </button>
@@ -1323,7 +1336,7 @@ export default function POSClient() {
           )}
           {shotNote && (
             <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 16px', backgroundColor: 'rgba(245,158,11,0.08)', borderBottom: '1px solid rgba(245,158,11,0.35)', fontSize: 12, color: '#f59e0b', lineHeight: 1.5, flexShrink: 0 }}>
-              <span style={{ flex: 1 }}>{shotNote}</span>
+              <span style={{ flex: 1 }}>{said(shotNote)}</span>
               <button onClick={loadExtraShotPrice} style={{ padding: '4px 12px', borderRadius: 6, border: '1px solid rgba(245,158,11,0.5)', background: 'none', color: '#f59e0b', fontSize: 12, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}>
                 ลองใหม่
               </button>

@@ -90,6 +90,16 @@
 /* a box the number pad types into */
 .entry_box { width: 100%; min-height: 52px; padding: 0 14px; margin-top: 4px; border: 1px solid var(--ctl); border-radius: 10px; text-align: right; font-size: 22px; font-weight: 500; }
 .entry_on { border: 2px solid var(--river); }
+.typing { display: flex; flex-direction: column; gap: 16px; }
+.typingCol { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.entered { font-size: 24px; font-weight: 500; overflow-wrap: anywhere; }
+.typingCol:empty { display: none; }
+.keysFirst > .typingCol:last-child { order: -1; }
+@media (min-width: 900px) {
+  .dialogWide { max-width: 860px; }
+  .typing { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+  .keysFirst > .typingCol:last-child { order: 0; }
+}
 .card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); display: flex; flex-direction: column; gap: 4px; }
 .card > b { font-size: 24px; font-weight: 500; }
 
@@ -112,8 +122,11 @@
 .menuPart { padding: 8px 12px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
 .segment { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .segment > button { min-height: 44px; padding: 0 8px; border: 1px solid var(--ctl); border-radius: 10px; }
+.segment > button:disabled { background: var(--raised); color: var(--mute); border-color: transparent; }
 .segment > .on { border-color: var(--river); }
 .phoneOnly { display: none !important; }
+/* the held bills on "more": only on phones, where their own button is in that menu */
+.moreCount { display: none; }
 
 /* ── explain mode ── */
 .topOn { background: var(--river-money); color: #000; }
@@ -168,7 +181,10 @@
 .stepper { display: flex; align-items: center; border: 1px solid var(--ctl); border-radius: 10px; }
 .stepper > b { min-width: 32px; text-align: center; font-size: 17px; font-weight: 500; }
 .takenOff { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 20px; border-top: 1px solid var(--line); background: var(--raised); }
-.billFoot { flex: none; padding: 14px 20px 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; max-height: 70%; overflow-y: auto; }
+.billFoot { flex: none; padding: 14px 20px 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; max-height: 70%; }
+/* total and pay button never scroll away with what is opened above them */
+.billFoot > * { flex: none; }
+.billFoot > .billExtra { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .total { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .total b { font-size: 34px; font-weight: 500; line-height: 1.2; }
@@ -176,6 +192,11 @@
 .customer { display: flex; align-items: center; border: 1px solid var(--river); border-radius: 10px; }
 .customer > button:first-child { flex: 1; min-width: 0; min-height: 48px; padding: 4px 12px; text-align: left; }
 .bar { display: none; }
+
+/* ── bills not sent yet, in the queue window ── */
+.waitHere { flex: none; max-height: 40%; overflow-y: auto; background: var(--card); color: var(--text); }
+.waitNote { padding: 0 20px 8px; }
+.syncBtn { min-height: 44px; }
 
 /* ── payment ── */
 .pay { max-width: 860px; display: grid; grid-template-columns: 320px minmax(0, 1fr); }
@@ -299,7 +320,8 @@ textarea.field { height: auto; padding: 10px 14px; resize: none; }
   .top.top { gap: 3px; padding: 10px 4px; }
   .top .topBtn { padding: 0 6px; }
   .top .topBtn:has(.phoneOnly) { min-width: 44px; }
-  .top .search { min-width: 44px; }
+  /* the box gives way first: the names beside it need their longest word */
+  .top .search { flex-basis: 90px; min-width: 44px; }
 }
 /* phone layout: phones either way up, and narrow tablets held upright */
 @media (max-width: 699px), (max-width: 899px) and (orientation: portrait), (max-width: 899px) and (max-height: 499px) {
@@ -307,6 +329,9 @@ textarea.field { height: auto; padding: 10px 14px; resize: none; }
   .wideOnly { display: none !important; }
   .top { padding: 10px 12px; }
   .topBtn { padding: 0 10px; }
+  /* laid over the corner: with a width of its own it pushed the last button off the screen */
+  .topBtn:has(.moreCount) { position: relative; }
+  .top .topBtn .moreCount { display: block; position: absolute; top: 1px; right: 1px; padding: 0 3px; font-size: 11px; line-height: 14px; }
   .search { flex: 1; margin: 0; }
   .topName { max-width: 200px; }
   .sell { display: flex; flex-direction: column; }

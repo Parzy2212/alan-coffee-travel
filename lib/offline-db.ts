@@ -1,5 +1,7 @@
 'use client'
 
+import { msg, SaidError } from '@/lib/pos-i18n'
+
 // One opener for the device database shared by the offline sale queue and the saved menu.
 // Version 2: at version 1 each file created only its own store, so whichever opened the
 // database first left the other store missing (the saved menu never worked after a sale queue
@@ -28,7 +30,7 @@ export function openOfflineDB(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(MENU_CACHE))     db.createObjectStore(MENU_CACHE, { keyPath: 'key' })
     }
     req.onblocked = () => {
-      blocked = new Error('มีแท็บ POS อื่นเปิดค้างอยู่ ปิดแท็บนั้นแล้วโหลดหน้านี้ใหม่')
+      blocked = new SaidError(msg('otherTabOpen'))
       reject(blocked)
     }
     req.onsuccess = () => {
