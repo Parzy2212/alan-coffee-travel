@@ -12,6 +12,7 @@ export type OfflineOrder = {
   refused?: string     // the last refusal, kept when the bill is sent again
   lastError?: string   // what the last send without a decision said; '' = no answer, so the bill may be in the system
   unsure?: boolean     // a send has no answer (it may still be on its way) and no refusal came after it
+  sendId?: string      // the latest send: two tabs can overlap (one hung), and only that send's answer settles the bill
 }
 
 export const QUEUE_CHANNEL = 'alan-offline-queue'
@@ -141,9 +142,10 @@ export async function replayQueue(
     const delay = Math.min(1000 * 2 ** order.attempts, 30000)
     if (order.lastAttempt && Date.now() - order.lastAttempt < delay) { failed++; continue }
     const leaves = navigator.onLine // without a network nothing is sent
+    const sendId = crypto.randomUUID()
     let before: OfflineOrder | undefined = order
     // Marked on the disk before it leaves: a page that closes now, or a list in another tab, must not take "no answer yet" for "not there"
-    try { before = await patchOrder(order.id, o => o.rejected ? o : { ...o, unsure: isUnsure(o) || leaves }) } catch (e) {
+    try { before = await patchOrder(order.id, o => o.rejected ? o : { ...o, sendId, unsure: isUnsure(o) || leaves }) } catch (e) {
       console.warn('[offline-queue] could not mark the bill as being sent:', e)
     }
     // removed or refused since the list was read
@@ -152,11 +154,17 @@ export async function replayQueue(
     try { result = await submitFn(order.payload, order) } catch (e) { console.warn('[offline-queue] no answer, will retry:', e) }
     if (result === 'ok') { await removeOrder(order.id); replayed++; continue }
     failed++
-    const outcome = 'rejected' in result ? { rejected: result.rejected, refused: result.rejected, unsure: false }
-      // an answer that decides nothing leaves the bill as sure or unsure as it was before this send
-      : { lastError: result.retry, unsure: isUnsure(before) || (result.retry === '' && leaves) }
+    const sentAt = before, answer = result, noAnswer = leaves && 'retry' in result && result.retry === ''
     try {
-      await patchOrder(order.id, o => ({ ...o, attempts: o.attempts + 1, lastAttempt: Date.now(), ...outcome }))
+      await patchOrder(order.id, o => {
+        const counted = { ...o, attempts: o.attempts + 1, lastAttempt: Date.now() }
+        // Overtaken by a later send, whose answer decides. Without an answer this one may still get in, also after the
+        // later one was refused: the bill then goes back in line.
+        if (o.sendId !== sendId) return noAnswer ? { ...counted, rejected: undefined, lastError: '', unsure: true } : counted
+        if ('rejected' in answer) return { ...counted, rejected: answer.rejected, refused: answer.rejected, unsure: false }
+        // an answer that decides nothing leaves the bill as sure or unsure as it was before this send
+        return { ...counted, lastError: answer.retry, unsure: isUnsure(sentAt) || noAnswer }
+      })
     } catch (e) {
       // the bill is still in the queue; go on with the next one
       console.warn('[offline-queue] could not update the retry count:', e)

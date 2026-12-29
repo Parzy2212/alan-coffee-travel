@@ -4,7 +4,7 @@ import { useLang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
 import { useSyncStatus } from '@/components/SyncStatus'
 import { fmtQueue } from '@/components/pos/terminal/helpers'
-import { reasonWord, type StuckArgs, type StuckSummary } from '@/components/pos/terminal/useStuckBills'
+import { reasonWordOf, type StuckArgs, type StuckSummary } from '@/components/pos/terminal/useStuckBills'
 import type { PaymentMethod } from '@/components/pos/terminal/types'
 import { kip, noteText, PAY_WORD } from '@/components/pos/look/words'
 import css from '@/app/pos/look.module.css'
@@ -30,7 +30,7 @@ export function WaitingBills() {
               {pay && <span className={css.sec}>{t(pay, lang)}</span>}
             </div>
             <div className={`${css.sec} ${css.wrap}`}>{items.map(i => `${i.qty}× ${i.name}${i.note ? ` (${noteText(i.note, lang)})` : ''}`).join(', ')}</div>
-            {o.rejected && <div className={`${css.bad} ${css.wrap}`}>{t('waitRefused', lang)} {t('causeIs', lang)} {t(reasonWord(o.rejected), lang)}</div>}
+            {o.rejected && <div className={`${css.bad} ${css.wrap}`}>{t('waitRefused', lang)} {t('causeIs', lang)} {t(reasonWordOf(o), lang)}</div>}
           </div>
         )
       })}

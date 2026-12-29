@@ -77,8 +77,17 @@ async function refused(browser, look, size) {
   await answer(x, 'checkout_order', 400, { code: 'P0001', message: 'PRICE_CHANGED' }); await send(); row = await sentTimes(p, 14);
   [ok, t] = await offered(box, remove)
   check(`${tag}: then the server refuses it: it can be sold again`, ok, JSON.stringify(row) + t)
+  // the note is the only copy left, so it must be there before the bill is deleted: the app can be closed in between
+  await p.evaluate(() => {
+    const del = IDBObjectStore.prototype.delete
+    IDBObjectStore.prototype.delete = function (...a) {
+      if (this.name === 'pending-orders') window.notedAtDelete = JSON.parse(localStorage.getItem('alan_removed_offline_bills') ?? '[]').length
+      return del.apply(this, a)
+    }
+  })
   await manager(x); await removeByManager(box, remove)
   await box.waitFor({ state: 'detached' })
+  check(`${tag}: the note is written before the bill is deleted`, await p.evaluate(() => window.notedAtDelete) === 1, String(await p.evaluate(() => window.notedAtDelete)))
   check(`${tag}: a manager removes it, and a note of it stays`, (await queue(p)).length === 0 && await p.evaluate(() => JSON.parse(localStorage.getItem('alan_removed_offline_bills')).length) === 1)
   await x.context.close()
 }
@@ -99,6 +108,7 @@ async function changedUnderneath(browser, look) {
   await queue(p, { ...sending, attempts: 10, unsure: true })
   await box.getByRole('button', { name: 'ลบบิลค้างนี้', exact: true }).click(); await p.waitForTimeout(1500)
   check(`${look}: a list opened before the resend cannot remove the bill`, (await queue(p)).length === 1 && await box.isVisible() && (await box.innerText()).includes(WAIT), JSON.stringify(await queue(p)))
+  check(`${look}: and no note says it was removed`, await p.evaluate(() => JSON.parse(localStorage.getItem('alan_removed_offline_bills') ?? '[]').length) === 0)
   await x.context.close()
 }
 async function openList(p) {
@@ -165,6 +175,41 @@ async function otherTab(browser, look) {
   await q.goto(`${APP}/pos`, { timeout: 30000 }); await q.getByRole('button', { name: 'ใช้แท็บนี้', exact: true }).click(); await q.getByText('ครัวซองต์').first().waitFor()
   const { box, remove } = await openList(q), [ok, t] = await onlyWait(box, remove)
   check(`${look}: sent in one tab, listed in another: "do not sell it again"`, ok, t)
+  await x.context.close()
+}
+// Two sends of one bill overlap: one tab hangs on its send, the other takes over and sends it too. The test answers them.
+const REFUSE = r => r.fulfill({ status: 400, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ code: 'P0001', message: 'PRICE_CHANGED' }) })
+const NO_SUCH = r => r.fulfill({ status: NO_FUNCTION[0], headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(NO_FUNCTION[1]) })
+const STORED = r => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ queue_number: 901, change_lak: 0, discount_lak: 0 }) })
+const LOST = r => r.abort()
+const CASES = [
+  { name: 'the first send is refused after the second left, the second gets no answer', answers: [[0, REFUSE], [1, LOST]], then: STORED },
+  { name: 'the second send gets no answer, then the first ends with "no such function"', answers: [[1, LOST], [0, NO_SUCH]], then: REFUSE },
+  { name: 'the second send is refused, then the first gets no answer', answers: [[1, REFUSE], [0, LOST]], then: STORED },
+]
+async function overlap(browser, look, c) {
+  const sends = [], tag = `${look}: ${c.name}`
+  const { x, p } = await stuck(browser, look, PC, { ...BILL, unsure: false }, async x => {
+    await x.context.route(u => u.pathname === '/rest/v1/rpc/checkout_order', r => r.request().method() === 'OPTIONS' ? r.fallback() : void sends.push(r))
+    x.state.down = false
+  })
+  const sent = async (page, n, ms) => { for (let i = 0; i < ms / 250 && sends.length < n; i++) await page.waitForTimeout(250); return sends.length >= n }
+  await p.evaluate(() => window.dispatchEvent(new Event('alan:replay-offline-queue')))
+  await sent(p, 1, 8000)
+  const q = await x.context.newPage(); q.setDefaultTimeout(20000)
+  await q.goto(`${APP}/pos`, { timeout: 30000 }); await q.getByRole('button', { name: 'ใช้แท็บนี้', exact: true }).click(); await q.getByText('ครัวซองต์').first().waitFor()
+  if (!await sent(q, 2, 8000)) throw new Error('the second tab did not send')
+  for (const [n, answer] of c.answers) { await answer(sends[n]); await q.waitForTimeout(700) }
+  const { box, remove } = await openList(q), [ok, t] = await onlyWait(box, remove)
+  check(`${tag}: "do not sell it again"`, ok, JSON.stringify(await queue(q)) + t)
+  const again = await sent(q, 3, 70000)
+  check(`${tag}: the bill is then sent again by itself`, again, JSON.stringify(await queue(q)))
+  if (again) {
+    await c.then(sends[2]); await q.waitForTimeout(1500)
+    const rows = await queue(q)
+    if (c.then === STORED) check(`${tag}: it is in the system and leaves the list`, rows.length === 0, JSON.stringify(rows))
+    else { const [sure, text] = await offered(box, remove); check(`${tag}: then refused: settled, it can be sold again`, sure && rows[0].unsure === false, JSON.stringify(rows) + text) }
+  }
   await x.context.close()
 }
 // the queue window of the new look, where bills waiting on this device are listed
@@ -243,5 +288,6 @@ for (const look of ['new', 'classic']) {
     [`${look}: disk full`, () => diskFull(browser, look)], [`${look}: offline sale`, () => offlineSale(browser, look)])
 }
 for (const size of [PHONE, PC]) for (const lang of ['th', 'lo']) jobs.push([`new ${lang} ${size.width}: waiting list`, () => waitingList(browser, size, lang)])
+for (const look of ['new', 'classic']) for (const c of CASES) jobs.push([`${look}: ${c.name}`, () => overlap(browser, look, c)])
 await Promise.all([1, 2, 3, 4].map(async () => { for (let j; (j = jobs.shift());) await j[1]().catch(e => check(j[0], false, String(e).slice(0, 400))) }))
 await browser.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0)
