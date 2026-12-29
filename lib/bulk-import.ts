@@ -43,11 +43,11 @@ function readPrice(text: string): number {
   return /^\d{1,3}(\.\d{3})+$/.test(t) ? Number(t.replace(/\./g, '')) : readNumber(t)
 }
 
-// "Latte,25,000 ₭,..." without quotes: the comma inside the price would cut it in two. A price of up to three digits (or
-// 1.250) with more digits after the comma is one amount: all of it goes to readPrice, which takes or refuses the whole.
+// "Latte,25,000 ₭,..." without quotes: the comma inside the price would cut it in two. Digits after the comma belong to
+// the price: all of it goes to readPrice, which takes or refuses the whole.
 function quoteSplitPrice(line: string): string {
   if (line.includes('\t')) return line
-  return line.replace(/^((?:\s*"(?:[^"]|"")*"\s*|[^,]*),)([^,\d"]*\d{1,3}(?:\.\d{3})*\s*(?:,\s*\d+\s*)*,\s*\d[^,"]*)(?=,|$)/,
+  return line.replace(/^((?:\s*"(?:[^"]|"")*"\s*|[^,]*),)([^,\d"]*\d[\d.]*\s*(?:,\s*\d+\s*)*,\s*\d[^,"]*)(?=,|$)/,
     (_, name: string, price: string) => `${name}"${price.replace(/\s*,\s*/g, ',').trim()}"`)
 }
 
@@ -56,6 +56,8 @@ export function parseCSVtoMenuRows(csv: string): ImportRow[] {
   const rows: ImportRow[] = []
   for (const line of lines) {
     const cols = splitLine(quoteSplitPrice(line))
+    // digits further on ("1,250,,000") are also a piece of the price: it is asked for again
+    if (!line.includes('\t') && cols.slice(2).some(c => /^\d/.test(c))) cols[1] = ''
     const price = readPrice(cols[1] ?? '')
     rows.push({
       product_name:    cols[0] ?? '',
@@ -73,7 +75,7 @@ export function parseCSVtoInventoryRows(csv: string): InventoryRow[] {
   for (const line of lines) {
     const cols = splitLine(line)
     // "1,500" at the end is 1 piece at 500, or 1,500 pieces with the cost left out. "25,000" can only be one amount.
-    const end = line.includes('\t') ? null : /,\s*[1-9]\d{0,2}\s*,\s*(\d{3})(?!\d)[^,"]*$/.exec(line)
+    const end = line.includes('\t') ? null : /,[^,\d"]*[1-9]\d{0,2}\s*,[^,\d"]*(\d{3})(?!\d)[^,"]*$/.exec(line)
     const unclear = cols.length > 5 || !!end?.[1].startsWith('0')
     rows.push({
       name:          cols[0] ?? '',
@@ -87,6 +89,9 @@ export function parseCSVtoInventoryRows(csv: string): InventoryRow[] {
   return rows
 }
 
+// Nothing is sold for less, and a price that lost its thousands to a comma has at most three digits left
+const LOWEST_PRICE = 1000
+
 export function validateMenuRows(rows: ImportRow[]): ImportRow[] {
   return rows.map(row => {
     const errors: string[] = []
@@ -94,6 +99,7 @@ export function validateMenuRows(rows: ImportRow[]): ImportRow[] {
     const price = readPrice(row.price_lak)
     if (!Number.isInteger(price))  errors.push('ราคาต้องเป็นตัวเลขเต็ม เช่น 25000')
     else if (price === 0)          errors.push('ราคาต้องมากกว่า 0')
+    else if (price < LOWEST_PRICE) errors.push(`ราคาต้องตั้งแต่ ${LOWEST_PRICE.toLocaleString('en-US')} กีบ ดูว่าเลขขาดไปไหม`)
     return { ...row, _error: errors.length ? errors.join(', ') : undefined }
   })
 }
@@ -103,7 +109,7 @@ export function validateInventoryRows(rows: InventoryRow[]): InventoryRow[] {
     const errors: string[] = []
     if (!row.name.trim()) errors.push('ต้องมีชื่อ')
     // a number here means a column is missing and the amounts have moved
-    if (/^\d/.test(row.unit.trim())) errors.push('หน่วยต้องเป็นตัวหนังสือ เช่น g')
+    if (/^[\d.,]+$/.test(row.unit.trim())) errors.push('หน่วยต้องเป็นตัวหนังสือ เช่น g')
     if (isNaN(readNumber(row.current_qty))) errors.push('จำนวนต้องเป็นตัวเลข เช่น 1500 หรือ 1.5')
     if (isNaN(readNumber(row.cost_per_unit))) errors.push('ราคา/หน่วยต้องเป็นตัวเลข เช่น 1500 หรือ 1.5 ถ้าไม่มีให้ใส่ 0')
     return { ...row, _error: errors.length ? errors.join(', ') : undefined }

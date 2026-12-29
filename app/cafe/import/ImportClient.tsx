@@ -69,7 +69,7 @@ export function ImportClient() {
     setMenuRows(prev => { const next = [...prev]; next[i] = { ...next[i], [key]: val, _error: undefined }; return next })
   }
   function updateInvRow(i: number, key: keyof InventoryRow, val: string) {
-    setInvRows(prev => { const next = [...prev]; next[i] = { ...next[i], [key]: val, _error: undefined, _ask: false }; return next })
+    setInvRows(prev => { const next = [...prev]; next[i] = { ...next[i], [key]: val, _error: undefined, _ask: next[i]._ask && key !== 'current_qty' && key !== 'cost_per_unit' }; return next })
   }
 
   function addRow() {

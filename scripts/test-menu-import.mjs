@@ -18,7 +18,7 @@ async function run(name, { paste, typed, stock, sent, refused, shot, shows, says
   const { page, context } = await openContext(browser, { size: { width: 393, height: 830 }, signedIn: { id: USER, email: 'x@local.test' }, intercept: (u, q) => {
     if (!u.pathname.startsWith('/rest/v1/')) return
     const t = u.pathname.replace('/rest/v1/', '')
-    if (t === table && q.method() === 'POST') { const row = q.postDataJSON(); posts.push(row); if (slow) return new Promise(done => setTimeout(() => done({ status: 201, body: [] }), 1500)); if ((row.product_name ?? row.name) === 'Broken') return { status: 500, body: { message: 'server says no' } }; if ((row.product_name ?? row.name) === 'Page') return { status: 502, body: {} }; return { status: 201, body: [] } }
+    if (t === table && q.method() === 'POST') { const row = q.postDataJSON(); posts.push(row); if (slow) return new Promise(done => setTimeout(() => done({ status: 201, body: [] }), 1500)); if ((row.product_name ?? row.name) === 'Broken') return { status: 500, body: { message: 'server says no' } }; if ((row.product_name ?? row.name) === 'Page') return { status: 502, body: { message: '<html>502</html>' } }; return { status: 201, body: [] } }
     return { status: 200, body: t === 'shop_users' ? [{ shop_id: SHOP, role: 'owner', active: true, user_id: USER }] : [] }
   } })
   page.setDefaultTimeout(9000)
@@ -77,7 +77,7 @@ const cases = [
   ['price of a million with the currency', { paste: 'Set,1,250,000 ກີບ', sent: [['Set', 1250000]] }],
   ['a million copied from Excel', { paste: 'Set\t1,250,000', sent: [['Set', 1250000]] }],
   ['stock refused: a comma too many in the middle', { stock: true, paste: 'Beans,,g,1,500,80', refused: true, says: /แถว 1: จำนวนต้อง/ }],
-  ['tabs are never joined', { paste: 'Water\t10\t500', sent: [['Water', 10]], shows: ['500'] }],
+  ['tabs are never joined', { paste: 'Water\t10000\t500', sent: [['Water', 10000]], shows: ['500'] }],
   ['price with kip in words', { paste: 'Latte\t25,000 kip\nTea\t9000 ກີບ', sent: [['Latte', 25000], ['Tea', 9000]] }],
   ['another currency is refused', { paste: 'Latte,25,000 USD', refused: true, says: /แถว 1: ราคาต้อง/ }],
   ['minus before a split price is refused', { paste: 'Latte,-25,000', refused: true, says: /แถว 1: ราคาต้อง/ }],
@@ -119,6 +119,19 @@ const cases = [
     ok('rows are numbered', (await page.locator('tbody tr td:first-child').allInnerTexts()).join() === '1,2')
     ok('every cell has its name above it', await page.locator('tbody tr:first-child td[data-label]').evaluateAll(a => a.length === 4 && a.every(e => getComputedStyle(e, '::before').content.length > 4)))
   } }],
+  ['a price cut by a typing slip is refused: 25,,000', { paste: 'Latte,25,,000', refused: true, says: /แถว 1: ราคาต้อง/ }],
+  ['a price cut by a typing slip is refused: 25,OOO', { paste: 'Latte,25,OOO', refused: true, says: /แถว 1: ราคาต้อง/ }],
+  ['a price cut by a typing slip is refused: 1,250,,000', { paste: 'Latte,1,250,,000', refused: true, says: /แถว 1: ราคาต้อง/ }],
+  ['a price cut by a typing slip is refused: 25000,000', { paste: 'Latte,25000,000', refused: true, says: /แถว 1: ราคาต้อง/ }],
+  ['a price typed as 25 is refused', { typed: [['0-0', 'Latte'], ['0-1', '25']], refused: true, says: /แถว 1: ราคาต้องตั้งแต่ 1,000/ }],
+  ['stock: naming the row does not answer the question', { stock: true, paste: ',,g,1,500', refused: true, then: async (page, ok) => {
+    await page.locator('[data-cell="0-0"]').fill('Beans'); await page.locator('[data-cell="0-2"]').fill('kg')
+    ok('still asked', await page.getByText(/แถว 1: Beans จำนวน 1/).isVisible() && await page.getByRole('button', { name: /^นำเข้า \d+ รายการ$/ }).isDisabled())
+    await page.locator('[data-cell="0-3"]').fill('1500')
+    ok('a corrected amount answers it', await page.getByRole('button', { name: /^นำเข้า \d+ รายการ$/ }).isEnabled())
+  } }],
+  ['stock: the question also with the kip sign', { stock: true, paste: 'Beans,,g,₭1,500', confirm: /แถว 1: Beans จำนวน ₭1 /, sent: [['Beans', 1, 500]] }],
+  ['stock: a unit may start with a digit', { stock: true, paste: 'Milk,,1L,20,15000', sent: [['Milk', 20, 15000]], body: { unit: '1L' } }],
   ['stock: plain', { stock: true, paste: 'Beans, ເມັດ, g, 1000, 80', sent: [['Beans', 1000, 80]] }],
   ['stock: a comma nobody can place is refused', { stock: true, paste: 'Beans,ເມັດ,g,100,1,500', refused: true }],
 ]
