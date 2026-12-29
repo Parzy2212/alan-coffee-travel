@@ -20,6 +20,10 @@ type Mode = 'menu' | 'inventory'
 const EMPTY_MENU_ROW  = (): ImportRow     => ({ product_name: '', product_name_lo: '', price_lak: '', category: '' })
 const EMPTY_INV_ROW   = (): InventoryRow  => ({ name: '', name_lo: '', unit: 'g', current_qty: '0', cost_per_unit: '0' })
 
+// A row with anything typed in it counts, also without a name: it is asked for the name, never dropped
+const menuRowUsed = (r: ImportRow)    => !!(r.product_name.trim() || r.price_lak.trim() || r.product_name_lo.trim() || r.category.trim())
+const invRowUsed  = (r: InventoryRow) => !!(r.name.trim() || r.name_lo.trim()) || Number(r.current_qty) !== 0 || Number(r.cost_per_unit) !== 0
+
 const MENU_HEADERS    = ['ชื่อเมนู (EN)', 'ราคา LAK', 'ชื่อ Lao', 'หมวดหมู่']
 const INV_HEADERS     = ['ชื่อวัตถุดิบ', 'ชื่อ Lao', 'หน่วย', 'จำนวนปัจจุบัน', 'ราคา/หน่วย LAK']
 
@@ -72,10 +76,10 @@ export function ImportClient() {
     if (mode === 'menu') {
       const parsed = validateMenuRows(parseCSVtoMenuRows(csvText))
       // rows already typed stay
-      setMenuRows(prev => { const all = [...prev.filter(r => r.product_name.trim() || r.price_lak), ...parsed]; return all.length ? all : [EMPTY_MENU_ROW()] })
+      setMenuRows(prev => { const all = [...prev.filter(menuRowUsed), ...parsed]; return all.length ? all : [EMPTY_MENU_ROW()] })
     } else {
       const parsed = validateInventoryRows(parseCSVtoInventoryRows(csvText))
-      setInvRows(prev => { const all = [...prev.filter(r => r.name.trim() || Number(r.current_qty) !== 0), ...parsed]; return all.length ? all : [EMPTY_INV_ROW()] })
+      setInvRows(prev => { const all = [...prev.filter(invRowUsed), ...parsed]; return all.length ? all : [EMPTY_INV_ROW()] })
     }
     setCsvText(''); setShowCsv(false)
   }
@@ -119,15 +123,15 @@ export function ImportClient() {
   async function sendRows() {
     let res: { created: number; errors: string[] }
     if (mode === 'menu') {
-      const validated = validateMenuRows(menuRows.filter(r => r.product_name.trim()))
-      setMenuRows(prev => prev.map(r => r.product_name.trim() ? validateMenuRows([r])[0] : r))
+      const validated = validateMenuRows(menuRows.filter(menuRowUsed))
+      setMenuRows(prev => prev.map(r => menuRowUsed(r) ? validateMenuRows([r])[0] : r))
       if (validated.some(r => r._error)) return
       const sent = await bulkInsertMenuItems(validated); res = sent
       // rows that did not get in stay, to be sent again
       if (sent.created > 0) setMenuRows(sent.failed.length ? sent.failed : [EMPTY_MENU_ROW()])
     } else {
-      const validated = validateInventoryRows(invRows.filter(r => r.name.trim()))
-      setInvRows(prev => prev.map(r => r.name.trim() ? validateInventoryRows([r])[0] : r))
+      const validated = validateInventoryRows(invRows.filter(invRowUsed))
+      setInvRows(prev => prev.map(r => invRowUsed(r) ? validateInventoryRows([r])[0] : r))
       if (validated.some(r => r._error)) return
       const sent = await bulkInsertInventory(validated); res = sent
       if (sent.created > 0) setInvRows(sent.failed.length ? sent.failed : [EMPTY_INV_ROW()])

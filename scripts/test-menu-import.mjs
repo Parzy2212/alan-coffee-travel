@@ -57,6 +57,9 @@ const cases = [
   ['pasting keeps the row already typed', { typed: [['0-0', 'Tea'], ['0-1', '12000']], paste: 'Latte, 25000', sent: [['Tea', 12000], ['Latte', 25000]] }],
   ['stock: amounts with a comma', { stock: true, paste: 'Beans\tເມັດ\tg\t1,500\t2,250.5', sent: [['Beans', 1500, 2250.5]], shows: ['Beans', 'ເມັດ', '1,500', '2,250.5'], rows: 1, shot: 'stock' }],
   ['two rows with one name keep their own price', { typed: [['0-0', 'Tea'], ['0-1', '12000']], paste: 'Tea, 9000', sent: [['Tea', 12000], ['Tea', 9000]] }],
+  ['a price without a name is not lost', { typed: [['0-0', 'Tea'], ['0-1', '12000'], ['1-1', '25000']], refused: true, says: /แถว 2: ต้องมีชื่อ/ }],
+  ['pasting keeps a row that only has its Lao name', { typed: [['0-2', 'ຊາ']], paste: 'Latte, 25000', refused: true, says: /แถว 1: ต้องมีชื่อ/ }],
+  ['stock: a cost without a name is not lost', { stock: true, typed: [['0-0', 'Beans'], ['0-3', '1000'], ['1-4', '80']], refused: true, says: /แถว 2: ต้องมีชื่อ/ }],
   ['stock: plain', { stock: true, paste: 'Beans, ເມັດ, g, 1000, 80', sent: [['Beans', 1000, 80]] }],
   ['stock: a comma nobody can place is refused', { stock: true, paste: 'Beans,ເມັດ,g,100,1,500', refused: true }],
 ]
