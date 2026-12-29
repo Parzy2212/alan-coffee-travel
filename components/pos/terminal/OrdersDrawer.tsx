@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom'
 import type { TodayOrder, QueueEntry, QueueAction } from '@/components/pos/terminal/types'
 import { RED, fmtQueue, fmtLak, popupInput, GOLD, GREEN, PAY_METHODS, fmtTime } from '@/components/pos/terminal/helpers'
 import { useVoid, useReprint } from '@/components/pos/terminal/useOrderActions'
+import { WaitingBills } from '@/components/pos/look/WaitingBills'
+import lookCss from '@/app/pos/look.module.css'
 
 function VoidRow({ order, shopId, onVoided }: { order: TodayOrder; shopId: string | null; onVoided: () => void }) {
   const { open, setOpen, reason, setReason, pin, setPin, loading, errMsg, close, doVoid } = useVoid(order, shopId, onVoided)
@@ -97,6 +99,8 @@ export function OrdersDrawer({ open, onClose, queueEntries, todayOrders, todayTo
           <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>×</button>
         </div>
         {[queueError, ...loadErrors].map(msg => msg && <div key={msg} role="alert" style={{ padding: '8px 20px', fontSize: 13, color: RED, lineHeight: 1.5 }}>{msg}</div>)}
+
+        {open && <div className={lookCss.tokens} style={{ display: 'contents' }}><WaitingBills /></div>}
 
         {/* Queue section */}
         <div style={{ flex: '0 0 auto', borderBottom: '2px solid rgba(255,255,255,0.07)' }}>

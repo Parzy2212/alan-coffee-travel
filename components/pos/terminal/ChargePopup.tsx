@@ -19,7 +19,7 @@ export function ChargePopup(props: ChargeProps) {
   const {
     method, setMethod, receiptLang, setReceiptLang, received, exact, selectedBank, setSelectedBank,
     banks, banksLoaded, banksFailed, qrNumber, qrName, showExtra, setShowExtra, customer, setCustomer, phone,
-    setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg, setErrMsg, splitCash, setSplitCash,
+    setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg, clearErr, splitCash, setSplitCash,
     splitTransfer, setSplitTransfer, slipRef, setSlipRef, mgrPin, setMgrPin, approvedDiscount, discountAmt,
     needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk, byBank, xferIn,
     pressKey, pick, confirm, canPay, notSet,
@@ -125,7 +125,7 @@ export function ChargePopup(props: ChargeProps) {
             {/* Method selector — 2x2 grid, all 4 real methods */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               {PAY_METHODS.map((m, i) => (
-                <button key={m.value} disabled={!canPay[m.value]} onClick={() => { setMethod(m.value); setErrMsg('') }} style={{
+                <button key={m.value} disabled={!canPay[m.value]} onClick={() => { setMethod(m.value); clearErr() }} style={{
                   padding: '14px', borderRadius: RADIUS.lg, cursor: canPay[m.value] ? 'pointer' : 'not-allowed', opacity: canPay[m.value] ? 1 : 0.4, textAlign: 'left',
                   border: `1px solid ${method === m.value ? STATE_SELECTED_BORDER : BORDER_DEFAULT}`,
                   backgroundColor: method === m.value ? STATE_SELECTED_BG : BG_CARD_ALT,

@@ -211,6 +211,8 @@ const LOOK = {
   qrNotLoaded:    ['The shop QR could not be loaded. It loads by itself when the internet is back. If the shop has a printed QR, let the customer scan that one', 'โหลด QR ร้านไม่ได้ เน็ตกลับแล้วจะโหลดให้เอง ถ้ามีป้าย QR ที่ร้าน ให้ลูกค้าสแกนป้ายนั้น', 'ໂຫຼດ QR ຮ້ານບໍ່ໄດ້ ເນັດກັບມາແລ້ວຈະໂຫຼດໃຫ້ເອງ ຖ້າມີປ້າຍ QR ຢູ່ຮ້ານ ໃຫ້ລູກຄ້າສະແກນປ້າຍນັ້ນ'],
   payNoNet:       ['No internet: you can take money as usual. The bill is kept on this device and sent when the internet is back', 'ไม่มีเน็ต: รับเงินได้ตามปกติ บิลเก็บในเครื่องนี้ เน็ตกลับแล้วส่งเอง', 'ບໍ່ມີເນັດ: ຮັບເງິນໄດ້ຕາມປົກກະຕິ ບິນເກັບໄວ້ໃນເຄື່ອງນີ້ ເນັດກັບມາແລ້ວສົ່ງເອງ'],
   payNoNetBank:   ['No internet here: check in the bank app on a phone that the money has arrived before you confirm, or take cash. The bill is kept on this device and sent when the internet is back', 'ไม่มีเน็ต: ดูในแอปธนาคารบนมือถือว่าเงินเข้าแล้วก่อนกดยืนยัน หรือรับเป็นเงินสดแทน บิลเก็บในเครื่องนี้ เน็ตกลับแล้วส่งเอง', 'ບໍ່ມີເນັດ: ເບິ່ງໃນແອັບທະນາຄານໃນມືຖືວ່າເງິນເຂົ້າແລ້ວກ່ອນກົດຢືນຢັນ ຫຼືຮັບເປັນເງິນສົດແທນ ບິນເກັບໄວ້ໃນເຄື່ອງນີ້ ເນັດກັບມາແລ້ວສົ່ງເອງ'],
+  waitHere:       ['Sold, on this device only', 'ขายแล้ว ยังอยู่แค่ในเครื่องนี้', 'ຂາຍແລ້ວ ຍັງຢູ່ແຕ່ໃນເຄື່ອງນີ້'],
+  waitHereNote:   ['Do not take the money again. They are sent by themselves when the internet is back', 'ไม่ต้องรับเงินซ้ำ เน็ตกลับแล้วส่งเอง', 'ບໍ່ຕ້ອງຮັບເງິນຊ້ຳ ເນັດກັບມາແລ້ວສົ່ງເອງ'],
   soldWaits:      ['This bill is kept on this device and sent when the internet is back', 'บิลนี้เก็บในเครื่องนี้แล้ว เน็ตกลับแล้วส่งเอง', 'ບິນນີ້ເກັບໄວ້ໃນເຄື່ອງນີ້ແລ້ວ ເນັດກັບມາແລ້ວສົ່ງເອງ'],
   priceNoNet:     ['The menu price has changed and this bill was not saved. No internet, so the new price is not here yet: do not take money for it. Wait for the internet, then open this window again', 'ราคาเมนูเปลี่ยนแล้ว บิลนี้ยังไม่ถูกบันทึก ปิดหน้าต่างนี้ ตอนนี้ไม่มีเน็ต ยังไม่ได้ราคาใหม่ อย่าเพิ่งรับเงิน รอเน็ตกลับแล้วเปิดหน้านี้ใหม่', 'ລາຄາເມນູປ່ຽນແລ້ວ ບິນນີ້ຍັງບໍ່ຖືກບັນທຶກ ປິດໜ້າຕ່າງນີ້ ຕອນນີ້ບໍ່ມີເນັດ ຍັງບໍ່ໄດ້ລາຄາໃໝ່ ຢ່າຟ້າວຮັບເງິນ ລໍຖ້າເນັດກັບມາແລ້ວເປີດໜ້ານີ້ໃໝ່'],
   capNoNet:       ['No internet: a discount this big needs it for the manager PIN. Lower the discount or wait, before you take the money', 'ไม่มีเน็ต: ส่วนลดเกินเพดานต้องใช้เน็ตตรวจ PIN ผู้จัดการ ลดส่วนลดหรือรอเน็ตก่อนรับเงิน', 'ບໍ່ມີເນັດ: ສ່ວນຫຼຸດເກີນເພດານຕ້ອງໃຊ້ເນັດກວດ PIN ຜູ້ຈັດການ ຫຼຸດສ່ວນຫຼຸດລົງ ຫຼື ລໍຖ້າເນັດກ່ອນຮັບເງິນ'],
@@ -298,7 +300,7 @@ const LOOK = {
   heldCloseShow:  ['See held bills', 'ดูบิลที่พัก', 'ເບິ່ງບິນທີ່ພັກ'],
   noShiftOpen:    ['Open shift', 'เปิดกะ', 'ເປີດກະ'],
   resuming:       ['Bringing back…', 'กำลังเรียกคืน…', 'ກຳລັງເອີ້ນຄືນ…'],
-  heldMemberErr:  ['Could not read the member on this bill. The bill is still on hold, try again', 'อ่านข้อมูลสมาชิกไม่ได้ บิลยังพักอยู่ ลองเรียกคืนอีกครั้ง', 'ອ່ານຂໍ້ມູນສະມາຊິກບໍ່ໄດ້ ບິນຍັງພັກຢູ່ ລອງເອີ້ນຄືນອີກຄັ້ງ'],
+  heldMemberErr:  ['Could not read the member on this bill. The bill is still on hold, try again ({d})', 'อ่านข้อมูลสมาชิกไม่ได้ บิลยังพักอยู่ ลองเรียกคืนอีกครั้ง ({d})', 'ອ່ານຂໍ້ມູນສະມາຊິກບໍ່ໄດ້ ບິນຍັງພັກຢູ່ ລອງເອີ້ນຄືນອີກຄັ້ງ ({d})'],
   heldNoMember:   ['The member on this bill is no longer a customer here. Press Bring back again to take the bill without the member discount', 'สมาชิกของบิลนี้ไม่อยู่ในระบบแล้ว กดเรียกคืนอีกครั้ง บิลจะกลับมาโดยไม่มีส่วนลดสมาชิก', 'ສະມາຊິກຂອງບິນນີ້ບໍ່ຢູ່ໃນລະບົບແລ້ວ ກົດເອີ້ນຄືນອີກຄັ້ງ ບິນຈະກັບມາໂດຍບໍ່ມີສ່ວນຫຼຸດສະມາຊິກ'],
   heldReal:       ['This is a real bill. Turn off test mode before bringing it back', 'บิลนี้เป็นบิลจริง ปิดโหมดทดสอบก่อนเรียกคืน', 'ບິນນີ້ເປັນບິນຈິງ ປິດໂໝດທົດສອບກ່ອນເອີ້ນຄືນ'],
   resume:         ['Bring back', 'เรียกคืน', 'ເອີ້ນຄືນ'],
@@ -669,6 +671,64 @@ const LOOK = {
   rpSlow1:        ['Check the internet on this device', 'ดูว่าเครื่องนี้มีอินเทอร์เน็ตไหม', 'ກວດວ່າເຄື່ອງນີ້ມີອິນເຕີເນັດບໍ'],
   rpSlow2:        ['Close the POS and open it again. The items in the bill stay', 'ปิด POS แล้วเปิดใหม่ รายการในบิลยังอยู่', 'ປິດ POS ແລ້ວເປີດໃໝ່ ລາຍການໃນບິນຍັງຢູ່'],
   rpOther1:       ['If it is urgent, call the manager too', 'ถ้าด่วน ให้โทรบอกผู้จัดการด้วย', 'ຖ້າດ່ວນ ໃຫ້ໂທບອກຜູ້ຈັດການນຳ'],
+  // what went wrong on the till. {d} = what the server or the browser said, for the owner
+  errSignedOut:   ['This device is not signed in, or the account signed in is not one of the shop. Sign in with the shop account', 'เครื่องนี้ยังไม่ได้เข้าสู่ระบบ หรือบัญชีที่เข้าสู่ระบบไม่ใช่พนักงานของร้าน — เข้าสู่ระบบด้วยบัญชีของร้าน', 'ເຄື່ອງນີ້ຍັງບໍ່ໄດ້ເຂົ້າສູ່ລະບົບ ຫຼືບັນຊີທີ່ເຂົ້າບໍ່ແມ່ນພະນັກງານຂອງຮ້ານ ໃຫ້ເຂົ້າສູ່ລະບົບດ້ວຍບັນຊີຂອງຮ້ານ'],
+  errNet:         ['No connection. Check the internet and try again', 'เชื่อมต่อไม่ได้ อินเทอร์เน็ตอาจหลุด ลองใหม่', 'ເຊື່ອມຕໍ່ບໍ່ໄດ້ ອິນເຕີເນັດອາດຫຼຸດ ລອງໃໝ່'],
+  errUnknown:     ['Something went wrong. Try again. If it happens again, send a photo of this screen to the owner ({d})', 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง ถ้ายังไม่ได้ ถ่ายรูปหน้านี้ส่งเจ้าของร้าน ({d})', 'ເກີດຂໍ້ຜິດພາດ ລອງໃໝ່ອີກຄັ້ງ ຖ້າຍັງບໍ່ໄດ້ ຖ່າຍຮູບໜ້ານີ້ສົ່ງເຈົ້າຂອງຮ້ານ ({d})'],
+  errLockedMin:   ['Too many wrong PINs. Wait {n} min and try again', 'ใส่ PIN ผิดหลายครั้ง รอ {n} นาทีแล้วลองใหม่', 'ໃສ່ PIN ຜິດຫຼາຍຄັ້ງ ລໍຖ້າ {n} ນາທີ ແລ້ວລອງໃໝ່'],
+  errPinCheck:    ['Could not check the PIN. Send a photo of this screen to the owner ({d})', 'ตรวจ PIN ไม่ได้ ถ่ายรูปหน้านี้ส่งเจ้าของร้าน ({d})', 'ກວດ PIN ບໍ່ໄດ້ ຖ່າຍຮູບໜ້ານີ້ສົ່ງເຈົ້າຂອງຮ້ານ ({d})'],
+  errBadMgrPin:   ['Wrong manager PIN. Only the PIN of a person whose role is manager works', 'PIN ผู้จัดการไม่ถูกต้อง ใช้ได้เฉพาะ PIN ของพนักงานตำแหน่งผู้จัดการ', 'PIN ຜູ້ຈັດການບໍ່ຖືກຕ້ອງ ໃຊ້ໄດ້ສະເພາະ PIN ຂອງພະນັກງານຕຳແໜ່ງຜູ້ຈັດການ'],
+  errNoClockIn:   ['The account on this device may not start work in this shop (signed out, or the account was closed). Ask the manager to sign in again with the cashier account of the shop', 'บัญชีบนเครื่องนี้ไม่มีสิทธิ์เข้างานของร้านนี้ (หลุดจากระบบ หรือบัญชีถูกปิด) ให้ผู้จัดการเข้าสู่ระบบใหม่ด้วยบัญชีแคชเชียร์ของร้าน', 'ບັນຊີໃນເຄື່ອງນີ້ບໍ່ມີສິດເຂົ້າວຽກຂອງຮ້ານນີ້ (ຫຼຸດຈາກລະບົບ ຫຼືບັນຊີຖືກປິດ) ໃຫ້ຜູ້ຈັດການເຂົ້າສູ່ລະບົບໃໝ່ດ້ວຍບັນຊີແຄຊເຍຂອງຮ້ານ'],
+  outNoRight:     ['The end of work was not saved: this start of work was not found, or the account on this device may not do it (signed out, or closed). Tell the manager', 'บันทึกเวลาออกไม่ได้: ไม่พบเวลาเข้างานครั้งนี้ หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์ (หลุดจากระบบ/บัญชีถูกปิด) แจ้งผู้จัดการ', 'ບັນທຶກເວລາອອກບໍ່ໄດ້: ບໍ່ພົບເວລາເຂົ້າວຽກຄັ້ງນີ້ ຫຼືບັນຊີໃນເຄື່ອງນີ້ບໍ່ມີສິດ (ຫຼຸດຈາກລະບົບ/ບັນຊີຖືກປິດ) ແຈ້ງຜູ້ຈັດການ'],
+  outFailed:      ['The end of work was not saved: {d}', 'บันทึกเวลาออกไม่ได้: {d}', 'ບັນທຶກເວລາອອກບໍ່ໄດ້: {d}'],
+  shopLoading:    ['The shop is still loading. Try again in a moment', 'ยังโหลดข้อมูลร้านไม่เสร็จ ลองใหม่อีกครั้ง', 'ຍັງໂຫຼດຂໍ້ມູນຮ້ານບໍ່ແລ້ວ ລໍຖ້າຈັກໜ້ອຍ ແລ້ວລອງໃໝ່'],
+  // taking money
+  payFailed:      ['Something went wrong. The bill was not saved, try again', 'เกิดข้อผิดพลาด ยังไม่ได้บันทึกบิล ลองใหม่อีกครั้ง', 'ເກີດຂໍ້ຜິດພາດ ຍັງບໍ່ໄດ້ບັນທຶກບິນ ລອງໃໝ່ອີກຄັ້ງ'],
+  payNotKept:     ['This device could not keep the bill. Do not take the money, try again ({d})', 'บันทึกบิลในเครื่องไม่สำเร็จ ห้ามรับเงิน ลองใหม่อีกครั้ง ({d})', 'ບັນທຶກບິນໃນເຄື່ອງບໍ່ສຳເລັດ ຫ້າມຮັບເງິນ ລອງໃໝ່ອີກຄັ້ງ ({d})'],
+  capPinNet:      ['Could not check the PIN: no internet. A discount over the limit needs it. Try again or lower the discount', 'ตรวจ PIN ไม่ได้ ต่ออินเทอร์เน็ตไม่ได้ ส่วนลดเกินเพดานต้องออนไลน์ ลองใหม่หรือลดส่วนลด', 'ກວດ PIN ບໍ່ໄດ້ ຕໍ່ອິນເຕີເນັດບໍ່ໄດ້ ສ່ວນຫຼຸດເກີນເພດານຕ້ອງມີເນັດ ລອງໃໝ່ ຫຼືຫຼຸດສ່ວນຫຼຸດລົງ'],
+  payCapPin:      ['The discount is over the limit. A manager PIN is needed', 'ส่วนลดเกินเพดาน ต้องใช้ PIN ผู้จัดการ', 'ສ່ວນຫຼຸດເກີນເພດານ ຕ້ອງໃຊ້ PIN ຜູ້ຈັດການ'],
+  payOvernight:   ['The shift of an earlier day is still open. Close it first, then confirm again', 'กะของวันก่อนยังไม่ปิด ปิดกะก่อน แล้วกดยืนยันอีกครั้ง', 'ກະຂອງມື້ກ່ອນຍັງບໍ່ປິດ ປິດກະກ່ອນ ແລ້ວກົດຢືນຢັນອີກຄັ້ງ'],
+  payTestOff:     ['Practice mode has ended or was turned off. Take the money again: this bill will be a real one', 'โหมดทดสอบหมดเวลาหรือถูกปิดแล้ว กดคิดเงินอีกครั้ง บิลนี้จะเป็นบิลจริง', 'ໂໝດທົດສອບໝົດເວລາ ຫຼືຖືກປິດແລ້ວ ກົດຮັບເງິນອີກຄັ້ງ ບິນນີ້ຈະເປັນບິນຈິງ'],
+  payPrice:       ['A menu price has changed. This bill was not saved. Close this window: the bill gets the new price, then take the money again. If the customer already paid the old amount, look at the difference first', 'ราคาเมนูเปลี่ยนแล้ว บิลนี้ยังไม่ถูกบันทึก ปิดหน้าต่างนี้ บิลจะเป็นราคาใหม่ แล้วรับเงินอีกครั้ง ถ้าลูกค้าจ่ายยอดเดิมมาแล้ว ให้ดูส่วนต่างก่อน', 'ລາຄາເມນູປ່ຽນແລ້ວ ບິນນີ້ຍັງບໍ່ໄດ້ບັນທຶກ ປິດໜ້າຕ່າງນີ້ ບິນຈະເປັນລາຄາໃໝ່ ແລ້ວຮັບເງິນອີກຄັ້ງ ຖ້າລູກຄ້າຈ່າຍຍອດເກົ່າມາແລ້ວ ໃຫ້ເບິ່ງສ່ວນຕ່າງກ່ອນ'],
+  payItemGone:    ['An item in the bill (or its hot / iced choice) was switched off or deleted. Remove that line and add it again', 'มีเมนู (หรือแบบร้อน/เย็น) ในบิลที่ถูกปิดหรือลบไปแล้ว ลบรายการนั้นออกจากตะกร้า แล้วเพิ่มใหม่', 'ມີເມນູ (ຫຼືແບບຮ້ອນ/ເຢັນ) ໃນບິນທີ່ຖືກປິດ ຫຼືລຶບແລ້ວ ລຶບລາຍການນັ້ນອອກຈາກບິນ ແລ້ວເພີ່ມໃໝ່'],
+  payCashLow:     ['The cash received is not enough', 'เงินที่รับมาไม่เพียงพอ', 'ເງິນທີ່ຮັບມາບໍ່ພໍ'],
+  payDiscBig:     ['The discount is more than the bill', 'ส่วนลดมากกว่ายอดบิล', 'ສ່ວນຫຼຸດຫຼາຍກວ່າຍອດບິນ'],
+  paySplitLow:    ['Cash and transfer together do not cover the bill yet', 'เงินสด + โอน ยังไม่ครบยอดบิล', 'ເງິນສົດ + ໂອນ ຍັງບໍ່ຄົບຍອດບິນ'],
+  payXferOver:    ['The transfer is more than the bill. Anything over it must be cash', 'ยอดโอนมากกว่ายอดบิล ส่วนที่เกินต้องเป็นเงินสด', 'ຍອດໂອນຫຼາຍກວ່າຍອດບິນ ສ່ວນທີ່ເກີນຕ້ອງເປັນເງິນສົດ'],
+  payNotStaff:    ['The person at work does not belong to this shop. End the work time and enter a PIN again', 'พนักงานที่เข้างานอยู่ไม่ได้อยู่ในร้านนี้ กดเลิกงานแล้วใส่ PIN ใหม่', 'ພະນັກງານທີ່ເຂົ້າວຽກຢູ່ບໍ່ໄດ້ຢູ່ໃນຮ້ານນີ້ ກົດເລີກວຽກແລ້ວໃສ່ PIN ໃໝ່'],
+  payNoShot:      ['The shop has no price for an extra shot yet. Remove the extra shot from the bill, or ask the owner to set the price first', 'ร้านยังไม่ได้ตั้งราคา extra shot ลบ extra shot ออกจากบิล หรือให้เจ้าของตั้งราคาในหลังร้านก่อน', 'ຮ້ານຍັງບໍ່ໄດ້ຕັ້ງລາຄາ extra shot ລຶບ extra shot ອອກຈາກບິນ ຫຼືໃຫ້ເຈົ້າຂອງຕັ້ງລາຄາກ່ອນ'],
+  payVariant:     ['Hot / iced in the bill does not match the menu. Remove that line and add it again', 'แบบร้อน/เย็นในบิลไม่ตรงกับเมนู ลบรายการนั้นออกจากตะกร้า แล้วเพิ่มใหม่', 'ແບບຮ້ອນ/ເຢັນໃນບິນບໍ່ກົງກັບເມນູ ລຶບລາຍການນັ້ນອອກຈາກບິນ ແລ້ວເພີ່ມໃໝ່'],
+  payExpired:     ['The sign-in has expired. Sign in again', 'หมดเวลา กรุณาเข้าสู่ระบบใหม่', 'ໝົດເວລາ ກະລຸນາເຂົ້າສູ່ລະບົບໃໝ່'],
+  // cancelling a paid bill, printing it again
+  voidNoBill:     ['This bill was not found', 'ไม่พบบิลนี้', 'ບໍ່ພົບບິນນີ້'],
+  voidOtherShop:  ['This bill belongs to another shop', 'บิลนี้เป็นของร้านอื่น', 'ບິນນີ້ເປັນຂອງຮ້ານອື່ນ'],
+  voidNotPaid:    ['This bill is no longer a paid bill', 'บิลนี้ไม่ได้อยู่ในสถานะชำระแล้ว', 'ບິນນີ້ບໍ່ໄດ້ຢູ່ໃນສະຖານະຈ່າຍແລ້ວ'],
+  voidFailed:     ['The bill was not cancelled: {d}', 'ยกเลิกบิลไม่สำเร็จ: {d}', 'ຍົກເລີກບິນບໍ່ສຳເລັດ: {d}'],
+  noReceiptHere:  ['The receipt of this bill is not on this device (sold on another device, sold without internet, or before the system was updated)', 'ไม่พบใบเสร็จของบิลนี้ในเครื่องนี้ (ขายจากเครื่องอื่น, ขายตอนออฟไลน์ หรือขายก่อนอัปเดตระบบ)', 'ບໍ່ພົບໃບບິນຂອງບິນນີ້ໃນເຄື່ອງນີ້ (ຂາຍຈາກເຄື່ອງອື່ນ, ຂາຍຕອນບໍ່ມີເນັດ ຫຼືຂາຍກ່ອນອັບເດດລະບົບ)'],
+  otherTabOpen:   ['Another POS tab is open. Close it, then load this page again', 'มีแท็บ POS อื่นเปิดค้างอยู่ ปิดแท็บนั้นแล้วโหลดหน้านี้ใหม่', 'ມີແທັບ POS ອື່ນເປີດຄ້າງຢູ່ ປິດແທັບນັ້ນ ແລ້ວໂຫຼດໜ້ານີ້ໃໝ່'],
+  // customers
+  custRole:       ['Sign in as the owner or a manager of the shop. Try signing out and in again', 'ต้องล็อกอินเป็นเจ้าของหรือผู้จัดการร้าน ลองออกจากระบบแล้วเข้าใหม่', 'ຕ້ອງເຂົ້າສູ່ລະບົບເປັນເຈົ້າຂອງ ຫຼືຜູ້ຈັດການຮ້ານ ລອງອອກຈາກລະບົບແລ້ວເຂົ້າໃໝ່'],
+  custExists:     ['This number is already a customer. Search by the number instead of adding it', 'เบอร์นี้เป็นลูกค้าอยู่แล้ว ค้นหาด้วยเบอร์แทนการเพิ่มใหม่', 'ເບີນີ້ເປັນລູກຄ້າຢູ່ແລ້ວ ໃຫ້ຄົ້ນຫາດ້ວຍເບີ ແທນການເພີ່ມໃໝ່'],
+  custPaused:     ['Too many searches for numbers that are not in the system. Wait {n} seconds and try again', 'ค้นเบอร์ที่ไม่มีในระบบบ่อยเกินไป รออีก {n} วินาทีแล้วลองใหม่', 'ຄົ້ນເບີທີ່ບໍ່ມີໃນລະບົບຫຼາຍເກີນໄປ ລໍຖ້າອີກ {n} ວິນາທີ ແລ້ວລອງໃໝ່'],
+  custPointsLow:  ['Not enough points', 'คะแนนไม่เพียงพอ', 'ຄະແນນບໍ່ພໍ'],
+  custUsed:       ['The points were already taken the time before. Close this window and look at the points before redeeming again', 'ครั้งก่อนหักแต้มไปแล้ว ปิดหน้าต่างนี้ แล้วดูแต้มล่าสุดก่อนแลกใหม่', 'ຄັ້ງກ່ອນຫັກແຕ້ມແລ້ວ ປິດໜ້າຕ່າງນີ້ ແລ້ວເບິ່ງແຕ້ມຫຼ້າສຸດກ່ອນແລກໃໝ່'],
+  custPoints100:  ['Points must be a multiple of 100', 'คะแนนต้องเป็นทวีคูณของ 100', 'ຄະແນນຕ້ອງເປັນຈຳນວນເທົ່າຂອງ 100'],
+  // menu, queue and held bills
+  menuSaved:      ['The menu could not be loaded. This is the menu kept on this device ({at}), prices may not be the latest', 'โหลดเมนูจากระบบไม่ได้ ใช้เมนูที่บันทึกไว้ในเครื่อง ({at}) ราคาอาจไม่ใช่ล่าสุด', 'ໂຫຼດເມນູບໍ່ໄດ້ ໃຊ້ເມນູທີ່ເກັບໄວ້ໃນເຄື່ອງ ({at}) ລາຄາອາດບໍ່ແມ່ນຫຼ້າສຸດ'],
+  menuNone:       ['The menu could not be loaded and this device has no saved copy. {d}', 'โหลดเมนูไม่ได้ และเครื่องนี้ยังไม่มีเมนูที่บันทึกไว้: {d}', 'ໂຫຼດເມນູບໍ່ໄດ້ ແລະເຄື່ອງນີ້ຍັງບໍ່ມີເມນູທີ່ເກັບໄວ້: {d}'],
+  shotSaved:      ['The extra shot price could not be loaded. Using the price kept on this device. {d}', 'โหลดราคา extra shot ไม่ได้ ใช้ราคาที่บันทึกไว้ในเครื่อง: {d}', 'ໂຫຼດລາຄາ extra shot ບໍ່ໄດ້ ໃຊ້ລາຄາທີ່ເກັບໄວ້ໃນເຄື່ອງ: {d}'],
+  shotNone:       ['The extra shot price could not be loaded. The extra shot button comes back once it loads. {d}', 'โหลดราคา extra shot ไม่ได้ ปุ่ม extra shot จะไม่แสดงจนกว่าจะโหลดได้: {d}', 'ໂຫຼດລາຄາ extra shot ບໍ່ໄດ້ ປຸ່ມ extra shot ຈະບໍ່ສະແດງຈົນກວ່າຈະໂຫຼດໄດ້: {d}'],
+  queueNotLoaded: ['The queue could not be loaded: {d}', 'โหลดคิวไม่ได้: {d}', 'ໂຫຼດຄິວບໍ່ໄດ້: {d}'],
+  todayNotLoaded: ['Today\'s bills could not be loaded: {d}', 'โหลดออเดอร์วันนี้ไม่ได้: {d}', 'ໂຫຼດບິນມື້ນີ້ບໍ່ໄດ້: {d}'],
+  queueNotSet:    ['The queue status was not changed: {d}', 'เปลี่ยนสถานะคิวไม่สำเร็จ: {d}', 'ປ່ຽນສະຖານະຄິວບໍ່ສຳເລັດ: {d}'],
+  heldNoRight:    ['The account signed in on this device may not hold bills. Sign in with the shop account', 'บัญชีที่เข้าสู่ระบบบนเครื่องนี้ไม่มีสิทธิ์พักบิล — เข้าสู่ระบบด้วยบัญชีของร้าน', 'ບັນຊີທີ່ເຂົ້າສູ່ລະບົບໃນເຄື່ອງນີ້ບໍ່ມີສິດພັກບິນ ໃຫ້ເຂົ້າສູ່ລະບົບດ້ວຍບັນຊີຂອງຮ້ານ'],
+  heldNotLoaded:  ['The held bills could not be loaded: {d}', 'โหลดรายการบิลพักไม่ได้: {d}', 'ໂຫຼດລາຍການບິນພັກບໍ່ໄດ້: {d}'],
+  holdFailed:     ['The bill was not put on hold, it is still on the screen: {d}', 'พักบิลไม่สำเร็จ ตะกร้ายังอยู่: {d}', 'ພັກບິນບໍ່ສຳເລັດ ບິນຍັງຢູ່ໜ້າຈໍ: {d}'],
+  heldCartFull:   ['There are items on the bill now. Hold it or take the money first, then bring this one back', 'ตะกร้ายังมีรายการ พักหรือคิดเงินบิลปัจจุบันก่อน แล้วค่อยเรียกคืน', 'ບິນປັດຈຸບັນຍັງມີລາຍການ ພັກ ຫຼືຮັບເງິນບິນນັ້ນກ່ອນ ແລ້ວຈຶ່ງເອີ້ນຄືນ'],
+  heldNotBack:    ['The bill was not brought back: {d}', 'เรียกคืนบิลไม่สำเร็จ: {d}', 'ເອີ້ນບິນຄືນບໍ່ສຳເລັດ: {d}'],
+  heldGone:       ['Cannot bring it back: this bill was already brought back or deleted, or the account on this device may not do it', 'เรียกคืนไม่ได้: บิลนี้ถูกเรียกคืน/ลบไปแล้ว หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์', 'ເອີ້ນຄືນບໍ່ໄດ້: ບິນນີ້ຖືກເອີ້ນຄືນ/ລຶບແລ້ວ ຫຼືບັນຊີໃນເຄື່ອງນີ້ບໍ່ມີສິດ'],
+  heldNotDeleted: ['The held bill was not deleted: {d}', 'ลบบิลพักไม่สำเร็จ: {d}', 'ລຶບບິນພັກບໍ່ສຳເລັດ: {d}'],
+  heldNoDelete:   ['Cannot delete it: this bill was already brought back or deleted, or the account on this device may not do it', 'ลบไม่ได้: บิลนี้ถูกเรียกคืน/ลบไปแล้ว หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์', 'ລຶບບໍ່ໄດ້: ບິນນີ້ຖືກເອີ້ນຄືນ/ລຶບແລ້ວ ຫຼືບັນຊີໃນເຄື່ອງນີ້ບໍ່ມີສິດ'],
 } as const satisfies Record<string, readonly [string, string, string]>
 
 export type PosWord = keyof Strings | keyof typeof LOOK
@@ -682,6 +742,15 @@ export function t(key: PosWord, lang: Lang, vars: Record<string, string | number
 
 // A message a shared hook sets and either look draws: a word to translate, or text that came from the
 // server or a library and is shown as it is.
-export type Msg = { key: PosWord; vars?: Record<string, string | number> } | { raw: string }
-export const msg = (key: PosWord, vars?: Record<string, string | number>): Msg => ({ key, vars })
-export const say = (m: Msg, lang: Lang) => 'raw' in m ? m.raw : t(m.key, lang, m.vars)
+type Vars = Record<string, string | number | Msg>
+export type Msg = { key: PosWord; vars?: Vars } | { raw: string }
+export const msg = (key: PosWord, vars?: Vars): Msg => ({ key, vars })
+export const say = (m: Msg, lang: Lang): string => 'raw' in m ? m.raw
+  : t(m.key, lang, Object.fromEntries(Object.entries(m.vars ?? {}).map(([k, v]) => [k, typeof v === 'object' ? say(v, lang) : v])))
+
+/** An error with words for the person at the screen. \`message\` is the Thai text, for screens that have only Thai. */
+export class SaidError extends Error {
+  constructor(readonly word: Msg) { super(say(word, 'th')) }
+}
+/** What to tell about anything that was thrown. */
+export const saidOf = (e: unknown): Msg => e instanceof SaidError ? e.word : { raw: e instanceof Error ? e.message : String(e) }

@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import type { ActiveEmployee } from '@/lib/active-employee'
+import { useLang } from '@/contexts/LanguageContext'
+import { msg, say, type Msg } from '@/lib/pos-i18n'
 
 const GOLD = '#c9a84c'
 
@@ -14,34 +16,34 @@ export interface ActiveEmployeeBadgeProps {
 export function useClockOut({ employee, onClockOut }: ActiveEmployeeBadgeProps) {
   const [confirming, setConfirming] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [err, setErr] = useState('')
+  const [err, setErr] = useState<Msg | null>(null)
+  const { lang } = useLang()
 
   // A shift left open is closed as 0 minutes at the next PIN entry, so the hours would be lost:
   // a failed save is shown and the cashier chooses to retry or to leave without saving.
   const handleClockOut = async () => {
     if (!employee.shiftId) { onClockOut(); return }
-    setLoading(true); setErr('')
+    setLoading(true); setErr(null)
     const { authClient } = await import('@/lib/supabase-auth')
     const { data, error } = await authClient
       .rpc('pos_shift_end', { p_shift_id: employee.shiftId })
       .abortSignal(AbortSignal.timeout(10000))
     setLoading(false)
     if (error) {
-      setErr(error.code === '42501' ? 'บันทึกเวลาออกไม่ได้: ไม่พบเวลาเข้างานครั้งนี้ หรือบัญชีบนเครื่องนี้ไม่มีสิทธิ์ (หลุดจากระบบ/บัญชีถูกปิด) แจ้งผู้จัดการ'
-        : error.code ? `บันทึกเวลาออกไม่ได้ (${error.message})` : 'บันทึกเวลาออกไม่ได้เพราะเน็ตหลุด')
+      setErr(error.code === '42501' ? msg('outNoRight') : msg('outFailed', { d: error.code ? { raw: error.message } : msg('errNet') }))
       return
     }
     // ALREADY_CLOCKED_OUT = closed on another device: the hours are saved, so leaving is fine
     const res = data as { success: boolean; error?: string }
-    if (!res.success && res.error !== 'ALREADY_CLOCKED_OUT') { setErr(`บันทึกเวลาออกไม่ได้ (${res.error ?? 'ไม่ทราบสาเหตุ'})`); return }
+    if (!res.success && res.error !== 'ALREADY_CLOCKED_OUT') { setErr(msg('outFailed', { d: res.error ?? '?' })); return }
     onClockOut()
   }
 
-  return { confirming, setConfirming, loading, err, setErr, handleClockOut }
+  return { confirming, setConfirming, loading, err: err && say(err, lang), clearErr: () => setErr(null), handleClockOut }
 }
 
 export function ActiveEmployeeBadge({ employee, onClockOut }: ActiveEmployeeBadgeProps) {
-  const { confirming, setConfirming, loading, err, setErr, handleClockOut } = useClockOut({ employee, onClockOut })
+  const { confirming, setConfirming, loading, err, clearErr, handleClockOut } = useClockOut({ employee, onClockOut })
 
   const initial = employee.name.trim()[0]?.toUpperCase() ?? '?'
   const roleLabel = employee.role === 'manager' ? 'ผู้จัดการ' : 'พนักงาน'
@@ -68,7 +70,7 @@ export function ActiveEmployeeBadge({ employee, onClockOut }: ActiveEmployeeBadg
         </button>
         {err && (
           <button
-            onClick={() => { setErr(''); setConfirming(false); onClockOut() }}
+            onClick={() => { clearErr(); setConfirming(false); onClockOut() }}
             style={{
               padding: '0 12px', height: 32, borderRadius: 6,
               border: '1px solid rgba(255,107,107,0.4)', backgroundColor: 'transparent',
@@ -79,7 +81,7 @@ export function ActiveEmployeeBadge({ employee, onClockOut }: ActiveEmployeeBadg
           </button>
         )}
         <button
-          onClick={() => { setErr(''); setConfirming(false) }}
+          onClick={() => { clearErr(); setConfirming(false) }}
           style={{
             padding: '0 12px', height: 32, borderRadius: 6,
             border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.04)',

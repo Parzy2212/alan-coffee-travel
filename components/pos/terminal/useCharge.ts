@@ -7,14 +7,14 @@ import type { StockWarning } from '@/components/pos/OrderSuccess'
 import type { PosCustomer } from '@/lib/customers'
 import { enqueueOrder } from '@/lib/offline-queue'
 import { useLang, type Lang } from '@/contexts/LanguageContext'
-import { BAD_MANAGER_PIN } from '@/lib/employee-pin'
-import { t, type PosWord } from '@/lib/pos-i18n'
+import { pinLocked } from '@/lib/employee-pin'
+import { msg, say, saidOf, t, type Msg, type PosWord } from '@/lib/pos-i18n'
 import { readPaySetup, savePaySetup } from '@/lib/pay-setup'
 import type { Sweetness, PaymentMethod } from '@/components/pos/terminal/types'
 import { forgetSending, rememberSending } from '@/components/pos/terminal/sending'
 import { useRetryWhile } from '@/components/pos/terminal/useRetryWhile'
 import { thisVisit } from '@/components/pos/terminal/useOneTab'
-import { NETWORK_TIMEOUT_MS, serverNotReached, translateError, UUID_RE, nextOfflineQueueNumber } from '@/components/pos/terminal/helpers'
+import { NETWORK_TIMEOUT_MS, serverNotReached, chargeError, UUID_RE, nextOfflineQueueNumber } from '@/components/pos/terminal/helpers'
 
 export const QUICK_AMTS = [20000, 50000, 100000, 200000]
 
@@ -57,7 +57,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   const [table,          setTable]          = useState('')
   const [staffNote,      setStaffNote]      = useState('')
   const [loading,        setLoading]        = useState(false)
-  const [errMsg,         setErrMsg]         = useState('')
+  const [err,            setErr]            = useState<Msg | null>(null)
   const [splitCash,      setSplitCash]      = useState('')
   const [splitTransfer,  setSplitTransfer]  = useState('')
   const [slipRef,        setSlipRef]        = useState('') // folded into staff_note on submit — no dedicated DB column
@@ -175,35 +175,35 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
       console.error('[POS] payment failed:', e)
       if (!stillHere()) return
       forgetSending()
-      setErrMsg('เกิดข้อผิดพลาด ยังไม่ได้บันทึกบิล ลองใหม่อีกครั้ง'); setLoading(false)
+      setErr(msg('payFailed')); setLoading(false)
     } finally { busy.current = false }
   }
 
   async function submitCheckout(stillHere: () => boolean) {
-    if (!cashOk) { setErrMsg('เงินที่รับมาไม่เพียงพอ'); return }
-    setLoading(true); setErrMsg('')
+    if (!cashOk) { setErr(msg('payCashLow')); return }
+    setLoading(true); setErr(null)
     const pressedAt = new Date().toISOString()
 
     // Link order to customer: prefer pre-selected customer, fallback to name+phone entry
     let customerId: string | null = selectedCustomer?.id ?? null
     const customerName = selectedCustomer?.name ?? customer.trim()
 
-    if (!shopId) { setErrMsg('ยังโหลดข้อมูลร้านไม่เสร็จ ลองใหม่อีกครั้ง'); setLoading(false); return }
+    if (!shopId) { setErr(msg('shopLoading')); setLoading(false); return }
 
     const sentDiscount = Math.min(discountAmt, subtotal)
     // above the cap the manager approves this bill id first (061); a replay of it later still passes
     if (needsMgrPin && approvedDiscount.current < sentDiscount) {
-      if (mgrPin.length !== 4) { setErrMsg('ส่วนลดเกินเพดาน ใส่ PIN ผู้จัดการ 4 หลัก'); setLoading(false); return }
+      if (mgrPin.length !== 4) { setErr(msg('errMgrPin4')); setLoading(false); return }
       const { data: ap, error: apErr } = await authClient.rpc('pos_discount_approve', {
         p_shop_id: shopId, p_client_uuid: clientUuid.current, p_discount_lak: sentDiscount, p_manager_pin: mgrPin,
       }).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
       if (apErr) {
-        setErrMsg(apErr.code ? translateError(apErr.message) : 'ตรวจ PIN ไม่ได้ ต่ออินเทอร์เน็ตไม่ได้ ส่วนลดเกินเพดานต้องออนไลน์ ลองใหม่หรือลดส่วนลด')
+        setErr(apErr.code ? chargeError(apErr.message) : msg('capPinNet'))
         setLoading(false); return
       }
       const r = ap as { ok: boolean; error?: string; wait?: number }
       if (!r.ok) {
-        setErrMsg(r.error === 'locked' ? `ใส่ PIN ผิดหลายครั้ง รอ ${r.wait ?? 60} วินาที` : BAD_MANAGER_PIN)
+        setErr(r.error === 'locked' ? pinLocked(r.wait) : msg('errBadMgrPin'))
         setMgrPin(''); setLoading(false); return
       }
       approvedDiscount.current = sentDiscount
@@ -240,7 +240,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
     // ── Offline: save locally, send when back online ───────────────────────────
     async function saveOffline() {
       // sent later it would fall outside the practice window, and the server then keeps it as a real sale (060)
-      if (args.p_is_test) { setErrMsg(t('peOnline', lang)); setLoading(false); return }
+      if (args.p_is_test) { setErr(msg('peOnline')); setLoading(false); return }
       const offlineQueue = nextOfflineQueueNumber()
       try {
         const bill = waitingBill()
@@ -248,7 +248,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
         forgetSending()
       } catch (e) {
         forgetSending()
-        setErrMsg(`บันทึกบิลในเครื่องไม่สำเร็จ ห้ามรับเงิน ลองใหม่อีกครั้ง (${e instanceof Error ? e.message : String(e)})`); setLoading(false); return
+        setErr(msg('payNotKept', { d: saidOf(e) })); setLoading(false); return
       }
       window.dispatchEvent(new Event('alan:queue-changed'))
       onSuccess(offlineQueue, String(offlineQueue).padStart(3, '0'), Math.max(changeAmt, 0), method, customerName, table, sentDiscount, cashIn, discountReason, receiptLang, xferIn, [], true)
@@ -280,7 +280,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
       if (error.message.includes('SHIFT_OVERNIGHT')) onOvernight?.()
       if (error.message.includes('PRICE_CHANGED')) { setPricesRefused(true); onPriceChanged?.() }
       if (error.message.includes('DISCOUNT_NEEDS_PIN')) { setServerWantsPin(true); approvedDiscount.current = 0 }
-      setErrMsg(translateError(error.message)); setLoading(false); return
+      setErr(chargeError(error.message)); setLoading(false); return
     }
 
     const result = data as { queue_number: number; change_lak: number | null; discount_lak: number; stock_warnings?: StockWarning[] }
@@ -291,7 +291,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   return {
     method, setMethod, receiptLang, setReceiptLang, received, exact, selectedBank, setSelectedBank,
     banks, banksLoaded, banksFailed: !banksLoaded && (setupFailed || !online), qrNumber, qrName, canPay, notSet, showExtra, setShowExtra, customer, setCustomer, phone,
-    setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg: pricesRefused ? (online ? translateError('PRICE_CHANGED') : t('priceNoNet', lang)) : errMsg, setErrMsg, splitCash, setSplitCash,
+    setPhone, table, setTable, staffNote, setStaffNote, loading, errMsg: pricesRefused ? t(online ? 'payPrice' : 'priceNoNet', lang) : err && say(err, lang), clearErr: () => setErr(null), splitCash, setSplitCash,
     splitTransfer, setSplitTransfer, slipRef, setSlipRef, mgrPin, setMgrPin, approvedDiscount, discountAmt,
     needsMgrPin, finalTotal, receivedNum, splitCashNum, splitXferNum, splitTotal, changeAmt, cashOk, pricesRefused, byBank, xferIn,
     pressKey, pick, confirm,

@@ -1,4 +1,5 @@
 import { useEffect, useId } from 'react'
+import { layFloor } from '@/lib/back-key'
 
 type TextField = HTMLInputElement | HTMLTextAreaElement
 
@@ -35,14 +36,6 @@ let agreed = false
 export function mayLeave() {
   agreed = !unsaved() || window.confirm('มีข้อมูลที่ยังไม่ได้บันทึก ออกจากหน้านี้เลยไหม')
   return agreed
-}
-
-// Back out of the back office gives no time to ask, so there is one more step under it with the same address: Back lands
-// there first. Every step above it is marked, so there is only one.
-function layFloor() {
-  if (window.history.state?.backStep === 'page') return
-  window.history.replaceState({ backStep: 'floor' }, '')
-  window.history.pushState({ backStep: 'page' }, '')
 }
 
 /** a step for Back inside the back office */

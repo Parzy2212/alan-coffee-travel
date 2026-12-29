@@ -36,11 +36,12 @@ export function NewPrintFallback({ lang: printed, onDismiss, onDismissAlways }: 
   )
 }
 
-export function NewSyncStatus() {
+export function NewSyncStatus({ onOpen }: { onOpen?: () => void }) {
   const { lang } = useLang()
   const { online, pending } = useSyncStatus()
   if (online && pending === 0) return null
-  return <span role="status" className={`${css.sync} ${online ? '' : css.syncOff}`}>{online ? t('toSend', lang, { n: pending }) : t('noNet', lang)}</span>
+  const said = <span role="status" className={`${css.sync} ${online ? '' : css.syncOff}`}>{online ? t('toSend', lang, { n: pending }) : t('noNet', lang)}{!online && pending > 0 && ` · ${pending}`}</span>
+  return onOpen && pending > 0 ? <button className={css.syncBtn} onClick={onOpen}>{said}</button> : said
 }
 
 export function NewClock() {

@@ -1,7 +1,8 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { NOT_SHOP_STAFF_TEXT, isNetworkError, isNotShopStaff } from '@/lib/supabase-auth'
+import { isNotShopStaff } from '@/lib/supabase-auth'
+import { msg, type Msg, type PosWord } from '@/lib/pos-i18n'
 import type { OfflineOrder } from '@/lib/offline-queue'
 import type { Sweetness, MenuVariant, Recipe, CartItem, PaymentMethod } from '@/components/pos/terminal/types'
 
@@ -106,19 +107,17 @@ export function nextOfflineQueueNumber(): number {
 
 // 42501: the account signed in on this device is not a shop owner / manager / cashier (076)
 // queue / today's bills are readable only by a signed-in member of the shop (081)
-export function queueErrText(error: { code?: string; message: string }): string {
-  if (error.code === '42501') return NOT_SHOP_STAFF_TEXT
-  if (isNetworkError(error)) return 'เชื่อมต่อไม่ได้ อินเทอร์เน็ตอาจหลุด'
-  return error.message
+export function queueError(error: { code?: string; message: string }): Msg {
+  if (error.code === '42501') return msg('errSignedOut')
+  return error.code ? { raw: error.message } : msg('errNet')
 }
 
 // held_orders.note of a bill held in practice mode
 export const HELD_PRACTICE = 'practice'
 
-export function heldErrText(error: { code?: string; message: string }): string {
-  if (error.code === '42501') return 'บัญชีที่เข้าสู่ระบบบนเครื่องนี้ไม่มีสิทธิ์พักบิล — เข้าสู่ระบบด้วยบัญชีของร้าน'
-  if (isNetworkError(error)) return 'เชื่อมต่อไม่ได้ อินเทอร์เน็ตอาจหลุด ลองใหม่'
-  return error.message
+export function heldError(error: { code?: string; message: string }): Msg {
+  if (error.code === '42501') return msg('heldNoRight')
+  return error.code ? { raw: error.message } : msg('errNet')
 }
 
 // Bills saved before 055 were {p_cart, p_customer_id, _meta} and never synced (the old replay sent _meta to the RPC).
@@ -141,25 +140,28 @@ export function offlineCheckoutArgs(payload: Record<string, unknown>, order: Off
   }
 }
 
-export function translateError(msg: string): string {
-  if (isNotShopStaff(msg)) return NOT_SHOP_STAFF_TEXT
-  if (msg.includes('DISCOUNT_NEEDS_PIN')) return 'ส่วนลดเกินเพดาน ต้องใช้ PIN ผู้จัดการ'
-  if (msg.includes('SHIFT_OVERNIGHT')) return 'กะของวันก่อนยังไม่ปิด ปิดกะก่อน แล้วกดยืนยันอีกครั้ง'
-  if (msg.includes('TEST_MODE_OFF')) return 'โหมดทดสอบหมดเวลาหรือถูกปิดแล้ว กดคิดเงินอีกครั้ง บิลนี้จะเป็นบิลจริง'
-  if (msg.includes('PRICE_CHANGED')) return 'ราคาเมนูเปลี่ยนแล้ว บิลนี้ยังไม่ถูกบันทึก ปิดหน้าต่างนี้ บิลจะเป็นราคาใหม่ แล้วรับเงินอีกครั้ง ถ้าลูกค้าจ่ายยอดเดิมมาแล้ว ให้ดูส่วนต่างก่อน'
-  if (msg.includes('menu item not available')) return 'มีเมนู (หรือแบบร้อน/เย็น) ในบิลที่ถูกปิดหรือลบไปแล้ว ลบรายการนั้นออกจากตะกร้า แล้วเพิ่มใหม่'
-  if (msg.includes('cash received is less')) return 'เงินที่รับมาไม่เพียงพอ'
-  if (msg.includes('discount must be')) return 'ส่วนลดมากกว่ายอดบิล'
-  if (msg.includes('split payment is less')) return 'เงินสด + โอน ยังไม่ครบยอดบิล'
-  if (msg.includes('transfer part is more')) return 'ยอดโอนมากกว่ายอดบิล ส่วนที่เกินต้องเป็นเงินสด'
-  if (msg.includes('employee is not an active')) return 'พนักงานที่เข้างานอยู่ไม่ได้อยู่ในร้านนี้ กดเลิกงานแล้วใส่ PIN ใหม่'
-  if (msg.includes('EXTRA_SHOT_NOT_SET')) return 'ร้านยังไม่ได้ตั้งราคา extra shot ลบ extra shot ออกจากบิล หรือให้เจ้าของตั้งราคาในหลังร้านก่อน'
-  if (msg.includes('variant does not belong')) return 'แบบร้อน/เย็นในบิลไม่ตรงกับเมนู ลบรายการนั้นออกจากตะกร้า แล้วเพิ่มใหม่'
-  if (msg.toLowerCase().includes('network') || msg.toLowerCase().includes('fetch'))
-    return 'ไม่สามารถเชื่อมต่อได้ กรุณาลองใหม่'
-  if (msg.includes('JWT') || msg.includes('auth'))
-    return 'หมดเวลา กรุณาเข้าสู่ระบบใหม่'
-  return 'เกิดข้อผิดพลาด กรุณาลองใหม่'
+// what checkout_order and pos_discount_approve refuse with, and what to tell the cashier
+const CHARGE_ERRORS: [string, PosWord][] = [
+  ['DISCOUNT_NEEDS_PIN', 'payCapPin'],
+  ['SHIFT_OVERNIGHT', 'payOvernight'],
+  ['TEST_MODE_OFF', 'payTestOff'],
+  ['PRICE_CHANGED', 'payPrice'],
+  ['menu item not available', 'payItemGone'],
+  ['cash received is less', 'payCashLow'],
+  ['discount must be', 'payDiscBig'],
+  ['split payment is less', 'paySplitLow'],
+  ['transfer part is more', 'payXferOver'],
+  ['employee is not an active', 'payNotStaff'],
+  ['EXTRA_SHOT_NOT_SET', 'payNoShot'],
+  ['variant does not belong', 'payVariant'],
+]
+export function chargeError(text: string): Msg {
+  if (isNotShopStaff(text)) return msg('errSignedOut')
+  const known = CHARGE_ERRORS.find(([part]) => text.includes(part))
+  if (known) return msg(known[1])
+  if (/network|fetch/i.test(text)) return msg('errNet')
+  if (text.includes('JWT') || text.includes('auth')) return msg('payExpired')
+  return msg('errUnknown', { d: text })
 }
 
 export const PAY_METHODS: { value: PaymentMethod; label: string; icon: string }[] = [

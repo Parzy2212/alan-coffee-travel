@@ -1,7 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { pinErrorText, pinWaitText } from '@/lib/employee-pin'
+import { useLang } from '@/contexts/LanguageContext'
+import { pinError, pinLocked } from '@/lib/employee-pin'
+import { msg, say, type Msg } from '@/lib/pos-i18n'
 import type { ActiveEmployee } from '@/lib/active-employee'
 
 export const PIN_LENGTH = 4
@@ -23,8 +25,9 @@ export function usePinPad({ shopId, onClockIn }: PinPadProps) {
   const [status, setStatus]   = useState<PadStatus>('idle')
   const [employeeName, setEmployeeName] = useState('')
   const [shake, setShake]     = useState(false)
-  const [problem, setProblem] = useState<string | null>(null)
+  const [problem, setProblem] = useState<Msg | null>(null)
   const submitLock            = useRef(false)
+  const { lang } = useLang()
 
   const handleKey = useCallback((key: string) => {
     if (status === 'checking' || status === 'success') return
@@ -66,9 +69,9 @@ export function usePinPad({ shopId, onClockIn }: PinPadProps) {
       if (!res?.success) {
         const text = error
           ? error.code === '42501'
-            ? 'บัญชีบนเครื่องนี้ไม่มีสิทธิ์เข้างานของร้านนี้ (หลุดจากระบบ หรือบัญชีถูกปิด) ให้ผู้จัดการเข้าสู่ระบบใหม่ด้วยบัญชีแคชเชียร์ของร้าน'
-            : pinErrorText(error)
-          : res && res.locked_seconds > 0 ? `PIN ไม่ถูกต้อง ใส่ผิดหลายครั้ง รอ ${pinWaitText(res.locked_seconds)} แล้วลองใหม่` : null
+            ? msg('errNoClockIn')
+            : pinError(error)
+          : res && res.locked_seconds > 0 ? pinLocked(res.locked_seconds) : null
         setProblem(text)
         setStatus('error')
         setShake(true)
@@ -106,5 +109,5 @@ export function usePinPad({ shopId, onClockIn }: PinPadProps) {
     verify()
   }, [pin, shopId, onClockIn])
 
-  return { pin, status, employeeName, shake, problem, handleKey }
+  return { pin, status, employeeName, shake, problem: problem && say(problem, lang), handleKey }
 }

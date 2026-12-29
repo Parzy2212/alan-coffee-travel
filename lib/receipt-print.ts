@@ -5,6 +5,7 @@
 
 import { getMenuName } from '@/lib/menu-i18n'
 import { renderHtml, type Block } from '@/lib/print/doc'
+import { PrintError } from '@/lib/print/print-error'
 import type { PrintReceiptData, ReceiptDesign } from '@/lib/thermal-printer'
 import { getReceiptDesign, getPaperWidth, RECEIPT_LABELS } from '@/lib/thermal-printer'
 
@@ -129,7 +130,7 @@ export async function printReceiptViaBrowser(data: PrintReceiptData, lang: Recei
 
 /** Prints one `.rcpt` block (receipt-sized HTML) the same way as a receipt. */
 export async function printHtmlViaBrowser(html: string): Promise<void> {
-  if (printing) throw new Error('กำลังพิมพ์ใบเสร็จอีกใบอยู่ — รอสักครู่แล้วกดใหม่')
+  if (printing) throw new PrintError('printBusy')
   printing = true
   const host = document.createElement('div')
   host.id = 'print-receipt'

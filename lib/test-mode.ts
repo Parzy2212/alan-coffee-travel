@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from '@/lib/supabase-auth'
-import { BAD_MANAGER_PIN } from '@/lib/employee-pin'
+import { authClient } from '@/lib/supabase-auth'
+import { pinError, pinLocked } from '@/lib/employee-pin'
+import { msg, type Msg } from '@/lib/pos-i18n'
 import { serverNotReached } from '@/components/pos/terminal/helpers'
 
 // Holds the end time of the test window THIS device opened. The window itself lives in the
@@ -21,7 +22,7 @@ export function testModeLocallyOn(): boolean {
   return typeof window !== 'undefined' && readUntil() > Date.now()
 }
 
-export type TestModeStartResult = { ok: true } | { ok: false; error: string }
+export type TestModeStartResult = { ok: true } | { ok: false; error: Msg }
 
 export function useTestMode(shopId: string | null) {
   const [until, setUntil] = useState(0)
@@ -64,12 +65,12 @@ export function useTestMode(shopId: string | null) {
   }, [until, expire])
 
   const start = useCallback(async (managerPin: string): Promise<TestModeStartResult> => {
-    if (!shopId) return { ok: false, error: 'ยังไม่รู้ว่าเป็นร้านไหน รอสักครู่' }
+    if (!shopId) return { ok: false, error: msg('shopLoading') }
     const { data, error } = await authClient.rpc('pos_test_mode_start', { p_shop_id: shopId, p_manager_pin: managerPin })
-    if (error) return { ok: false, error: isNotShopStaff(error.message) ? NOT_SHOP_STAFF_TEXT : /fetch|network|timeout|abort/i.test(error.message) ? 'ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่' : error.message }
+    if (error) return { ok: false, error: pinError(error) }
     const r = data as { ok: boolean; until?: string; error?: string; wait?: number }
     if (!r.ok || !r.until) {
-      return { ok: false, error: r.error === 'locked' ? `ใส่ PIN ผิดหลายครั้ง รอ ${r.wait ?? 60} วินาที` : BAD_MANAGER_PIN }
+      return { ok: false, error: r.error === 'locked' ? pinLocked(r.wait) : msg('errBadMgrPin') }
     }
     asking.current = false
     writeUntil(r.until)

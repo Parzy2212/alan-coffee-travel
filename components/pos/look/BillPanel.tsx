@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
 import { getMenuName } from '@/lib/menu-i18n'
@@ -58,8 +58,18 @@ export function BillPanel(p: BillPanelProps) {
   // phones only: the bill covers the menu when opened from the bottom bar
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLElement>(null)
+  const linesRef = useRef<HTMLDivElement>(null)
   const backRef = useRef<HTMLButtonElement>(null)
-  useDialog(ref, open)
+  const closeBill = useCallback(() => setOpen(false), [])
+  useDialog(ref, open, closeBill)
+  // a line that was added or changed may be below the edge of a short list
+  const shownQty = useRef<Map<string, number> | null>(null)
+  useEffect(() => {
+    const was = shownQty.current
+    shownQty.current = new Map(p.cart.map(i => [i.cartKey, i.qty]))
+    const at = was ? p.cart.findLastIndex(i => i.qty > (was.get(i.cartKey) ?? 0)) : -1
+    if (at >= 0) linesRef.current?.children[at]?.scrollIntoView({ block: 'nearest' })
+  }, [p.cart])
   // a tablet turned while the bill is open shows bill and menu together: no window any more, so Tab must get out
   useEffect(() => {
     if (!open) return
@@ -68,6 +78,9 @@ export function BillPanel(p: BillPanelProps) {
     return () => window.removeEventListener('resize', check)
   }, [open])
   const [showDiscount, setShowDiscount] = useState(false)
+  const discountRef = useRef<HTMLDivElement>(null)
+  // on a small tablet they open below the edge of the part that scrolls
+  useEffect(() => { discountRef.current?.scrollIntoView({ block: 'nearest' }) }, [showDiscount, p.discountPreset])
   const empty = p.cart.length === 0
   const secondary = empty ? '' : formatSecondary(p.finalTotal)
   // leaving the bill also closes what was opened on it, so the next bill starts clean
@@ -76,7 +89,7 @@ export function BillPanel(p: BillPanelProps) {
 
   return (
     <>
-      <aside ref={ref} tabIndex={-1} className={`${css.bill} ${open ? css.billOpen : ''}`} aria-label={t('thisBill', lang)}>
+      <aside ref={ref} tabIndex={-1} role={open ? 'dialog' : undefined} aria-modal={open || undefined} className={`${css.bill} ${open ? css.billOpen : ''}`} aria-label={t('thisBill', lang)}>
         <div className={css.billHead} {...(p.canClear ? explained('clearBill') : {})}>
           <button ref={backRef} className={`${css.icon} ${css.phoneOnly}`} style={{ alignItems: 'center', justifyContent: 'center' }} onClick={() => setOpen(false)} aria-label={t('back', lang)}><Icon name="back" /></button>
           <span className={css.billTitle}>{p.confirmClear && p.canClear ? t('clearAsk', lang) : <>{t('thisBill', lang)} {!empty && items}</>}</span>
@@ -88,7 +101,7 @@ export function BillPanel(p: BillPanelProps) {
           </>) : <button className={css.btnQuiet} style={{ minHeight: 44 }} onClick={() => p.setConfirmClear(true)}>{t('clearBill', lang)}</button>)}
         </div>
 
-        <div className={css.lines}>
+        <div ref={linesRef} className={css.lines}>
           {empty
             ? <div className={css.empty}><div className={css.strong}>{t('emptyBill', lang)}</div>{t('emptyBillHint', lang)}</div>
             : p.cart.map(item => (
@@ -119,6 +132,7 @@ export function BillPanel(p: BillPanelProps) {
           </div>
         )}
         <div className={css.billFoot}>
+          <div className={css.billExtra}>
           {p.selectedCustomer && (
             <div className={css.customer} {...explained('customer')}>
               <button onClick={p.onPickCustomer}>
@@ -136,11 +150,11 @@ export function BillPanel(p: BillPanelProps) {
             <button {...explained('discount')} className={css.btn} disabled={empty} aria-expanded={showDiscount} onClick={() => setShowDiscount(v => !v)}>{t('discount', lang)}</button>
           </div>
           {showDiscount && !empty && (
-            <div className={css.two} {...explained('discount')}>
+            <div ref={discountRef} className={css.two} {...explained('discount')}>
               {DISCOUNT_PRESETS.map(d => {
                 const on = p.discountPreset === d.key
                 return (
-                  <button key={d.key} aria-pressed={on} className={`${css.btn} ${on ? css.on : ''}`} onClick={() => p.setDiscountPreset(on ? '' : d.key)}>
+                  <button key={d.key} aria-pressed={on} className={`${css.btn} ${on ? css.on : ''}`} onClick={() => { p.setDiscountPreset(on ? '' : d.key); setShowDiscount(false) }}>
                     {t(DISCOUNT_WORD[d.key], lang)}{d.pct > 0 && ` ${d.pct}%`}
                   </button>
                 )
@@ -148,7 +162,7 @@ export function BillPanel(p: BillPanelProps) {
             </div>
           )}
           {!empty && p.discountPreset === 'other' && (
-            <div className={css.two} {...explained('discount')}>
+            <div ref={showDiscount ? undefined : discountRef} className={css.two} {...explained('discount')}>
               {/* MoneyInput takes a style, not a class */}
               <MoneyInput value={p.discountOtherAmt} onChange={p.setDiscountOtherAmt} placeholder={t('amount', lang)} ariaLabel={t('amount', lang)}
                 style={{ width: '100%', height: 48, padding: '0 14px', border: '1px solid var(--ctl)', borderRadius: 10, backgroundColor: 'var(--card)' }} />
@@ -165,6 +179,7 @@ export function BillPanel(p: BillPanelProps) {
               {p.discountAmt > p.discountCapLak && <div className={css.bad}>{t('overCap', lang, { n: num(p.discountCapLak) })}</div>}
             </div>
           )}
+          </div>
           <div className={css.total}><span>{t('sum', lang)}</span><b>{kip(p.finalTotal, lang)}</b></div>
           {secondary && <div className={css.sec} style={{ textAlign: 'right' }}>≈ {secondary}</div>}
           <div className={css.payRow}>

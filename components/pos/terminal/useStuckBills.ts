@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { getPendingOrders, isStuck, removeOrder, retryOrder, type OfflineOrder } from '@/lib/offline-queue'
-import { pinErrorText } from '@/lib/employee-pin'
+import { pinError } from '@/lib/employee-pin'
 import { authClient, isNotShopStaff } from '@/lib/supabase-auth'
 import { msg, type Msg, type PosWord } from '@/lib/pos-i18n'
 
@@ -91,7 +91,7 @@ export function useStuckBills(shopId: string | null) {
     try {
       const { data, error } = await authClient.rpc('verify_employee_pin', { p_shop_id: shopId, p_pin: pin })
       if (error) {
-        setNote({ raw: pinErrorText(error) })
+        setNote(pinError(error))
         return
       }
       const manager = ((data ?? []) as { name: string; role: string }[]).find(e => e.role === 'manager' || e.role === 'owner')

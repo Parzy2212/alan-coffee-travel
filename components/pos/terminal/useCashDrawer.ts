@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { authClient, isNotShopStaff, NOT_SHOP_STAFF_TEXT } from '@/lib/supabase-auth'
+import { authClient, isNotShopStaff } from '@/lib/supabase-auth'
 import { getPendingOrders, isStuck } from '@/lib/offline-queue'
 import { isAutoPrintOn, printSlip } from '@/lib/thermal-printer'
 import { PrintError, printErrorText } from '@/lib/print/print-error'
@@ -20,7 +20,7 @@ export const OUT_CATEGORIES = ['ซื้อน้ำแข็ง', 'ซื้�
 export const IN_CATEGORIES  = ['เติมเงินทอน', 'อื่นๆ']
 
 export function drawerErrorText(text: string): Msg {
-  if (isNotShopStaff(text))                   return { raw: NOT_SHOP_STAFF_TEXT }
+  if (isNotShopStaff(text))                   return msg('errSignedOut')
   if (text.includes('SESSION_ALREADY_OPEN'))  return msg('errOpenAlready')
   if (text.includes('REASON_REQUIRED'))       return msg('errNeedReason')
   if (text.includes('NO_OPEN_SESSION'))       return msg('errNoOpen')
@@ -31,7 +31,7 @@ export function drawerErrorText(text: string): Msg {
   if (text.includes('RECEIVE_PAID_OUT'))      return msg('errFromStock')
   if (/Could not find the function public\.cash_deposit_add/.test(text)) return msg('errDepositNotReady')
   if (/fetch|network|timeout|abort/i.test(text)) return msg('errDrawerNet')
-  return { raw: text }
+  return msg('errUnknown', { d: text })
 }
 
 export function drawerPinErrorText(r: { error?: string; wait?: number; need?: string }): Msg {

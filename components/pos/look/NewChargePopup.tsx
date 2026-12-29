@@ -87,7 +87,7 @@ export function NewChargePopup(props: ChargeProps) {
             <div className={css.segment} {...explained('payMethod')}>
               {PAY_METHODS.map(m => (
                 <button key={m.value} disabled={!c.canPay[m.value]} aria-pressed={method === m.value} className={method === m.value ? css.on : ''}
-                  onClick={() => { c.setMethod(m.value); c.setErrMsg('') }}>{t(PAY_WORD[m.value], lang)}</button>
+                  onClick={() => { c.setMethod(m.value); c.clearErr() }}>{t(PAY_WORD[m.value], lang)}</button>
               ))}
             </div>
             <button {...EXPLAIN_UI} className={`${css.icon} ${css.billExplain} ${explain.on ? css.topOn : ''}`} onClick={explain.toggle} aria-pressed={explain.on} aria-label={HELP_UI[lang].button}>?</button>
