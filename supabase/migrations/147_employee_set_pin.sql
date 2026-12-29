@@ -56,24 +56,31 @@ BEGIN
       RETURN jsonb_build_object('ok', false, 'error', 'locked', 'wait', v_wait);
     END IF;
     -- every try counts, also one that is saved: trying PINs on one cashier until one is "taken" would find the PIN of
-    -- somebody else. Ten a day are free; the owner is not limited.
+    -- somebody else. From the tenth on each one is followed by a wait, until a day passes without any; the owner is not limited.
     PERFORM public.pin_attempt_record(v_scope, false, 10, 60, 1800);
   END IF;
 
-  -- hashes are salted, so the unique index never sees two equal PINs. People who left count too: they can be switched on again.
-  IF EXISTS (SELECT 1 FROM public.employees e
-             WHERE e.shop_id = p_shop_id AND e.id IS DISTINCT FROM p_employee_id AND e.pin_hash = crypt(p_pin, e.pin_hash)) THEN
-    -- an answer, not an error: an error would undo the count above
-    RETURN jsonb_build_object('ok', false, 'error', 'pin_taken');
-  END IF;
+  BEGIN
+    -- hashes are salted, so the unique index never sees two equal PINs. People who left count too: they can be switched on
+    -- again. A stored value that is not a usual hash cannot be anybody's PIN; crypt() would fail on it.
+    IF EXISTS (SELECT 1 FROM public.employees e
+               WHERE e.shop_id = p_shop_id AND e.id IS DISTINCT FROM p_employee_id
+                 AND CASE WHEN e.pin_hash ~ '^[$]2[abxy][$](0[4-9]|1[0-2])[$][./A-Za-z0-9]{53}$'
+                          THEN e.pin_hash = crypt(p_pin, e.pin_hash) ELSE false END) THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'pin_taken');
+    END IF;
 
-  IF p_employee_id IS NULL THEN
-    INSERT INTO public.employees (shop_id, name, role, notes, pin_hash)
-    VALUES (p_shop_id, btrim(p_name), v_role, NULLIF(btrim(COALESCE(p_notes, '')), ''), crypt(p_pin, gen_salt('bf', 10)))
-    RETURNING id INTO v_id;
-  ELSE
-    UPDATE public.employees SET pin_hash = crypt(p_pin, gen_salt('bf', 10)) WHERE id = p_employee_id;
-  END IF;
+    IF p_employee_id IS NULL THEN
+      INSERT INTO public.employees (shop_id, name, role, notes, pin_hash)
+      VALUES (p_shop_id, btrim(p_name), v_role, NULLIF(btrim(COALESCE(p_notes, '')), ''), crypt(p_pin, gen_salt('bf', 10)))
+      RETURNING id INTO v_id;
+    ELSE
+      UPDATE public.employees SET pin_hash = crypt(p_pin, gen_salt('bf', 10)) WHERE id = p_employee_id;
+    END IF;
+  EXCEPTION WHEN query_canceled OR OTHERS THEN
+    -- given back as an answer: raised, it would also undo the count above
+    RETURN jsonb_build_object('ok', false, 'error', 'failed', 'detail', SQLERRM);
+  END;
   RETURN jsonb_build_object('ok', true, 'id', v_id);
 END
 $function$;

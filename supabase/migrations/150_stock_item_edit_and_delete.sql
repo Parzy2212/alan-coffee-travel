@@ -21,10 +21,17 @@ CREATE OR REPLACE FUNCTION public.update_inventory_item(p_id uuid, p_name text D
  SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
+DECLARE
+  v_new_unit boolean;
 BEGIN
   PERFORM public.require_real_shop_role('{owner,manager}'::text[]);
   -- a stored amount says nothing about its unit: another unit would turn 500 g in a recipe into 500 kg
-  IF NULLIF(p_unit, '') IS DISTINCT FROM (SELECT unit FROM inventory WHERE id = p_id FOR NO KEY UPDATE) AND NULLIF(p_unit, '') IS NOT NULL AND (
+  -- The lock first, by itself: a delivery or a recipe being saved right now is waited for, and the checks after it see it.
+  PERFORM 1 FROM inventory WHERE id = p_id FOR NO KEY UPDATE;
+  v_new_unit := EXISTS (SELECT 1 FROM inventory WHERE id = p_id AND unit IS DISTINCT FROM NULLIF(p_unit, '')) AND NULLIF(p_unit, '') IS NOT NULL;
+  -- Only a new unit needs the lock that also stops a recipe from taking the item: with it every edit could deadlock with a recipe.
+  IF v_new_unit THEN PERFORM 1 FROM inventory WHERE id = p_id FOR UPDATE; END IF;
+  IF v_new_unit AND (
        EXISTS (SELECT 1 FROM inventory WHERE id = p_id AND current_qty <> 0)
     OR EXISTS (SELECT 1 FROM stock_movements WHERE inventory_id = p_id)
     OR EXISTS (SELECT 1 FROM recipe_ingredients WHERE inventory_id = p_id)
