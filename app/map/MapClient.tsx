@@ -38,9 +38,8 @@ export default function MapClient() {
             </div>
           ) : places === null ? <p className={s.sec} role="status">{tr('place_loading', lang)}</p>
             : pins.length === 0 ? <p className={s.sec}>{tr('place_empty', lang)}</p>
-            : (
-              <p className={s.sec}>{tr('place_map_sub', lang)}</p>
-            )}
+            : <p className={s.sec}>{tr('place_map_sub', lang)}</p>}
+          {lang === 'lo' && <p className={s.sec}>{tr('place_lao_unchecked', lang)}</p>}
         </header>
         <div className={s.mapSplit}>
           {pins.length > 0 && (

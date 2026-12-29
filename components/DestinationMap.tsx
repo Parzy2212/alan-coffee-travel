@@ -19,6 +19,7 @@ type Destination = {
 }
 
 const HOME_PROVINCE = 'Attapeu'
+const GAP_FROM = 1000 // metres between the end of the known road and the pin that are worth drawing
 const ROUTES = '/place-routes.json' // slug -> the road from town, as [lat, lng] points
 
 // Elements, not an HTML string: names and texts come from the database and must never run as code.
@@ -153,9 +154,15 @@ export default function DestinationMap({
       function showRoute(slug: string | null) {
         openSlug = slug
         routeLine?.remove()
-        routeLine = slug && routes[slug]
-          ? L.polyline(routes[slug], { color: '#1f5fa8', weight: 5, opacity: 0.85, interactive: false, dashArray: ROUGH_ROADS.has(slug) ? '2 9' : undefined }).addTo(map)
-          : null
+        routeLine = null
+        const road = slug ? routes[slug] : null
+        if (!slug || !road) return
+        const style = { color: '#1f5fa8', weight: 5, opacity: 0.85, interactive: false }, unchecked = { ...style, dashArray: '2 9' }
+        routeLine = L.layerGroup([L.polyline(road, ROUGH_ROADS.has(slug) ? unchecked : style)]).addTo(map)
+        const pin = destinationsRef.current.find(d => d.slug === slug), end = road[road.length - 1]
+        if (pin?.location_lat && pin.location_lng && map.distance(end, [pin.location_lat, pin.location_lng]) > GAP_FROM) {
+          routeLine.addLayer(L.polyline([end, [pin.location_lat, pin.location_lng]], unchecked))
+        }
       }
 
       function drawMarkers(list: Destination[]) {

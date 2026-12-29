@@ -43,6 +43,7 @@ export default function DestinationsClient() {
         <header className={s.head}>
           <h1>{tr('nav_destinations', lang)}</h1>
           <p className={s.sub}>{tr('place_sub', lang)}</p>
+          {lang === 'lo' && <p className={s.sec}>{tr('place_lao_unchecked', lang)}</p>}
         </header>
 
         {places && places.length >= FILTERS_FROM && (

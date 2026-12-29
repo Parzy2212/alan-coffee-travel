@@ -21,19 +21,25 @@ const BE_READY: Text = {
 }
 const LEAVE_BY_3: Text = { en: 'Leave the waterfall by 3 pm, so that you are back before dark.', th: 'ออกจากน้ำตกก่อนบ่าย 3 โมง จะได้กลับถึงก่อนมืด', lo: 'ອອກຈາກນ້ຳຕົກກ່ອນ 15:00 ເພື່ອກັບຮອດກ່ອນມືດ' }
 const FULL_TANK: Text = { en: 'Take a full tank, water, food and cash in kip.', th: 'เติมน้ำมันเต็มถัง เอาน้ำ อาหาร และเงินกีบไปด้วย', lo: 'ຕື່ມນ້ຳມັນເຕັມຖັງ ເອົານ້ຳດື່ມ ອາຫານ ແລະ ເງິນກີບໄປນຳ' }
-const USED_PATHS: Text = { en: 'Stay on paths people use and never touch metal objects: old bombs are still in the ground.', th: 'เดินเฉพาะทางที่คนใช้กัน และอย่าจับวัตถุโลหะ เพราะยังมีระเบิดเก่าอยู่ในดิน', lo: 'ໄປຕາມທາງທີ່ມີຄົນໃຊ້ ແລະ ຢ່າຈັບວັດຖຸໂລຫະ ຍັງມີລະເບີດເກົ່າຢູ່ໃນດິນ' }
+const USED_PATHS: Text = { en: 'Walk only on paths people use and never touch metal objects: old bombs are still in the ground.', th: 'เดินเฉพาะทางที่คนใช้กัน และอย่าจับวัตถุโลหะ เพราะยังมีระเบิดเก่าอยู่ในดิน', lo: 'ຍ່າງສະເພາະທາງທີ່ມີຄົນໃຊ້ ແລະ ຢ່າຈັບວັດຖຸໂລຫະ ເພາະຍັງມີລະເບີດເກົ່າຢູ່ໃນດິນ' }
+const FAST_WATER: Text = {
+  en: 'Between May and October the water can rise within hours. Stay out of it when it rains, or has just rained.',
+  th: 'ช่วงเดือนพฤษภาคมถึงตุลาคม น้ำอาจขึ้นสูงภายในไม่กี่ชั่วโมง อย่าลงน้ำตอนฝนตกหรือฝนเพิ่งหยุด',
+  lo: 'ແຕ່ເດືອນພຶດສະພາ ຫາ ເດືອນຕຸລາ ນ້ຳອາດຂຶ້ນສູງພາຍໃນບໍ່ເທົ່າໃດຊົ່ວໂມງ ຢ່າລົງນ້ຳຕອນຝົນຕົກ ຫຼື ຝົນຫາກໍ່ເຊົາ',
+}
 const TEMPLE: Text = { en: 'Cover your shoulders and knees.', th: 'แต่งกายให้ปิดไหล่และเข่า', lo: 'ນຸ່ງເຄື່ອງປົກບ່າ ແລະ ຫົວເຂົ່າ' }
 const TOWN_ROAD: Text = {
   en: 'Follow the main road into the town centre.',
-  th: 'ไปตามถนนใหญ่เข้าใจกลางเมือง',
+  th: 'ไปตามถนนใหญ่เข้าไปใจกลางเมือง',
   lo: 'ໄປຕາມທາງໃຫຍ່ເຂົ້າໃຈກາງເມືອງ',
 }
 const WEST_ROAD: Text = {
-  en: 'Route 18 west past Sanamxay, then a smaller road. Ask about it before you go.',
-  th: 'ไปทางหมายเลข 18 ผ่านสนามไซ แล้วเข้าทางเล็ก ถามสภาพทางก่อนไป',
-  lo: 'ໄປທາງເລກ 18 ຜ່ານສະໜາມໄຊ ແລ້ວເຂົ້າທາງນ້ອຍ ຖາມສະພາບທາງກ່ອນໄປ',
+  en: 'Route 18A west past Sanamxay, then a smaller road. Ask about it before you go.',
+  th: 'ไปทางตะวันตกตามทางหมายเลข 18A ผ่านสนามไซ แล้วเข้าทางเล็ก ถามสภาพทางก่อนไป',
+  lo: 'ໄປທາງຕາເວັນຕົກຕາມທາງເລກ 18A ຜ່ານສະໜາມໄຊ ແລ້ວເຂົ້າທາງນ້ອຍ ຖາມສະພາບທາງກ່ອນໄປ',
 }
 
+const TRAVEL_ADVICE: Source = { publisher: 'GOV.UK', title: 'Laos: safety and security', url: 'https://www.gov.uk/foreign-travel-advice/laos/safety-and-security' }
 const TOURISM_LAOS: Source = { publisher: 'Tourism Laos', title: 'Attapeu Province', url: 'https://www.tourismlaos.org/southern-provinces/attapeu-province/' }
 const lonelyPlanet = (title: string, path: string): Source => ({ publisher: 'Lonely Planet', title, url: `https://www.lonelyplanet.com/points-of-interest/${path}` })
 
@@ -47,34 +53,64 @@ export const PLACE_GUIDES: Record<string, PlaceGuide> = {
     more: [{
       en: 'Local people believe that the stupa holds the remains of King Saysetthathirath of Lane Xang, who died in this area in the 16th century. Look for the handmade bricks with grains of rice in them. One guidebook says the stupa has been rebuilt.',
       th: 'คนในพื้นที่เชื่อว่าพระธาตุเป็นที่เก็บพระอัฐิของพระเจ้าไชยเชษฐาธิราชแห่งล้านช้าง ซึ่งสิ้นพระชนม์ในแถบนี้เมื่อคริสต์ศตวรรษที่ 16 ลองสังเกตอิฐทำมือที่มีเมล็ดข้าวปนอยู่ หนังสือนำเที่ยวเล่มหนึ่งระบุว่าพระธาตุเคยสร้างขึ้นใหม่',
-      lo: 'ຄົນໃນທ້ອງຖິ່ນເຊື່ອວ່າພະທາດເປັນບ່ອນເກັບພະອັດຖິຂອງພະເຈົ້າໄຊເຊດຖາທິລາດແຫ່ງລ້ານຊ້າງ ເຊິ່ງສິ້ນພະຊົນໃນແຖບນີ້ໃນສະຕະວັດທີ 16 ລອງສັງເກດດິນຈີ່ເຮັດດ້ວຍມືທີ່ມີເມັດເຂົ້າປົນຢູ່ ປຶ້ມນຳທ່ຽວຫົວໜຶ່ງບອກວ່າພະທາດເຄີຍສ້າງຄືນໃໝ່',
+      lo: 'ຄົນໃນທ້ອງຖິ່ນເຊື່ອວ່າພະທາດເປັນບ່ອນເກັບພະອັດຖິຂອງພະເຈົ້າໄຊເຊດຖາທິລາດແຫ່ງລ້ານຊ້າງ ເຊິ່ງສິ້ນພະຊົນໃນແຖບນີ້ໃນສະຕະວັດທີ 16 (ຄ.ສ.) ລອງສັງເກດດິນຈີ່ເຮັດດ້ວຍມືທີ່ມີເມັດເຂົ້າປົນຢູ່ ປຶ້ມນຳທ່ຽວຫົວໜຶ່ງບອກວ່າພະທາດເຄີຍສ້າງຄືນໃໝ່',
     }],
     sources: [TOURISM_LAOS, lonelyPlanet('Saisettha', 'saisettha/1543699')],
   },
   'tad-hua-khon': {
     km: 55, minutes: 65,
     road: { en: 'North on Route 11 towards Sekong.', th: 'ขึ้นเหนือตามทางหมายเลข 11 ไปทางเซกอง', lo: 'ຂຶ້ນເໜືອຕາມທາງເລກ 11 ໄປທາງເຊກອງ' },
-    before: [BE_READY, LEAVE_BY_3, FULL_TANK, USED_PATHS],
+    before: [FAST_WATER, BE_READY, LEAVE_BY_3, FULL_TANK, USED_PATHS],
     more: [{
       en: 'The waterfall is about 100 metres wide. Tourism Laos says it is busy on weekends and holidays. The name means "heads": one account links it to killings during the Second World War, another to rocks shaped like heads.',
       th: 'น้ำตกกว้างราว 100 เมตร การท่องเที่ยวลาวระบุว่าวันหยุดคนเยอะ ชื่อ "หัวคน" มีที่มาสองแบบ แบบหนึ่งโยงกับการสังหารสมัยสงครามโลกครั้งที่สอง อีกแบบบอกว่ามาจากหินที่รูปร่างคล้ายหัวคน',
       lo: 'ນ້ຳຕົກກວ້າງປະມານ 100 ແມັດ ການທ່ອງທ່ຽວລາວບອກວ່າວັນພັກຄົນຫຼາຍ ຊື່ "ຫົວຄົນ" ມີທີ່ມາສອງແບບ ແບບໜຶ່ງກ່ຽວກັບການສັງຫານໃນສະໄໝສົງຄາມໂລກຄັ້ງທີສອງ ອີກແບບບອກວ່າມາຈາກຫີນທີ່ຮູບຮ່າງຄືຫົວຄົນ',
     }],
-    sources: [TOURISM_LAOS, lonelyPlanet('Tat Hua Khon', 'tat-hua-khon/1403368')],
+    sources: [TOURISM_LAOS, TRAVEL_ADVICE, lonelyPlanet('Tat Hua Khon', 'tat-hua-khon/1403368')],
   },
   'tad-sepa': {
     km: 58, minutes: 90, road: WEST_ROAD,
-    before: [BE_READY, LEAVE_BY_3, FULL_TANK, USED_PATHS],
+    before: [
+      {
+        en: 'Do not set off by road in the rainy season (May to October): it may be impassable. Tourism Laos says people then go by boat.',
+        th: 'อย่าไปทางถนนในหน้าฝน (พฤษภาคมถึงตุลาคม) เพราะอาจผ่านไม่ได้ การท่องเที่ยวลาวระบุว่าช่วงนั้นไปทางเรือ',
+        lo: 'ຢ່າໄປທາງບົກໃນລະດູຝົນ (ພຶດສະພາ ຫາ ຕຸລາ) ເພາະອາດຜ່ານບໍ່ໄດ້ ການທ່ອງທ່ຽວລາວບອກວ່າຊ່ວງນັ້ນໄປທາງເຮືອ',
+      },
+      {
+        en: 'Go with a local guide. Tourism Laos says to find one in Ban Mai village.',
+        th: 'ไปกับคนนำทางในพื้นที่ การท่องเที่ยวลาวระบุว่าหาได้ที่บ้านใหม่',
+        lo: 'ໄປກັບຄົນນຳທາງໃນທ້ອງຖິ່ນ ການທ່ອງທ່ຽວລາວບອກວ່າຫາໄດ້ຢູ່ບ້ານໃໝ່',
+      },
+      FAST_WATER, BE_READY, LEAVE_BY_3, FULL_TANK, USED_PATHS,
+    ],
     more: [{
-      en: 'The waterfall is curved like a horseshoe. Lonely Planet advises going in the dry months, because the road is very hard in the rains. The way there passes villages hit by the flood of 2018.',
-      th: 'น้ำตกโค้งเป็นรูปเกือกม้า Lonely Planet แนะนำให้ไปหน้าแล้ง เพราะหน้าฝนทางยากมาก ระหว่างทางผ่านหมู่บ้านที่ประสบน้ำท่วมปี 2018',
-      lo: 'ນ້ຳຕົກໂຄ້ງເປັນຮູບເກືອກມ້າ Lonely Planet ແນະນຳໃຫ້ໄປໃນລະດູແລ້ງ ເພາະລະດູຝົນທາງຍາກຫຼາຍ ລະຫວ່າງທາງຜ່ານບ້ານທີ່ຖືກນ້ຳຖ້ວມປີ 2018',
+      en: 'The waterfall is curved like a horseshoe. Lonely Planet advises going in the dry months. The way there passes villages hit by the flood of 2018.',
+      th: 'น้ำตกโค้งเป็นรูปเกือกม้า Lonely Planet แนะนำให้ไปหน้าแล้ง ระหว่างทางผ่านหมู่บ้านที่ประสบน้ำท่วมปี 2018',
+      lo: 'ນ້ຳຕົກໂຄ້ງເປັນຮູບເກືອກມ້າ Lonely Planet ແນະນຳໃຫ້ໄປໃນລະດູແລ້ງ ລະຫວ່າງທາງຜ່ານບ້ານທີ່ຖືກນ້ຳຖ້ວມປີ 2018',
     }],
-    sources: [TOURISM_LAOS, lonelyPlanet('Tat Sae Pha', 'tat-sae-pha/1625542')],
+    sources: [TOURISM_LAOS, TRAVEL_ADVICE, lonelyPlanet('Tat Sae Pha', 'tat-sae-pha/1625542')],
   },
   'sae-pong-lai-waterfall': {
-    km: 63, minutes: 100, road: WEST_ROAD, before: [LEAVE_BY_3, FULL_TANK, USED_PATHS],
-    sources: [{ publisher: 'Lao News Agency (KPL)', title: 'Xeponglai waterfall', url: 'https://kpl.gov.la/EN/detail.aspx?id=76171' }, lonelyPlanet('Tat Sae Pong Lai', 'tat-sae-pong-lai/1625543')],
+    km: 63, minutes: 100, road: WEST_ROAD,
+    before: [
+      {
+        en: 'Do not go in the rainy season (May to October) without asking us about the road first. Sources disagree on whether it is open all year.',
+        th: 'หน้าฝน (พฤษภาคมถึงตุลาคม) อย่าไปโดยไม่ถามสภาพถนนกับเราก่อน แต่ละแหล่งบอกไม่ตรงกันว่าไปได้ทั้งปีหรือไม่',
+        lo: 'ໃນລະດູຝົນ (ພຶດສະພາ ຫາ ຕຸລາ) ຢ່າໄປໂດຍບໍ່ຖາມສະພາບທາງນຳພວກເຮົາກ່ອນ ແຕ່ລະແຫຼ່ງບອກບໍ່ກົງກັນວ່າໄປໄດ້ຕະຫຼອດປີຫຼືບໍ່',
+      },
+      {
+        en: 'The road is rough. Lonely Planet advises a motorbike or 4WD.',
+        th: 'ทางไม่ดี Lonely Planet แนะนำมอเตอร์ไซค์หรือรถขับเคลื่อนสี่ล้อ',
+        lo: 'ທາງບໍ່ດີ Lonely Planet ແນະນຳລົດຈັກ ຫຼື ລົດຂັບເຄື່ອນສີ່ລໍ້',
+      },
+      {
+        en: 'We have not confirmed the way for the last part, about 1.5 km in a straight line. Be ready to walk through the forest.',
+        th: 'ช่วงสุดท้ายราว 1.5 กม. (วัดเป็นเส้นตรง) เรายังไม่ได้ยืนยันเส้นทาง เตรียมตัวเดินป่า',
+        lo: 'ຊ່ວງສຸດທ້າຍປະມານ 1.5 ກມ (ວັດເປັນເສັ້ນຊື່) ພວກເຮົາຍັງບໍ່ໄດ້ຢືນຢັນເສັ້ນທາງ ກຽມຕົວຍ່າງປ່າ',
+      },
+      FAST_WATER, BE_READY, LEAVE_BY_3, FULL_TANK, USED_PATHS,
+    ],
+    sources: [TRAVEL_ADVICE, { publisher: 'Lao News Agency (KPL)', title: 'Xeponglai waterfall', url: 'https://kpl.gov.la/EN/detail.aspx?id=76171' }, lonelyPlanet('Tat Sae Pong Lai', 'tat-sae-pong-lai/1625543')],
   },
   'nong-fa-lake': {
     km: 165, about: true, pinOnly: true,
@@ -83,18 +119,39 @@ export const PLACE_GUIDES: Record<string, PlaceGuide> = {
       th: 'ทางไกลผ่านภูเขา ข้อมูลสภาพถนนแต่ละแหล่งบอกไม่ตรงกัน ถามเราก่อนไป Google Maps อาจพาอ้อมผ่านเวียดนาม อย่าไปตามเส้นทางนั้น',
       lo: 'ທາງໄກຜ່ານພູ ຂໍ້ມູນສະພາບທາງແຕ່ລະແຫຼ່ງບອກບໍ່ກົງກັນ ຖາມພວກເຮົາກ່ອນໄປ Google Maps ອາດພາອ້ອມຜ່ານຫວຽດນາມ ຢ່າໄປຕາມເສັ້ນທາງນັ້ນ',
     },
-    before: [{ en: 'Go with a local guide.', th: 'ไปกับคนนำทางในพื้นที่', lo: 'ໄປກັບຄົນນຳທາງໃນທ້ອງຖິ່ນ' }, FULL_TANK, USED_PATHS],
+    before: [
+      {
+        en: 'Go only in the dry season. The road may be impassable in the rains (May to October).',
+        th: 'ไปเฉพาะหน้าแล้ง หน้าฝน (พฤษภาคมถึงตุลาคม) ถนนอาจผ่านไม่ได้',
+        lo: 'ໄປສະເພາະລະດູແລ້ງ ລະດູຝົນ (ພຶດສະພາ ຫາ ຕຸລາ) ທາງອາດຜ່ານບໍ່ໄດ້',
+      },
+      { en: 'Go with a local guide.', th: 'ไปกับคนนำทางในพื้นที่', lo: 'ໄປກັບຄົນນຳທາງໃນທ້ອງຖິ່ນ' },
+      {
+        en: 'It is about 330 km there and back. Settle where you will spend the night before you leave.',
+        th: 'ไปกลับราว 330 กม. ตกลงเรื่องที่ค้างคืนให้เรียบร้อยก่อนออกเดินทาง',
+        lo: 'ໄປກັບປະມານ 330 ກມ ຕົກລົງເລື່ອງບ່ອນພັກຄ້າງຄືນໃຫ້ຮຽບຮ້ອຍກ່ອນອອກເດີນທາງ',
+      },
+      {
+        en: 'Ask your guide or the tourism office in Attapeu whether you need a permit. We have not confirmed this.',
+        th: 'ถามคนนำทางหรือสำนักงานท่องเที่ยวอัตตะปือว่าต้องมีใบอนุญาตไหม เรื่องนี้เรายังไม่ได้ยืนยัน',
+        lo: 'ຖາມຄົນນຳທາງ ຫຼື ຫ້ອງການທ່ອງທ່ຽວອັດຕະປື ວ່າຕ້ອງມີໃບອະນຸຍາດບໍ່ ເລື່ອງນີ້ພວກເຮົາຍັງບໍ່ໄດ້ຢືນຢັນ',
+      },
+      BE_READY, FULL_TANK, USED_PATHS,
+    ],
     more: [{
       en: 'The lake lies high in the Dong Amphan protected area, with clear water and pine forest around it. People living nearby regard it as sacred.',
       th: 'ทะเลสาบอยู่บนเขาสูงในเขตอนุรักษ์ดงอำพาน น้ำใส รอบทะเลสาบเป็นป่าสน ชาวบ้านแถบนั้นถือว่าเป็นที่ศักดิ์สิทธิ์',
-      lo: 'ໜອງຢູ່ເທິງພູສູງໃນເຂດສະຫງວນດົງອຳພານ ນ້ຳໃສ ອ້ອມໜອງເປັນປ່າແປກ ຊາວບ້ານແຖບນັ້ນຖືວ່າເປັນບ່ອນສັກສິດ',
+      lo: 'ໜອງຢູ່ເທິງພູສູງໃນເຂດສະຫງວນດົງອຳພານ ນ້ຳໃສ ອ້ອມໜອງເປັນປ່າໄມ້ແປກ ຊາວບ້ານແຖບນັ້ນຖືວ່າເປັນບ່ອນສັກສິດ',
     }],
-    sources: [TOURISM_LAOS, lonelyPlanet('Dong Amphan NPA', 'dong-amphan-npa/1543753')],
+    sources: [
+      TOURISM_LAOS, TRAVEL_ADVICE, { publisher: 'Ecotourism Laos', title: 'Attapeu treks', url: 'https://www.ecotourismlaos.com/activities/attapeu_trk' },
+      lonelyPlanet('Dong Amphan NPA', 'dong-amphan-npa/1543753'),
+    ],
   },
 }
 
 const UNITS: Record<Lang, { km: string; h: string; min: string; about: string }> = {
-  en: { km: 'km', h: 'h', min: 'min', about: 'about ' }, th: { km: 'กม.', h: 'ชม.', min: 'นาที', about: 'ประมาณ ' }, lo: { km: 'ກມ', h: 'ຊມ', min: 'ນາທີ', about: 'ປະມານ ' },
+  en: { km: 'km', h: 'h', min: 'min', about: 'about ' }, th: { km: 'กม.', h: 'ชม.', min: 'นาที', about: 'ประมาณ ' }, lo: { km: 'ກມ', h: 'ຊົ່ວໂມງ', min: 'ນາທີ', about: 'ປະມານ ' },
 }
 
 export const ROUGH_ROADS = new Set(Object.keys(PLACE_GUIDES).filter(slug => PLACE_GUIDES[slug].about))
