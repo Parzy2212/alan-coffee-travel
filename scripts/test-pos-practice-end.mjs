@@ -3,7 +3,7 @@
 // Needs a production build with the stub address (see test-pos-look.mjs), no database.
 //   node scripts/test-pos-practice-end.mjs [http://localhost:3160] [shotsDir]
 import { mkdirSync } from 'node:fs'
-import { launch, openPos } from './pos-look-stub.mjs'
+import { launch, openPos, reloadWithClock } from './pos-look-stub.mjs'
 const APP = process.argv[2] ?? 'http://localhost:3160', SHOTS = process.argv[3]
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 let bad = 0
@@ -35,7 +35,7 @@ await Promise.all(['new', 'classic'].map(async look => {
   const practice = { storage: { pos_test_mode: inHalfAnHour() } }
   // time runs out while the payment window is open
   const runOut = async p => {
-    await p.clock.install(); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 20000 })
+    await reloadWithClock(p)
     await bill(p, look); await chargeButton(p, look).click(); await payBox(p).first().click()
     await p.clock.fastForward(31 * 60e3)
   }
@@ -86,7 +86,7 @@ await Promise.all(['new', 'classic'].map(async look => {
   await run('reply to a practice bill after the notice was answered', look, practice, async (p, s, x) => {
     let reply; const held = new Promise(ok => { reply = ok })
     await x.context.route(u => u.pathname.endsWith('/rpc/checkout_order'), async r => { await held; await r.fallback() })
-    await p.clock.install(); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 20000 })
+    await reloadWithClock(p)
     // the last seconds pass in real time: a sale waits 10 seconds for its reply, so a jump would end that too
     const left = await p.evaluate(() => Date.parse(localStorage.getItem('pos_test_mode')) - Date.now())
     check(`${look}: a reload does not shorten practice mode`, left > 25 * 60e3, `${left} ms left`)
@@ -121,7 +121,7 @@ await Promise.all(['new', 'classic'].map(async look => {
     check(`${look}: the keyboard works on the PIN pad`, s.rpc.some(r => r.fn === 'pos_shift_start'))
   })
   await run('a practice customer with an empty bill', look, practice, async (p, s) => {
-    await p.clock.install(); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 20000 })
+    await reloadWithClock(p)
     await (look === 'new' ? p.locator('aside').getByRole('button', { name: 'ลูกค้า', exact: true }) : p.locator('button', { hasText: 'เลือกลูกค้า' })).click()
     await p.getByLabel('เบอร์โทรลูกค้า').fill('02055550001'); await p.keyboard.press('Enter')
     await p.locator('button', { hasText: 'Test Customer' }).first().click(); await p.getByLabel('เบอร์โทรลูกค้า').waitFor({ state: 'detached' })
@@ -132,7 +132,7 @@ await Promise.all(['new', 'classic'].map(async look => {
     check(`${look}: the first real bill has no customer from practice`, !!sale && !sale.p_is_test && !sale.p_customer_id, JSON.stringify(sale))
   })
   await run('an item still being chosen when time runs out', look, practice, async p => {
-    await p.clock.install(); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 20000 })
+    await reloadWithClock(p)
     await p.locator(look === 'new' ? 'main button' : 'button', { hasText: 'ชาดำเย็น' }).first().click()
     const add = p.locator('button', { hasText: /เพิ่มลง(บิล|ตะกร้า)/ }); await add.waitFor(); await p.clock.fastForward(31 * 60e3)
     await ended(p).getByRole('button', { name: 'เริ่มขายจริง', exact: true }).click(); await ended(p).waitFor({ state: 'detached' })

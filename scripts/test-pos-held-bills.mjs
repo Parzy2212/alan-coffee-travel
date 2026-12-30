@@ -3,7 +3,7 @@
 // Needs a production build with the stub address (see test-pos-look.mjs), no database.
 //   node scripts/test-pos-held-bills.mjs [http://localhost:3160] [shotsDir]
 import { mkdirSync } from 'node:fs'
-import { launch, openPos } from './pos-look-stub.mjs'
+import { launch, openPos, reloadWithClock } from './pos-look-stub.mjs'
 const APP = process.argv[2] ?? 'http://localhost:3160', SHOTS = process.argv[3]
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 const MEMBER = 'e0000000-0000-4000-8000-000000000001' // the stub's customer
@@ -91,7 +91,7 @@ await Promise.all(['new', 'classic'].map(async look => {
     let reply; const held = new Promise(ok => { reply = ok })
     await holdOne(p, ui, 'Practice guest')
     await x.context.route(u => u.pathname.endsWith('/held_orders'), async r => { if (r.request().method() === 'DELETE') await held; await r.fallback() })
-    await p.clock.install(); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 20000 }); await ui.list(p); await back(p).waitFor()
+    await reloadWithClock(p); await ui.list(p); await back(p).waitFor()
     await p.clock.fastForward(await p.evaluate(() => Date.parse(localStorage.getItem('pos_test_mode')) - Date.now()) - 5000)
     const asked = p.waitForRequest(r => r.method() === 'DELETE'); await back(p).click(); await asked
     await ended(p).getByRole('button', { name: 'เริ่มขายจริง', exact: true }).click(); await ended(p).waitFor({ state: 'detached' })

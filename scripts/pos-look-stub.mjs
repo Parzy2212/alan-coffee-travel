@@ -115,3 +115,16 @@ export async function openPos(browser, app, opts = {}) {
   })
   return { ...x, state, settings }
 }
+
+// Reloads the POS with a clock the test can move, up to an hour forward. Late in the evening that hour would pass midnight
+// in Laos, where the POS asks for the PIN again (a new day) and covers what the test looks at: then the shop's day starts 2 hours earlier.
+export async function reloadWithClock(p) {
+  const day = ms => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Asia/Vientiane' })
+  const now = Date.now(), back = day(now) === day(now + 36e5) ? 0 : 72e5
+  await p.evaluate(ms => {
+    const until = localStorage.getItem('pos_test_mode')
+    if (until) localStorage.setItem('pos_test_mode', new Date(Date.parse(until) - ms).toISOString())
+  }, back)
+  await p.clock.install({ time: now - back })
+  await p.reload(); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 20000 })
+}
