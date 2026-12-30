@@ -72,6 +72,7 @@ import { savePaySetup } from '@/lib/pay-setup'
 import { forgetHeld, heldIsGone, heldListCopy, keepHeldList, rememberHeld, unsureHeld } from '@/components/pos/terminal/lost-held'
 import { NO_EXTRAS, readExtras, saveBill, type BillExtras } from '@/components/pos/terminal/bill-extras'
 import { thisVisit, whileBillMoves } from '@/components/pos/terminal/useOneTab'
+import { markBill } from '@/components/pos/terminal/bill-mark'
 import { useOvernight } from '@/components/pos/terminal/useOvernight'
 import { NewCashDrawer } from '@/components/pos/look/NewCashDrawer'
 import { NewCustomerSelector } from '@/components/pos/look/NewCustomerSelector'
@@ -290,7 +291,7 @@ export default function POSClient() {
   // Persist the bill to localStorage
   useEffect(() => {
     if (!mounted) return
-    try { saveBill(cart, extras) } catch (e) { console.warn('[POS] the bill is not kept on this device', e) }
+    try { saveBill(cart, extras); void markBill() } catch (e) { console.warn('[POS] the bill is not kept on this device', e) }
   }, [cart, extras, mounted])
   useEffect(() => {
     if (!mounted) return
@@ -800,7 +801,7 @@ export default function POSClient() {
         // no longer a customer: said first, and the second press takes the bill without the member's discount
         if (!member && toldNoMember.current !== held.id) { toldNoMember.current = held.id; setHeldErr(msg('heldNoMember')); return false }
       }
-      if (!stillHere()) return false
+      if (!await stillHere()) return false
       const back: BillExtras = { discount: held.bill?.discount ?? null, member, table: held.table_number ?? '', guestName: held.customer_name ?? '' }
       rememberHeld(held)
       const { data, error, status } = await authClient.from('held_orders').delete().eq('id', held.id).select('id')
@@ -812,12 +813,14 @@ export default function POSClient() {
       }
       // the POS moved to another tab, which waits for this: the bill goes to it through the device, as every bill does.
       // Not sure who took it: the kept copy stays on the held list there
-      if (!stillHere()) {
+      if (!await stillHere()) {
         if (!data?.length) { if (!unsure) forgetHeld([held.id]); return false }
         try { saveBill(held.cart_items, back); heldIsGone(held.id) }
         catch (e) { console.error('[POS] the bill that came back stays on the held list', e) }
         return false
       }
+      // saved before the kept copy goes, not left to the next drawing of the screen: the POS can move to another tab before that
+      if (data?.length || unsure) try { saveBill(held.cart_items, back) } catch (e) { console.warn('[POS] the bill is not kept on this device', e) }
       heldIsGone(held.id)
       setHeldOrders(prev => prev.filter(b => b.id !== held.id))
       loadHeldOrders()

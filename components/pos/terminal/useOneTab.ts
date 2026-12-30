@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { NETWORK_TIMEOUT_MS } from '@/lib/network-status'
+import { billArrived, markBill } from '@/components/pos/terminal/bill-mark'
 
 const LOCK = 'alan-pos'
 // Counts the times the POS came to this tab. A request that was sent before the POS moved away must not act on its answer,
@@ -8,24 +9,39 @@ let here = false
 let visit = 0
 export function thisVisit() {
   const mine = visit
-  return () => here && visit === mine
+  const same = () => here && visit === mine
+  return async () => same() && await posIsHere() && same()
+}
+
+const holderOf = async (lock: string) => (await navigator.locks.query()).held?.find(l => l.name === lock)?.clientId
+// the name the browser gives this tab, read from a lock no other tab can have
+let me: Promise<string | undefined> | null = null
+async function askName() {
+  const own = `alan-pos-tab-${crypto.randomUUID()}`
+  return await navigator.locks.request(own, () => holderOf(own))
+}
+const thisTab = () => me ??= askName()
+// The browser is asked, because the news of a stolen lock can come late.
+async function posIsHere() {
+  if (!navigator.locks) return true
+  const id = await thisTab()
+  return !!id && id === await holderOf(LOCK)
 }
 
 // Holding a bill and bringing it back change the bill on the server and on this device. A tab that takes over waits until
 // that is done, so the bill is never in both places or in neither. The browser frees this lock too when a tab is gone.
 const BILL_LOCK = 'alan-pos-bill'
 const LONGEST_WAIT_MS = NETWORK_TIMEOUT_MS + 2000
-async function billLockHolder() {
-  const { held } = await navigator.locks.query()
-  return held?.find(l => l.name === BILL_LOCK)?.clientId
-}
 // `work` gets a question to ask before it writes to the device: may this tab still do that? Not when it hung and another tab
-// took the lock. The browser is asked, because the news of a stolen lock can come after the answer from the server.
+// took the lock. It does not start at all when the POS is in another tab by now. What it wrote is marked before the lock is
+// free, so the tab that takes over waits until it sees that.
 export async function whileBillMoves(work: (mayWrite: () => Promise<boolean>) => Promise<void>) {
   if (!navigator.locks) return work(async () => true)
-  const run = () => {
-    const me = billLockHolder() // asked while this tab holds it
-    return work(async () => { const id = await me; return !!id && id === await billLockHolder() })
+  const run = async () => {
+    if (!await posIsHere()) return
+    const mayWrite = async () => { const id = await thisTab(); return !!id && id === await holderOf(BILL_LOCK) }
+    await work(mayWrite)
+    if (await mayWrite()) await markBill()
   }
   try { await navigator.locks.request(BILL_LOCK, run) }
   catch (e) {
@@ -41,6 +57,7 @@ export async function billHasMoved() {
     console.warn('[POS] the other tab did not finish with its bill', e)
     await navigator.locks.request(BILL_LOCK, { steal: true }, () => {})
   }
+  await billArrived()
 }
 
 // All tabs of a device share one bill (localStorage), so only one tab may sell. The browser keeps the lock and frees it by

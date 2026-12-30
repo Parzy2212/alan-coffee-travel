@@ -13,7 +13,7 @@ import { readPaySetup, savePaySetup } from '@/lib/pay-setup'
 import type { Sweetness, PaymentMethod } from '@/components/pos/terminal/types'
 import { forgetSending, rememberSending } from '@/components/pos/terminal/sending'
 import { useRetryWhile } from '@/components/pos/terminal/useRetryWhile'
-import { thisVisit } from '@/components/pos/terminal/useOneTab'
+import { thisVisit, whileBillMoves } from '@/components/pos/terminal/useOneTab'
 import { NETWORK_TIMEOUT_MS, serverNotReached, chargeError, UUID_RE, nextOfflineQueueNumber } from '@/components/pos/terminal/helpers'
 
 export const QUICK_AMTS = [20000, 50000, 100000, 200000]
@@ -177,13 +177,13 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
       await submitCheckout(stillHere)
     } catch (e) {
       console.error('[POS] payment failed:', e)
-      if (!stillHere()) return
+      if (!await stillHere()) return
       forgetSending()
       setErr(msg('payFailed')); setLoading(false)
     } finally { busy.current = false }
   }
 
-  async function submitCheckout(stillHere: () => boolean) {
+  async function submitCheckout(stillHere: () => Promise<boolean>) {
     if (!cashOk) { setErr(msg('payCashLow')); return }
     setLoading(true); setErr(null)
     const pressedAt = new Date().toISOString()
@@ -233,14 +233,18 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
     }
 
     // the POS moved to another tab while the PIN was checked: that tab sells now
-    if (!stillHere()) return
+    if (!await stillHere()) return
     const waitingBill = () => ({
       fn: 'checkout_order', args: { ...args, p_created_at: pressedAt },
       // shown to the cashier if the server later refuses the bill (the RPC never sees this)
       summary: { items: cartPayload.map(i => ({ name: i.name ?? '', qty: i.qty, price: i.unit_price_lak, note: i.customization })), received: method === 'cash' ? receivedNum : null },
     })
     // a practice bill cannot be sent later (see saveOffline)
-    if (!args.p_is_test) rememberSending({ id: clientUuid.current, payload: waitingBill() })
+    if (!args.p_is_test) {
+      // before it is sent: a tab that takes over now finds it, and does not offer the bill as a new one
+      await whileBillMoves(async () => rememberSending({ id: clientUuid.current, payload: waitingBill() }))
+      if (!await stillHere()) return
+    }
 
     // ── Offline: save locally, send when back online ───────────────────────────
     async function saveOffline(noAnswer: boolean) {
@@ -250,13 +254,14 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
       try {
         const bill = waitingBill()
         await enqueueOrder({ ...bill, args: { ...bill.args, p_queue_number: offlineQueue } }, clientUuid.current, noAnswer)
-        forgetSending()
       } catch (e) {
         forgetSending()
         setErr(msg('payNotKept', { d: saidOf(e) })); setLoading(false); return
       }
       window.dispatchEvent(new Event('alan:queue-changed'))
+      if (!await stillHere()) return
       onSuccess(offlineQueue, String(offlineQueue).padStart(3, '0'), Math.max(changeAmt, 0), method, customerName, table, sentDiscount, cashIn, discountReason, receiptLang, xferIn, [], true)
+      forgetSending() // after the bill is off the till: in between, another tab sends it again under the same number
       setLoading(false)
     }
 
@@ -270,17 +275,17 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
         p_phone: phone.trim(),
         p_name:  customer.trim(),
       }).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
-      if (!stillHere()) return
+      if (!await stillHere()) return
       if (custData?.id) { customerId = custData.id as string; args.p_customer_id = customerId }
     }
 
     const { data, error, status } = await authClient.rpc('checkout_order', args).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
     if (args.p_is_test && !onScreen.current) return
     // the tab that sells now has sent this bill itself; an answer here must not empty the bill it is working on
-    if (!stillHere()) return
+    if (!await stillHere()) return
     if (error && serverNotReached(status)) { await saveOffline(true); return }
-    if (!args.p_is_test) forgetSending()
     if (error) {
+      if (!args.p_is_test) forgetSending()
       if (error.message.includes('TEST_MODE_OFF')) onTestModeOff?.()
       if (error.message.includes('SHIFT_OVERNIGHT')) onOvernight?.()
       if (error.message.includes('PRICE_CHANGED')) { setPricesRefused(true); onPriceChanged?.() }
@@ -290,6 +295,7 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
 
     const result = data as { queue_number: number; change_lak: number | null; discount_lak: number; stock_warnings?: StockWarning[] }
     onSuccess(result.queue_number, String(result.queue_number).padStart(3, '0'), Math.max(result.change_lak ?? 0, 0), method, customerName, table, Number(result.discount_lak) || 0, cashIn, discountReason, receiptLang, xferIn, result.stock_warnings ?? [], false)
+    if (!args.p_is_test) forgetSending() // after the bill is off the till, as above
     setLoading(false)
   }
 
