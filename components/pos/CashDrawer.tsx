@@ -22,7 +22,7 @@ const LINE  = 'rgba(255,255,255,0.08)'
 export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; held: HeldForClose; onClose: () => void }) {
   const {
     st, load, loadErr, view, amount, pin, mgrPin, reason, setReason, note, setNote, category, setCategory, pinField, amountStep, editAmount, kind, setKind,
-    cancelId, setCancelId, field, setField, busy, err, summary, printMsg, counterPin, resetInputs, press, openDrawer, saveMovement,
+    cancelId, setCancelId, field, setField, busy, err, openNote, summary, printMsg, counterPin, resetInputs, press, openDrawer, saveMovement,
     cancelMovement, countCash, recount, closeDrawer, printSummary,
     session, carried, differs, result, sales, moves,
   } = useCashDrawer(shopId)
@@ -139,6 +139,7 @@ export function CashDrawer({ shopId, held, onClose }: { shopId: string | null; h
         )}
         </>, <div>{label(carried !== null ? 'เงินในลิ้นชักตอนนี้ (แก้ได้ถ้าไม่ตรง)' : 'เงินในลิ้นชักตอนนี้')}{box('amount', amount, '0')}</div>)
           : entry(entered('เงินในลิ้นชักตอนนี้'), <div>{label('PIN ของคุณ')}{box('pin', pin, 'PIN', true)}</div>)}
+        {openNote && <div role="status" style={{ color: ORANGE, fontSize: 13, padding: '8px 10px', borderRadius: 8, backgroundColor: `${ORANGE}14` }}>{say(openNote, 'th')}</div>}
         {errBox}
         {save('เริ่มกะ', () => void openDrawer())}
       </>

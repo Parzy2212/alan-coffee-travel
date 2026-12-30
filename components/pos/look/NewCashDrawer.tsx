@@ -85,7 +85,7 @@ export function NewCashDrawer({ shopId, held, onClose }: { shopId: string | null
   } else if (!session) {
     title = w('openTitle')
     const inDrawer = w(carried !== null ? 'inDrawerFix' : 'inDrawer')
-    body = d.amountStep ? entry(<>
+    body = <>{d.openNote && <div role="status" className={css.note}>{say(d.openNote, lang)}</div>}{d.amountStep ? entry(<>
       {card(carried !== null ? (<>
         {note(w('carriedFromLast'))}
         <b>{fmt(carried)}</b>
@@ -96,7 +96,7 @@ export function NewCashDrawer({ shopId, held, onClose }: { shopId: string | null
         <div className={css.bad}>{w('differsBy', { n: sign(Number(amount) - Math.round(carried ?? 0)) })}</div>
         {text(w('reason'), reason, setReason, w('egBank'))}
       </>)}
-    </>, box('amount', inDrawer, amount)) : entry(entered(w('inDrawer')), box('pin', w('yourPin'), pin, true))
+    </>, box('amount', inDrawer, amount)) : entry(entered(w('inDrawer')), box('pin', w('yourPin'), pin, true))}</>
     foot = <>{errBox}{save(w('startShift'), () => void d.openDrawer())}</>
   } else if (view === 'move') {
     title = w(kind === 'paid_out' ? 'payOutTitle' : 'payInTitle')

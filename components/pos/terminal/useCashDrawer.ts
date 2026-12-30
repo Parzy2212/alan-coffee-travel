@@ -6,10 +6,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { authClient, isNotShopStaff } from '@/lib/supabase-auth'
-import { getPendingOrders, isStuck } from '@/lib/offline-queue'
+import { getPendingOrders, isStuck, QUEUE_CHANNEL, type OfflineOrder } from '@/lib/offline-queue'
 import { isAutoPrintOn, printSlip } from '@/lib/thermal-printer'
 import { PrintError, printErrorText } from '@/lib/print/print-error'
-import { msg, type Msg } from '@/lib/pos-i18n'
+import { msg, type Msg, type PosWord } from '@/lib/pos-i18n'
 import { DEPOSIT_CATEGORY, buildSummaryBlocks, fmt, type DrawerState, type Summary } from '@/lib/print/shift-summary'
 
 export type Field = 'amount' | 'pin' | 'mgr'
@@ -42,6 +42,11 @@ export function drawerPinErrorText(r: { error?: string; wait?: number; need?: st
   return r.error ? { raw: r.error } : msg('errFailed')
 }
 
+// a refused bill is never sent by itself, so it cannot hold up the opening
+const stillSending = (bills: OfflineOrder[]) => bills.filter(o => !o.rejected)
+const heldBy = (bills: OfflineOrder[]) => msg(bills.some(isStuck) ? 'errBillsStuck' : 'errBillsWaiting', { n: bills.length })
+const says = (m: Msg | null, ...keys: PosWord[]) => !!m && 'key' in m && keys.includes(m.key)
+
 export function useCashDrawer(shopId: string | null) {
   const [st,       setSt]       = useState<DrawerState | null>(null)
   const [loadErr,  setLoadErr]  = useState<Msg | null>(null)
@@ -59,6 +64,8 @@ export function useCashDrawer(shopId: string | null) {
   const [err,      setErr]      = useState<Msg | null>(null)
   const [summary,  setSummary]  = useState<Summary | null>(null)
   const [printMsg, setPrintMsg] = useState<Msg | null>(null)
+  // about bills on this device that do not hold up the opening; stays on the opening form
+  const [openNote, setOpenNote] = useState<Msg | null>(null)
   // the counter's PIN, kept only while this window is open, so the close step does not ask again
   const counterPin = useRef('')
   // blocks taps that land before `busy` re-renders the buttons as disabled
@@ -69,24 +76,65 @@ export function useCashDrawer(shopId: string | null) {
   // one id per paid-out or paid-in entry, kept until the server says it is saved: when the answer got lost, the next try
   // carries the same id and is not saved again (123). Also after going back and typing it anew
   const entryId = useRef('')
+  const shiftOpen = useRef(false)
+  const lastLoad = useRef(0)
 
-  const load = useCallback(async () => {
-    if (!shopId) { setLoadErr(msg('noShopYet')); return }
+  const load = useCallback(async (): Promise<DrawerState | null> => {
+    if (!shopId) { setLoadErr(msg('noShopYet')); return null }
+    const mine = ++lastLoad.current
     setLoadErr(null)
     const { data, error } = await authClient.rpc('cash_session_state', { p_shop_id: shopId })
-    if (error) { setLoadErr(drawerErrorText(error.message)); return }
+    // a later request is on its way or answered: this answer may hold the amount from before
+    if (mine !== lastLoad.current) return null
+    if (error) { setLoadErr(drawerErrorText(error.message)); return null }
     const s = data as DrawerState
-    setSt(s)
+    setSt(s); shiftOpen.current = !!s.session
     if (!s.session) { setAmount(s.carried_over != null ? String(Math.round(s.carried_over)) : ''); offered.current = s.carried_over != null }
     if (s.session?.status === 'counted') setField(f => (f === 'amount' ? (counterPin.current ? 'mgr' : 'pin') : f))
+    return s
   }, [shopId])
 
   useEffect(() => { void load() }, [load])
 
-  function resetInputs(next: View, nextField: Field = 'amount') {
+  const resetInputs = useCallback((next: View, nextField: Field = 'amount') => {
     setView(next); setAmount(''); setPin(''); setMgrPin(''); setReason(''); setNote(''); setCategory('')
     setCancelId(null); setErr(null); setField(nextField)
-  }
+  }, [])
+
+  // The amount offered for opening is from before the waiting bills got in: once none waits any more, it is asked anew.
+  // What the form says about the bills follows the bills: a refused one no longer waits either, but it is not in the system.
+  useEffect(() => {
+    // seen waiting and not refused since: those no longer on the device got in
+    const waited = new Set<string>()
+    const look = async () => {
+      try {
+        const bills = await getPendingOrders(), waiting = stillSending(bills), refused = bills.length - waiting.length
+        for (const o of bills) { if (o.rejected) waited.delete(o.id); else waited.add(o.id) }
+        setOpenNote(refused ? msg('openRefused', { n: refused }) : null)
+        if (shiftOpen.current) { waited.clear(); return }
+        if (waiting.length) {
+          setErr(e => says(e, 'errBillsWaiting', 'errBillsStuck') ? heldBy(waiting) : says(e, 'openBillsSent', 'openSomeSent') ? null : e)
+          return
+        }
+        if (!waited.size || inFlight.current) {
+          setErr(e => says(e, 'errBillsWaiting', 'errBillsStuck') ? null : refused && says(e, 'openBillsSent') ? msg('openSomeSent') : e)
+          return
+        }
+        waited.clear()
+        // set before the amount is read, so that it is still there after a failed read and "try again"
+        resetInputs('main'); setSt(null); setErr(msg(refused ? 'openSomeSent' : 'openBillsSent'))
+        if ((await load())?.session) setErr(null)
+      } catch (e) {
+        console.warn('[drawer] offline queue not readable:', e)
+        setOpenNote(msg('openUnread'))
+      }
+    }
+    void look()
+    window.addEventListener('alan:queue-changed', look)
+    const changes = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(QUEUE_CHANNEL)
+    if (changes) changes.onmessage = () => void look()
+    return () => { window.removeEventListener('alan:queue-changed', look); changes?.close() }
+  }, [load, resetInputs])
 
   // a deposit takes the PIN of a manager (141), every other entry the PIN of the person at the drawer
   const pinField: Field = category === DEPOSIT_CATEGORY ? 'mgr' : 'pin'
@@ -156,8 +204,23 @@ export function useCashDrawer(shopId: string | null) {
     }
   }
 
+  /** The cash of these bills is in the drawer, but they are not in the system: sends them, says so, and is true while there are any. */
+  function holdFor(bills: OfflineOrder[]): boolean {
+    if (bills.length === 0) return false
+    window.dispatchEvent(new Event('alan:replay-offline-queue'))
+    setErr(heldBy(bills))
+    return true
+  }
+
   async function openDrawer() {
     if (amount === '') { setErr(msg('errDrawerAmount')); return }
+    // the server refuses every bill sold before an open shift
+    try {
+      if (holdFor(stillSending(await getPendingOrders()))) return
+    } catch (e) {
+      // openNote says it; a device with broken storage must still be able to open a shift
+      console.warn('[drawer] offline queue not readable:', e)
+    }
     if (differs && !reason.trim()) { setErr(msg('errCarried')); return }
     if (toPin('pin')) return
     if (pin.length !== 4) { setErr(msg('errPin4')); setField('pin'); return }
@@ -199,13 +262,9 @@ export function useCashDrawer(shopId: string | null) {
     if (amount === '') { setErr(msg('errCounted0')); setField('amount'); return }
     if (toPin('pin')) return
     if (pin.length !== 4) { setErr(msg('errCounterPin')); setField('pin'); return }
-    // The cash of a bill still waiting on this device is in the drawer, but the server would leave the bill out of this shift.
+    // the server would leave a bill still waiting on this device out of this shift
     try {
-      const waiting = await getPendingOrders()
-      if (waiting.length > 0) {
-        window.dispatchEvent(new Event('alan:replay-offline-queue'))
-        setErr(msg(waiting.some(isStuck) ? 'errBillsStuck' : 'errBillsWaiting', { n: waiting.length })); return
-      }
+      if (holdFor(await getPendingOrders())) return
     } catch (e) {
       console.warn('[drawer] offline queue not readable:', e)
       // said once, then the next tap counts: a device with broken storage must still be able to close its shift
@@ -261,7 +320,7 @@ export function useCashDrawer(shopId: string | null) {
 
   return {
     st, load, loadErr, view, setView, amount, pin, mgrPin, reason, setReason, note, setNote, category, setCategory, pinField, amountStep, editAmount, kind, setKind,
-    cancelId, setCancelId, field, setField, busy, err, summary, printMsg, counterPin, resetInputs, press, openDrawer, saveMovement,
+    cancelId, setCancelId, field, setField, busy, err, openNote, summary, printMsg, counterPin, resetInputs, press, openDrawer, saveMovement,
     cancelMovement, countCash, recount, closeDrawer, printSummary,
     session, carried, differs, result, sales, moves,
   }
