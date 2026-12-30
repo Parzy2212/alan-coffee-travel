@@ -64,6 +64,7 @@ export async function openContext(browser, { size = { width: 1366, height: 768 }
     return route.fulfill({ status: r.status, headers: { ...out, ...cors }, body: Buffer.from(await r.arrayBuffer()) })
   })
   await context.addInitScript(([s, store]) => {
+    localStorage.setItem('alan_intro', new Date().toDateString()) // the opening has its own test: test-app-intro.mjs
     if (s && !sessionStorage.getItem('__seeded')) localStorage.setItem('alan_pos_session', s)
     if (!sessionStorage.getItem('__seeded')) for (const [k, v] of Object.entries(store)) localStorage.setItem(k, v)
     sessionStorage.setItem('__seeded', '1')

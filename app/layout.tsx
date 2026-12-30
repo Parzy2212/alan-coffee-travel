@@ -4,7 +4,8 @@ import { LanguageProvider } from '@/contexts/LanguageContext'
 import { THAI_FIRST } from '@/lib/thai-first'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { PWAProvider } from '@/components/PWAProvider'
-import { NoInstallBanner } from '@/components/NoInstallBanner'
+import { AppIntro } from '@/components/AppIntro'
+import { InstallWatch } from '@/components/InstallWatch'
 import Analytics from '@/components/site/Analytics'
 import SiteStats from '@/components/site/SiteStats'
 import { FACEBOOK_URL, PHONE } from '@/lib/contact'
@@ -36,7 +37,7 @@ export const metadata: Metadata = {
   ],
   // The POS routes have their own app, icon and name: components/PosSection.tsx
   manifest: '/travel.webmanifest',
-  icons: { icon: { url: '/favicon.ico?v=2', sizes: '48x48' }, apple: [{ url: '/icons/travel-180.png', sizes: '180x180' }] },
+  icons: { icon: { url: '/favicon.ico?v=3', sizes: '48x48' }, apple: [{ url: '/icons/travel-180.png?v=2', sizes: '180x180' }] },
   other: { 'apple-mobile-web-app-title': 'Alan Travel' },
   authors: [{ name: 'Alan Coffee & Travel', url: BASE_URL }],
   creator: 'Alan Coffee & Travel',
@@ -141,13 +142,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
       </head>
       <body>
+        <AppIntro />
         <PWAProvider>
           <AuthProvider>
               <LanguageProvider>
                 {children}
               </LanguageProvider>
           </AuthProvider>
-          <NoInstallBanner />
+          <InstallWatch />
         </PWAProvider>
         {/* after the pages, so a "not found" page has said so before the view is counted */}
         <SiteStats />

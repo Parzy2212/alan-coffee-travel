@@ -45,7 +45,7 @@ export default function Navbar({ over = false }: { over?: boolean }) {
   return (
     <nav className={`site ${s.nav} ${over ? s.over : ''}`} aria-label={tr('nav_menu', lang)}>
       <div className={`${s.wrap} ${s.bar}`}>
-        <a href="/" className={s.logo}><img src="/site/cat.webp" alt="" width={44} height={44} />Alan Coffee &amp; Travel</a>
+        <a href="/" className={s.logo}><img src="/site/cat.webp?v=2" alt="" width={44} height={44} />Alan Coffee &amp; Travel</a>
         <div className={s.links}>{links}</div>
         {languages}
         {whatsapp}

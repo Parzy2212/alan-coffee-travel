@@ -98,7 +98,8 @@ async function pc() {
   await more('ปิดโหมดทดสอบ'); await p.getByText('ห้ามรับเงินจริง').waitFor({ state: 'detached' }); check('test mode off', true)
   await b(p, 'นับเงิน เปิด/ปิดกะ').click(); await p.waitForTimeout(400); check('shift window', state.rpc.some(r => r.fn === 'cash_session_state')); await look(x, 'pc-15-shift', { shot: false }); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor()
   await p.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = async () => { window.__asked = 1 }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e) })
-  await more('ติดตั้งแอป'); check('install app', await p.evaluate(() => window.__asked === 1))
+  await more('ติดตั้งแอป'); await look(x, 'pc-16-install'); await p.keyboard.press('3'); await b(p, 'ติดตั้งในเครื่องนี้').click(); check('install app', await p.evaluate(() => window.__asked === 1))
+  await p.getByText('ติดตั้งแล้ว').waitFor(); await p.keyboard.press('Escape'); check('install window: Esc closes it and no key went to the bill behind it', !await p.getByRole('dialog').count() && await p.locator('main button', { hasText: 'อเมริกาโน่' }).first().isVisible())
   // switch back to the classic look and forth, bill kept
   await p.keyboard.press('3'); await more('ตั้งค่าเครื่องนี้'); await p.getByRole('button', { name: 'แบบเดิม' }).click(); if (SHOTS) await p.screenshot({ path: `${SHOTS}/settings-switch.png` }); await p.getByRole('button', { name: 'บันทึก' }).click()
   check('switch to classic keeps the bill', await p.locator('button', { hasText: 'ชำระเงิน 28,000 LAK' }).isVisible()); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor(); check('choice is remembered', await p.locator('button', { hasText: 'ชำระเงิน 28,000 LAK' }).isVisible())

@@ -5,6 +5,11 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { getInvitationDetails } from '@/lib/invitations'
 import { homePathFor } from '@/lib/home-path'
+import { useLang } from '@/contexts/LanguageContext'
+import { t } from '@/lib/pos-i18n'
+import { useRunsAsApp } from '@/lib/install-app'
+import { InstallApp } from '@/components/pos/look/InstallApp'
+import look from '@/app/pos/look.module.css'
 
 const GOLD = '#c9a84c'
 
@@ -34,6 +39,9 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const { lang } = useLang()
+  const runsAsApp = useRunsAsApp()
+  const [showInstall, setShowInstall] = useState(false)
   const [resetSuccess, setResetSuccess] = useState(false)
   const [inviteToken, setInviteToken] = useState('')
   const [inviteShopName, setInviteShopName] = useState('')
@@ -87,7 +95,16 @@ export default function LoginPage() {
   }
 
   return (
-    <main style={{ minHeight: '100vh', backgroundColor: '#0a0a0a', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+    <main style={{ position: 'relative', minHeight: '100vh', backgroundColor: '#0a0a0a', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+
+      {!runsAsApp && (
+        <button type="button" onClick={() => setShowInstall(true)} style={{
+          position: 'absolute', top: 12, right: 12, minHeight: 44, padding: '0 14px', borderRadius: 10,
+          border: '1px solid rgba(201,168,76,0.35)', backgroundColor: 'transparent', color: GOLD,
+          fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer',
+        }}>{t('install', lang)}</button>
+      )}
+      {showInstall && <div className={look.tokens}><InstallApp onClose={() => setShowInstall(false)} /></div>}
 
       {/* Logo */}
       <div style={{ textAlign: 'center', marginBottom: 40 }}>

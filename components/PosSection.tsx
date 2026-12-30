@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 export const metadata: Metadata = {
   title: { default: 'Alan Cafe OS', template: '%s' },
   manifest: '/manifest.json',
-  icons: { icon: { url: '/favicon.ico?v=2', sizes: '48x48' }, apple: [{ url: '/icons/icon-152x152.png' }, { url: '/icons/icon-192x192.png', sizes: '192x192' }] },
+  icons: { icon: { url: '/favicon.ico?v=3', sizes: '48x48' }, apple: [{ url: '/icons/icon-152x152.png?v=2' }, { url: '/icons/icon-192x192.png?v=2', sizes: '192x192' }] },
   other: { 'apple-mobile-web-app-title': 'Alan Cafe OS' },
   alternates: { canonical: null },
   robots: { index: false, follow: false },

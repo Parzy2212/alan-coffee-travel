@@ -1,0 +1,22 @@
+.intro { display: none; }
+:global(html[data-app-start]) .intro {
+  position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; background: #000;
+  animation: out .3s ease-in 2.2s forwards;
+}
+.logo { width: min(62vw, 42vh, 320px); height: auto; overflow: visible; }
+/* the cat itself never moves: black on black until the sun stands behind it */
+.logo [data-part='ring'] { stroke-dasharray: 1 2; animation: draw .5s ease-out both; }
+.logo [data-part='land'] { animation: land .35s cubic-bezier(.2, .7, .3, 1) both; }
+.logo [data-part='mountains'] { animation: mountains .5s cubic-bezier(.2, .7, .3, 1) .15s both; }
+.logo [data-part='flow'] { transform-box: fill-box; transform-origin: top; animation: open .4s ease-in-out .45s both; }
+.logo [data-part='sun'] { animation: sun .8s cubic-bezier(.3, .1, .3, 1) .65s both; }
+.logo [data-part='face'] { animation: show .3s 1.15s both; }
+.logo [data-part='eye'] { transform-box: fill-box; transform-origin: center; animation: open .2s ease-out 1.5s both; }
+.word { animation: show .4s ease-out 1.5s both; }
+@keyframes draw { from { stroke-dashoffset: 1.01; } to { stroke-dashoffset: 0; } }
+@keyframes land { from { transform: translateY(200px); } }
+@keyframes mountains { from { transform: translateY(330px); } }
+@keyframes open { from { transform: scaleY(0); } }
+@keyframes sun { from { transform: translateY(930px); } }
+@keyframes show { from { opacity: 0; } }
+@keyframes out { to { opacity: 0; visibility: hidden; } }

@@ -29,7 +29,7 @@ import { formatSecondary } from '@/lib/currency'
 import { effectivePrintLang, hasDismissedFallbackWarning, saveForReprint, printReceipt as thermalPrint, isAutoPrintOn, getSavedReceipt, dismissFallbackWarning } from '@/lib/thermal-printer'
 import { applyShopSettingsToDevice } from '@/lib/shop-device-settings'
 import { NETWORK_TIMEOUT_MS, offlineCheckoutArgs, MENU_CACHE_KEY, refreshCartItem, lineUnitPrice, cartKeyOf, pickVariant, queueError, heldError, serverNotReached, HELD_PRACTICE, sweetnessCode, BLACK, GOLD, RED, fmtLak, DISCOUNT_PRESETS } from '@/components/pos/terminal/helpers'
-import type { Recipe, Category, CartItem, SuccessData, PosSettings, DiscountKey, QueueEntry, TodayOrder, HeldBill, HeldOrder, BeforeInstallPromptEvent, MenuVariant, PopupLine, PaymentMethod, QueueAction } from '@/components/pos/terminal/types'
+import type { Recipe, Category, CartItem, SuccessData, PosSettings, DiscountKey, QueueEntry, TodayOrder, HeldBill, HeldOrder, MenuVariant, PopupLine, PaymentMethod, QueueAction } from '@/components/pos/terminal/types'
 import { CustomPopup } from '@/components/pos/terminal/CustomPopup'
 import { ChargePopup } from '@/components/pos/terminal/ChargePopup'
 import { SettingsPopup } from '@/components/pos/terminal/SettingsPopup'
@@ -44,6 +44,8 @@ import { useRetryWhile } from '@/components/pos/terminal/useRetryWhile'
 import { useSettled } from '@/components/pos/terminal/useSettled'
 import { stillRefused, type RefusedPrices } from '@/components/pos/terminal/refused-prices'
 import { usePosLook, useTouchDevice } from '@/components/pos/look/use-pos-look'
+import { InstallApp } from '@/components/pos/look/InstallApp'
+import { useRunsAsApp } from '@/lib/install-app'
 import { ExplainMode, ExplainSwitch, explained } from '@/components/pos/look/ExplainMode'
 import { TopBar } from '@/components/pos/look/TopBar'
 import { NewAppMenu } from '@/components/pos/look/NewAppMenu'
@@ -195,14 +197,10 @@ export default function POSClient() {
   useOneTap(`${showReport} ${showDrawer} ${putBacks}`)
   const { lang } = useLang()
   const said = (m: Msg | null) => m && say(m, lang)
-  const [pwaPrompt,         setPwaPrompt]         = useState<BeforeInstallPromptEvent | null>(null)
+  const runsAsApp = useRunsAsApp()
+  const [showInstall,       setShowInstall]       = useState(false)
   const [printFallbackLang, setPrintFallbackLang] = useState<'lo' | 'th' | null>(null)
 
-  useEffect(() => {
-    function onPrompt(e: Event) { e.preventDefault(); setPwaPrompt(e as BeforeInstallPromptEvent) }
-    window.addEventListener('beforeinstallprompt', onPrompt)
-    return () => window.removeEventListener('beforeinstallprompt', onPrompt)
-  }, [])
   const searchInputRef = useRef<HTMLInputElement>(null)
 
   // The VIP % the owner saved (the database caps discounts with the same values, 070).
@@ -892,7 +890,7 @@ export default function POSClient() {
 
   // every window POSClient can open belongs in this list, or digits add items behind it
   const popup = !!pendingRecipe || !!editingCartKey || showCharge || showOrderSuccess || showHeldModal || showHoldModal || showSettings || showCustomerSelector
-    || showDrawer || showShiftClose || showShortcuts || showTestPin || showReport || !!showOvernight || practiceEnded
+    || showDrawer || showShiftClose || showShortcuts || showTestPin || showReport || showInstall || !!showOvernight || practiceEnded
   // shown when no employee is clocked in
   const pinPadOpen = mounted && employeeReady && !activeEmployee && !!shopId
 
@@ -1017,12 +1015,6 @@ export default function POSClient() {
     return started
   }
   const toggleTestMode = () => { if (testMode) stopTestMode(); else setShowTestPin(true) }
-  const installApp = async () => {
-    if (!pwaPrompt) return
-    await pwaPrompt.prompt()
-    const { outcome } = await pwaPrompt.userChoice
-    if (outcome === 'accepted') setPwaPrompt(null)
-  }
   const qtyInBill = new Map<string, number>()
   for (const i of cart) qtyInBill.set(i.recipe.id, (qtyInBill.get(i.recipe.id) ?? 0) + i.qty)
 
@@ -1094,6 +1086,7 @@ export default function POSClient() {
       {showShortcuts && <Look.Shortcuts onClose={() => setShowShortcuts(false)} />}
       {showTestPin && <Look.TestPin onStart={startTestMode} onClose={() => setShowTestPin(false)} />}
       </div>
+      {showInstall && <div className={isNew ? undefined : lookCss.tokens}><InstallApp onClose={() => setShowInstall(false)} /></div>}
       {practiceEnded && !pinPadOpen && (
         <div className={isNew ? undefined : lookCss.tokens}>
           <PracticeEnded hasBill={cart.length > 0}
@@ -1188,7 +1181,7 @@ export default function POSClient() {
           onQueue={() => setShowDrawer(true)} onHeld={() => setShowHeldModal(true)} onShift={() => setShowShiftClose(true)}
           employee={activeEmployee} onClockOut={clockOut} testMode={testMode} onTestMode={toggleTestMode}
           onSettings={() => setShowSettings(true)} onShortcuts={() => setShowShortcuts(true)} onReport={() => setShowReport(true)}
-          onInstall={pwaPrompt ? () => void installApp() : null}
+          onInstall={runsAsApp ? null : () => setShowInstall(true)}
           onAppMenu={canOpenAppMenu ? () => setShowAppMenu(true) : null} moreBtnRef={appMenuBtnRef}
           explaining={explaining} onExplain={() => setExplainOn(v => !v)} />
       ) : (
@@ -1265,16 +1258,15 @@ export default function POSClient() {
             border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.7)',
           }}>{t('rpTitle', lang)}</button>
           <LanguageSwitcher />
-          {pwaPrompt && (
+          {!runsAsApp && (
             <button
-              onClick={() => void installApp()}
-              title="Install as app — pin to taskbar and start faster"
+              onClick={() => setShowInstall(true)}
               style={{
                 padding: '0 12px', height: 36, borderRadius: 8, fontSize: 11, fontWeight: 700, cursor: 'pointer',
                 border: `1px solid ${GOLD}44`,
                 backgroundColor: `${GOLD}10`, color: GOLD,
               }}
-            >📌 Install App</button>
+            >{t('install', lang)}</button>
           )}
           <button onClick={() => setShowSettings(true)} style={{
             width: 36, height: 36, borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)',
