@@ -4,7 +4,7 @@ import { LanguageProvider } from '@/contexts/LanguageContext'
 import { THAI_FIRST } from '@/lib/thai-first'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { PWAProvider } from '@/components/PWAProvider'
-import { InstallPrompt } from '@/components/InstallPrompt'
+import { NoInstallBanner } from '@/components/NoInstallBanner'
 import Analytics from '@/components/site/Analytics'
 import SiteStats from '@/components/site/SiteStats'
 import { FACEBOOK_URL, PHONE } from '@/lib/contact'
@@ -147,7 +147,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 {children}
               </LanguageProvider>
           </AuthProvider>
-          <InstallPrompt />
+          <NoInstallBanner />
         </PWAProvider>
         {/* after the pages, so a "not found" page has said so before the view is counted */}
         <SiteStats />
