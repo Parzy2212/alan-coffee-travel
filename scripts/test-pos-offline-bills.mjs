@@ -270,7 +270,8 @@ async function offlineSale(browser, look) {
   await x.context.setOffline(true); await pay(p, look)
   await p.waitForFunction(() => JSON.parse(localStorage.getItem('pos_cart') ?? '[]').length === 0)
   check(`${look}: sold without internet: one bill on the device`, (await queue(p)).length === 1)
-  x.state.down = true; await x.context.setOffline(false); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor()
+  // without the system the saved menu comes after about 7.5 s (the database client tries again for 7 s first)
+  x.state.down = true; await x.context.setOffline(false); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor({ timeout: 25000 })
   check(`${look}: still there after a reload`, (await queue(p)).length === 1)
   x.state.down = false
   for (let i = 0; i < 80 && (await queue(p)).length; i++) await p.waitForTimeout(500)
