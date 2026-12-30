@@ -22,6 +22,18 @@ const queue = (p, bill) => p.evaluate(bill => new Promise((done, fail) => {
     tx.oncomplete = () => { open.result.close(); done(rows.result) }
   }
 }), bill)
+// Makes the waiting bill look tried ten times, in one step: the POS may be sending it right now, and writing back
+// a row read earlier would wipe the mark of that send.
+const stall = p => p.evaluate(() => new Promise((done, fail) => {
+  const open = indexedDB.open('alan-cafe-offline')
+  open.onerror = () => fail(open.error)
+  open.onsuccess = () => {
+    const tx = open.result.transaction('pending-orders', 'readwrite'), all = tx.objectStore('pending-orders').getAll()
+    all.onsuccess = () => { for (const row of all.result) if (row.attempts < 10) tx.objectStore('pending-orders').put({ ...row, attempts: 10, lastAttempt: null }) }
+    tx.onerror = () => fail(tx.error)
+    tx.oncomplete = () => { open.result.close(); done() }
+  }
+}))
 const answer = (x, fn, status, body) => x.context.route(u => u.pathname === `/rest/v1/rpc/${fn}`, r => r.request().method() === 'OPTIONS' ? r.fallback()
   : r.fulfill({ status, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(body) }))
 
@@ -121,8 +133,7 @@ async function openList(p) {
 async function thenNoFunction(x, p) {
   x.state.hang.checkout_order = false
   await answer(x, 'checkout_order', ...NO_FUNCTION); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor()
-  const [row] = await queue(p)
-  if (row && row.attempts < 10) await queue(p, { ...row, attempts: 10, lastAttempt: null })
+  await stall(p)
   await p.evaluate(() => window.dispatchEvent(new Event('alan:queue-changed')))
   const { box, remove } = await openList(p)
   await box.getByText(/ระบบไม่ยอมบันทึกบิลนี้/).waitFor({ timeout: 25000 })
@@ -157,8 +168,7 @@ async function soldWithoutNet(browser, look) {
   await x.context.setOffline(true); await pay(p, look)
   await p.waitForFunction(() => JSON.parse(localStorage.getItem('pos_cart') ?? '[]').length === 0)
   await answer(x, 'checkout_order', ...NO_FUNCTION); await x.context.setOffline(false)
-  const [row] = await queue(p)
-  await queue(p, { ...row, attempts: 10, lastAttempt: null })
+  await stall(p)
   await p.evaluate(() => { window.dispatchEvent(new Event('alan:queue-changed')); window.dispatchEvent(new Event('alan:replay-offline-queue')) })
   const { box, remove } = await openList(p)
   await box.getByText(/ระบบไม่ยอมบันทึกบิลนี้/).waitFor({ timeout: 25000 })
