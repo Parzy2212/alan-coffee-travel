@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
 import { actionLabel, fmtDistance, fmtTime, type ClockAction, type ClockOutcome } from '@/lib/clock-verify'
-import { BORDER, CARD, GOLD, GREEN, RED } from './shared'
+import { BAD, CARD, LINE, MAIN, OK, tint } from '@/lib/site-colors'
 
 type Proof = {
   id: string; action: ClockAction; used_at: string; result: ClockOutcome['result']; photo_path: string
@@ -42,21 +42,21 @@ export function ClockProofs({ staffId }: { staffId: string }) {
   }
 
   return (
-    <div style={{ backgroundColor: CARD, borderRadius: 12, padding: '14px 16px', border: `1px solid ${BORDER}` }}>
-      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', marginBottom: 10 }}>หลักฐานลงเวลา {SHOWN} ครั้งล่าสุด (เห็นเฉพาะเจ้าของร้าน)</div>
-      {err && <div role="alert" style={{ color: RED, fontSize: 12, marginBottom: 8 }}>{err}</div>}
-      {rows?.length === 0 && <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>ยังไม่มี</div>}
+    <div style={{ backgroundColor: CARD, borderRadius: 12, padding: '14px 16px', border: `1px solid ${LINE}` }}>
+      <div style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 10 }}>หลักฐานลงเวลา {SHOWN} ครั้งล่าสุด (เห็นเฉพาะเจ้าของร้าน)</div>
+      {err && <div role="alert" style={{ color: BAD, fontSize: 12, marginBottom: 8 }}>{err}</div>}
+      {rows?.length === 0 && <div style={{ fontSize: 12, color: 'var(--site-sec)' }}>ยังไม่มี</div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {rows?.map(p => (
           <div key={p.id}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 12 }}>
-              <span style={{ color: 'rgba(255,255,255,0.7)' }}>
+              <span style={{ color: 'var(--site-sec)' }}>
                 {new Date(p.used_at).toLocaleDateString('th-TH', { day: '2-digit', month: 'short', timeZone: 'Asia/Vientiane' })} {fmtTime(p.used_at)} · {actionLabel(p.action)}
               </span>
-              <span style={{ color: p.result === 'ok' ? GREEN : RED }}>{RESULT_LABEL[p.result]}</span>
-              <button onClick={() => void toggle(p)} style={{ marginLeft: 'auto', padding: '4px 12px', borderRadius: 7, border: `1px solid ${GOLD}44`, backgroundColor: `${GOLD}10`, color: GOLD, fontSize: 12, cursor: 'pointer' }}>{photo?.id === p.id ? 'ซ่อนรูป' : 'ดูรูป'}</button>
+              <span style={{ color: p.result === 'ok' ? OK : BAD }}>{RESULT_LABEL[p.result]}</span>
+              <button onClick={() => void toggle(p)} style={{ marginLeft: 'auto', padding: '4px 12px', borderRadius: 7, border: `1px solid ${tint(MAIN, 27)}`, backgroundColor: tint(MAIN, 6), color: MAIN, fontSize: 12, cursor: 'pointer' }}>{photo?.id === p.id ? 'ซ่อนรูป' : 'ดูรูป'}</button>
             </div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', marginTop: 3 }}>
+            <div style={{ fontSize: 12, color: 'var(--site-sec)', marginTop: 3 }}>
               {p.distance_m !== null && `ห่างร้าน ${fmtDistance(Math.round(p.distance_m))} · `}
               {p.accuracy_m !== null && `GPS คลาดเคลื่อน ±${fmtDistance(Math.round(p.accuracy_m))} · `}
               {p.lat !== null && p.lng !== null ? `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}` : 'ไม่มีพิกัด'}

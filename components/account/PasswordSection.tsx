@@ -2,23 +2,22 @@
 
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
+import { CTL, MAIN } from '@/lib/site-colors'
 import { logAccountEvent } from '@/lib/account-events'
-
-const GOLD = '#c9a84c'
 const CARD: React.CSSProperties = {
-  backgroundColor: 'rgba(255,255,255,0.04)',
-  border: '1px solid rgba(255,255,255,0.08)',
+  backgroundColor: 'var(--site-raised)',
+  border: '1px solid var(--site-line)',
   borderRadius: 16,
   padding: 24,
   marginBottom: 24,
 }
 const INP: React.CSSProperties = {
   width: '100%',
-  backgroundColor: 'rgba(255,255,255,0.05)',
-  border: '1px solid rgba(255,255,255,0.38)',
+  backgroundColor: 'var(--site-raised)',
+  border: '1px solid var(--site-ctl)',
   borderRadius: 8,
   padding: '12px 44px 12px 14px',
-  color: 'white',
+  color: 'var(--site-text)',
   fontSize: 14,
   boxSizing: 'border-box',
   fontFamily: 'inherit',
@@ -38,9 +37,9 @@ function getStrength(pw: string): Strength {
 }
 
 const STRENGTH = {
-  weak:   { bars: 1, color: '#ff4d4d', label: 'ไม่ปลอดภัย' },
-  medium: { bars: 2, color: '#f0b429', label: 'พอใช้'       },
-  strong: { bars: 3, color: '#4cba7f', label: 'แข็งแกร่ง'  },
+  weak:   { bars: 1, color: 'var(--site-bad)', label: 'ไม่ปลอดภัย' },
+  medium: { bars: 2, color: 'var(--site-warn)', label: 'พอใช้'       },
+  strong: { bars: 3, color: 'var(--site-ok)', label: 'แข็งแกร่ง'  },
 }
 
 function formatDate(iso: string): string {
@@ -105,10 +104,10 @@ export function PasswordSection() {
     <div style={CARD}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: 600, marginBottom: 4 }}>รหัสผ่าน</div>
-          <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>
+          <div style={{ color: 'var(--site-text)', fontSize: 15, fontWeight: 600, marginBottom: 4 }}>รหัสผ่าน</div>
+          <div style={{ color: 'var(--site-sec)', fontSize: 13 }}>
             {saved
-              ? <span style={{ color: '#4cba7f' }}>เปลี่ยนรหัสผ่านสำเร็จ ✓</span>
+              ? <span style={{ color: 'var(--site-ok)' }}>เปลี่ยนรหัสผ่านสำเร็จ ✓</span>
               : lastChanged
               ? `อัปเดตล่าสุด: ${formatDate(lastChanged)}`
               : 'อัปเดตล่าสุด: ไม่ทราบ'}
@@ -118,24 +117,24 @@ export function PasswordSection() {
           onClick={() => { setExpanded(v => !v); setError(''); setPw(''); setConfirm('') }}
           style={{
             padding: '9px 18px',
-            backgroundColor: 'rgba(255,255,255,0.05)',
-            border: '1px solid rgba(255,255,255,0.1)',
-            borderRadius: 8, color: 'rgba(255,255,255,0.6)',
+            backgroundColor: 'var(--site-raised)',
+            border: '1px solid var(--site-line)',
+            borderRadius: 8, color: 'var(--site-sec)',
             fontSize: 13, fontWeight: 600, cursor: 'pointer',
             fontFamily: 'inherit', transition: 'all 0.15s',
           }}
-          onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(201,168,76,0.3)')}
-          onMouseLeave={e => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)')}
+          onMouseEnter={e => (e.currentTarget.style.borderColor = 'color-mix(in srgb, var(--site-river) 30%, transparent)')}
+          onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--site-line)')}
         >
           {expanded ? 'ยกเลิก' : 'เปลี่ยนรหัสผ่าน →'}
         </button>
       </div>
 
       {expanded && (
-        <div style={{ marginTop: 20, paddingTop: 20, borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ marginTop: 20, paddingTop: 20, borderTop: '1px solid var(--site-line)', display: 'flex', flexDirection: 'column', gap: 14 }}>
           {/* New password */}
           <div>
-            <label style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, fontWeight: 600, letterSpacing: '0.4px', display: 'block', marginBottom: 6 }}>
+            <label style={{ color: 'var(--site-sec)', fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>
               รหัสผ่านใหม่
             </label>
             <div style={{ position: 'relative' }}>
@@ -152,7 +151,7 @@ export function PasswordSection() {
               <button
                 type="button"
                 onClick={() => setShowPw(v => !v)}
-                style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.55)', fontSize: 12, fontFamily: 'inherit', padding: '2px 4px' }}
+                style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--site-sec)', fontSize: 12, fontFamily: 'inherit', padding: '2px 4px' }}
               >
                 {showPw ? 'ซ่อน' : 'แสดง'}
               </button>
@@ -161,12 +160,12 @@ export function PasswordSection() {
               <div style={{ marginTop: 7 }}>
                 <div style={{ display: 'flex', gap: 3, marginBottom: 3 }}>
                   {[1, 2, 3].map(bar => (
-                    <div key={bar} style={{ flex: 1, height: 3, borderRadius: 99, backgroundColor: bar <= STRENGTH[strength].bars ? STRENGTH[strength].color : 'rgba(255,255,255,0.08)', transition: 'background-color 0.2s' }} />
+                    <div key={bar} style={{ flex: 1, height: 3, borderRadius: 99, backgroundColor: bar <= STRENGTH[strength].bars ? STRENGTH[strength].color : CTL, transition: 'background-color 0.2s' }} />
                   ))}
                 </div>
                 <div style={{ fontSize: 11, color: STRENGTH[strength].color }}>
                   {STRENGTH[strength].label}
-                  {strength === 'weak' && <span style={{ color: 'rgba(255,255,255,0.55)', marginLeft: 6 }}>— ต้องอย่างน้อย 8 ตัวอักษร</span>}
+                  {strength === 'weak' && <span style={{ color: 'var(--site-sec)', marginLeft: 6 }}>— ต้องอย่างน้อย 8 ตัวอักษร</span>}
                 </div>
               </div>
             )}
@@ -174,7 +173,7 @@ export function PasswordSection() {
 
           {/* Confirm password */}
           <div>
-            <label style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, fontWeight: 600, letterSpacing: '0.4px', display: 'block', marginBottom: 6 }}>
+            <label style={{ color: 'var(--site-sec)', fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>
               ยืนยันรหัสผ่านใหม่
             </label>
             <div style={{ position: 'relative' }}>
@@ -185,21 +184,21 @@ export function PasswordSection() {
                 value={confirm}
                 onChange={e => setConfirm(e.target.value)}
                 autoComplete="new-password"
-                style={{ ...INP, borderColor: mismatch ? 'rgba(255,77,77,0.5)' : 'rgba(255,255,255,0.38)' }}
+                style={{ ...INP, borderColor: mismatch ? 'color-mix(in srgb, var(--site-bad) 50%, transparent)' : 'var(--site-ctl)' }}
               />
               <button
                 type="button"
                 onClick={() => setShowCf(v => !v)}
-                style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.55)', fontSize: 12, fontFamily: 'inherit', padding: '2px 4px' }}
+                style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--site-sec)', fontSize: 12, fontFamily: 'inherit', padding: '2px 4px' }}
               >
                 {showCf ? 'ซ่อน' : 'แสดง'}
               </button>
             </div>
-            {mismatch && <div style={{ color: '#ff6b6b', fontSize: 12, marginTop: 4 }}>รหัสผ่านไม่ตรงกัน</div>}
+            {mismatch && <div style={{ color: 'var(--site-bad)', fontSize: 12, marginTop: 4 }}>รหัสผ่านไม่ตรงกัน</div>}
           </div>
 
           {error && (
-            <div style={{ backgroundColor: 'rgba(255,77,77,0.08)', border: '1px solid rgba(255,77,77,0.2)', borderRadius: 8, padding: '10px 14px', color: '#ff6b6b', fontSize: 13 }}>
+            <div style={{ backgroundColor: 'color-mix(in srgb, var(--site-bad) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--site-bad) 20%, transparent)', borderRadius: 8, padding: '10px 14px', color: 'var(--site-bad)', fontSize: 13 }}>
               {error}
             </div>
           )}
@@ -209,8 +208,8 @@ export function PasswordSection() {
             disabled={!canSubmit}
             style={{
               alignSelf: 'flex-start', padding: '11px 24px',
-              backgroundColor: canSubmit ? GOLD : 'rgba(201,168,76,0.25)',
-              color: canSubmit ? '#000' : 'rgba(255,255,255,0.25)',
+              backgroundColor: canSubmit ? MAIN : 'color-mix(in srgb, var(--site-river) 25%, transparent)',
+              color: canSubmit ? '#fff' : 'var(--site-mute)',
               border: 'none', borderRadius: 9, fontSize: 14, fontWeight: 700,
               cursor: canSubmit ? 'pointer' : 'not-allowed',
               fontFamily: 'inherit', transition: 'background-color 0.15s',

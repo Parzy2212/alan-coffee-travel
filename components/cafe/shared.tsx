@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { PieChart, Pie, Cell } from 'recharts'
+import { BAD, CARD, CTL, LINE, MAIN, OK, tint, wordsOn } from '@/lib/site-colors'
 import { dbErrorText } from '@/lib/supabase-auth'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -9,19 +10,6 @@ import { dbErrorText } from '@/lib/supabase-auth'
 export const SUPABASE_URL = 'https://fmsdfcsqdpdlppucuptn.supabase.co'
 export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtc2RmY3NxZHBkbHBwdWN1cHRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIwMTgxNDksImV4cCI6MjA4NzU5NDE0OX0.LQ8kzdNml5HK4m12Mj4fPm2FL8MXc17vDAfrKl6sRS4'
 export const AI_ANALYST_URL = `${SUPABASE_URL}/functions/v1/ai-analyst`
-
-export const GOLD    = '#c9a84c'
-export const GOLD_DIM = '#c9a84c88'
-export const BLACK   = '#0a0a0a'
-export const DARK    = '#111'
-export const CARD    = '#161616'
-export const CARD2   = '#1a1a1a'
-export const BORDER  = 'rgba(201,168,76,0.15)'
-export const RED     = '#ff4d4d'
-export const GREEN   = '#4cba7f'
-export const ORANGE  = '#ff9933'
-// 3:1 against the dark fields, so an empty box can be seen
-export const INPUT_BORDER = 'rgba(255,255,255,0.38)'
 
 // ─── Shared Types ─────────────────────────────────────────────────────────────
 
@@ -408,27 +396,27 @@ export function emptyEdit(): RecipeFullEdit {
 // ─── Shared Styles ────────────────────────────────────────────────────────────
 
 export const inputStyle: React.CSSProperties = {
-  backgroundColor: '#1a1a1a',
-  border: `1px solid ${INPUT_BORDER}`,
-  borderRadius: 7, color: '#fff', fontSize: 14,
+  backgroundColor: 'var(--site-card)',
+  border: `1px solid ${CTL}`,
+  borderRadius: 7, color: 'var(--site-text)', fontSize: 14,
   padding: '8px 12px', boxSizing: 'border-box', width: '100%',
 }
 
 export const labelStyle: React.CSSProperties = {
-  display: 'block', fontSize: 11, color: 'rgba(255,255,255,0.55)',
-  letterSpacing: '1px', marginBottom: 5, textTransform: 'uppercase',
+  display: 'block', fontSize: 11, color: 'var(--site-sec)',
+  marginBottom: 5, 
 }
 
 export function btnStyle(bg: string): React.CSSProperties {
   return {
     backgroundColor: bg, border: 'none', borderRadius: 8,
-    color: bg === GOLD ? BLACK : '#fff',
+    color: wordsOn(bg),
     cursor: 'pointer', fontSize: 13, fontWeight: 600, padding: '8px 16px', flexShrink: 0,
   }
 }
 
 export function btnStyleSm(bg: string, color?: string): React.CSSProperties {
-  return { ...btnStyle(bg), padding: '4px 10px', fontSize: 12, color: color ?? (bg === GOLD ? BLACK : '#fff') }
+  return { ...btnStyle(bg), padding: '4px 10px', fontSize: 12, color: color ?? wordsOn(bg) }
 }
 
 // ─── Small Components ─────────────────────────────────────────────────────────
@@ -451,16 +439,16 @@ export function Toast({ msg }: { msg: Notice | null }) {
   return (
     <div style={{
       marginBottom: 16, padding: '10px 16px', borderRadius: 8, fontSize: 13,
-      backgroundColor: msg.ok ? '#0d1f17' : '#2a0a0a',
-      border: `1px solid ${msg.ok ? GREEN + '44' : RED + '44'}`,
-      color: msg.ok ? GREEN : RED,
+      backgroundColor: msg.ok ? 'color-mix(in srgb, var(--site-ok) 10%, transparent)' : 'color-mix(in srgb, var(--site-bad) 10%, transparent)',
+      border: `1px solid ${msg.ok ? tint(OK, 27) : tint(BAD, 27)}`,
+      color: msg.ok ? OK : BAD,
     }}>{msg.text}</div>
   )
 }
 
 export function LoadingSpinner() {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 0', color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px 0', color: 'var(--site-sec)', fontSize: 14 }}>
       กำลังโหลด...
     </div>
   )
@@ -468,12 +456,12 @@ export function LoadingSpinner() {
 
 export function SectionCard({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div style={{ backgroundColor: CARD, border: `1px solid ${BORDER}`, borderRadius: 14, overflow: 'hidden' }}>
+    <div style={{ backgroundColor: CARD, border: `1px solid ${LINE}`, borderRadius: 14, overflow: 'hidden' }}>
       <div style={{
         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-        padding: '16px 22px', borderBottom: `1px solid ${BORDER}`,
+        padding: '16px 22px', borderBottom: `1px solid ${LINE}`,
       }}>
-        <span style={{ fontSize: 12, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase', fontWeight: 600 }}>{title}</span>
+        <span style={{ fontSize: 12, color: MAIN, fontWeight: 600 }}>{title}</span>
         {action}
       </div>
       <div style={{ padding: '20px 22px' }}>{children}</div>
@@ -492,22 +480,22 @@ export function KPICard({
   label: string; value: string; change?: number; sub?: string; accent?: boolean; warn?: boolean
 }) {
   const hasPct    = change !== undefined
-  const pctColor  = hasPct ? (change >= 0 ? GREEN : RED) : undefined
+  const pctColor  = hasPct ? (change >= 0 ? OK : BAD) : undefined
   const pctLabel  = hasPct
     ? `${change >= 0 ? '▲' : '▼'} ${Math.abs(change).toFixed(1)}% จากเมื่อวาน`
     : undefined
 
   return (
     <div style={{
-      backgroundColor: accent ? `${GOLD}0e` : CARD,
-      border: `1px solid ${warn ? RED + '55' : accent ? GOLD + '44' : BORDER}`,
+      backgroundColor: accent ? tint(MAIN, 5) : CARD,
+      border: `1px solid ${warn ? tint(BAD, 33) : accent ? tint(MAIN, 27) : LINE}`,
       borderRadius: 12, padding: '18px 20px',
       display: 'flex', flexDirection: 'column', gap: 5,
     }}>
-      <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', letterSpacing: '2px', textTransform: 'uppercase' }}>{label}</div>
-      <div style={{ fontSize: 22, fontWeight: 800, color: accent ? GOLD : warn ? RED : '#fff', lineHeight: 1.1, letterSpacing: '-0.5px' }}>{value}</div>
+      <div style={{ fontSize: 11, color: 'var(--site-sec)',  }}>{label}</div>
+      <div style={{ fontSize: 22, fontWeight: 800, color: accent ? MAIN : warn ? BAD : 'var(--site-text)', lineHeight: 1.1, letterSpacing: '-0.5px' }}>{value}</div>
       {pctLabel && <div style={{ fontSize: 12, fontWeight: 600, color: pctColor }}>{pctLabel}</div>}
-      {sub && !pctLabel && <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>{sub}</div>}
+      {sub && !pctLabel && <div style={{ fontSize: 12, color: 'var(--site-sec)' }}>{sub}</div>}
     </div>
   )
 }
@@ -521,14 +509,14 @@ export function DonutChart({ title, data, colors }: { title: string; data: Donut
   if (total === 0) {
     return (
       <div style={{ textAlign: 'center' }}>
-        <div style={{ fontSize: 12, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 12 }}>{title}</div>
-        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', padding: '32px 0' }}>ยังไม่มีข้อมูล</div>
+        <div style={{ fontSize: 12, color: MAIN, marginBottom: 12 }}>{title}</div>
+        <div style={{ fontSize: 13, color: 'var(--site-sec)', padding: '32px 0' }}>ยังไม่มีข้อมูล</div>
       </div>
     )
   }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-      <div style={{ fontSize: 12, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase' }}>{title}</div>
+      <div style={{ fontSize: 12, color: MAIN,  }}>{title}</div>
       <div style={{ position: 'relative' }}>
         <PieChart width={160} height={160}>
           <Pie data={data} cx={80} cy={80} innerRadius={48} outerRadius={72}
@@ -541,8 +529,8 @@ export function DonutChart({ title, data, colors }: { title: string; data: Donut
           transform: 'translate(-50%, -50%)',
           textAlign: 'center', pointerEvents: 'none',
         }}>
-          <div style={{ fontSize: 22, fontWeight: 800, color: '#fff', lineHeight: 1 }}>{total}</div>
-          <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', letterSpacing: '1px' }}>รายการ</div>
+          <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--site-text)', lineHeight: 1 }}>{total}</div>
+          <div style={{ fontSize: 10, color: 'var(--site-sec)' }}>รายการ</div>
         </div>
       </div>
       <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -550,11 +538,11 @@ export function DonutChart({ title, data, colors }: { title: string; data: Donut
           <div key={d.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
               <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: colors[i % colors.length], flexShrink: 0 }} />
-              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>{d.name}</span>
+              <span style={{ fontSize: 12, color: 'var(--site-sec)' }}>{d.name}</span>
             </div>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-              <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>{d.value}</span>
-              <span style={{ fontSize: 12, fontWeight: 700, color: '#fff', minWidth: 34, textAlign: 'right' }}>
+              <span style={{ fontSize: 11, color: 'var(--site-sec)' }}>{d.value}</span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--site-text)', minWidth: 34, textAlign: 'right' }}>
                 {Math.round(d.value / total * 100)}%
               </span>
             </div>
@@ -568,9 +556,35 @@ export function DonutChart({ title, data, colors }: { title: string; data: Donut
 // a list that could not be read stays on the screen as that, never as an empty list
 export function LoadError({ what, error, onRetry }: { what: string; error: string; onRetry: () => void }) {
   return (
-    <div role="alert" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: '12px 16px', marginBottom: 16, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontSize: 13 }}>
+    <div role="alert" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: '12px 16px', marginBottom: 16, borderRadius: 10, border: `1px solid ${tint(BAD, 27)}`, backgroundColor: tint(BAD, 6), color: BAD, fontSize: 13 }}>
       <span style={{ flex: '1 1 200px' }}>โหลด{what}ไม่ได้: {error}</span>
-      <button onClick={onRetry} style={btnStyleSm(RED + '22', RED)}>ลองใหม่</button>
+      <button onClick={onRetry} style={btnStyleSm(tint(BAD, 13), BAD)}>ลองใหม่</button>
+    </div>
+  )
+}
+
+// ─── Switch (settings, categories, AI) ────────────────────────────────────────
+
+export const switchButton: React.CSSProperties = {
+  width: 44, height: 44, padding: 0, border: 'none', background: 'none', cursor: 'pointer', flexShrink: 0,
+  display: 'flex', alignItems: 'center', justifyContent: 'center',
+}
+
+export function SettingsToggle({ value, onChange, label, sub }: { value: boolean; onChange: (v: boolean) => void; label: string; sub?: string }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: `1px solid ${LINE}` }}>
+      <div>
+        <div style={{ fontSize: 13, color: 'var(--site-text)' }}>{label}</div>
+        {sub && <div style={{ fontSize: 11, color: 'var(--site-sec)', marginTop: 2 }}>{sub}</div>}
+      </div>
+      <button type="button" role="switch" aria-checked={value} aria-label={label} onClick={() => onChange(!value)} style={switchButton}>
+        <span style={{ display: 'block', width: 42, height: 23, borderRadius: 12, position: 'relative', backgroundColor: value ? MAIN : CTL, transition: 'background .2s' }}>
+          <span style={{
+            position: 'absolute', top: 3, left: value ? 22 : 3, width: 17, height: 17, borderRadius: '50%',
+            backgroundColor: '#fff', transition: 'left .2s',
+          }} />
+        </span>
+      </button>
     </div>
   )
 }

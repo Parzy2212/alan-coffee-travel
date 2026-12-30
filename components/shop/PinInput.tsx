@@ -1,8 +1,7 @@
 'use client'
 
+import { BAD, MAIN, tint } from '@/lib/site-colors'
 import { useRef } from 'react'
-
-const GOLD = '#c9a84c'
 
 interface PinInputProps {
   value: string
@@ -47,8 +46,8 @@ export function PinInput({ value, onChange, visible = false, disabled, error }: 
     }
   }
 
-  const borderColor = error ? '#ff6b6b' : GOLD
-  const bgFilled    = error ? 'rgba(255,77,77,0.15)' : 'rgba(201,168,76,0.12)'
+  const borderColor = error ? 'var(--site-bad)' : MAIN
+  const bgFilled    = tint(error ? BAD : MAIN, 12)
 
   return (
     <div style={{ display: 'flex', gap: 10 }}>
@@ -66,9 +65,9 @@ export function PinInput({ value, onChange, visible = false, disabled, error }: 
           disabled={disabled}
           style={{
             width: 56, height: 62, textAlign: 'center', fontSize: 22, fontWeight: 700,
-            backgroundColor: d ? bgFilled : 'rgba(255,255,255,0.04)',
-            border: `2px solid ${d ? borderColor : 'rgba(255,255,255,0.1)'}`,
-            borderRadius: 10, color: 'white',
+            backgroundColor: d ? bgFilled : 'var(--site-raised)',
+            border: `2px solid ${d ? borderColor : 'var(--site-line)'}`,
+            borderRadius: 10, color: 'var(--site-text)',
             fontFamily: 'inherit', transition: 'all 0.15s', boxSizing: 'border-box',
             cursor: disabled ? 'not-allowed' : 'text',
           }}

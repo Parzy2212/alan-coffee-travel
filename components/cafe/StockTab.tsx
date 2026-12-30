@@ -3,14 +3,8 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { authClient, dbErrorText, isNetworkError } from '@/lib/supabase-auth'
 import { MoneyInput } from '@/components/MoneyInput'
-import {
-  GOLD, CARD, CARD2, BORDER, RED, GREEN, ORANGE,
-  StockDetail, InventoryForm, ReceiveForm, UsageStat,
-  inputStyle, btnStyle, btnStyleSm,
-  Badge, Toast, type Notice, LoadingSpinner, Field,
-  fmtLAK,
-  STORAGE_OPTIONS, emptyInventoryForm, storageIcon,
-} from '@/components/cafe/shared'
+import { BAD, CARD, LINE, MAIN, OK, RAISED, WARN, tint } from '@/lib/site-colors'
+import { StockDetail, InventoryForm, ReceiveForm, UsageStat, inputStyle, btnStyle, btnStyleSm, Badge, Toast, type Notice, LoadingSpinner, Field, fmtLAK, STORAGE_OPTIONS, emptyInventoryForm, storageIcon } from '@/components/cafe/shared'
 
 // ─── InventoryFormFields ──────────────────────────────────────────────────────
 
@@ -136,14 +130,14 @@ function SweetenerToggle({ inventoryId }: { inventoryId: string }) {
   }
 
   return (
-    <div style={{ marginTop: 14, padding: '10px 12px', backgroundColor: CARD2, borderRadius: 8 }}>
+    <div style={{ marginTop: 14, padding: '10px 12px', backgroundColor: RAISED, borderRadius: 8 }}>
       <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: on === null || busy ? 'default' : 'pointer' }}>
-        <input type="checkbox" checked={on ?? false} disabled={on === null || busy} onChange={e => void toggle(e.target.checked)} style={{ width: 18, height: 18, accentColor: GOLD }} />
-        <span style={{ fontSize: 13, color: '#fff' }}>ใช้ให้ความหวาน (น้ำตาล ไซรัป นมข้น)</span>
-        {busy && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>กำลังบันทึก...</span>}
+        <input type="checkbox" checked={on ?? false} disabled={on === null || busy} onChange={e => void toggle(e.target.checked)} style={{ width: 18, height: 18, accentColor: MAIN }} />
+        <span style={{ fontSize: 13, color: 'var(--site-text)' }}>ใช้ให้ความหวาน (น้ำตาล ไซรัป นมข้น)</span>
+        {busy && <span style={{ fontSize: 11, color: 'var(--site-sec)' }}>กำลังบันทึก...</span>}
       </label>
-      <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 4, marginLeft: 28 }}>ติ๊กแล้ว: ลูกค้าเลือก “ไม่หวาน” ระบบจะไม่ตัดวัตถุดิบนี้ · บันทึกทันทีที่กด</div>
-      {err && <div style={{ fontSize: 12, color: RED, marginTop: 4, marginLeft: 28 }}>{err}</div>}
+      <div style={{ fontSize: 11, color: 'var(--site-sec)', marginTop: 4, marginLeft: 28 }}>ติ๊กแล้ว: ลูกค้าเลือก “ไม่หวาน” ระบบจะไม่ตัดวัตถุดิบนี้ · บันทึกทันทีที่กด</div>
+      {err && <div style={{ fontSize: 12, color: BAD, marginTop: 4, marginLeft: 28 }}>{err}</div>}
     </div>
   )
 }
@@ -172,9 +166,9 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
   const isLow    = !isEmpty && !isNeg && item.reorder_point != null && item.current_qty <= item.reorder_point
   const isExpiring = item.expiry_days_remaining != null && item.expiry_days_remaining >= 0 && item.expiry_days_remaining <= 3
   const pct      = item.max_quantity ? Math.min((item.current_qty / item.max_quantity) * 100, 100) : null
-  const barColor = pct == null ? GOLD : pct > 50 ? GREEN : pct > 25 ? ORANGE : RED
-  const daysColor = item.days_until_empty != null && item.days_until_empty < 3 ? RED
-    : item.days_until_empty != null && item.days_until_empty < 7 ? ORANGE : 'rgba(255,255,255,0.5)'
+  const barColor = pct == null ? MAIN : pct > 50 ? OK : pct > 25 ? WARN : BAD
+  const daysColor = item.days_until_empty != null && item.days_until_empty < 3 ? BAD
+    : item.days_until_empty != null && item.days_until_empty < 7 ? WARN : 'var(--site-sec)'
 
   function openPanel(p: 'detail' | 'add' | 'waste' | 'edit') {
     const next = panel === p ? null : p
@@ -296,58 +290,58 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
     setSaving(false)
   }
 
-  const borderColor = isEmpty || isNeg ? RED + '44' : isLow ? ORANGE + '33' : isExpiring ? ORANGE + '44' : BORDER
+  const borderColor = isEmpty || isNeg ? tint(BAD, 27) : isLow ? tint(WARN, 20) : isExpiring ? tint(WARN, 27) : LINE
   const usageMax = usage ? Math.max(...usage.map(u => u.used_qty), 0.001) : 0.001
 
   return (
     <div style={{ marginBottom: 6 }}>
       {/* ── Main row ── */}
       <div style={{
-        backgroundColor: isEmpty || isNeg ? RED + '10' : isLow ? ORANGE + '0a' : CARD,
+        backgroundColor: isEmpty || isNeg ? tint(BAD, 6) : isLow ? tint(WARN, 4) : CARD,
         border: `1px solid ${borderColor}`,
         borderRadius: panel ? '10px 10px 0 0' : 10, padding: '14px 16px',
       }}>
         <div className="cafe-stock-row" style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
           <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
             <span style={{ fontSize: 20 }}>{storageIcon(item.storage_location)}</span>
-            <div style={{ width: 7, height: 7, borderRadius: '50%', backgroundColor: isEmpty || isNeg ? RED : isLow ? ORANGE : GREEN, boxShadow: `0 0 5px ${isEmpty || isNeg ? RED : isLow ? ORANGE : GREEN}88` }} />
+            <div style={{ width: 7, height: 7, borderRadius: '50%', backgroundColor: isEmpty || isNeg ? BAD : isLow ? WARN : OK, boxShadow: `0 0 5px ${tint(isEmpty || isNeg ? BAD : isLow ? WARN : OK, 53)}` }} />
           </div>
 
           <div className="cafe-stock-name" style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 14, fontWeight: 700, color: '#fff' }}>{item.name}</span>
-              {isNeg      && <Badge label="ติดลบ (ขายเกินที่นับไว้)" bg={RED + '18'} color={RED} />}
-              {isEmpty    && <Badge label="หมดแล้ว"  bg={RED    + '18'} color={RED} />}
-              {isLow      && <Badge label="ใกล้หมด"  bg={ORANGE + '18'} color={ORANGE} />}
-              {isExpiring && <Badge label={`หมดอายุใน ${item.expiry_days_remaining} วัน`} bg={ORANGE + '18'} color={ORANGE} />}
+              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--site-text)' }}>{item.name}</span>
+              {isNeg      && <Badge label="ติดลบ (ขายเกินที่นับไว้)" bg={tint(BAD, 9)} color={BAD} />}
+              {isEmpty    && <Badge label="หมดแล้ว"  bg={tint(BAD, 9)} color={BAD} />}
+              {isLow      && <Badge label="ใกล้หมด"  bg={tint(WARN, 9)} color={WARN} />}
+              {isExpiring && <Badge label={`หมดอายุใน ${item.expiry_days_remaining} วัน`} bg={tint(WARN, 9)} color={WARN} />}
             </div>
             {(item.name_th || item.name_lo) && (
               <div style={{ display: 'flex', gap: 8, marginTop: 2 }}>
-                {item.name_th && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>{item.name_th}</span>}
-                {item.name_lo && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>{item.name_lo}</span>}
+                {item.name_th && <span style={{ fontSize: 11, color: 'var(--site-sec)' }}>{item.name_th}</span>}
+                {item.name_lo && <span style={{ fontSize: 11, color: 'var(--site-sec)' }}>{item.name_lo}</span>}
               </div>
             )}
 
             {pct !== null && (
               <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ flex: 1, height: 5, backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: 3, overflow: 'hidden' }}>
+                <div style={{ flex: 1, height: 5, backgroundColor: 'var(--site-raised)', borderRadius: 3, overflow: 'hidden' }}>
                   <div style={{ height: '100%', width: `${pct}%`, backgroundColor: barColor, borderRadius: 3, transition: 'width .4s' }} />
                 </div>
-                <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>{Math.round(pct)}%</span>
+                <span style={{ fontSize: 10, color: 'var(--site-sec)', flexShrink: 0 }}>{Math.round(pct)}%</span>
               </div>
             )}
           </div>
 
           <div style={{ textAlign: 'right', flexShrink: 0 }}>
             <div>
-              <span style={{ fontSize: 20, fontWeight: 800, color: isEmpty || isNeg ? RED : isLow ? ORANGE : '#fff' }}>{fmtQty(item.current_qty)}</span>
-              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginLeft: 3 }}>{item.unit}</span>
+              <span style={{ fontSize: 20, fontWeight: 800, color: isEmpty || isNeg ? BAD : isLow ? WARN : 'var(--site-text)' }}>{fmtQty(item.current_qty)}</span>
+              <span style={{ fontSize: 12, color: 'var(--site-sec)', marginLeft: 3 }}>{item.unit}</span>
             </div>
             {item.max_quantity && (
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)' }}>เต็มที่ {item.max_quantity}</div>
+              <div style={{ fontSize: 10, color: 'var(--site-sec)' }}>เต็มที่ {item.max_quantity}</div>
             )}
             {item.reorder_point != null && (
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)' }}>สั่งเพิ่มเมื่อเหลือ {item.reorder_point}</div>
+              <div style={{ fontSize: 10, color: 'var(--site-sec)' }}>สั่งเพิ่มเมื่อเหลือ {item.reorder_point}</div>
             )}
           </div>
 
@@ -357,22 +351,22 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
                 {item.days_until_empty === 0 ? 'หมดแล้ว' : `หมดใน ${item.days_until_empty} วัน`}
               </div>
             )}
-            <div style={{ fontSize: 10, color: item.cost_per_unit == null ? ORANGE : 'rgba(255,255,255,0.55)', marginTop: 3 }}>
+            <div style={{ fontSize: 10, color: item.cost_per_unit == null ? WARN : 'var(--site-sec)', marginTop: 3 }}>
               {item.cost_per_unit == null ? 'ยังไม่มีต้นทุน' : `₭${fmtCost(item.cost_per_unit)}/${item.unit}`}
             </div>
             {item.stock_value > 0 && (
-              <div style={{ fontSize: 11, color: GOLD, marginTop: 2 }}>{fmtLAK(item.stock_value)}</div>
+              <div style={{ fontSize: 11, color: MAIN, marginTop: 2 }}>{fmtLAK(item.stock_value)}</div>
             )}
           </div>
 
           <div className="cafe-stock-actions" style={{ display: 'flex', flexDirection: 'column', gap: 5, flexShrink: 0 }}>
-            <button onClick={() => { openPanel('add'); setAddForm(emptyReceive(item.supplier)); setPriceOk(false); setRequestId(crypto.randomUUID()) }} disabled={saving} style={btnStyleSm(panel === 'add' ? GOLD + '33' : GOLD + '22', GOLD)}>+ รับของเข้า</button>
-            <button onClick={() => { openPanel('waste'); setWasteQty(''); setWasteReason(''); setRequestId(crypto.randomUUID()) }} disabled={saving} style={btnStyleSm(panel === 'waste' ? ORANGE + '33' : ORANGE + '14', ORANGE)}>ตัดของเสีย</button>
-            <button onClick={() => openPanel('detail')} style={btnStyleSm('rgba(255,255,255,0.07)', 'rgba(255,255,255,0.55)')}>ประวัติ</button>
-            <button onClick={() => openPanel('edit')} style={btnStyleSm('rgba(255,255,255,0.05)', 'rgba(255,255,255,0.55)')}>แก้ไข</button>
+            <button onClick={() => { openPanel('add'); setAddForm(emptyReceive(item.supplier)); setPriceOk(false); setRequestId(crypto.randomUUID()) }} disabled={saving} style={btnStyleSm(panel === 'add' ? tint(MAIN, 20) : tint(MAIN, 13), MAIN)}>+ รับของเข้า</button>
+            <button onClick={() => { openPanel('waste'); setWasteQty(''); setWasteReason(''); setRequestId(crypto.randomUUID()) }} disabled={saving} style={btnStyleSm(panel === 'waste' ? tint(WARN, 20) : tint(WARN, 8), WARN)}>ตัดของเสีย</button>
+            <button onClick={() => openPanel('detail')} style={btnStyleSm('var(--site-raised)', 'var(--site-sec)')}>ประวัติ</button>
+            <button onClick={() => openPanel('edit')} style={btnStyleSm('var(--site-raised)', 'var(--site-sec)')}>แก้ไข</button>
             <button
               onClick={e => { e.stopPropagation(); onDelete(item) }}
-              style={{ padding: '5px 10px', borderRadius: 6, border: '1px solid rgba(255,77,77,0.3)', cursor: 'pointer', backgroundColor: 'rgba(255,77,77,0.08)', color: '#ff4d4d', fontSize: 11 }}
+              style={{ padding: '5px 10px', borderRadius: 6, border: '1px solid color-mix(in srgb, var(--site-bad) 30%, transparent)', cursor: 'pointer', backgroundColor: 'color-mix(in srgb, var(--site-bad) 8%, transparent)', color: 'var(--site-bad)', fontSize: 11 }}
             >
               ลบ
             </button>
@@ -381,9 +375,9 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
 
         {item.supplier && (
           <div style={{ marginTop: 8, display: 'flex', gap: 16, paddingLeft: 36, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>{item.supplier}</span>
+            <span style={{ fontSize: 11, color: 'var(--site-sec)' }}>{item.supplier}</span>
             {item.supplier_phone && (
-              <a href={`tel:${item.supplier_phone}`} style={{ fontSize: 11, color: GOLD, textDecoration: 'none' }}>
+              <a href={`tel:${item.supplier_phone}`} style={{ fontSize: 11, color: MAIN, textDecoration: 'none' }}>
                 {item.supplier_phone}
               </a>
             )}
@@ -393,8 +387,8 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
 
       {/* ── Add Stock panel ── */}
       {panel === 'add' && (
-        <div style={{ backgroundColor: '#0f0f0f', border: `1px solid ${GOLD}33`, borderTop: 'none', borderRadius: '0 0 10px 10px', padding: 16 }}>
-          <div style={{ fontSize: 12, color: GOLD, marginBottom: 12, letterSpacing: '1px' }}>+ รับของเข้า — {item.name_th || item.name}</div>
+        <div style={{ backgroundColor: 'var(--site-bg)', border: `1px solid ${tint(MAIN, 20)}`, borderTop: 'none', borderRadius: '0 0 10px 10px', padding: 16 }}>
+          <div style={{ fontSize: 12, color: MAIN, marginBottom: 12 }}>+ รับของเข้า — {item.name_th || item.name}</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10, marginBottom: 12 }}>
             <Field label={`จำนวนที่รับ (${item.unit})`}><input autoFocus value={addForm.qty} onChange={e => setRecv({ qty: e.target.value })} type="number" min="0" inputMode="decimal" style={inputStyle} /></Field>
             <Field label="ราคาที่จ่ายทั้งหมด ₭">
@@ -403,101 +397,101 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
             <Field label="ซัพพลายเออร์"><input value={addForm.supplier} onChange={e => setRecv({ supplier: e.target.value })} style={inputStyle} /></Field>
             <Field label="หมายเหตุ"><input value={addForm.note} onChange={e => setRecv({ note: e.target.value })} style={inputStyle} placeholder="ไม่บังคับ" /></Field>
           </div>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'rgba(255,255,255,0.7)', marginBottom: 12, cursor: 'pointer' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--site-sec)', marginBottom: 12, cursor: 'pointer' }}>
             <input type="checkbox" checked={addForm.free} onChange={e => setRecv({ free: e.target.checked })} />
             ได้มาฟรี (ไม่ได้จ่ายเงิน)
           </label>
           {!addForm.free && (
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 6 }}>จ่ายด้วย (ต้องเลือก)</div>
+              <div style={{ fontSize: 11, color: 'var(--site-sec)', marginBottom: 6 }}>จ่ายด้วย (ต้องเลือก)</div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {PAID_FROM.map(o => (
                   <button key={o.id} type="button" onClick={() => setRecv({ paidFrom: o.id })}
-                    style={btnStyleSm(addForm.paidFrom === o.id ? GOLD + '33' : 'rgba(255,255,255,0.06)', addForm.paidFrom === o.id ? GOLD : 'rgba(255,255,255,0.6)')}>
+                    style={btnStyleSm(addForm.paidFrom === o.id ? tint(MAIN, 20) : 'var(--site-raised)', addForm.paidFrom === o.id ? MAIN : 'var(--site-sec)')}>
                     {addForm.paidFrom === o.id ? '● ' : ''}{o.label}
                   </button>
                 ))}
               </div>
               {addForm.paidFrom === 'drawer' && (
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 6 }}>ระบบจะลงจ่ายออกจากลิ้นชักที่เปิดอยู่ให้เอง ไม่ต้องลงซ้ำที่หน้าขาย</div>
+                <div style={{ fontSize: 11, color: 'var(--site-sec)', marginTop: 6 }}>ระบบจะลงจ่ายออกจากลิ้นชักที่เปิดอยู่ให้เอง ไม่ต้องลงซ้ำที่หน้าขาย</div>
               )}
             </div>
           )}
           {recvUnit != null && (
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 10 }}>
+            <div style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 10 }}>
               ราคาต่อหน่วย ₭{fmtCost(recvUnit)} / {item.unit}
               {costAfter != null && <> · ต้นทุนเฉลี่ยหลังรับ ₭{fmtCost(costAfter)} (เดิม {item.cost_per_unit == null ? 'ยังไม่มี' : '₭' + fmtCost(item.cost_per_unit)})</>}
             </div>
           )}
           {priceJump && (
-            <div style={{ fontSize: 12, color: ORANGE, marginBottom: 10, padding: '8px 12px', borderRadius: 8, backgroundColor: ORANGE + '12', border: `1px solid ${ORANGE}44` }}>
+            <div style={{ fontSize: 12, color: WARN, marginBottom: 10, padding: '8px 12px', borderRadius: 8, backgroundColor: tint(WARN, 7), border: `1px solid ${tint(WARN, 27)}` }}>
               ราคาต่อหน่วยต่างจากต้นทุนเดิมเกิน 3 เท่า — ตรวจจำนวนและราคาอีกครั้ง (พิมพ์ศูนย์เกินหรือหน่วยผิดหรือเปล่า)
             </div>
           )}
-          {formErr && <div style={{ fontSize: 13, color: RED, marginBottom: 10 }}>{formErr}</div>}
+          {formErr && <div style={{ fontSize: 13, color: BAD, marginBottom: 10 }}>{formErr}</div>}
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => void submitAdd()} disabled={saving} style={btnStyle(priceJump && priceOk ? ORANGE : GOLD)}>
+            <button onClick={() => void submitAdd()} disabled={saving} style={btnStyle(priceJump && priceOk ? WARN : MAIN)}>
               {saving ? 'กำลังบันทึก...' : priceJump && priceOk ? 'ยืนยัน ราคานี้ถูกต้อง' : 'บันทึกรับของ'}
             </button>
-            <button onClick={() => setPanel(null)} style={btnStyle('rgba(255,255,255,0.08)')}>ยกเลิก</button>
+            <button onClick={() => setPanel(null)} style={btnStyle('var(--site-raised)')}>ยกเลิก</button>
           </div>
         </div>
       )}
 
       {/* ── Waste panel ── */}
       {panel === 'waste' && (
-        <div style={{ backgroundColor: '#0f0f0f', border: `1px solid ${ORANGE}33`, borderTop: 'none', borderRadius: '0 0 10px 10px', padding: 16 }}>
-          <div style={{ fontSize: 12, color: ORANGE, marginBottom: 12, letterSpacing: '1px' }}>ตัดของเสีย — {item.name_th || item.name}</div>
+        <div style={{ backgroundColor: 'var(--site-bg)', border: `1px solid ${tint(WARN, 20)}`, borderTop: 'none', borderRadius: '0 0 10px 10px', padding: 16 }}>
+          <div style={{ fontSize: 12, color: WARN, marginBottom: 12 }}>ตัดของเสีย — {item.name_th || item.name}</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10, marginBottom: 12 }}>
             <Field label={`จำนวนที่ทิ้ง (${item.unit})`}><input autoFocus value={wasteQty} onChange={e => { setWasteQty(e.target.value); setFormErr(null) }} type="number" min="0" inputMode="decimal" style={inputStyle} /></Field>
             <Field label="เหตุผล (ต้องใส่)"><input value={wasteReason} onChange={e => { setWasteReason(e.target.value); setFormErr(null) }} style={inputStyle} placeholder="เช่น บูด, หก, หมดอายุ" /></Field>
           </div>
-          {formErr && <div style={{ fontSize: 13, color: RED, marginBottom: 10 }}>{formErr}</div>}
+          {formErr && <div style={{ fontSize: 13, color: BAD, marginBottom: 10 }}>{formErr}</div>}
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => void submitWaste()} disabled={saving} style={btnStyle(ORANGE)}>{saving ? 'กำลังบันทึก...' : 'บันทึกของเสีย'}</button>
-            <button onClick={() => setPanel(null)} style={btnStyle('rgba(255,255,255,0.08)')}>ยกเลิก</button>
+            <button onClick={() => void submitWaste()} disabled={saving} style={btnStyle(WARN)}>{saving ? 'กำลังบันทึก...' : 'บันทึกของเสีย'}</button>
+            <button onClick={() => setPanel(null)} style={btnStyle('var(--site-raised)')}>ยกเลิก</button>
           </div>
         </div>
       )}
 
       {/* ── Detail panel ── */}
       {panel === 'detail' && (
-        <div style={{ backgroundColor: '#0d0d0d', border: `1px solid ${BORDER}`, borderTop: 'none', borderRadius: '0 0 10px 10px', padding: 16 }}>
+        <div style={{ backgroundColor: 'var(--site-bg)', border: `1px solid ${LINE}`, borderTop: 'none', borderRadius: '0 0 10px 10px', padding: 16 }}>
           {detailLoading ? (
             <div style={{ display: 'flex', justifyContent: 'center', padding: 20 }}>
-              <div style={{ width: 24, height: 24, borderRadius: '50%', border: `2px solid ${GOLD}33`, borderTopColor: GOLD, animation: 'spin .7s linear infinite' }} />
+              <div style={{ width: 24, height: 24, borderRadius: '50%', border: `2px solid ${tint(MAIN, 20)}`, borderTopColor: MAIN, animation: 'spin .7s linear infinite' }} />
             </div>
           ) : (
             <>
               {item.secondary_supplier && (
-                <div style={{ marginBottom: 14, padding: '10px 12px', backgroundColor: CARD2, borderRadius: 8 }}>
-                  <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 4 }}>ซัพพลายเออร์สำรอง</div>
+                <div style={{ marginBottom: 14, padding: '10px 12px', backgroundColor: RAISED, borderRadius: 8 }}>
+                  <div style={{ fontSize: 10, color: 'var(--site-sec)', marginBottom: 4 }}>ซัพพลายเออร์สำรอง</div>
                   <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                    <span style={{ fontSize: 13, color: '#fff' }}>{item.secondary_supplier}</span>
+                    <span style={{ fontSize: 13, color: 'var(--site-text)' }}>{item.secondary_supplier}</span>
                     {item.secondary_supplier_phone && (
-                      <a href={`tel:${item.secondary_supplier_phone}`} style={{ fontSize: 12, color: GOLD, textDecoration: 'none' }}>{item.secondary_supplier_phone}</a>
+                      <a href={`tel:${item.secondary_supplier_phone}`} style={{ fontSize: 12, color: MAIN, textDecoration: 'none' }}>{item.secondary_supplier_phone}</a>
                     )}
                   </div>
                 </div>
               )}
 
               {item.notes && (
-                <div style={{ marginBottom: 14, padding: '8px 12px', backgroundColor: CARD2, borderRadius: 6 }}>
-                  <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 3 }}>หมายเหตุ</div>
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>{item.notes}</div>
+                <div style={{ marginBottom: 14, padding: '8px 12px', backgroundColor: RAISED, borderRadius: 6 }}>
+                  <div style={{ fontSize: 10, color: 'var(--site-sec)', marginBottom: 3 }}>หมายเหตุ</div>
+                  <div style={{ fontSize: 12, color: 'var(--site-sec)' }}>{item.notes}</div>
                 </div>
               )}
 
               {item.daily_usage > 0 && (
                 <div style={{ marginBottom: 14, display: 'flex', gap: 20 }}>
                   <div>
-                    <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px' }}>ใช้เฉลี่ย/วัน</div>
-                    <div style={{ fontSize: 18, fontWeight: 700, color: '#fff', marginTop: 2 }}>{item.daily_usage.toFixed(2)} <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>{item.unit}</span></div>
+                    <div style={{ fontSize: 10, color: 'var(--site-sec)',  }}>ใช้เฉลี่ย/วัน</div>
+                    <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--site-text)', marginTop: 2 }}>{item.daily_usage.toFixed(2)} <span style={{ fontSize: 12, color: 'var(--site-sec)' }}>{item.unit}</span></div>
                   </div>
                   {item.last_price && (
                     <div>
-                      <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px' }}>ราคาซื้อล่าสุด</div>
-                      <div style={{ fontSize: 18, fontWeight: 700, color: GOLD, marginTop: 2 }}>{fmtLAK(item.last_price)}<span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginLeft: 4 }}>/{item.unit}</span></div>
+                      <div style={{ fontSize: 10, color: 'var(--site-sec)',  }}>ราคาซื้อล่าสุด</div>
+                      <div style={{ fontSize: 18, fontWeight: 700, color: MAIN, marginTop: 2 }}>{fmtLAK(item.last_price)}<span style={{ fontSize: 11, color: 'var(--site-sec)', marginLeft: 4 }}>/{item.unit}</span></div>
                     </div>
                   )}
                 </div>
@@ -505,15 +499,15 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
 
               {usage && usage.length > 0 && (
                 <div style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 8 }}>ใช้ 14 วัน ({item.unit})</div>
+                  <div style={{ fontSize: 10, color: 'var(--site-sec)', marginBottom: 8 }}>ใช้ 14 วัน ({item.unit})</div>
                   <div style={{ display: 'flex', gap: 2, alignItems: 'flex-end', height: 48 }}>
                     {usage.map((u, i) => {
                       const h = Math.round((u.used_qty / usageMax) * 48)
                       const d = new Date(u.day + 'T00:00:00')
                       return (
                         <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }} title={`${u.day}: ${u.used_qty.toFixed(2)} ${item.unit}`}>
-                          <div style={{ width: '100%', height: Math.max(h, 2), backgroundColor: u.used_qty > 0 ? GOLD : 'rgba(255,255,255,0.05)', borderRadius: '2px 2px 0 0' }} />
-                          {i % 3 === 0 && <div style={{ fontSize: 8, color: 'rgba(255,255,255,0.55)' }}>{d.getDate()}</div>}
+                          <div style={{ width: '100%', height: Math.max(h, 2), backgroundColor: u.used_qty > 0 ? MAIN : 'var(--site-raised)', borderRadius: '2px 2px 0 0' }} />
+                          {i % 3 === 0 && <div style={{ fontSize: 8, color: 'var(--site-sec)' }}>{d.getDate()}</div>}
                         </div>
                       )
                     })}
@@ -522,25 +516,25 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
               )}
 
               <div>
-                <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 8 }}>ความเคลื่อนไหว (15 ล่าสุด)</div>
+                <div style={{ fontSize: 10, color: 'var(--site-sec)', marginBottom: 8 }}>ความเคลื่อนไหว (15 ล่าสุด)</div>
                 {detailErr ? (
-                  <div style={{ fontSize: 12, color: RED }}>โหลดประวัติไม่ได้: {detailErr} <button onClick={() => void loadDetail()} style={btnStyleSm('rgba(255,255,255,0.07)', GOLD)}>ลองใหม่</button></div>
+                  <div style={{ fontSize: 12, color: BAD }}>โหลดประวัติไม่ได้: {detailErr} <button onClick={() => void loadDetail()} style={btnStyleSm('var(--site-raised)', MAIN)}>ลองใหม่</button></div>
                 ) : !history || history.length === 0 ? (
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>ยังไม่มีประวัติ (เริ่มบันทึกตั้งแต่อัปเดตนี้)</div>
+                  <div style={{ fontSize: 12, color: 'var(--site-sec)' }}>ยังไม่มีประวัติ (เริ่มบันทึกตั้งแต่อัปเดตนี้)</div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {history.map(m => (
                       <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '8px 12px', backgroundColor: CARD, borderRadius: 6 }}>
                         <div style={{ minWidth: 0 }}>
-                          <span style={{ fontSize: 13, color: m.qty_delta < 0 ? ORANGE : m.qty_delta > 0 ? GREEN : '#fff', fontWeight: 600 }}>
+                          <span style={{ fontSize: 13, color: m.qty_delta < 0 ? WARN : m.qty_delta > 0 ? OK : 'var(--site-text)', fontWeight: 600 }}>
                             {m.qty_delta > 0 ? '+' : ''}{fmtQty(m.qty_delta)} {item.unit}
                           </span>
-                          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', marginLeft: 8 }}>{MOVEMENT_LABEL[m.kind]}</span>
-                          {m.reason && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginLeft: 8 }}>{m.reason}</span>}
+                          <span style={{ fontSize: 12, color: 'var(--site-sec)', marginLeft: 8 }}>{MOVEMENT_LABEL[m.kind]}</span>
+                          {m.reason && <span style={{ fontSize: 11, color: 'var(--site-sec)', marginLeft: 8 }}>{m.reason}</span>}
                         </div>
                         <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>เหลือ {fmtQty(m.qty_after)}{m.kind === 'receive' && m.unit_cost != null ? ` · ₭${fmtCost(m.unit_cost)}/${item.unit}` : ''}</div>
-                          <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)' }}>{fmtWhen(m.created_at)}</div>
+                          <div style={{ fontSize: 11, color: 'var(--site-sec)' }}>เหลือ {fmtQty(m.qty_after)}{m.kind === 'receive' && m.unit_cost != null ? ` · ₭${fmtCost(m.unit_cost)}/${item.unit}` : ''}</div>
+                          <div style={{ fontSize: 10, color: 'var(--site-sec)' }}>{fmtWhen(m.created_at)}</div>
                         </div>
                       </div>
                     ))}
@@ -554,13 +548,13 @@ function StockItemRow({ item, onReload, showMsg, onDelete }: {
 
       {/* ── Edit panel ── */}
       {panel === 'edit' && (
-        <div style={{ backgroundColor: '#0d0d0d', border: `1px solid ${GOLD}33`, borderTop: 'none', borderRadius: '0 0 10px 10px', padding: 16 }}>
-          <div style={{ fontSize: 11, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 14 }}>แก้ไข: {item.name}</div>
+        <div style={{ backgroundColor: 'var(--site-bg)', border: `1px solid ${tint(MAIN, 20)}`, borderTop: 'none', borderRadius: '0 0 10px 10px', padding: 16 }}>
+          <div style={{ fontSize: 11, color: MAIN, marginBottom: 14 }}>แก้ไข: {item.name}</div>
           <InventoryFormFields data={editData} onChange={setEditData} />
           <SweetenerToggle inventoryId={item.id} />
           <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-            <button onClick={saveEdit} disabled={saving} style={btnStyle(GOLD)}>{saving ? 'กำลังบันทึก...' : 'บันทึก'}</button>
-            <button onClick={() => setPanel(null)} style={btnStyle('rgba(255,255,255,0.08)')}>ยกเลิก</button>
+            <button onClick={saveEdit} disabled={saving} style={btnStyle(MAIN)}>{saving ? 'กำลังบันทึก...' : 'บันทึก'}</button>
+            <button onClick={() => setPanel(null)} style={btnStyle('var(--site-raised)')}>ยกเลิก</button>
           </div>
         </div>
       )}
@@ -575,35 +569,35 @@ function ConfirmDeleteModal({ item, recipeCount, onConfirm, onCancel, deleting }
   const usedInRecipe = recipeCount !== 0
   return (
     <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.75)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-      <div style={{ backgroundColor: '#161616', borderRadius: 16, border: `1px solid ${usedInRecipe ? 'rgba(255,77,77,0.35)' : hasStock ? 'rgba(255,153,51,0.35)' : 'rgba(201,168,76,0.15)'}`, padding: 28, maxWidth: 400, width: '100%', textAlign: 'center' }}>
+      <div style={{ backgroundColor: 'var(--site-card)', borderRadius: 16, border: `1px solid ${usedInRecipe ? 'color-mix(in srgb, var(--site-bad) 35%, transparent)' : hasStock ? 'color-mix(in srgb, var(--site-warn) 35%, transparent)' : 'color-mix(in srgb, var(--site-river) 15%, transparent)'}`, padding: 28, maxWidth: 400, width: '100%', textAlign: 'center' }}>
         <div style={{ fontSize: 32, marginBottom: 12 }}>{usedInRecipe ? '🚫' : hasStock ? '⚠️' : '🗑️'}</div>
         <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>
           ลบ {item.name_th || item.name} ออกจากสต็อก?
         </div>
 
         {usedInRecipe && (
-          <div style={{ margin: '0 0 16px', padding: '12px 16px', backgroundColor: 'rgba(255,77,77,0.1)', borderRadius: 10, border: '1px solid rgba(255,77,77,0.3)' }}>
-            <div style={{ fontSize: 13, color: '#ff4d4d', fontWeight: 700 }}>{recipeCount < 0 ? 'ตรวจไม่ได้ว่าใช้ในสูตรไหนบ้าง' : `ใช้อยู่ใน ${recipeCount} สูตรเมนู`}</div>
-            <div style={{ fontSize: 12, color: 'rgba(255,77,77,0.7)', marginTop: 4 }}>ต้องลบออกจากสูตรก่อนจึงจะลบได้</div>
+          <div style={{ margin: '0 0 16px', padding: '12px 16px', backgroundColor: 'color-mix(in srgb, var(--site-bad) 10%, transparent)', borderRadius: 10, border: '1px solid color-mix(in srgb, var(--site-bad) 30%, transparent)' }}>
+            <div style={{ fontSize: 13, color: 'var(--site-bad)', fontWeight: 700 }}>{recipeCount < 0 ? 'ตรวจไม่ได้ว่าใช้ในสูตรไหนบ้าง' : `ใช้อยู่ใน ${recipeCount} สูตรเมนู`}</div>
+            <div style={{ fontSize: 12, color: 'var(--site-bad)', marginTop: 4 }}>ต้องลบออกจากสูตรก่อนจึงจะลบได้</div>
           </div>
         )}
 
         {!usedInRecipe && hasStock && (
-          <div style={{ margin: '0 0 16px', padding: '12px 16px', backgroundColor: 'rgba(255,153,51,0.1)', borderRadius: 10, border: '1px solid rgba(255,153,51,0.3)' }}>
-            <div style={{ fontSize: 13, color: '#ff9933', fontWeight: 700 }}>สต็อกยังเหลืออยู่ {item.current_qty} {item.unit}</div>
-            <div style={{ fontSize: 12, color: 'rgba(255,153,51,0.7)', marginTop: 4 }}>ควรใช้จนหมดก่อนลบ</div>
+          <div style={{ margin: '0 0 16px', padding: '12px 16px', backgroundColor: 'color-mix(in srgb, var(--site-warn) 10%, transparent)', borderRadius: 10, border: '1px solid color-mix(in srgb, var(--site-warn) 30%, transparent)' }}>
+            <div style={{ fontSize: 13, color: 'var(--site-warn)', fontWeight: 700 }}>สต็อกยังเหลืออยู่ {item.current_qty} {item.unit}</div>
+            <div style={{ fontSize: 12, color: 'var(--site-warn)', marginTop: 4 }}>ควรใช้จนหมดก่อนลบ</div>
           </div>
         )}
 
-        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', marginBottom: 24 }}>
+        <div style={{ fontSize: 13, color: 'var(--site-sec)', marginBottom: 24 }}>
           การดำเนินการนี้ไม่สามารถย้อนกลับได้
         </div>
 
         <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={onCancel} disabled={deleting} style={{ flex: 1, padding: '10px 0', borderRadius: 9, border: '1px solid rgba(255,255,255,0.12)', background: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 14 }}>
+          <button onClick={onCancel} disabled={deleting} style={{ flex: 1, padding: '10px 0', borderRadius: 9, border: '1px solid var(--site-line)', background: 'none', color: 'var(--site-sec)', cursor: 'pointer', fontSize: 14 }}>
             ยกเลิก
           </button>
-          <button onClick={onConfirm} disabled={deleting || usedInRecipe} style={{ flex: 1, padding: '10px 0', borderRadius: 9, border: 'none', backgroundColor: usedInRecipe ? 'rgba(255,77,77,0.3)' : '#ff4d4d', color: '#fff', fontWeight: 700, fontSize: 14, cursor: (deleting || usedInRecipe) ? 'not-allowed' : 'pointer', opacity: (deleting || usedInRecipe) ? 0.5 : 1 }}>
+          <button onClick={onConfirm} disabled={deleting || usedInRecipe} style={{ flex: 1, padding: '10px 0', borderRadius: 9, border: 'none', backgroundColor: usedInRecipe ? 'color-mix(in srgb, var(--site-bad) 30%, transparent)' : 'var(--site-bad)', color: usedInRecipe ? 'var(--site-text)' : '#fff', fontWeight: 700, fontSize: 14, cursor: (deleting || usedInRecipe) ? 'not-allowed' : 'pointer', opacity: (deleting || usedInRecipe) ? 0.5 : 1 }}>
             {deleting ? 'กำลังลบ...' : usedInRecipe ? 'ลบไม่ได้' : hasStock ? 'ยืนยัน ลบทิ้ง' : 'ยืนยัน ลบ'}
           </button>
         </div>
@@ -647,9 +641,9 @@ function CountPanel({ items, opening, onDone, onClose }: {
   }
 
   return (
-    <div style={{ marginBottom: 20, padding: 20, backgroundColor: '#0d0d0d', border: `1px solid ${GOLD}33`, borderRadius: 12 }}>
-      <div style={{ fontSize: 13, color: GOLD, letterSpacing: '1px', marginBottom: 6 }}>{opening ? 'นับยอดตั้งต้นวันเปิดร้าน' : 'นับสต็อก'}</div>
-      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 14 }}>
+    <div style={{ marginBottom: 20, padding: 20, backgroundColor: 'var(--site-bg)', border: `1px solid ${tint(MAIN, 20)}`, borderRadius: 12 }}>
+      <div style={{ fontSize: 13, color: MAIN, marginBottom: 6 }}>{opening ? 'นับยอดตั้งต้นวันเปิดร้าน' : 'นับสต็อก'}</div>
+      <div style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 14 }}>
         {opening
           ? 'นับของที่มีจริงทุกรายการ พร้อมต้นทุนต่อหน่วย (ราคาที่ซื้อมา ÷ จำนวน) ทำก่อนขายบิลแรก — ยอดในระบบจะเปลี่ยนเป็นตามนี้'
           : 'นับของที่มีจริงทุกรายการ ยอดในระบบจะเปลี่ยนเป็นตามที่นับ ควรนับตอนร้านปิด (ของที่ขายระหว่างนับจะไม่ถูกนับ)'}
@@ -658,17 +652,17 @@ function CountPanel({ items, opening, onDone, onClose }: {
         {items.map(i => (
           <div key={i.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '8px 12px', backgroundColor: CARD, borderRadius: 8 }}>
             <div style={{ flex: '1 1 160px', minWidth: 0 }}>
-              <div style={{ fontSize: 13, color: '#fff', fontWeight: 600 }}>{i.name_th || i.name}</div>
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>ในระบบ {fmtQty(i.current_qty)} {i.unit}</div>
+              <div style={{ fontSize: 13, color: 'var(--site-text)', fontWeight: 600 }}>{i.name_th || i.name}</div>
+              <div style={{ fontSize: 11, color: 'var(--site-sec)' }}>ในระบบ {fmtQty(i.current_qty)} {i.unit}</div>
             </div>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--site-sec)' }}>
               นับได้
               <input value={counted[i.id] ?? ''} onChange={e => { setCounted(c => ({ ...c, [i.id]: e.target.value })); setErr(null) }}
                 type="number" min="0" inputMode="decimal" style={{ ...inputStyle, width: 110 }} aria-label={`นับได้ ${i.name}`} />
               {i.unit}
             </label>
             {opening && (
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--site-sec)' }}>
                 ต้นทุน ₭/{i.unit}
                 <input value={costs[i.id] ?? ''} onChange={e => { setCosts(c => ({ ...c, [i.id]: e.target.value })); setErr(null) }}
                   type="number" min="0" inputMode="decimal" style={{ ...inputStyle, width: 110 }} aria-label={`ต้นทุน ${i.name}`} />
@@ -678,11 +672,11 @@ function CountPanel({ items, opening, onDone, onClose }: {
         ))}
       </div>
       <Field label="หมายเหตุ (ไม่บังคับ)"><input value={note} onChange={e => setNote(e.target.value)} style={inputStyle} /></Field>
-      {err && <div style={{ fontSize: 13, color: RED, marginTop: 10 }}>{err}</div>}
+      {err && <div style={{ fontSize: 13, color: BAD, marginTop: 10 }}>{err}</div>}
       <div style={{ display: 'flex', gap: 10, marginTop: 14, alignItems: 'center', flexWrap: 'wrap' }}>
-        <button onClick={() => void submit()} disabled={saving} style={btnStyle(GOLD)}>{saving ? 'กำลังบันทึก...' : opening ? 'บันทึกยอดตั้งต้น' : 'บันทึกการนับ'}</button>
-        <button onClick={onClose} disabled={saving} style={btnStyle('rgba(255,255,255,0.08)')}>ยกเลิก</button>
-        <span style={{ fontSize: 12, color: missing.length ? ORANGE : GREEN }}>{missing.length ? `เหลือ ${missing.length} รายการ` : 'ครบทุกรายการแล้ว'}</span>
+        <button onClick={() => void submit()} disabled={saving} style={btnStyle(MAIN)}>{saving ? 'กำลังบันทึก...' : opening ? 'บันทึกยอดตั้งต้น' : 'บันทึกการนับ'}</button>
+        <button onClick={onClose} disabled={saving} style={btnStyle('var(--site-raised)')}>ยกเลิก</button>
+        <span style={{ fontSize: 12, color: missing.length ? WARN : OK }}>{missing.length ? `เหลือ ${missing.length} รายการ` : 'ครบทุกรายการแล้ว'}</span>
       </div>
     </div>
   )
@@ -769,8 +763,8 @@ export default function StockTab() {
   if (loading) return <LoadingSpinner />
   if (loadErr && items.length === 0) return (
     <div style={{ padding: 40, textAlign: 'center' }}>
-      <div style={{ color: RED, fontSize: 14, marginBottom: 12 }}>โหลดรายการวัตถุดิบไม่ได้: {loadErr}</div>
-      <button onClick={() => void load()} style={btnStyle(GOLD)}>ลองใหม่</button>
+      <div style={{ color: BAD, fontSize: 14, marginBottom: 12 }}>โหลดรายการวัตถุดิบไม่ได้: {loadErr}</div>
+      <button onClick={() => void load()} style={btnStyle(MAIN)}>ลองใหม่</button>
     </div>
   )
 
@@ -788,36 +782,36 @@ export default function StockTab() {
   return (
     <div>
       {loadErr && (
-        <div style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 8, border: `1px solid ${RED}44`, backgroundColor: RED + '10', color: RED, fontSize: 13 }}>
+        <div style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 8, border: `1px solid ${tint(BAD, 27)}`, backgroundColor: tint(BAD, 6), color: BAD, fontSize: 13 }}>
           โหลดยอดล่าสุดไม่ได้ ตัวเลขด้านล่างอาจไม่ใช่ล่าสุด: {loadErr}{' '}
-          <button onClick={() => void load()} style={btnStyleSm('rgba(255,255,255,0.07)', GOLD)}>ลองใหม่</button>
+          <button onClick={() => void load()} style={btnStyleSm('var(--site-raised)', MAIN)}>ลองใหม่</button>
         </div>
       )}
       {/* Summary Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, marginBottom: 24 }}>
         {[
-          { label: 'มูลค่าสต็อกรวม', value: fmtLAK(totalValue), color: GOLD },
-          { label: 'วัตถุดิบทั้งหมด', value: `${items.length} รายการ`, color: '#fff' },
-          { label: 'ใกล้หมด / ติดลบ', value: `${lowCount} / ${negCount}`, color: lowCount + negCount > 0 ? RED : GREEN },
-          { label: 'ใกล้หมดอายุ', value: String(expiryCount), color: expiryCount > 0 ? ORANGE : GREEN },
+          { label: 'มูลค่าสต็อกรวม', value: fmtLAK(totalValue), color: MAIN },
+          { label: 'วัตถุดิบทั้งหมด', value: `${items.length} รายการ`, color: 'var(--site-text)' },
+          { label: 'ใกล้หมด / ติดลบ', value: `${lowCount} / ${negCount}`, color: lowCount + negCount > 0 ? BAD : OK },
+          { label: 'ใกล้หมดอายุ', value: String(expiryCount), color: expiryCount > 0 ? WARN : OK },
         ].map(c => (
-          <div key={c.label} style={{ backgroundColor: CARD, border: `1px solid ${BORDER}`, borderRadius: 10, padding: '14px 18px' }}>
-            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 6 }}>{c.label}</div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: c.color }}>{c.value}</div>
+          <div key={c.label} style={{ backgroundColor: CARD, border: `1px solid ${LINE}`, borderRadius: 10, padding: '14px 12px' }}>
+            <div style={{ fontSize: 10, color: 'var(--site-sec)', marginBottom: 6 }}>{c.label}</div>
+            <div style={{ fontSize: 20, fontWeight: 800, color: c.color, whiteSpace: 'nowrap' }}>{c.value}</div>
           </div>
         ))}
       </div>
 
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
-        <div style={{ fontSize: 13, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase' }}>
+        <div style={{ fontSize: 13, color: MAIN,  }}>
           วัตถุดิบ ({filtered.length} รายการ)
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <input data-filter ref={searchRef} value={search} onChange={e => setSearch(e.target.value)} aria-label="ค้นหาวัตถุดิบ" placeholder="ค้นหา..." style={{ ...inputStyle, width: 160, padding: '6px 12px' }} />
-          <button onClick={() => setCountMode(countMode === 'count' ? null : 'count')} disabled={items.length === 0} style={btnStyle('rgba(255,255,255,0.08)')}>นับสต็อก</button>
-          <button onClick={() => setCountMode(countMode === 'opening' ? null : 'opening')} disabled={items.length === 0} style={btnStyle('rgba(255,255,255,0.08)')}>ยอดตั้งต้น (เจ้าของ)</button>
-          <button onClick={() => { if (showForm) setNewData(emptyInventoryForm()); setShowForm(!showForm) }} style={btnStyle(GOLD)}>
+          <button onClick={() => setCountMode(countMode === 'count' ? null : 'count')} disabled={items.length === 0} style={btnStyle('var(--site-raised)')}>นับสต็อก</button>
+          <button onClick={() => setCountMode(countMode === 'opening' ? null : 'opening')} disabled={items.length === 0} style={btnStyle('var(--site-raised)')}>ยอดตั้งต้น (เจ้าของ)</button>
+          <button onClick={() => { if (showForm) setNewData(emptyInventoryForm()); setShowForm(!showForm) }} style={btnStyle(MAIN)}>
             {showForm ? '✕ ปิด' : '+ วัตถุดิบชนิดใหม่'}
           </button>
         </div>
@@ -842,17 +836,17 @@ export default function StockTab() {
 
       {/* Add form */}
       {showForm && (
-        <div style={{ marginBottom: 20, padding: 20, backgroundColor: '#0d0d0d', border: `1px solid ${GOLD}33`, borderRadius: 12 }}>
-          <div style={{ fontSize: 12, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 16 }}>เพิ่มวัตถุดิบใหม่</div>
+        <div style={{ marginBottom: 20, padding: 20, backgroundColor: 'var(--site-bg)', border: `1px solid ${tint(MAIN, 20)}`, borderRadius: 12 }}>
+          <div style={{ fontSize: 12, color: MAIN, marginBottom: 16 }}>เพิ่มวัตถุดิบใหม่</div>
           <div style={{ fontSize: 14, marginBottom: 12, lineHeight: 1.6 }}>
             ของที่มีในรายการอยู่แล้วมาส่ง ไม่ต้องเพิ่มใหม่{' '}
-            <button onClick={() => { setShowForm(false); searchRef.current?.focus() }} style={btnStyle('rgba(255,255,255,0.12)')}>ค้นหาของเดิมเพื่อรับเข้า</button>
+            <button onClick={() => { setShowForm(false); searchRef.current?.focus() }} style={btnStyle('var(--site-raised)')}>ค้นหาของเดิมเพื่อรับเข้า</button>
           </div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 12 }}>เพิ่มแล้วเริ่มที่ 0 — ใส่จำนวนที่มีด้วยปุ่ม “+ รับของเข้า” หรือ “ยอดตั้งต้น” เพื่อให้มีประวัติและลงรายจ่ายถูก</div>
+          <div style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 12 }}>เพิ่มแล้วเริ่มที่ 0 — ใส่จำนวนที่มีด้วยปุ่ม “+ รับของเข้า” หรือ “ยอดตั้งต้น” เพื่อให้มีประวัติและลงรายจ่ายถูก</div>
           <InventoryFormFields data={newData} onChange={setNewData} />
           <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-            <button onClick={createItem} disabled={saving} style={btnStyle(GOLD)}>{saving ? 'กำลังบันทึก...' : 'บันทึก'}</button>
-            <button onClick={() => { setShowForm(false); setNewData(emptyInventoryForm()) }} style={btnStyle('rgba(255,255,255,0.08)')}>ยกเลิก</button>
+            <button onClick={createItem} disabled={saving} style={btnStyle(MAIN)}>{saving ? 'กำลังบันทึก...' : 'บันทึก'}</button>
+            <button onClick={() => { setShowForm(false); setNewData(emptyInventoryForm()) }} style={btnStyle('var(--site-raised)')}>ยกเลิก</button>
           </div>
         </div>
       )}
@@ -863,7 +857,7 @@ export default function StockTab() {
           <StockItemRow key={item.id} item={item} onReload={load} showMsg={showMsg} onDelete={setDeleteTarget} />
         ))}
         {filtered.length === 0 && (
-          <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.55)', padding: 48, fontSize: 14 }}>
+          <div style={{ textAlign: 'center', color: 'var(--site-sec)', padding: 48, fontSize: 14 }}>
             {items.length === 0 ? 'ยังไม่มีวัตถุดิบ กด “+ วัตถุดิบชนิดใหม่” เพื่อเริ่ม' : 'ไม่พบวัตถุดิบ'}
           </div>
         )}

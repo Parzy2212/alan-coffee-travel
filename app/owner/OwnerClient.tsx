@@ -9,17 +9,8 @@ import {
 } from '@/lib/today-stats'
 import { fetchSalesSummary, laoDate } from '@/lib/sales-summary'
 import { greeting } from '@/lib/greeting'
+import { BAD, CARD, LINE, MAIN, OK, RAISED, WARN, tint } from '@/lib/site-colors'
 import { fmtLAK } from '@/components/cafe/shared'
-
-// ─── Design tokens ────────────────────────────────────────────────────────────
-const GOLD   = '#c9a84c'
-const BLACK  = '#0a0a0a'
-const CARD   = '#141414'
-const CARD2  = '#1a1a1a'
-const BORDER = 'rgba(201,168,76,0.14)'
-const GREEN  = '#4cba7f'
-const RED    = '#ff6b6b'
-const ORANGE = '#f59e0b'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type FeedItem = {
@@ -46,39 +37,39 @@ function HeroCard({ stats }: { stats: TodayStats | null }) {
 
   return (
     <div style={{
-      background: `linear-gradient(135deg, #1a1500 0%, #111 60%, ${CARD} 100%)`,
-      border: `1px solid ${GOLD}33`,
+      backgroundColor: CARD,
+      border: `1px solid ${tint(MAIN, 20)}`,
       borderRadius: 18, padding: '28px 24px', marginBottom: 16,
     }}>
-      <div style={{ fontSize: 13, color: GOLD, marginBottom: 6 }}>ยอดขายวันนี้</div>
-      <div style={{ fontSize: 42, fontWeight: 900, color: GOLD, lineHeight: 1, marginBottom: 6, fontFamily: 'var(--font-heading, serif)', fontVariantNumeric: 'tabular-nums' }}>
+      <div style={{ fontSize: 13, color: MAIN, marginBottom: 6 }}>ยอดขายวันนี้</div>
+      <div style={{ fontSize: 42, fontWeight: 900, color: MAIN, lineHeight: 1, marginBottom: 6, fontFamily: 'var(--font-heading, serif)', fontVariantNumeric: 'tabular-nums' }}>
         {stats ? fmtLakShort(stats.revenueLak) : '—'}
       </div>
       {ch && (
-        <div style={{ fontSize: 14, fontWeight: 700, color: ch.up ? GREEN : RED, marginBottom: 10 }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: ch.up ? OK : BAD, marginBottom: 10 }}>
           {ch.up ? '▲' : '▼'} {ch.pct}% จากเมื่อวาน
         </div>
       )}
       {stats && (
-        <div style={{ fontSize: 16, color: 'rgba(255,255,255,0.8)', marginBottom: 10 }}>
+        <div style={{ fontSize: 16, color: 'var(--site-text)', marginBottom: 10 }}>
           เมื่อวานทั้งวัน {fmtLAK(stats.yesterdayRevenue)}
         </div>
       )}
       <div style={{ display: 'flex', gap: 24, marginTop: 8 }}>
         <div>
-          <div style={{ fontSize: 24, fontWeight: 800, color: '#fff' }}>{stats?.orderCount ?? '—'}</div>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>บิล</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--site-text)' }}>{stats?.orderCount ?? '—'}</div>
+          <div style={{ fontSize: 11, color: 'var(--site-sec)' }}>บิล</div>
         </div>
         {(stats?.cupsServed ?? 0) > 0 && (
           <div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: '#fff' }}>{stats?.cupsServed}</div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>รายการที่ขาย</div>
+            <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--site-text)' }}>{stats?.cupsServed}</div>
+            <div style={{ fontSize: 11, color: 'var(--site-sec)' }}>รายการที่ขาย</div>
           </div>
         )}
         {(stats?.avgOrderValue ?? 0) > 0 && (
           <div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: '#fff' }}>{fmtLakShort(stats!.avgOrderValue)}</div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>เฉลี่ยต่อบิล</div>
+            <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--site-text)' }}>{fmtLakShort(stats!.avgOrderValue)}</div>
+            <div style={{ fontSize: 11, color: 'var(--site-sec)' }}>เฉลี่ยต่อบิล</div>
           </div>
         )}
       </div>
@@ -102,9 +93,9 @@ function QuickActions() {
           style={{
             display: 'flex', alignItems: 'center', gap: 10,
             padding: '14px 16px', borderRadius: 14, textDecoration: 'none',
-            backgroundColor: a.primary ? GOLD : CARD2,
-            border: `1px solid ${a.primary ? GOLD : BORDER}`,
-            color: a.primary ? BLACK : 'rgba(255,255,255,0.8)',
+            backgroundColor: a.primary ? MAIN : RAISED,
+            border: `1px solid ${a.primary ? MAIN : LINE}`,
+            color: a.primary ? '#fff' : 'var(--site-text)',
             fontSize: 13, fontWeight: a.primary ? 800 : 600,
             transition: 'opacity 0.15s',
           }}
@@ -132,17 +123,17 @@ function LiveFeed({ items }: { items: FeedItem[] }) {
             <div key={order.id} style={{
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
               padding: '10px 0',
-              borderBottom: i < 4 ? '1px solid rgba(255,255,255,0.04)' : 'none',
+              borderBottom: i < 4 ? '1px solid var(--site-line)' : 'none',
             }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, color: '#fff', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <div style={{ fontSize: 13, color: 'var(--site-text)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   ☕ {preview || 'บิล'}
                 </div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>
+                <div style={{ fontSize: 11, color: 'var(--site-sec)', marginTop: 2 }}>
                   {fmtTimeAgo(order.created_at_vt)}
                 </div>
               </div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: GOLD, flexShrink: 0, marginLeft: 12 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: MAIN, flexShrink: 0, marginLeft: 12 }}>
                 {fmtLakShort(order.total_lak)}
               </div>
             </div>
@@ -157,6 +148,7 @@ function Highlights({ stats }: { stats: TodayStats }) {
   const items = [
     stats.topItem        && { label: 'ขายดีสุด',    value: stats.topItem, sub: `ขายได้ ${stats.topItemQty}` },
     stats.peakHour != null && { label: 'ชั่วโมงที่ขายดีสุด',    value: `${stats.peakHour}:00`, sub: 'นับถึงตอนนี้' },
+    stats.weekAgoRevenue > 0 && { label: 'วันเดียวกันสัปดาห์ก่อน', value: fmtLAK(stats.weekAgoRevenue), sub: 'ทั้งวัน' },
     stats.newCustomers > 0 && { label: 'ลูกค้าใหม่', value: String(stats.newCustomers), sub: 'วันนี้' },
   ].filter(Boolean) as { label: string; value: string; sub: string }[]
 
@@ -165,11 +157,11 @@ function Highlights({ stats }: { stats: TodayStats }) {
   return (
     <Section title="เด่นวันนี้" icon="✨">
       {items.map(it => (
-        <div key={it.label} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>{it.label}</span>
+        <div key={it.label} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--site-line)' }}>
+          <span style={{ fontSize: 12, color: 'var(--site-sec)' }}>{it.label}</span>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>{it.value}</div>
-            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)' }}>{it.sub}</div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--site-text)' }}>{it.value}</div>
+            <div style={{ fontSize: 10, color: 'var(--site-sec)' }}>{it.sub}</div>
           </div>
         </div>
       ))}
@@ -186,16 +178,16 @@ function WeekChart({ days }: { days: WeekDay[] }) {
           const pct = d.revenue / max
           return (
             <div key={d.label} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>
+              <div style={{ fontSize: 12, color: 'var(--site-sec)' }}>
                 {d.revenue > 0 ? fmtLakShort(d.revenue).replace(' ₭','') : ''}
               </div>
               <div style={{
                 width: '100%', borderRadius: '4px 4px 2px 2px',
                 height: `${Math.max(pct * 44, d.revenue > 0 ? 4 : 0)}px`,
-                backgroundColor: d.isToday ? GOLD : (d.revenue > 0 ? `${GOLD}44` : 'rgba(255,255,255,0.06)'),
+                backgroundColor: d.isToday ? MAIN : (d.revenue > 0 ? tint(MAIN, 27) : 'var(--site-raised)'),
                 minHeight: 2, transition: 'height 0.3s ease',
               }} />
-              <div style={{ fontSize: 12, color: d.isToday ? GOLD : 'rgba(255,255,255,0.55)', fontWeight: d.isToday ? 700 : 400 }}>
+              <div style={{ fontSize: 12, color: d.isToday ? MAIN : 'var(--site-sec)', fontWeight: d.isToday ? 700 : 400 }}>
                 {d.label}
               </div>
             </div>
@@ -214,17 +206,17 @@ function StockWarnings({ alerts }: { alerts: StockAlert[] }) {
         <div key={a.name} style={{
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
           padding: '9px 12px', borderRadius: 10, marginBottom: 6,
-          backgroundColor: a.daysLeft != null && a.daysLeft <= 1 ? `${RED}0f` : `${ORANGE}0a`,
-          border: `1px solid ${a.daysLeft != null && a.daysLeft <= 1 ? `${RED}30` : `${ORANGE}25`}`,
+          backgroundColor: a.daysLeft != null && a.daysLeft <= 1 ? tint(BAD, 6) : tint(WARN, 4),
+          border: `1px solid ${a.daysLeft != null && a.daysLeft <= 1 ? tint(BAD, 19) : tint(WARN, 15)}`,
         }}>
           <div>
-            <div style={{ fontSize: 13, color: '#fff', fontWeight: 500 }}>{a.name}</div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>
+            <div style={{ fontSize: 13, color: 'var(--site-text)', fontWeight: 500 }}>{a.name}</div>
+            <div style={{ fontSize: 11, color: 'var(--site-sec)' }}>
               เหลือ {a.qty} {a.unit}
             </div>
           </div>
           {a.daysLeft != null && (
-            <div style={{ fontSize: 11, color: a.daysLeft <= 1 ? RED : ORANGE, fontWeight: 700 }}>
+            <div style={{ fontSize: 11, color: a.daysLeft <= 1 ? BAD : WARN, fontWeight: 700 }}>
               {a.daysLeft === 0 ? 'หมดวันนี้' : `พออีก ${a.daysLeft} วัน`}
             </div>
           )}
@@ -236,8 +228,8 @@ function StockWarnings({ alerts }: { alerts: StockAlert[] }) {
 
 function Section({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
   return (
-    <div style={{ backgroundColor: CARD, border: `1px solid ${BORDER}`, borderRadius: 16, padding: '16px 18px', marginBottom: 14 }}>
-      <div style={{ fontSize: 12, color: GOLD, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1.2px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+    <div style={{ backgroundColor: CARD, border: `1px solid ${LINE}`, borderRadius: 16, padding: '16px 18px', marginBottom: 14 }}>
+      <div style={{ fontSize: 12, color: MAIN, fontWeight: 700, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
         <span>{icon}</span> {title}
       </div>
       {children}
@@ -344,45 +336,23 @@ export function OwnerClient() {
   }, [loadStats, loadFeed, loadWeek, loadStock])
 
   return (
-    // the background fills a computer's screen; the column of cards stays as narrow as a phone
-    <div style={{ minHeight: '100vh', backgroundColor: BLACK }}>
-    <div style={{
-      color: '#fff', fontFamily: 'var(--font-body, Inter, sans-serif)',
-      maxWidth: 480, margin: '0 auto', padding: '0 0 80px',
-    }}>
-      {/* Header */}
-      <div style={{
-        position: 'sticky', top: 0, zIndex: 50,
-        backgroundColor: `${BLACK}ee`, backdropFilter: 'blur(12px)',
-        borderBottom: `1px solid ${BORDER}`,
-        padding: '14px 20px',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      }}>
-        <div>
-          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 900, fontSize: 20, color: '#fff', letterSpacing: '-0.5px' }}>ALAN</div>
-          <div style={{ fontSize: 10, color: GOLD, letterSpacing: '3px', textTransform: 'uppercase' }}>เจ้าของร้าน</div>
-        </div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <a href="/cafe" style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', textDecoration: 'none' }}>ภาพรวมวันนี้</a>
-          <a href="/pos"  style={{ fontSize: 12, color: GOLD, fontWeight: 700, textDecoration: 'none' }}>หน้าขาย →</a>
-        </div>
-      </div>
-
-      <div style={{ padding: '20px 16px 0' }}>
+    // the column of cards stays as narrow as a phone on a computer too
+    <div style={{ maxWidth: 480 }}>
+      <div>
         {/* Greeting */}
-        <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)', marginBottom: 18, fontStyle: 'italic' }}>
+        <div style={{ fontSize: 14, color: 'var(--site-sec)', marginBottom: 18, fontStyle: 'italic' }}>
           {greeting(displayName)}
         </div>
 
         {Object.entries(loadErrs).map(([part, msg]) => (
-          <div key={part} role="alert" style={{ fontSize: 13, color: RED, marginBottom: 12, lineHeight: 1.5 }}>
+          <div key={part} role="alert" style={{ fontSize: 13, color: BAD, marginBottom: 12, lineHeight: 1.5 }}>
             โหลด{part}ไม่ได้: {msg}
           </div>
         ))}
 
         {/* Hero */}
         {loading
-          ? <div style={{ height: 180, borderRadius: 18, backgroundColor: CARD, marginBottom: 16, border: `1px solid ${BORDER}` }} />
+          ? <div style={{ height: 180, borderRadius: 18, backgroundColor: CARD, marginBottom: 16, border: `1px solid ${LINE}` }} />
           : <HeroCard stats={stats} />
         }
 
@@ -403,12 +373,11 @@ export function OwnerClient() {
 
         {/* Footer links */}
         <div style={{ textAlign: 'center', padding: '20px 0', display: 'flex', justifyContent: 'center', gap: 20 }}>
-          <a href="/cafe"  style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', textDecoration: 'none' }}>ภาพรวมวันนี้</a>
-          <a href="/pos"   style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', textDecoration: 'none' }}>หน้าขาย</a>
-          <a href="/queue" style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', textDecoration: 'none' }}>จอคิว TV</a>
+          <a href="/cafe"  style={{ fontSize: 12, color: 'var(--site-sec)', textDecoration: 'none' }}>ภาพรวมวันนี้</a>
+          <a href="/pos"   style={{ fontSize: 12, color: 'var(--site-sec)', textDecoration: 'none' }}>หน้าขาย</a>
+          <a href="/queue" style={{ fontSize: 12, color: 'var(--site-sec)', textDecoration: 'none' }}>จอคิว TV</a>
         </div>
       </div>
-    </div>
     </div>
   )
 }

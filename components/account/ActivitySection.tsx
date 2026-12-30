@@ -5,8 +5,8 @@ import { useAuth } from '@/contexts/AuthContext'
 import { LoadFailed } from '@/components/account/LoadFailed'
 
 const CARD: React.CSSProperties = {
-  backgroundColor: 'rgba(255,255,255,0.04)',
-  border: '1px solid rgba(255,255,255,0.08)',
+  backgroundColor: 'var(--site-raised)',
+  border: '1px solid var(--site-line)',
   borderRadius: 16,
   padding: 24,
   marginBottom: 24,
@@ -69,10 +69,10 @@ export function ActivitySection() {
     <div style={CARD}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <div>
-          <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: 600, marginBottom: 4 }}>กิจกรรมล่าสุด</div>
-          <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>10 รายการล่าสุด</div>
+          <div style={{ color: 'var(--site-text)', fontSize: 15, fontWeight: 600, marginBottom: 4 }}>กิจกรรมล่าสุด</div>
+          <div style={{ color: 'var(--site-sec)', fontSize: 13 }}>10 รายการล่าสุด</div>
         </div>
-        <a href="/account/activity" style={{ color: '#c9a84c', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>
+        <a href="/account/activity" style={{ color: 'var(--site-river)', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>
           ดูทั้งหมด →
         </a>
       </div>
@@ -80,14 +80,14 @@ export function ActivitySection() {
       {loading ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {[1, 2, 3].map(i => (
-            <div key={i} style={{ height: 48, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.04)', animation: 'pulse 1.5s ease-in-out infinite' }} />
+            <div key={i} style={{ height: 48, borderRadius: 8, backgroundColor: 'var(--site-raised)', animation: 'pulse 1.5s ease-in-out infinite' }} />
           ))}
           <style>{`@keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:.7} }`}</style>
         </div>
       ) : failed ? (
         <LoadFailed what="กิจกรรม" onRetry={() => { setLoading(true); setAttempt(n => n + 1) }} />
       ) : events.length === 0 ? (
-        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14, textAlign: 'center', padding: '20px 0' }}>
+        <div style={{ color: 'var(--site-sec)', fontSize: 14, textAlign: 'center', padding: '20px 0' }}>
           ยังไม่มีกิจกรรม
         </div>
       ) : (
@@ -100,19 +100,19 @@ export function ActivitySection() {
                 style={{
                   display: 'flex', alignItems: 'center', gap: 12,
                   padding: '10px 12px', borderRadius: 8,
-                  backgroundColor: i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.02)',
+                  backgroundColor: i % 2 === 0 ? 'transparent' : 'var(--site-raised)',
                 }}
               >
                 <span style={{ fontSize: 16, width: 22, textAlign: 'center', flexShrink: 0 }}>{cfg.icon}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13, fontWeight: 500 }}>{cfg.label}</div>
+                  <div style={{ color: 'var(--site-text)', fontSize: 13, fontWeight: 500 }}>{cfg.label}</div>
                   {ev.description && (
-                    <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ color: 'var(--site-sec)', fontSize: 12, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {ev.description}
                     </div>
                   )}
                 </div>
-                <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, flexShrink: 0 }}>{timeAgo(ev.created_at)}</div>
+                <div style={{ color: 'var(--site-sec)', fontSize: 12, flexShrink: 0 }}>{timeAgo(ev.created_at)}</div>
               </div>
             )
           })}

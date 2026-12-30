@@ -39,9 +39,9 @@ export function ActivityExportButton({ events, disabled }: Props) {
       style={{
         display: 'flex', alignItems: 'center', gap: 6,
         padding: '8px 16px', borderRadius: 8,
-        border: '1px solid rgba(201,168,76,0.3)',
-        backgroundColor: 'rgba(201,168,76,0.08)',
-        color: events.length === 0 ? 'rgba(255,255,255,0.2)' : '#c9a84c',
+        border: '1px solid color-mix(in srgb, var(--site-river) 30%, transparent)',
+        backgroundColor: 'color-mix(in srgb, var(--site-river) 8%, transparent)',
+        color: events.length === 0 ? 'var(--site-mute)' : 'var(--site-river)',
         fontSize: 13, fontWeight: 600, cursor: events.length === 0 ? 'not-allowed' : 'pointer',
         fontFamily: 'inherit', transition: 'all 0.15s',
       }}

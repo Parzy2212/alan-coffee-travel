@@ -3,10 +3,10 @@ import React from 'react'
 type Role = 'owner' | 'manager' | 'cashier' | 'viewer'
 
 const CONFIG: Record<Role, { label: string; icon: string; bg: string; color: string; border: string }> = {
-  owner:   { label: 'เจ้าของ',   icon: '👑', bg: 'rgba(201,168,76,0.15)',  color: '#c9a84c',  border: 'rgba(201,168,76,0.35)'  },
-  manager: { label: 'ผู้จัดการ', icon: '🔧', bg: 'rgba(99,179,237,0.12)',  color: '#63b3ed',  border: 'rgba(99,179,237,0.3)'   },
-  cashier: { label: 'แคชเชียร์', icon: '💼', bg: 'rgba(72,187,120,0.12)',  color: '#48bb78',  border: 'rgba(72,187,120,0.3)'   },
-  viewer:  { label: 'ผู้ดู',     icon: '👁️', bg: 'rgba(160,174,192,0.12)', color: '#a0aec0',  border: 'rgba(160,174,192,0.25)' },
+  owner:   { label: 'เจ้าของ',   icon: '👑', bg: 'color-mix(in srgb, var(--site-river) 15%, transparent)',  color: 'var(--site-river)',  border: 'color-mix(in srgb, var(--site-river) 35%, transparent)'  },
+  manager: { label: 'ผู้จัดการ', icon: '🔧', bg: 'color-mix(in srgb, var(--site-info) 12%, transparent)',  color: 'var(--site-info)',  border: 'color-mix(in srgb, var(--site-info) 30%, transparent)'   },
+  cashier: { label: 'แคชเชียร์', icon: '💼', bg: 'color-mix(in srgb, var(--site-ok) 12%, transparent)',  color: 'var(--site-ok)',  border: 'color-mix(in srgb, var(--site-ok) 30%, transparent)'   },
+  viewer:  { label: 'ผู้ดู',     icon: '👁️', bg: 'color-mix(in srgb, var(--site-info) 12%, transparent)', color: 'var(--site-info)',  border: 'color-mix(in srgb, var(--site-info) 25%, transparent)' },
 }
 
 interface RoleBadgeProps {

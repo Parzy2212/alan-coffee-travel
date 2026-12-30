@@ -7,7 +7,8 @@ import { getFaceApi } from '@/lib/faceapi'
 import { REQUIRED_BLINKS, useFaceCheck } from '@/lib/use-face-check'
 import { GPS_DENIED_TEXT, GPS_UNAVAILABLE_TEXT, useGps, type GpsFix } from '@/lib/use-gps'
 import { MAX_GPS_ERROR_M, actionLabel, fmtCountdown, fmtDistance, fmtTime, outcomeText, submitClock, type ClockAction, type ClockOutcome } from '@/lib/clock-verify'
-import { BLACK, CARD, GOLD, GREEN, ORANGE, RED, ReasonBox, ResultIcon, Spinner, goldButton, useSecondsLeft } from '@/components/staff/shared'
+import { BAD, CARD, CTL, MAIN, OK, PAGE, WARN, tint } from '@/lib/site-colors'
+import { ReasonBox, ResultIcon, Spinner, goldButton, useSecondsLeft } from '@/components/staff/shared'
 
 type Opened = { action: ClockAction; name: string; name_th: string | null; face_descriptor: number[]; photo_path: string; until: number }
 type Dead = 'CODE_INVALID' | 'CODE_USED' | 'CODE_EXPIRED'
@@ -19,19 +20,19 @@ const DEAD_TEXT: Record<Dead, { title: string; reason: string }> = {
 }
 // a coarse first reading usually improves within seconds; after this the server gets what there is and says why not
 const GPS_SETTLE_MS = 10_000
-const FAINT = 'rgba(255,255,255,0.62)'
+const FAINT = 'var(--site-sec)'
 
 const netText = (e: { code?: string; message: string }) =>
   isNetworkError(e) ? 'เชื่อมต่อไม่ได้ อินเทอร์เน็ตอาจหลุด' : `ระบบมีปัญหา (${e.message})`
 
 function Shell({ corner, children }: { corner: React.ReactNode; children: React.ReactNode }) {
   return (
-    <main style={{ minHeight: '100dvh', backgroundColor: BLACK, color: '#fff', fontFamily: 'var(--font-body, Inter, sans-serif)' }}>
+    <main className="staff-look" style={{ minHeight: '100dvh', backgroundColor: PAGE, color: 'var(--site-text)', fontFamily: 'var(--font-body, Inter, sans-serif)' }}>
       <style>{`.v-h1{font-size:22px;line-height:1.35;font-weight:700;margin:0}`}</style>
       <div style={{ maxWidth: 480, minHeight: '100dvh', margin: '0 auto', padding: '18px 20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <b style={{ fontFamily: 'var(--font-heading)', fontWeight: 900, fontSize: 18 }}>ALAN</b>
-          <small style={{ fontSize: 12, color: GOLD, fontVariantNumeric: 'tabular-nums' }}>{corner}</small>
+          <small style={{ fontSize: 12, color: MAIN, fontVariantNumeric: 'tabular-nums' }}>{corner}</small>
         </div>
         {children}
       </div>
@@ -87,7 +88,7 @@ export default function VerifyClient({ code }: { code: string }) {
     <Shell corner="ยืนยันลงเวลา">
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, fontSize: 14, color: FAINT, textAlign: 'center' }}>
         {openErr
-          ? <><span role="alert" style={{ color: '#ffb3b3' }}>{openErr}</span><button onClick={() => void open()} style={goldButton}>ลองใหม่</button></>
+          ? <><span role="alert" style={{ color: 'var(--site-bad)' }}>{openErr}</span><button onClick={() => void open()} style={goldButton}>ลองใหม่</button></>
           : <><Spinner />กำลังเปิด...</>}
       </div>
     </Shell>
@@ -156,8 +157,8 @@ function Check({ code, opened, onDead, onOutcome }: {
         { t: 'กล้องหน้า', d: 'ใช้ตรวจว่าเป็นคุณจริง ต้องกะพริบตา 2 ครั้ง ระบบเก็บรูปตอนยืนยันไว้ให้เจ้าของร้านดูย้อนหลัง', icon: <><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></> },
         { t: 'ตำแหน่ง (GPS)', d: 'ใช้ตรวจว่าคุณอยู่ที่ร้าน ต้องอยู่ห่างร้านไม่เกิน 100 เมตร', icon: <><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></> },
       ].map(p => (
-        <div key={p.t} style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: 16, borderRadius: 12, backgroundColor: CARD, border: '1px solid rgba(255,255,255,0.09)' }}>
-          <div style={{ flex: 'none', width: 40, height: 40, borderRadius: 10, backgroundColor: `${GOLD}1f`, color: GOLD, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div key={p.t} style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: 16, borderRadius: 12, backgroundColor: CARD, border: '1px solid var(--site-line)' }}>
+          <div style={{ flex: 'none', width: 40, height: 40, borderRadius: 10, backgroundColor: tint(MAIN, 12), color: MAIN, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">{p.icon}</svg>
           </div>
           <div>
@@ -187,22 +188,22 @@ function Check({ code, opened, onDead, onOutcome }: {
     : face.status === 'fail' ? { text: 'ใบหน้าไม่ตรงกับที่บันทึกไว้ หันหน้าตรงในที่สว่างแล้วลองใหม่', label: 'ลองใหม่', act: () => void face.start() }
     : face.status === 'no_face' ? { text: 'ไม่พบใบหน้าในภาพ ลองใหม่', label: 'ลองใหม่', act: () => void face.start() }
     : null
-  const frame = face.faceFound || photo ? GREEN : 'rgba(255,255,255,0.25)'
+  const frame = face.faceFound || photo ? OK : CTL
   const gpsBad = gps.status === 'denied' || gps.status === 'unavailable'
-  const gpsColor = goodFix ? GREEN : gpsBad ? RED : ORANGE
+  const gpsColor = goodFix ? OK : gpsBad ? BAD : WARN
 
   return (
     <Shell corner={`หมดเวลาใน ${fmtCountdown(left)}`}>
       <h1 className="v-h1">กะพริบตา 2 ครั้ง</h1>
       {/* height limit: the GPS line below must stay on screen on a short phone */}
-      <div style={{ position: 'relative', borderRadius: 16, overflow: 'hidden', aspectRatio: '3 / 4', maxHeight: '62dvh', backgroundColor: '#0c0c0c', border: `2px solid ${frame}` }}>
+      <div style={{ position: 'relative', borderRadius: 16, overflow: 'hidden', aspectRatio: '3 / 4', maxHeight: '62dvh', backgroundColor: 'var(--site-bg)', border: `2px solid ${frame}` }}>
         {face.cameraOn && <video ref={face.videoRef} autoPlay playsInline muted style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} />}
         {face.preview && <img src={face.preview} alt="รูปที่ถ่าย" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} />}
         <div aria-hidden style={{ position: 'absolute', left: '50%', top: '44%', height: '58%', aspectRatio: '3 / 4', transform: 'translate(-50%, -50%)', border: `3px solid ${frame}`, borderRadius: '50%' }} />
-        {!problem && <div role="status" style={{ position: 'absolute', left: 12, right: 12, bottom: 12, padding: '10px 12px', borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.7)', fontSize: 14, textAlign: 'center' }}>{faceMsg}</div>}
+        {!problem && <div role="status" style={{ position: 'absolute', left: 12, right: 12, bottom: 12, padding: '10px 12px', borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.7)', color: '#fff', fontSize: 14, textAlign: 'center' }}>{faceMsg}</div>}
       </div>
       <div role="img" aria-label={`กะพริบตาแล้ว ${face.blinks} จาก ${REQUIRED_BLINKS} ครั้ง`} style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-        {Array.from({ length: REQUIRED_BLINKS }).map((_, i) => <i key={i} style={{ width: 44, height: 8, borderRadius: 99, backgroundColor: face.blinks > i ? GOLD : 'rgba(255,255,255,0.12)' }} />)}
+        {Array.from({ length: REQUIRED_BLINKS }).map((_, i) => <i key={i} style={{ width: 44, height: 8, borderRadius: 99, backgroundColor: face.blinks > i ? MAIN : CTL }} />)}
       </div>
       {problem && (
         <div>
@@ -211,7 +212,7 @@ function Check({ code, opened, onDead, onOutcome }: {
         </div>
       )}
       <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderRadius: 10, fontSize: 14, lineHeight: 1.5,
-        backgroundColor: `${gpsColor}14`, border: `1px solid ${gpsColor}4d`, color: goodFix ? '#9be0b8' : gpsBad ? '#ffb3b3' : '#ffc999' }}>
+        backgroundColor: tint(gpsColor, 8), border: `1px solid ${tint(gpsColor, 30)}`, color: goodFix ? 'var(--site-ok)' : gpsBad ? 'var(--site-bad)' : 'var(--site-warn)' }}>
         {goodFix && <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M5 12l5 5 9-10" /></svg>}
         <span style={{ flex: 1 }}>
           {gps.status === 'denied' ? GPS_DENIED_TEXT
@@ -220,7 +221,7 @@ function Check({ code, opened, onDead, onOutcome }: {
             : goodFix ? `ได้ตำแหน่งแล้ว · แม่นยำประมาณ ${fmtDistance(Math.round(gps.fix.accuracy))}`
             : `ตำแหน่งยังไม่ชัด คลาดเคลื่อนได้ถึง ${fmtDistance(Math.round(gps.fix.accuracy))} ขยับไปใกล้หน้าต่างหรือประตู`}
         </span>
-        {gpsBad && <button onClick={gps.start} style={{ flex: 'none', padding: '8px 14px', borderRadius: 8, border: `1px solid ${GOLD}59`, backgroundColor: `${GOLD}14`, color: GOLD, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>ลองใหม่</button>}
+        {gpsBad && <button onClick={gps.start} style={{ flex: 'none', padding: '8px 14px', borderRadius: 8, border: `1px solid ${tint(MAIN, 35)}`, backgroundColor: tint(MAIN, 8), color: MAIN, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>ลองใหม่</button>}
       </div>
       <p style={{ margin: 0, fontSize: 12, lineHeight: 1.6, color: FAINT, textAlign: 'center' }}>วางมือถือให้หน้าอยู่ในกรอบ ที่สว่างพอ</p>
     </Shell>

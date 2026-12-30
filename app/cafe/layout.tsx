@@ -1,8 +1,7 @@
-import ShopSection from '@/components/ShopSection'
-import { CafeScope } from './CafeScope'
+import './cafe.css'
 
-export { metadata } from '@/components/ShopSection'
+export { metadata } from '@/components/PosSection'
 
 export default function CafeLayout({ children }: { children: React.ReactNode }) {
-  return <ShopSection><CafeScope>{children}</CafeScope></ShopSection>
+  return <div className="cafe-scope">{children}</div>
 }

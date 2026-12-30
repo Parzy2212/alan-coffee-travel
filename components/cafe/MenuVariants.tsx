@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { markSaved } from '@/lib/unsaved'
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
 import { MoneyInput } from '@/components/MoneyInput'
-import { GOLD, CARD, BORDER, RED, GREEN, inputStyle, btnStyleSm, fmtLAK } from '@/components/cafe/shared'
+import { BAD, CARD, LINE, MAIN, OK, tint } from '@/lib/site-colors'
+import { inputStyle, btnStyleSm, fmtLAK } from '@/components/cafe/shared'
 
 export type MenuVariantRow = { id: string; recipe_id: string; kind: 'default' | 'hot' | 'iced'; price_lak: number; is_active: boolean }
 
@@ -49,31 +50,31 @@ export function VariantPricesEditor({ recipeId, variants, menuPrice, onSaved }: 
 
   const row = (label: string, on: boolean, setOn: (v: boolean) => void, value: string, setValue: (v: string) => void) => (
     <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <input type="checkbox" checked={on} onChange={e => { setOn(e.target.checked); setMsg(null) }} style={{ width: 18, height: 18, accentColor: GOLD }} />
-      <span style={{ width: 40, fontSize: 13, color: '#fff' }}>{label}</span>
+      <input type="checkbox" checked={on} onChange={e => { setOn(e.target.checked); setMsg(null) }} style={{ width: 18, height: 18, accentColor: MAIN }} />
+      <span style={{ width: 40, fontSize: 13, color: 'var(--site-text)' }}>{label}</span>
       <MoneyInput value={value} onChange={v => { setValue(v); setMsg(null) }} style={{ ...inputStyle, flex: 1, opacity: on ? 1 : 0.4 }} placeholder="ราคา ₭" ariaLabel={`ราคา${label}`} disabled={!on} />
     </label>
   )
 
   return (
-    <div style={{ marginBottom: 14, padding: 12, backgroundColor: CARD, borderRadius: 8, border: `1px solid ${BORDER}` }}>
-      <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 8 }}>ราคาขาย</div>
+    <div style={{ marginBottom: 14, padding: 12, backgroundColor: CARD, borderRadius: 8, border: `1px solid ${LINE}` }}>
+      <div style={{ fontSize: 10, color: 'var(--site-sec)', marginBottom: 8 }}>ราคาขาย</div>
       <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
-        <button type="button" onClick={() => { setSplit(false); setMsg(null) }} style={btnStyleSm(!split ? GOLD + '33' : 'rgba(255,255,255,0.05)', !split ? GOLD : 'rgba(255,255,255,0.5)')}>ราคาเดียว</button>
-        <button type="button" onClick={() => { setSplit(true); setMsg(null) }} style={btnStyleSm(split ? GOLD + '33' : 'rgba(255,255,255,0.05)', split ? GOLD : 'rgba(255,255,255,0.5)')}>แยก ร้อน / เย็น</button>
+        <button type="button" onClick={() => { setSplit(false); setMsg(null) }} style={btnStyleSm(!split ? tint(MAIN, 20) : 'var(--site-raised)', !split ? MAIN : 'var(--site-sec)')}>ราคาเดียว</button>
+        <button type="button" onClick={() => { setSplit(true); setMsg(null) }} style={btnStyleSm(split ? tint(MAIN, 20) : 'var(--site-raised)', split ? MAIN : 'var(--site-sec)')}>แยก ร้อน / เย็น</button>
       </div>
       {split ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {row('ร้อน', hotOn, setHotOn, hot, setHot)}
           {row('เย็น', icedOn, setIcedOn, iced, setIced)}
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>หน้าขายจะให้เลือก ร้อน / เย็น ตามที่ติ๊ก ส่วนผสมที่ใช้ต่างกันตั้งได้ในหน้าต้นทุนเมนู</div>
+          <div style={{ fontSize: 11, color: 'var(--site-sec)' }}>หน้าขายจะให้เลือก ร้อน / เย็น ตามที่ติ๊ก ส่วนผสมที่ใช้ต่างกันตั้งได้ในหน้าต้นทุนและกำไร</div>
         </div>
       ) : (
         <MoneyInput value={single} onChange={v => { setSingle(v); setMsg(null) }} style={inputStyle} placeholder="ราคา ₭" ariaLabel="ราคาเดียว" />
       )}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
-        <button type="button" onClick={() => void save()} disabled={saving} style={btnStyleSm(GOLD + '22', GOLD)}>{saving ? 'กำลังบันทึก...' : 'บันทึกราคา'}</button>
-        {msg && <span style={{ fontSize: 12, color: msg.ok ? GREEN : RED }}>{msg.text}</span>}
+        <button type="button" onClick={() => void save()} disabled={saving} style={btnStyleSm(tint(MAIN, 13), MAIN)}>{saving ? 'กำลังบันทึก...' : 'บันทึกราคา'}</button>
+        {msg && <span style={{ fontSize: 12, color: msg.ok ? OK : BAD }}>{msg.text}</span>}
       </div>
     </div>
   )
@@ -83,7 +84,7 @@ export function VariantPriceLine({ variants }: { variants: MenuVariantRow[] }) {
   const temp = (['hot', 'iced'] as const).flatMap(k => variants.filter(v => v.is_active && v.kind === k))
   if (temp.length === 0) return null
   return (
-    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 1 }}>
+    <div style={{ fontSize: 11, color: 'var(--site-sec)', marginTop: 1 }}>
       {temp.map(v => `${TEMP_NAME[v.kind as 'hot' | 'iced']} ${fmtLAK(v.price_lak)}`).join(' · ')}
     </div>
   )
@@ -137,20 +138,20 @@ export function ExtraShotSettings({ shopId }: { shopId: string }) {
 
   const unit = inv.find(i => i.id === invId)?.unit ?? ''
   return (
-    <div style={{ marginBottom: 16, padding: 14, backgroundColor: CARD, borderRadius: 10, border: `1px solid ${BORDER}` }}>
-      <div style={{ fontSize: 11, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 4 }}>Extra shot</div>
-      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 10 }}>ราคาต่อ shot และกาแฟที่ใช้ต่อ shot · ยังไม่ตั้ง = ไม่มีปุ่ม +shot บนหน้าขาย</div>
+    <div style={{ marginBottom: 16, padding: 14, backgroundColor: CARD, borderRadius: 10, border: `1px solid ${LINE}` }}>
+      <div style={{ fontSize: 11, color: MAIN, marginBottom: 4 }}>Extra shot</div>
+      <div style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 10 }}>ราคาต่อ shot และกาแฟที่ใช้ต่อ shot · ยังไม่ตั้ง = ไม่มีปุ่ม +shot บนหน้าขาย</div>
       {loadErr ? (
-        <div style={{ fontSize: 12, color: RED }}>โหลดค่า extra shot ไม่ได้: {loadErr}</div>
+        <div style={{ fontSize: 12, color: BAD }}>โหลดค่า extra shot ไม่ได้: {loadErr}</div>
       ) : !loaded ? (
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>กำลังโหลด...</div>
+        <div style={{ fontSize: 12, color: 'var(--site-sec)' }}>กำลังโหลด...</div>
       ) : (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
-            <label style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>ราคาต่อ shot ₭
+            <label style={{ fontSize: 11, color: 'var(--site-sec)' }}>ราคาต่อ shot ₭
               <MoneyInput value={price} onChange={v => { setPrice(v); setMsg(null) }} style={{ ...inputStyle, marginTop: 4 }} placeholder="เช่น 5000" ariaLabel="ราคาต่อ shot" />
             </label>
-            <label style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>วัตถุดิบที่ตัด
+            <label style={{ fontSize: 11, color: 'var(--site-sec)' }}>วัตถุดิบที่ตัด
               <select value={invId} onChange={e => { setInvId(e.target.value); setMsg(null) }} style={{ ...inputStyle, marginTop: 4, cursor: 'pointer' }} aria-label="วัตถุดิบที่ตัดต่อ shot">
                 <option value="">— เลือก —</option>
                 {inv.filter(i => i.is_active !== false || i.id === invId).map(i => (
@@ -158,14 +159,14 @@ export function ExtraShotSettings({ shopId }: { shopId: string }) {
                 ))}
               </select>
             </label>
-            <label style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>ปริมาณต่อ shot {unit && `(${unit})`}
+            <label style={{ fontSize: 11, color: 'var(--site-sec)' }}>ปริมาณต่อ shot {unit && `(${unit})`}
               <input value={qty} onChange={e => { setQty(e.target.value); setMsg(null) }} type="number" min="0" step="any" inputMode="decimal" style={{ ...inputStyle, marginTop: 4 }} placeholder="เช่น 18" aria-label="ปริมาณต่อ shot" />
             </label>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, flexWrap: 'wrap' }}>
-            <button type="button" onClick={() => void save(false)} disabled={saving} style={btnStyleSm(GOLD + '22', GOLD)}>{saving ? 'กำลังบันทึก...' : 'บันทึก extra shot'}</button>
-            <button type="button" onClick={() => void save(true)} disabled={saving} style={btnStyleSm('rgba(255,255,255,0.05)', 'rgba(255,255,255,0.55)')}>ปิด extra shot</button>
-            {msg && <span style={{ fontSize: 12, color: msg.ok ? GREEN : RED }}>{msg.text}</span>}
+            <button type="button" onClick={() => void save(false)} disabled={saving} style={btnStyleSm(tint(MAIN, 13), MAIN)}>{saving ? 'กำลังบันทึก...' : 'บันทึก extra shot'}</button>
+            <button type="button" onClick={() => void save(true)} disabled={saving} style={btnStyleSm('var(--site-raised)', 'var(--site-sec)')}>ปิด extra shot</button>
+            {msg && <span style={{ fontSize: 12, color: msg.ok ? OK : BAD }}>{msg.text}</span>}
           </div>
         </>
       )}

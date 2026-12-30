@@ -1,12 +1,12 @@
-import { AccountLayout } from '@/components/AccountLayout'
+import { BackOffice } from '@/components/BackOffice'
 import { ProfileSection } from '@/components/account/ProfileSection'
 
-export const metadata = { title: 'Profile — Alan Cafe OS' }
+export const metadata = { title: 'บัญชีของฉัน — Alan Cafe OS' }
 
 export default function ProfilePage() {
   return (
-    <AccountLayout>
+    <BackOffice narrow>
       <ProfileSection />
-    </AccountLayout>
+    </BackOffice>
   )
 }

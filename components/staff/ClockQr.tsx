@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { authClient, isNetworkError } from '@/lib/supabase-auth'
 import { QrImage } from '@/components/QrImage'
 import { actionLabel, fmtCountdown, fmtDistance, fmtTime, outcomeText, type ClockAction, type ClockCode, type ClockOutcome } from '@/lib/clock-verify'
-import { Avatar, GOLD, ReasonBox, ResultIcon, goldButton, lineButton, useSecondsLeft } from './shared'
+import { MAIN, tint } from '@/lib/site-colors'
+import { Avatar, ReasonBox, ResultIcon, goldButton, lineButton, useSecondsLeft } from './shared'
 
-const CARD_BG = '#141414'
-const LINE = 'rgba(255,255,255,0.09)'
+const CARD_BG = 'var(--site-card)'
+const LINE = 'var(--site-line)'
 const CODE_SECONDS = 120
 const POLL_MS = 2000
 
@@ -56,35 +57,35 @@ export function ClockQr({ name, label, avatarUrl, noCamera, live, onBack, onDone
         }`}</style>
       <div className="clock-card">
         <div>
-          <button onClick={onBack} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.6)', cursor: 'pointer', fontSize: 13, padding: 0 }}>← กลับ</button>
+          <button onClick={onBack} style={{ background: 'none', border: 'none', color: 'var(--site-sec)', cursor: 'pointer', fontSize: 13, padding: 0 }}>← กลับ</button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '18px 0 22px' }}>
             <Avatar name={name} url={avatarUrl} size={52} />
             <div>
               <div style={{ fontSize: 18, fontWeight: 700 }}>{label}</div>
-              <span style={{ display: 'inline-block', fontSize: 12, padding: '3px 10px', borderRadius: 99, backgroundColor: `${GOLD}1f`, color: GOLD, marginTop: 4 }}>ลงเวลา{actionLabel(live.action)}</span>
+              <span style={{ display: 'inline-block', fontSize: 12, padding: '3px 10px', borderRadius: 99, backgroundColor: tint(MAIN, 12), color: MAIN, marginTop: 4 }}>ลงเวลา{actionLabel(live.action)}</span>
             </div>
           </div>
           <h1>{noCamera && <>เครื่องนี้ไม่มีกล้อง<br /></>}ใช้มือถือของคุณยืนยันตัวตน</h1>
           <ol style={{ listStyle: 'none', margin: '22px 0 0', padding: 0, display: 'grid', gap: 14 }}>
             {['เปิดกล้องมือถือ แล้วสแกน QR บนจอนี้', 'กดอนุญาตให้ใช้กล้องและตำแหน่ง', 'มองกล้อง กะพริบตา 2 ครั้ง ต้องยืนอยู่ในร้าน'].map((t, i) => (
-              <li key={t} style={{ display: 'flex', gap: 12, fontSize: 15, lineHeight: 1.7, color: 'rgba(255,255,255,0.85)' }}>
-                <span style={{ flex: 'none', width: 26, height: 26, borderRadius: '50%', border: `1px solid ${GOLD}`, color: GOLD, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>{i + 1}</span>
+              <li key={t} style={{ display: 'flex', gap: 12, fontSize: 15, lineHeight: 1.7, color: 'var(--site-text)' }}>
+                <span style={{ flex: 'none', width: 26, height: 26, borderRadius: '50%', border: `1px solid ${MAIN}`, color: MAIN, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>{i + 1}</span>
                 {t}
               </li>
             ))}
           </ol>
-          <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 26, padding: '12px 16px', borderRadius: 10, backgroundColor: `${GOLD}12`, border: `1px solid ${GOLD}33`, color: pollErr ? '#ffb3b3' : GOLD, fontSize: 14 }}>
-            <span style={{ flex: 'none', width: 9, height: 9, borderRadius: '50%', backgroundColor: GOLD, boxShadow: `0 0 0 4px ${GOLD}33` }} />
+          <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 26, padding: '12px 16px', borderRadius: 10, backgroundColor: tint(MAIN, 7), border: `1px solid ${tint(MAIN, 20)}`, color: pollErr ? 'var(--site-bad)' : MAIN, fontSize: 14 }}>
+            <span style={{ flex: 'none', width: 9, height: 9, borderRadius: '50%', backgroundColor: MAIN, boxShadow: `0 0 0 4px ${tint(MAIN, 20)}` }} />
             {pollErr || 'รอการยืนยันจากมือถือ... หน้านี้จะเปลี่ยนเองเมื่อเสร็จ'}
           </div>
         </div>
         <div className="clock-qr">
           <QrImage label="QR สำหรับสแกนด้วยมือถือ" text={`${window.location.origin}/staff/verify/${live.code}`} />
           <div style={{ marginTop: 14, textAlign: 'center' }}>
-            <div style={{ fontSize: 30, fontWeight: 700, color: GOLD, fontVariantNumeric: 'tabular-nums' }}>{fmtCountdown(left)}</div>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>QR นี้ใช้ได้ครั้งเดียว หมดอายุใน 2 นาที</div>
-            <div style={{ height: 6, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.08)', marginTop: 8, overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${(left / CODE_SECONDS) * 100}%`, backgroundColor: GOLD, transition: 'width .5s linear' }} />
+            <div style={{ fontSize: 30, fontWeight: 700, color: MAIN, fontVariantNumeric: 'tabular-nums' }}>{fmtCountdown(left)}</div>
+            <div style={{ fontSize: 13, color: 'var(--site-sec)' }}>QR นี้ใช้ได้ครั้งเดียว หมดอายุใน 2 นาที</div>
+            <div style={{ height: 6, borderRadius: 99, backgroundColor: 'var(--site-raised)', marginTop: 8, overflow: 'hidden' }}>
+              <div style={{ height: '100%', width: `${(left / CODE_SECONDS) * 100}%`, backgroundColor: MAIN, transition: 'width .5s linear' }} />
             </div>
           </div>
         </div>
@@ -135,18 +136,18 @@ export function ClockResult({ label, result, byPhone, busy, onAgain, onHome }: {
       <div style={{ width: '100%', maxWidth: 560, textAlign: 'center', backgroundColor: CARD_BG, border: `1px solid ${LINE}`, borderRadius: 18, padding: 'clamp(28px, 6vw, 44px) clamp(20px, 5vw, 40px)' }}>
         <ResultIcon ok={!!ok} />
         <h1 style={{ fontSize: 28, lineHeight: 1.35, fontWeight: 700, margin: 0 }}>{title}</h1>
-        <p style={{ margin: '8px 0 0', fontSize: 16, color: 'rgba(255,255,255,0.6)' }}>{label}</p>
+        <p style={{ margin: '8px 0 0', fontSize: 16, color: 'var(--site-sec)' }}>{label}</p>
         {ok ? (
           <>
             <div style={{ marginTop: 24, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
               {facts.map(([value, what]) => (
-                <div key={what} style={{ backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 10, padding: '12px 8px' }}>
+                <div key={what} style={{ backgroundColor: 'var(--site-raised)', borderRadius: 10, padding: '12px 8px' }}>
                   <b style={{ display: 'block', fontSize: 20 }}>{value}</b>
-                  <small style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>{what}</small>
+                  <small style={{ fontSize: 12, color: 'var(--site-sec)' }}>{what}</small>
                 </div>
               ))}
             </div>
-            <p style={{ margin: '22px 0 0', fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>{byPhone && 'ยืนยันด้วยมือถือ · '}กลับหน้าแรกใน {left} วินาที</p>
+            <p style={{ margin: '22px 0 0', fontSize: 13, color: 'var(--site-sec)' }}>{byPhone && 'ยืนยันด้วยมือถือ · '}กลับหน้าแรกใน {left} วินาที</p>
           </>
         ) : (
           <>

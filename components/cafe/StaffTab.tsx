@@ -7,14 +7,8 @@ import { cameraErrorText } from '@/lib/camera-error'
 import { ClockProofs } from '@/components/staff/ClockProofs'
 import { useShop } from '@/lib/use-shop'
 import { MoneyInput } from '@/components/MoneyInput'
-import { INPUT_BORDER,
-  GOLD, BLACK, CARD, BORDER, RED, GREEN, ORANGE,
-  StaffMember, StaffToday, StaffAnalytics, LeaveRequest, StaffForm,
-  Badge, LoadingSpinner, staffListError,
-  inputStyle, btnStyle,
-  emptyStaffForm,
-  dayISO, todayISO,
-} from '@/components/cafe/shared'
+import { BAD, CARD, CTL, LINE, MAIN, OK, WARN, tint } from '@/lib/site-colors'
+import { StaffMember, StaffToday, StaffAnalytics, LeaveRequest, StaffForm, Badge, LoadingSpinner, staffListError, inputStyle, btnStyle, emptyStaffForm, dayISO, todayISO } from '@/components/cafe/shared'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -57,23 +51,23 @@ function StaffAvatar({ name, avatarUrl, size = 40 }: { name: string; avatarUrl: 
   const ini = name.split(' ').map(w => w[0] ?? '').join('').slice(0, 2).toUpperCase()
   return (
     <div style={{ width: size, height: size, borderRadius: '50%', flexShrink: 0, overflow: 'hidden',
-      backgroundColor: `${GOLD}22`, border: `2px solid ${BORDER}`,
+      backgroundColor: tint(MAIN, 13), border: `2px solid ${LINE}`,
       display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       {avatarUrl && !err
         ? <img src={avatarUrl} alt={name} width={size} height={size}
             style={{ width: size, height: size, objectFit: 'cover' }}
             onError={() => setErr(true)} />
-        : <span style={{ fontSize: size * 0.35, fontWeight: 700, color: GOLD }}>{ini}</span>
+        : <span style={{ fontSize: size * 0.35, fontWeight: 700, color: MAIN }}>{ini}</span>
       }
     </div>
   )
 }
 
 function staffStatusColor(s: string): string {
-  if (s === 'present') return GREEN
-  if (s === 'late')    return ORANGE
-  if (s === 'absent')  return RED
-  return 'rgba(255,255,255,0.55)'
+  if (s === 'present') return OK
+  if (s === 'late')    return WARN
+  if (s === 'absent')  return BAD
+  return 'var(--site-sec)'
 }
 
 function staffStatusLabel(s: string): string {
@@ -118,41 +112,41 @@ function StaffTodayView() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
         {[
-          { label: 'มาทำงาน',  value: present,  color: GREEN },
-          { label: 'ตรงเวลา',  value: onTime,   color: GOLD },
-          { label: 'ยังไม่ลงเวลา', value: notYet, color: 'rgba(255,255,255,0.6)' },
+          { label: 'มาทำงาน',  value: present,  color: OK },
+          { label: 'ตรงเวลา',  value: onTime,   color: MAIN },
+          { label: 'ยังไม่ลงเวลา', value: notYet, color: 'var(--site-sec)' },
         ].map(k => (
-          <div key={k.label} style={{ backgroundColor: CARD, borderRadius: 12, padding: '16px 18px', border: `1px solid ${BORDER}` }}>
+          <div key={k.label} style={{ backgroundColor: CARD, borderRadius: 12, padding: '16px 18px', border: `1px solid ${LINE}` }}>
             <div style={{ fontSize: 28, fontWeight: 800, color: k.color }}>{k.value}</div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>{k.label}</div>
+            <div style={{ fontSize: 11, color: 'var(--site-sec)', marginTop: 2 }}>{k.label}</div>
           </div>
         ))}
       </div>
 
       {loading ? (
-        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>กำลังโหลด...</div>
+        <div style={{ color: 'var(--site-sec)', fontSize: 13 }}>กำลังโหลด...</div>
       ) : loadErr ? (
-        <div role="alert" style={{ padding: 16, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontSize: 13 }}>{loadErr}</div>
+        <div role="alert" style={{ padding: 16, borderRadius: 10, border: `1px solid ${tint(BAD, 27)}`, backgroundColor: tint(BAD, 6), color: BAD, fontSize: 13 }}>{loadErr}</div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {rows.map(r => (
             <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px',
-              backgroundColor: CARD, borderRadius: 10, border: `1px solid ${BORDER}` }}>
+              backgroundColor: CARD, borderRadius: 10, border: `1px solid ${LINE}` }}>
               <StaffAvatar name={r.name} avatarUrl={r.photo_url} size={40} />
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 14, fontWeight: 600 }}>{r.name}{r.name_th ? ` · ${r.name_th}` : ''}</div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 1 }}>
+                <div style={{ fontSize: 11, color: 'var(--site-sec)', marginTop: 1 }}>
                   {r.clock_in ? `เข้า ${new Date(r.clock_in).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}` : 'ยังไม่ลงชื่อ'}
                   {r.clock_out ? ` · ออก ${new Date(r.clock_out).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}` : ''}
                 </div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                 <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99,
-                  color: staffStatusColor(todayState(r)), backgroundColor: `${staffStatusColor(todayState(r))}18` }}>
+                  color: staffStatusColor(todayState(r)), backgroundColor: tint(staffStatusColor(todayState(r)), 9) }}>
                   {staffStatusLabel(todayState(r))}
                 </span>
                 {r.late_minutes && r.late_minutes > 0
-                  ? <span style={{ fontSize: 10, color: ORANGE }}>สาย {r.late_minutes} นาที</span>
+                  ? <span style={{ fontSize: 10, color: WARN }}>สาย {r.late_minutes} นาที</span>
                   : null}
               </div>
             </div>
@@ -178,32 +172,32 @@ function StaffPerfView() {
     })
   }, [])
 
-  if (loading) return <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>กำลังโหลด...</div>
-  if (loadErr) return <div role="alert" style={{ padding: 16, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontSize: 13 }}>{loadErr}</div>
+  if (loading) return <div style={{ color: 'var(--site-sec)', fontSize: 13 }}>กำลังโหลด...</div>
+  if (loadErr) return <div role="alert" style={{ padding: 16, borderRadius: 10, border: `1px solid ${tint(BAD, 27)}`, backgroundColor: tint(BAD, 6), color: BAD, fontSize: 13 }}>{loadErr}</div>
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 4 }}>ตรงเวลาและชั่วโมงงาน 30 วันล่าสุด</div>
+      <div style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 4 }}>ตรงเวลาและชั่วโมงงาน 30 วันล่าสุด</div>
       {rows.map((r, i) => (
         <div key={r.staff_id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px',
-          backgroundColor: CARD, borderRadius: 12, border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 18, fontWeight: 800, color: 'rgba(255,255,255,0.55)', width: 28 }}>#{i + 1}</div>
+          backgroundColor: CARD, borderRadius: 12, border: `1px solid ${LINE}` }}>
+          <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--site-sec)', width: 28 }}>#{i + 1}</div>
           <StaffAvatar name={r.name} avatarUrl={r.photo_url} size={40} />
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 14, fontWeight: 600 }}>{r.name}</div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>
+            <div style={{ fontSize: 11, color: 'var(--site-sec)', marginTop: 2 }}>
               {r.days_present} วัน · {r.total_hours.toFixed(0)} ชม. · {r.total_orders} บิล
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: 16, fontWeight: 700, color: r.days_present === 0 ? 'rgba(255,255,255,0.55)' : r.punctuality_pct >= 90 ? GREEN : r.punctuality_pct >= 70 ? GOLD : RED }}>
+            <div style={{ fontSize: 16, fontWeight: 700, color: r.days_present === 0 ? 'var(--site-sec)' : r.punctuality_pct >= 90 ? OK : r.punctuality_pct >= 70 ? MAIN : BAD }}>
               {r.days_present === 0 ? '—' : `${r.punctuality_pct.toFixed(0)}%`}
             </div>
-            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)' }}>ตรงเวลา</div>
+            <div style={{ fontSize: 10, color: 'var(--site-sec)' }}>ตรงเวลา</div>
           </div>
         </div>
       ))}
-      {rows.length === 0 && <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>ไม่มีข้อมูล</div>}
+      {rows.length === 0 && <div style={{ color: 'var(--site-sec)', fontSize: 13 }}>ไม่มีข้อมูล</div>}
     </div>
   )
 }
@@ -317,29 +311,29 @@ function FaceEnrollModal({ staff, onClose, onSaved }: { staff: StaffMember; onCl
     <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.85)', zIndex: 9999,
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}@keyframes fadeIn{from{opacity:0}to{opacity:1}}`}</style>
-      <div style={{ backgroundColor: CARD, borderRadius: 16, border: `1px solid ${BORDER}`, padding: 24, width: '100%', maxWidth: 400 }}>
+      <div style={{ backgroundColor: CARD, borderRadius: 16, border: `1px solid ${LINE}`, padding: 24, width: '100%', maxWidth: 400 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
           <div>
             <div style={{ fontSize: 16, fontWeight: 700 }}>ถ่ายรูปพนักงาน</div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>{staff.name}{staff.name_th ? ` · ${staff.name_th}` : ''}</div>
+            <div style={{ fontSize: 12, color: 'var(--site-sec)', marginTop: 2 }}>{staff.name}{staff.name_th ? ` · ${staff.name_th}` : ''}</div>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 22, lineHeight: 1 }}>×</button>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--site-sec)', cursor: 'pointer', fontSize: 22, lineHeight: 1 }}>×</button>
         </div>
 
         {status === 'idle' && (
-          <div style={{ textAlign: 'center', padding: '40px 0', color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>กำลังเปิดกล้อง...</div>
+          <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--site-sec)', fontSize: 13 }}>กำลังเปิดกล้อง...</div>
         )}
         {status === 'saved' && (
           <div style={{ textAlign: 'center', padding: '40px 0' }}>
             <div style={{ fontSize: 52, marginBottom: 12 }}>✅</div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: GREEN }}>บันทึกรูปถ่าย + ใบหน้าแล้ว</div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: OK }}>บันทึกรูปถ่าย + ใบหน้าแล้ว</div>
           </div>
         )}
         {status === 'error' && (
           <div style={{ textAlign: 'center', padding: '40px 0' }}>
-            <div style={{ color: RED, fontSize: 13, lineHeight: 1.5 }}>{errMsg || 'เกิดข้อผิดพลาด'}</div>
+            <div style={{ color: BAD, fontSize: 13, lineHeight: 1.5 }}>{errMsg || 'เกิดข้อผิดพลาด'}</div>
             <button onClick={() => { setErrMsg(''); void openCamera() }}
-              style={{ marginTop: 14, padding: '8px 22px', borderRadius: 8, border: `1px solid ${GOLD}44`, backgroundColor: `${GOLD}10`, color: GOLD, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+              style={{ marginTop: 14, padding: '8px 22px', borderRadius: 8, border: `1px solid ${tint(MAIN, 27)}`, backgroundColor: tint(MAIN, 6), color: MAIN, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
               ลองใหม่
             </button>
           </div>
@@ -348,12 +342,12 @@ function FaceEnrollModal({ staff, onClose, onSaved }: { staff: StaffMember; onCl
 
         {status === 'live' && (
           <>
-            <div style={{ borderRadius: 10, overflow: 'hidden', marginBottom: 14, backgroundColor: '#000' }}>
+            <div style={{ borderRadius: 10, overflow: 'hidden', marginBottom: 14, backgroundColor: 'var(--site-bg)' }}>
               <video ref={setVideoRef} autoPlay playsInline muted
                 style={{ width: '100%', display: 'block', maxHeight: 260, objectFit: 'cover' }} />
             </div>
             <button onClick={shoot}
-              style={{ width: '100%', padding: 13, borderRadius: 10, border: 'none', fontWeight: 700, fontSize: 14, cursor: 'pointer', backgroundColor: GOLD, color: BLACK }}>
+              style={{ width: '100%', padding: 13, borderRadius: 10, border: 'none', fontWeight: 700, fontSize: 14, cursor: 'pointer', backgroundColor: MAIN, color: '#fff' }}>
               📷 ถ่ายรูป
             </button>
           </>
@@ -362,19 +356,19 @@ function FaceEnrollModal({ staff, onClose, onSaved }: { staff: StaffMember; onCl
           <>
             {preview && <img src={preview} alt="รูปหน้าที่ถ่าย" style={{ width: '100%', borderRadius: 10, marginBottom: 14, maxHeight: 260, objectFit: 'cover' }} />}
             {saveStep && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 8, backgroundColor: `${GOLD}12`, marginBottom: 8 }}>
-                <span style={{ display: 'inline-block', width: 14, height: 14, border: `2px solid ${GOLD}`, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin .8s linear infinite', flexShrink: 0 }} />
-                <span style={{ fontSize: 13, color: GOLD, fontWeight: 600 }}>{saveStep}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 8, backgroundColor: tint(MAIN, 7), marginBottom: 8 }}>
+                <span style={{ display: 'inline-block', width: 14, height: 14, border: `2px solid ${MAIN}`, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin .8s linear infinite', flexShrink: 0 }} />
+                <span style={{ fontSize: 13, color: MAIN, fontWeight: 600 }}>{saveStep}</span>
               </div>
             )}
-            {errMsg && <div style={{ color: RED, fontSize: 12, textAlign: 'center', marginBottom: 8 }}>{errMsg}</div>}
+            {errMsg && <div style={{ color: BAD, fontSize: 12, textAlign: 'center', marginBottom: 8 }}>{errMsg}</div>}
             <div style={{ display: 'flex', gap: 10 }}>
               <button onClick={retake} disabled={status === 'saving'}
-                style={{ flex: 1, padding: 12, borderRadius: 10, border: `1px solid ${BORDER}`, background: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 13 }}>
+                style={{ flex: 1, padding: 12, borderRadius: 10, border: `1px solid ${LINE}`, background: 'none', color: 'var(--site-sec)', cursor: 'pointer', fontSize: 13 }}>
                 ถ่ายใหม่
               </button>
               <button onClick={() => void save()} disabled={status === 'saving'}
-                style={{ flex: 2, padding: 12, borderRadius: 10, border: 'none', fontWeight: 700, fontSize: 14, cursor: status === 'saving' ? 'not-allowed' : 'pointer', backgroundColor: GOLD, color: BLACK, opacity: status === 'saving' ? 0.7 : 1 }}>
+                style={{ flex: 2, padding: 12, borderRadius: 10, border: 'none', fontWeight: 700, fontSize: 14, cursor: status === 'saving' ? 'not-allowed' : 'pointer', backgroundColor: MAIN, color: '#fff', opacity: status === 'saving' ? 0.7 : 1 }}>
                 {status === 'saving' ? '...' : 'บันทึกรูปถ่าย + ใบหน้า'}
               </button>
             </div>
@@ -531,12 +525,12 @@ function LeavesView() {
   }
 
   const leaveLabel = (t: string) => t === 'sick' ? 'ลาป่วย' : t === 'personal' ? 'ลากิจ' : t === 'vacation' ? 'ลาพักร้อน' : t
-  const statusColor = (s: string) => s === 'approved' ? GREEN : s === 'rejected' ? RED : GOLD
+  const statusColor = (s: string) => s === 'approved' ? OK : s === 'rejected' ? BAD : MAIN
   const statusLabel = (s: string) => s === 'approved' ? 'อนุมัติแล้ว' : s === 'rejected' ? 'ปฏิเสธแล้ว' : 'รอดำเนินการ'
-  const cardBorder = (s: string) => s === 'pending' ? GOLD + '44' : s === 'approved' ? GREEN + '33' : s === 'rejected' ? RED + '22' : BORDER
+  const cardBorder = (s: string) => s === 'pending' ? tint(MAIN, 27) : s === 'approved' ? tint(OK, 20) : s === 'rejected' ? tint(BAD, 13) : LINE
 
   if (noTable) return (
-    <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>
+    <div style={{ padding: 40, textAlign: 'center', color: 'var(--site-sec)', fontSize: 14 }}>
       ยังไม่มีตาราง leave_requests — กรุณา run SQL migration ก่อน
     </div>
   )
@@ -546,31 +540,31 @@ function LeavesView() {
       {/* New request modal */}
       {showModal && (
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 20 }}>
-          <div style={{ backgroundColor: '#1a1a1a', borderRadius: 16, padding: 28, width: '100%', maxWidth: 480, border: `1px solid ${BORDER}` }}>
-            <div style={{ fontSize: 16, fontWeight: 700, color: '#fff', marginBottom: 20 }}>+ ขอลาใหม่</div>
+          <div style={{ backgroundColor: 'var(--site-card)', borderRadius: 16, padding: 28, width: '100%', maxWidth: 480, border: `1px solid ${LINE}` }}>
+            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--site-text)', marginBottom: 20 }}>+ ขอลาใหม่</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
-                <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 6, display: 'block' }}>พนักงาน *</label>
+                <label style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 6, display: 'block' }}>พนักงาน *</label>
                 <select aria-label="พนักงาน" value={form.staff_id} onChange={e => setForm(f => ({ ...f, staff_id: e.target.value }))}
-                  style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${INPUT_BORDER}`, backgroundColor: '#111', color: '#fff', fontSize: 14 }}>
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${CTL}`, backgroundColor: 'var(--site-card)', color: 'var(--site-text)', fontSize: 14 }}>
                   <option value="">เลือกพนักงาน</option>
                   {staffList.filter(s => s.is_active).map(s => (
                     <option key={s.id} value={s.id}>{s.name}{s.name_th ? ` (${s.name_th})` : ''}</option>
                   ))}
                 </select>
-                {staffErr && <div role="alert" style={{ fontSize: 12, color: RED, marginTop: 6 }}>{staffErr}</div>}
+                {staffErr && <div role="alert" style={{ fontSize: 12, color: BAD, marginTop: 6 }}>{staffErr}</div>}
                 {!staffErr && !staffList.some(s => s.is_active) && (
-                  <div style={{ fontSize: 12, color: ORANGE, marginTop: 6 }}>
+                  <div style={{ fontSize: 12, color: WARN, marginTop: 6 }}>
                     ยังไม่มีพนักงานที่สถานะ &ldquo;ทำงาน&rdquo; ({staffList.length} คนในรายชื่อปิดใช้งานอยู่) เปิดใช้งานหรือเพิ่มพนักงานที่แท็บ 📋 รายชื่อ
                   </div>
                 )}
               </div>
               <div>
-                <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 6, display: 'block' }}>ประเภทการลา *</label>
+                <label style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 6, display: 'block' }}>ประเภทการลา *</label>
                 <div style={{ display: 'flex', gap: 8 }}>
                   {(['sick', 'personal', 'vacation'] as const).map(t => (
                     <button key={t} onClick={() => setForm(f => ({ ...f, leave_type: t }))}
-                      style={{ flex: 1, padding: '9px 4px', borderRadius: 8, border: `1px solid ${form.leave_type === t ? GOLD : BORDER}`, backgroundColor: form.leave_type === t ? GOLD + '18' : 'transparent', color: form.leave_type === t ? GOLD : 'rgba(255,255,255,0.55)', fontSize: 13, cursor: 'pointer', fontWeight: form.leave_type === t ? 700 : 400 }}>
+                      style={{ flex: 1, padding: '9px 4px', borderRadius: 8, border: `1px solid ${form.leave_type === t ? MAIN : LINE}`, backgroundColor: form.leave_type === t ? tint(MAIN, 9) : 'transparent', color: form.leave_type === t ? MAIN : 'var(--site-sec)', fontSize: 13, cursor: 'pointer', fontWeight: form.leave_type === t ? 700 : 400 }}>
                       {leaveLabel(t)}
                     </button>
                   ))}
@@ -578,33 +572,33 @@ function LeavesView() {
               </div>
               <div style={{ display: 'flex', gap: 10 }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 6, display: 'block' }}>วันที่เริ่ม *</label>
+                  <label style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 6, display: 'block' }}>วันที่เริ่ม *</label>
                   <input aria-label="วันที่เริ่ม" type="date" value={form.start_date} onChange={e => setForm(f => ({ ...f, start_date: e.target.value }))}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${INPUT_BORDER}`, backgroundColor: '#111', color: '#fff', fontSize: 14, boxSizing: 'border-box' }} />
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${CTL}`, backgroundColor: 'var(--site-card)', color: 'var(--site-text)', fontSize: 14, boxSizing: 'border-box' }} />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 6, display: 'block' }}>วันที่สิ้นสุด *</label>
+                  <label style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 6, display: 'block' }}>วันที่สิ้นสุด *</label>
                   <input aria-label="วันที่สิ้นสุด" type="date" value={form.end_date} onChange={e => setForm(f => ({ ...f, end_date: e.target.value }))} min={form.start_date}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${INPUT_BORDER}`, backgroundColor: '#111', color: '#fff', fontSize: 14, boxSizing: 'border-box' }} />
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${CTL}`, backgroundColor: 'var(--site-card)', color: 'var(--site-text)', fontSize: 14, boxSizing: 'border-box' }} />
                 </div>
               </div>
               {form.start_date && form.end_date && form.end_date >= form.start_date && (
-                <div style={{ fontSize: 12, color: GOLD }}>รวม {daysBetween(form.start_date, form.end_date)} วัน</div>
+                <div style={{ fontSize: 12, color: MAIN }}>รวม {daysBetween(form.start_date, form.end_date)} วัน</div>
               )}
               <div>
-                <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 6, display: 'block' }}>เหตุผล</label>
+                <label style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 6, display: 'block' }}>เหตุผล</label>
                 <textarea aria-label="เหตุผล" value={form.reason} onChange={e => setForm(f => ({ ...f, reason: e.target.value }))}
                   rows={3} placeholder="ระบุเหตุผล (ถ้ามี)"
-                  style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${INPUT_BORDER}`, backgroundColor: '#111', color: '#fff', fontSize: 14, resize: 'vertical', boxSizing: 'border-box' }} />
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${CTL}`, backgroundColor: 'var(--site-card)', color: 'var(--site-text)', fontSize: 14, resize: 'vertical', boxSizing: 'border-box' }} />
               </div>
-              {formErr && <div style={{ fontSize: 12, color: RED }}>{formErr}</div>}
+              {formErr && <div style={{ fontSize: 12, color: BAD }}>{formErr}</div>}
               <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
                 <button onClick={() => void submitRequest()} disabled={submitting}
-                  style={{ flex: 1, padding: '12px', borderRadius: 9, border: 'none', backgroundColor: GOLD, color: '#000', fontWeight: 700, fontSize: 14, cursor: 'pointer', opacity: submitting ? 0.6 : 1 }}>
+                  style={{ flex: 1, padding: '12px', borderRadius: 9, border: 'none', backgroundColor: MAIN, color: '#fff', fontWeight: 700, fontSize: 14, cursor: 'pointer', opacity: submitting ? 0.6 : 1 }}>
                   {submitting ? 'กำลังบันทึก...' : 'ส่งคำขอลา'}
                 </button>
                 <button onClick={() => { setShowModal(false); setFormErr('') }}
-                  style={{ padding: '12px 20px', borderRadius: 9, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.55)', fontSize: 14, cursor: 'pointer' }}>
+                  style={{ padding: '12px 20px', borderRadius: 9, border: `1px solid ${LINE}`, backgroundColor: 'transparent', color: 'var(--site-sec)', fontSize: 14, cursor: 'pointer' }}>
                   ยกเลิก
                 </button>
               </div>
@@ -615,45 +609,45 @@ function LeavesView() {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>
+          <span style={{ fontSize: 12, color: 'var(--site-sec)' }}>
             คำขอลาทั้งหมด {leaves.length} รายการ · รอดำเนินการ {leaves.filter(l => l.status === 'pending').length} รายการ
           </span>
           <button onClick={() => setShowModal(true)}
-            style={{ padding: '8px 18px', borderRadius: 8, border: 'none', backgroundColor: GOLD, color: '#000', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+            style={{ padding: '8px 18px', borderRadius: 8, border: 'none', backgroundColor: MAIN, color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
             + ขอลาใหม่
           </button>
         </div>
-        {notifyErr && <div role="alert" style={{ fontSize: 12, color: ORANGE }}>{notifyErr}</div>}
-        {actErr && <div role="alert" style={{ fontSize: 12, color: RED }}>{actErr}</div>}
+        {notifyErr && <div role="alert" style={{ fontSize: 12, color: WARN }}>{notifyErr}</div>}
+        {actErr && <div role="alert" style={{ fontSize: 12, color: BAD }}>{actErr}</div>}
 
         {loading ? <LoadingSpinner /> : loadErr ? (
-          <div role="alert" style={{ padding: 16, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontSize: 13 }}>{loadErr}</div>
+          <div role="alert" style={{ padding: 16, borderRadius: 10, border: `1px solid ${tint(BAD, 27)}`, backgroundColor: tint(BAD, 6), color: BAD, fontSize: 13 }}>{loadErr}</div>
         ) : leaves.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: 60, color: 'rgba(255,255,255,0.55)' }}>ไม่มีคำขอลา</div>
+          <div style={{ textAlign: 'center', padding: 60, color: 'var(--site-sec)' }}>ไม่มีคำขอลา</div>
         ) : (
           leaves.map(lv => (
             <div key={lv.id} style={{ padding: '16px 18px', borderRadius: 12, backgroundColor: CARD, border: `1px solid ${cardBorder(lv.status)}`, display: 'flex', gap: 16, alignItems: 'center' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 5, flexWrap: 'wrap' }}>
                   <span style={{ fontWeight: 700, fontSize: 14 }}>{lv.staff?.name ?? lv.staff_id.slice(0, 8)}</span>
-                  <Badge label={leaveLabel(lv.leave_type)} bg={GOLD + '18'} color={GOLD} />
-                  <Badge label={statusLabel(lv.status)} bg={statusColor(lv.status) + '18'} color={statusColor(lv.status)} />
-                  <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>{daysBetween(lv.start_date, lv.end_date)} วัน</span>
+                  <Badge label={leaveLabel(lv.leave_type)} bg={tint(MAIN, 9)} color={MAIN} />
+                  <Badge label={statusLabel(lv.status)} bg={tint(statusColor(lv.status), 9)} color={statusColor(lv.status)} />
+                  <span style={{ fontSize: 11, color: 'var(--site-sec)' }}>{daysBetween(lv.start_date, lv.end_date)} วัน</span>
                 </div>
-                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>
+                <div style={{ fontSize: 12, color: 'var(--site-sec)' }}>
                   {lv.start_date} → {lv.end_date}
-                  {lv.reason && <span style={{ marginLeft: 10, color: 'rgba(255,255,255,0.55)' }}>· {lv.reason}</span>}
-                  <span style={{ marginLeft: 10, color: 'rgba(255,255,255,0.55)', fontSize: 11 }}>{new Date(lv.created_at).toLocaleDateString('th-TH')}</span>
+                  {lv.reason && <span style={{ marginLeft: 10, color: 'var(--site-sec)' }}>· {lv.reason}</span>}
+                  <span style={{ marginLeft: 10, color: 'var(--site-sec)', fontSize: 11 }}>{new Date(lv.created_at).toLocaleDateString('th-TH')}</span>
                 </div>
               </div>
               {lv.status === 'pending' && (
                 <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
                   <button onClick={() => void approve(lv)} disabled={actingId === lv.id}
-                    style={{ padding: '7px 16px', borderRadius: 7, border: 'none', backgroundColor: GREEN, color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer', opacity: actingId === lv.id ? 0.6 : 1 }}>
+                    style={{ padding: '7px 16px', borderRadius: 7, border: 'none', backgroundColor: OK, color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer', opacity: actingId === lv.id ? 0.6 : 1 }}>
                     อนุมัติ
                   </button>
                   <button onClick={() => void reject(lv.id)} disabled={actingId === lv.id}
-                    style={{ padding: '7px 14px', borderRadius: 7, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontWeight: 600, fontSize: 12, cursor: 'pointer', opacity: actingId === lv.id ? 0.6 : 1 }}>
+                    style={{ padding: '7px 14px', borderRadius: 7, border: `1px solid ${tint(BAD, 27)}`, backgroundColor: tint(BAD, 6), color: BAD, fontWeight: 600, fontSize: 12, cursor: 'pointer', opacity: actingId === lv.id ? 0.6 : 1 }}>
                     ปฏิเสธ
                   </button>
                 </div>
@@ -706,11 +700,11 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
   useEffect(() => { void load() }, [load])
 
   function cardBarColor(s: StaffWithRole, t: StaffToday | undefined): string {
-    if (!s.is_active) return RED
-    if (!t) return '#f0a500'
-    if (t.today_status === 'present') return GREEN
-    if (t.today_status === 'late')    return ORANGE
-    return '#f0a500'
+    if (!s.is_active) return BAD
+    if (!t) return 'var(--site-warn)'
+    if (t.today_status === 'present') return OK
+    if (t.today_status === 'late')    return WARN
+    return 'var(--site-warn)'
   }
 
   function renderCard(s: StaffWithRole) {
@@ -720,11 +714,11 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
     const pEntry = perfMap[s.id]
 
     let statusBadgeLabel = staffStatusLabel('none')
-    let statusBadgeColor = 'rgba(255,255,255,0.55)'
+    let statusBadgeColor = 'var(--site-sec)'
     const lateBy = s.is_active && t && todayState(t) === 'late' && t.late_minutes ? ` ${t.late_minutes} นาที` : ''
     if (!s.is_active) {
       statusBadgeLabel = 'ปิดใช้งาน'
-      statusBadgeColor = RED
+      statusBadgeColor = BAD
     } else if (t) {
       statusBadgeLabel = staffStatusLabel(todayState(t))
       statusBadgeColor = staffStatusColor(todayState(t))
@@ -737,7 +731,7 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
         style={{
           backgroundColor: CARD,
           borderRadius: 12,
-          border: `1px solid ${BORDER}`,
+          border: `1px solid ${LINE}`,
           padding: '14px 14px 14px 0',
           display: 'flex',
           alignItems: 'center',
@@ -765,19 +759,19 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
             <div style={{ marginTop: 4, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{
                 fontSize: 10, padding: '2px 7px', borderRadius: 99,
-                backgroundColor: `${GOLD}18`, color: GOLD, fontWeight: 600,
+                backgroundColor: tint(MAIN, 9), color: MAIN, fontWeight: 600,
               }}>
                 {roleLabel(s.role)}
               </span>
               <span style={{
                 fontSize: 10, padding: '2px 7px', borderRadius: 99,
-                color: statusBadgeColor, backgroundColor: `${statusBadgeColor}18`,
+                color: statusBadgeColor, backgroundColor: tint(statusBadgeColor, 9),
               }}>
                 {statusBadgeLabel}{lateBy}
               </span>
             </div>
             {t?.clock_in && (
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', marginTop: 4 }}>
+              <div style={{ fontSize: 10, color: 'var(--site-sec)', marginTop: 4 }}>
                 เข้า {new Date(t.clock_in).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}
               </div>
             )}
@@ -787,7 +781,7 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
         <div style={{
           width: '100%', paddingLeft: 18, paddingRight: 4,
           display: 'flex', alignItems: 'center', gap: 8,
-          fontSize: 11, color: 'rgba(255,255,255,0.55)',
+          fontSize: 11, color: 'var(--site-sec)',
         }}>
           {pEntry && pEntry.days_present > 0
             ? <span>30 วันล่าสุด มา {pEntry.days_present} วัน · ตรงเวลา {pEntry.punctuality_pct.toFixed(0)}%</span>
@@ -798,14 +792,14 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
   }
 
   if (loading) return <LoadingSpinner />
-  if (listErr) return <div role="alert" style={{ padding: 16, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontSize: 13 }}>{listErr}</div>
+  if (listErr) return <div role="alert" style={{ padding: 16, borderRadius: 10, border: `1px solid ${tint(BAD, 27)}`, backgroundColor: tint(BAD, 6), color: BAD, fontSize: 13 }}>{listErr}</div>
 
   const activeStaff   = staffList.filter(s => s.is_active)
   const inactiveStaff = staffList.filter(s => !s.is_active)
 
   return (
     <div>
-      {sideErr && <div role="alert" style={{ fontSize: 12, color: ORANGE, marginBottom: 12 }}>{sideErr}</div>}
+      {sideErr && <div role="alert" style={{ fontSize: 12, color: WARN, marginBottom: 12 }}>{sideErr}</div>}
       {/* Active staff */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12, marginBottom: 16 }}>
         {activeStaff.map(s => renderCard(s))}
@@ -818,8 +812,8 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
             onClick={() => setInactiveExpanded(e => !e)}
             style={{
               width: '100%', padding: '10px 14px', borderRadius: 10,
-              border: `1px solid ${RED}22`, background: `${RED}06`,
-              color: 'rgba(255,255,255,0.55)', fontWeight: 600, fontSize: 13,
+              border: `1px solid ${tint(BAD, 13)}`, background: tint(BAD, 2),
+              color: 'var(--site-sec)', fontWeight: 600, fontSize: 13,
               cursor: 'pointer', textAlign: 'left', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
             }}
           >
@@ -838,8 +832,8 @@ function StaffCardGrid({ onProfile }: { onProfile: (s: StaffWithRole) => void })
         href={EMPLOYEES_PAGE}
         style={{
           display: 'block', textAlign: 'center', padding: '12px 0', borderRadius: 10,
-          border: `1px dashed ${GOLD}55`, textDecoration: 'none',
-          color: GOLD, fontWeight: 600, fontSize: 14,
+          border: `1px dashed ${tint(MAIN, 33)}`, textDecoration: 'none',
+          color: MAIN, fontWeight: 600, fontSize: 14,
         }}
       >
         + เพิ่มพนักงาน / เปลี่ยน PIN →
@@ -980,7 +974,7 @@ function StaffProfileView({
   const fieldStyle: React.CSSProperties = {
     ...inputStyle, fontSize: 13,
   }
-  const labelSt: React.CSSProperties = { fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 4 }
+  const labelSt: React.CSSProperties = { fontSize: 11, color: 'var(--site-sec)', marginBottom: 4 }
 
   const salaryTypeLabel = (t: string | null) =>
     t === 'daily' ? 'รายวัน' : t === 'hourly' ? 'รายชั่วโมง' : 'รายเดือน'
@@ -1001,38 +995,38 @@ function StaffProfileView({
         <StaffAvatar name={staff.name} avatarUrl={staff.avatar_url ?? staff.photo_url} size={80} />
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 20, fontWeight: 800 }}>{staff.name}</div>
-          {staff.name_th && <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>{staff.name_th}</div>}
+          {staff.name_th && <div style={{ fontSize: 13, color: 'var(--site-sec)', marginTop: 2 }}>{staff.name_th}</div>}
           <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Badge label={roleLabel(staff.role)} bg={`${GOLD}18`} color={GOLD} />
+            <Badge label={roleLabel(staff.role)} bg={tint(MAIN, 9)} color={MAIN} />
             {staff.is_active
-              ? <Badge label="ใช้งาน" bg={`${GREEN}18`} color={GREEN} />
-              : <Badge label="ปิดใช้งาน" bg={`${RED}18`} color={RED} />
+              ? <Badge label="ใช้งาน" bg={tint(OK, 9)} color={OK} />
+              : <Badge label="ปิดใช้งาน" bg={tint(BAD, 9)} color={BAD} />
             }
           </div>
           {staff.start_date && (
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 6 }}>
+            <div style={{ fontSize: 11, color: 'var(--site-sec)', marginTop: 6 }}>
               เริ่มงาน {new Date(staff.start_date).toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: 'numeric' })}
             </div>
           )}
         </div>
       </div>
 
-      {loadErr && <div role="alert" style={{ padding: 12, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontSize: 13 }}>{loadErr}</div>}
+      {loadErr && <div role="alert" style={{ padding: 12, borderRadius: 10, border: `1px solid ${tint(BAD, 27)}`, backgroundColor: tint(BAD, 6), color: BAD, fontSize: 13 }}>{loadErr}</div>}
 
       {/* Stats grid */}
       {loadingPerf ? (
-        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>กำลังโหลดข้อมูล...</div>
+        <div style={{ color: 'var(--site-sec)', fontSize: 13 }}>กำลังโหลดข้อมูล...</div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
           {[
-            { label: 'วันที่มา',   value: perf?.days_present ?? '—',                color: GREEN },
-            { label: 'ตรงเวลา%',   value: perf && perf.days_present > 0 ? `${perf.punctuality_pct.toFixed(0)}%` : '—', color: GOLD },
-            { label: 'สายกี่ครั้ง', value: perf?.days_late ?? '—',                   color: ORANGE },
-            { label: 'ชั่วโมง',    value: perf ? perf.total_hours.toFixed(0) : '—', color: 'rgba(255,255,255,0.7)' },
+            { label: 'วันที่มา',   value: perf?.days_present ?? '—',                color: OK },
+            { label: 'ตรงเวลา%',   value: perf && perf.days_present > 0 ? `${perf.punctuality_pct.toFixed(0)}%` : '—', color: MAIN },
+            { label: 'สายกี่ครั้ง', value: perf?.days_late ?? '—',                   color: WARN },
+            { label: 'ชั่วโมง',    value: perf ? perf.total_hours.toFixed(0) : '—', color: 'var(--site-sec)' },
           ].map(k => (
-            <div key={k.label} style={{ backgroundColor: CARD, borderRadius: 10, padding: '12px 10px', border: `1px solid ${BORDER}`, textAlign: 'center' }}>
+            <div key={k.label} style={{ backgroundColor: CARD, borderRadius: 10, padding: '12px 10px', border: `1px solid ${LINE}`, textAlign: 'center' }}>
               <div style={{ fontSize: 20, fontWeight: 800, color: k.color }}>{String(k.value)}</div>
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', marginTop: 3 }}>{k.label}</div>
+              <div style={{ fontSize: 10, color: 'var(--site-sec)', marginTop: 3 }}>{k.label}</div>
             </div>
           ))}
         </div>
@@ -1040,40 +1034,40 @@ function StaffProfileView({
 
       {/* Salary: owner only (082 gives a manager NULL pay data) */}
       {isOwner && (
-        <div style={{ backgroundColor: CARD, borderRadius: 12, padding: '14px 16px', border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 6 }}>เงินเดือน</div>
+        <div style={{ backgroundColor: CARD, borderRadius: 12, padding: '14px 16px', border: `1px solid ${LINE}` }}>
+          <div style={{ fontSize: 11, color: 'var(--site-sec)', marginBottom: 6 }}>เงินเดือน</div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <span style={{ fontSize: 22, fontWeight: 800, color: GOLD }}>
+            <span style={{ fontSize: 22, fontWeight: 800, color: MAIN }}>
               {staff.salary ? new Intl.NumberFormat('lo-LA').format(staff.salary) : '—'} ₭
             </span>
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>{salaryTypeLabel(staff.salary_type)}</span>
+            <span style={{ fontSize: 12, color: 'var(--site-sec)' }}>{salaryTypeLabel(staff.salary_type)}</span>
           </div>
         </div>
       )}
 
       {/* Leave balance */}
       {!loadingPerf && (
-        <div style={{ backgroundColor: CARD, borderRadius: 12, padding: '14px 16px', border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 6 }}>วันลาคงเหลือ</div>
-          <div style={{ fontSize: 26, fontWeight: 800, color: GREEN }}>{leaveBalance ?? '—'}</div>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 3 }}>ใช้ไปแล้ว {leaveDaysUsed} / 30 วัน</div>
+        <div style={{ backgroundColor: CARD, borderRadius: 12, padding: '14px 16px', border: `1px solid ${LINE}` }}>
+          <div style={{ fontSize: 11, color: 'var(--site-sec)', marginBottom: 6 }}>วันลาคงเหลือ</div>
+          <div style={{ fontSize: 26, fontWeight: 800, color: OK }}>{leaveBalance ?? '—'}</div>
+          <div style={{ fontSize: 11, color: 'var(--site-sec)', marginTop: 3 }}>ใช้ไปแล้ว {leaveDaysUsed} / 30 วัน</div>
         </div>
       )}
 
       {/* Scheduled shifts this week */}
       {!loadingPerf && (
-        <div style={{ backgroundColor: CARD, borderRadius: 12, padding: '14px 16px', border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 8 }}>กะสัปดาห์นี้</div>
+        <div style={{ backgroundColor: CARD, borderRadius: 12, padding: '14px 16px', border: `1px solid ${LINE}` }}>
+          <div style={{ fontSize: 11, color: 'var(--site-sec)', marginBottom: 8 }}>กะสัปดาห์นี้</div>
           {weekShifts.length === 0 ? (
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>ไม่มีกะ</div>
+            <div style={{ fontSize: 13, color: 'var(--site-sec)' }}>ไม่มีกะ</div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {weekShifts.map((ws, idx) => (
                 <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', minWidth: 90 }}>
+                  <span style={{ fontSize: 12, color: 'var(--site-sec)', minWidth: 90 }}>
                     {new Date(ws.date + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'short', day: '2-digit', month: 'short' })}
                   </span>
-                  <span style={{ fontSize: 12, color: GOLD }}>{shiftLabel(ws.shift)}</span>
+                  <span style={{ fontSize: 12, color: MAIN }}>{shiftLabel(ws.shift)}</span>
                 </div>
               ))}
             </div>
@@ -1083,18 +1077,18 @@ function StaffProfileView({
 
       {/* Last 7 days attendance */}
       {attendance.length > 0 && (
-        <div style={{ backgroundColor: CARD, borderRadius: 12, padding: '14px 16px', border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 10 }}>การเข้างาน 7 วันล่าสุด</div>
+        <div style={{ backgroundColor: CARD, borderRadius: 12, padding: '14px 16px', border: `1px solid ${LINE}` }}>
+          <div style={{ fontSize: 11, color: 'var(--site-sec)', marginBottom: 10 }}>การเข้างาน 7 วันล่าสุด</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {attendance.map(a => (
               <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: staffStatusColor(a.status), flexShrink: 0 }} />
-                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', minWidth: 90 }}>
+                <div style={{ fontSize: 12, color: 'var(--site-sec)', minWidth: 90 }}>
                   {new Date(a.date).toLocaleDateString('th-TH', { weekday: 'short', day: '2-digit', month: 'short' })}
                 </div>
                 <div style={{ fontSize: 11, color: staffStatusColor(a.status) }}>{staffStatusLabel(a.status)}</div>
                 {a.clock_in && (
-                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginLeft: 'auto' }}>
+                  <div style={{ fontSize: 11, color: 'var(--site-sec)', marginLeft: 'auto' }}>
                     {new Date(a.clock_in).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}
                     {a.clock_out ? ` – ${new Date(a.clock_out).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}` : ''}
                   </div>
@@ -1109,10 +1103,10 @@ function StaffProfileView({
 
       {/* Edit form */}
       {showEdit && (
-        <div style={{ backgroundColor: CARD, borderRadius: 14, padding: '18px 16px', border: `1px solid ${GOLD}44` }}>
+        <div style={{ backgroundColor: CARD, borderRadius: 14, padding: '18px 16px', border: `1px solid ${tint(MAIN, 27)}` }}>
           <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 14 }}>แก้ไขข้อมูลพนักงาน</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <div><div style={labelSt}>ชื่อ (แก้ที่ พนักงานและ PIN)</div><input aria-label="ชื่อ" value={staff.name} readOnly disabled style={{ ...fieldStyle, opacity: 0.6 }} /></div>
+            <div><div style={labelSt}>ชื่อ (แก้ที่ รายชื่อและ PIN)</div><input aria-label="ชื่อ" value={staff.name} readOnly disabled style={{ ...fieldStyle, opacity: 0.6 }} /></div>
             <div><div style={labelSt}>ชื่อ (ภาษาไทย)</div><input aria-label="ชื่อ (ภาษาไทย)" value={form.name_th} onChange={fld('name_th')} style={fieldStyle} /></div>
             <div><div style={labelSt}>เบอร์โทร</div><input aria-label="เบอร์โทร" value={form.phone} onChange={fld('phone')} style={fieldStyle} /></div>
             <div>
@@ -1146,14 +1140,14 @@ function StaffProfileView({
               <input aria-label="ทักษะ" value={form.skills} onChange={fld('skills')} style={fieldStyle} placeholder="บาริสต้า, เบเกอรี่..." />
             </div>
           </div>
-          {errMsg && <div style={{ color: RED, fontSize: 12, marginTop: 8 }}>{errMsg}</div>}
+          {errMsg && <div style={{ color: BAD, fontSize: 12, marginTop: 8 }}>{errMsg}</div>}
           <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
             <button onClick={() => void saveEdit()} disabled={saving}
-              style={{ ...btnStyle(GOLD), padding: '9px 20px' }}>
+              style={{ ...btnStyle(MAIN), padding: '9px 20px' }}>
               {saving ? 'กำลังบันทึก...' : 'บันทึก'}
             </button>
             <button onClick={() => setShowEdit(false)}
-              style={{ padding: '9px 18px', borderRadius: 8, border: `1px solid ${BORDER}`, background: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 13 }}>
+              style={{ padding: '9px 18px', borderRadius: 8, border: `1px solid ${LINE}`, background: 'none', color: 'var(--site-sec)', cursor: 'pointer', fontSize: 13 }}>
               ยกเลิก
             </button>
           </div>
@@ -1165,16 +1159,16 @@ function StaffProfileView({
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           {isOwner && (
             <button onClick={openEdit}
-              style={{ padding: '10px 18px', borderRadius: 9, border: `1px solid ${GOLD}44`, background: `${GOLD}10`, color: GOLD, fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
+              style={{ padding: '10px 18px', borderRadius: 9, border: `1px solid ${tint(MAIN, 27)}`, background: tint(MAIN, 6), color: MAIN, fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
               แก้ไขข้อมูล
             </button>
           )}
           <button onClick={onEnroll}
-            style={{ padding: '10px 18px', borderRadius: 9, border: `1px solid ${BORDER}`, background: 'none', color: 'rgba(255,255,255,0.55)', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
+            style={{ padding: '10px 18px', borderRadius: 9, border: `1px solid ${LINE}`, background: 'none', color: 'var(--site-sec)', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
             ถ่ายรูปหน้า
           </button>
-          <div style={{ width: '100%', fontSize: 12, color: 'rgba(255,255,255,0.55)', lineHeight: 1.6 }}>
-            ชื่อ PIN และการเปิด/ปิดใช้งาน แก้ที่ <a href={EMPLOYEES_PAGE} style={{ color: GOLD, fontWeight: 700, textDecoration: 'none' }}>พนักงานและ PIN →</a> (PIN เดียวใช้ทั้งหน้าขายและลงเวลา)
+          <div style={{ width: '100%', fontSize: 12, color: 'var(--site-sec)', lineHeight: 1.6 }}>
+            ชื่อ PIN และการเปิด/ปิดใช้งาน แก้ที่ <a href={EMPLOYEES_PAGE} style={{ color: MAIN, fontWeight: 700, textDecoration: 'none' }}>รายชื่อและ PIN →</a> (PIN เดียวใช้ทั้งหน้าขายและลงเวลา)
           </div>
         </div>
       )}
@@ -1232,18 +1226,18 @@ export default function StaffTab() {
         />
       )}
 
-      {roleErr && <div role="alert" style={{ fontSize: 12, color: RED, marginBottom: 12 }}>{roleErr}</div>}
+      {roleErr && <div role="alert" style={{ fontSize: 12, color: BAD, marginBottom: 12 }}>{roleErr}</div>}
 
       {/* Sub-nav */}
       {showSubNav && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', rowGap: 8, marginBottom: 28, borderBottom: `1px solid ${BORDER}` }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', rowGap: 8, marginBottom: 28, borderBottom: `1px solid ${LINE}` }}>
           {subNavTabs.map(s => (
             <button key={s.id} onClick={() => setView(s.id)}
               style={{
                 padding: '8px 14px', whiteSpace: 'nowrap', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13,
-                color: view === s.id ? GOLD : 'rgba(255,255,255,0.55)',
+                color: view === s.id ? MAIN : 'var(--site-sec)',
                 fontWeight: view === s.id ? 600 : 400,
-                borderBottom: view === s.id ? `2px solid ${GOLD}` : '2px solid transparent',
+                borderBottom: view === s.id ? `2px solid ${MAIN}` : '2px solid transparent',
                 marginBottom: -1, transition: 'all .15s',
               }}>
               {s.label}
@@ -1273,13 +1267,13 @@ export default function StaffTab() {
                 a.href = url; a.download = `alan-staff-${date}.csv`; a.click()
                 URL.revokeObjectURL(url)
               }}
-              style={{ fontSize: 11, color: GREEN, background: 'none', border: `1px solid ${GREEN}44`, borderRadius: 6, padding: '4px 10px', cursor: 'pointer' }}
+              style={{ fontSize: 11, color: OK, background: 'none', border: `1px solid ${tint(OK, 27)}`, borderRadius: 6, padding: '4px 10px', cursor: 'pointer' }}
             >
               ⬇ CSV
             </button>}
-            {csvErr && <span role="alert" style={{ fontSize: 11, color: RED }}>{csvErr}</span>}
+            {csvErr && <span role="alert" style={{ fontSize: 11, color: BAD }}>{csvErr}</span>}
             <a className="cafe-tap" href="/staff"
-              style={{ fontSize: 11, color: GOLD, textDecoration: 'none', padding: '4px 10px', border: `1px solid ${GOLD}44`, borderRadius: 6 }}>
+              style={{ fontSize: 11, color: MAIN, textDecoration: 'none', padding: '4px 10px', border: `1px solid ${tint(MAIN, 27)}`, borderRadius: 6 }}>
               จอลงเวลา →
             </a>
           </div>
@@ -1297,7 +1291,7 @@ export default function StaffTab() {
       {view === 'profile' && selectedStaff && (
         <div>
           <button onClick={handleBack}
-            style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 13, marginBottom: 20, padding: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+            style={{ background: 'none', border: 'none', color: 'var(--site-sec)', cursor: 'pointer', fontSize: 13, marginBottom: 20, padding: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
             ← กลับรายชื่อ
           </button>
           <StaffProfileView

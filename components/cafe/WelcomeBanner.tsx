@@ -37,31 +37,31 @@ export function WelcomeBanner() {
 
   return (
     <div style={{
-      background: 'linear-gradient(135deg, rgba(201,168,76,0.18) 0%, rgba(201,168,76,0.06) 100%)',
-      border: '1px solid rgba(201,168,76,0.4)',
+      background: 'linear-gradient(135deg, color-mix(in srgb, var(--site-river) 18%, transparent) 0%, color-mix(in srgb, var(--site-river) 6%, transparent) 100%)',
+      border: '1px solid color-mix(in srgb, var(--site-river) 40%, transparent)',
       borderRadius: 14, padding: '20px 24px',
       display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16,
     }}>
       <div>
-        <div style={{ fontSize: 18, fontWeight: 800, color: '#fff', marginBottom: 4 }}>
+        <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--site-text)', marginBottom: 4 }}>
           ยินดีต้อนรับสู่ Alan Cafe OS{shopName ? `, ${shopName}!` : '!'}
         </div>
-        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14, marginBottom: 16 }}>
+        <div style={{ color: 'var(--site-sec)', fontSize: 14, marginBottom: 16 }}>
           ทำตามรายการ “เริ่มต้นใช้งาน” ด้านล่างทีละข้อ แล้วเริ่มขายได้เลย
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <a href="/pos" className="cafe-tap" style={{
             display: 'inline-flex', alignItems: 'center', gap: 8,
             padding: '8px 18px', borderRadius: 8, textDecoration: 'none',
-            backgroundColor: '#c9a84c', color: '#000',
+            backgroundColor: 'var(--site-river)', color: '#fff',
             fontSize: 13, fontWeight: 700,
           }}>
             ▶ เปิดทดลองใช้งาน POS
           </a>
           <button onClick={dismiss} style={{
             display: 'inline-flex', alignItems: 'center', gap: 6,
-            padding: '8px 16px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.15)',
-            backgroundColor: 'transparent', color: 'rgba(255,255,255,0.55)',
+            padding: '8px 16px', borderRadius: 8, border: '1px solid var(--site-line)',
+            backgroundColor: 'transparent', color: 'var(--site-sec)',
             fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
           }}>
             เข้าใจแล้ว ไม่ต้องแสดง
@@ -69,7 +69,7 @@ export function WelcomeBanner() {
         </div>
       </div>
       <button onClick={dismiss} style={{
-        background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)',
+        background: 'none', border: 'none', color: 'var(--site-sec)',
         fontSize: 22, cursor: 'pointer', flexShrink: 0, padding: '0 4px', lineHeight: 1,
       }}>
         ×

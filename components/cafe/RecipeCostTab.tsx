@@ -4,12 +4,8 @@ import { markSaved, useUnsaved } from '@/lib/unsaved'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
 import type { MenuVariantRow } from '@/components/cafe/MenuVariants'
-import {
-  GOLD, BLACK, CARD, CARD2, BORDER, RED, GREEN, ORANGE,
-  inputStyle, labelStyle, btnStyle, btnStyleSm,
-  Toast, type Notice, SectionCard, Field, knownCost,
-  LoadError,
-} from '@/components/cafe/shared'
+import { inputStyle, labelStyle, btnStyle, btnStyleSm, Toast, type Notice, SectionCard, Field, knownCost, LoadError } from '@/components/cafe/shared'
+import { BAD, CARD, LINE, MAIN, OK, PAGE, RAISED, WARN, tint } from '@/lib/site-colors'
 import { ShopCostPanel } from '@/components/cafe/ShopCostSection'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -137,24 +133,24 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, showMsg }: {
   }
 
   const levels: { key: 'qty_less' | 'qty_normal' | 'qty_more'; label: string; name: string; color: string }[] = [
-    { key: 'qty_less',   label: '🔵 น้อย', name: 'น้อย', color: '#4a9eff' },
-    { key: 'qty_normal', label: '🟡 กลาง', name: 'กลาง', color: GOLD      },
-    { key: 'qty_more',   label: '🔴 มาก',  name: 'มาก',  color: '#ff6b6b' },
+    { key: 'qty_less',   label: '🔵 น้อย', name: 'น้อย', color: 'var(--site-info)' },
+    { key: 'qty_normal', label: '🟡 กลาง', name: 'กลาง', color: MAIN      },
+    { key: 'qty_more',   label: '🔴 มาก',  name: 'มาก',  color: 'var(--site-bad)' },
   ]
   const costCards = (costs ?? []).filter(c => c.is_active).sort((a, b) => VARIANT_ORDER[a.kind] - VARIANT_ORDER[b.kind])
 
   if (!loaded) return (
-    <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14, padding: '60px 0', textAlign: 'center' }}>กำลังโหลด...</div>
+    <div style={{ color: 'var(--site-sec)', fontSize: 14, padding: '60px 0', textAlign: 'center' }}>กำลังโหลด...</div>
   )
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
       {/* ── Menu selector ── */}
-      <div style={{ backgroundColor: CARD2, borderRadius: 14, padding: 20, border: `1px solid ${BORDER}` }}>
-        <div style={{ fontSize: 11, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 10 }}>เลือกเมนู</div>
+      <div style={{ backgroundColor: RAISED, borderRadius: 14, padding: 20, border: `1px solid ${LINE}` }}>
+        <div style={{ fontSize: 11, color: MAIN, marginBottom: 10 }}>เลือกเมนู</div>
         {menuItems.length === 0 ? !loadErr && (
-          <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>
+          <div style={{ color: 'var(--site-sec)', fontSize: 14 }}>
             ยังไม่มีเมนู — ไปหน้า &ldquo;เมนู&rdquo; แล้วเพิ่มเมนูก่อน
           </div>
         ) : (
@@ -172,24 +168,24 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, showMsg }: {
             ))}
           </select>
         )}
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 10, lineHeight: 1.5 }}>
+        <div style={{ fontSize: 12, color: 'var(--site-sec)', marginTop: 10, lineHeight: 1.5 }}>
           ใส่แก้ว ฝา หลอด และน้ำแข็งเป็นส่วนผสมในสูตรด้วย — ต้นทุนต่อแก้วคิดจากส่วนผสมในสูตรเท่านั้น (ค่าเช่า ค่าไฟ เงินเดือน อยู่ที่แท็บต้นทุนร้าน)
         </div>
       </div>
 
-      {loadErr && <div style={{ padding: '12px 16px', borderRadius: 10, backgroundColor: RED + '15', color: RED, fontSize: 13 }}>{loadErr} — ลองโหลดหน้าใหม่ (ปิดการบันทึกไว้ กันสูตรเดิมหาย)</div>}
+      {loadErr && <div style={{ padding: '12px 16px', borderRadius: 10, backgroundColor: tint(BAD, 8), color: BAD, fontSize: 13 }}>{loadErr} — ลองโหลดหน้าใหม่ (ปิดการบันทึกไว้ กันสูตรเดิมหาย)</div>}
 
       {/* ── Ingredient builder ── */}
       {recipeId && !loadErr && (
-        <div style={{ backgroundColor: CARD, borderRadius: 14, padding: 20, border: `1px solid ${BORDER}` }}>
+        <div style={{ backgroundColor: CARD, borderRadius: 14, padding: 20, border: `1px solid ${LINE}` }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 8, flexWrap: 'wrap' }}>
-            <div style={{ fontSize: 11, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase' }}>ส่วนผสมในสูตร</div>
+            <div style={{ fontSize: 11, color: MAIN,  }}>ส่วนผสมในสูตร</div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button style={btnStyle('#333')} onClick={addIngItem} disabled={!inventory.length}>
+              <button style={btnStyle('var(--site-raised)')} onClick={addIngItem} disabled={!inventory.length}>
                 ➕ วัตถุดิบ
               </button>
               <button
-                style={{ ...btnStyle(GOLD + '22'), color: GOLD }}
+                style={{ ...btnStyle(tint(MAIN, 13)), color: MAIN }}
                 onClick={addBaseItem}
                 disabled={!baseRecipes.length}
                 title={!baseRecipes.length ? 'สร้างสูตรพื้นฐานในแท็บ "สูตรพื้นฐาน" ก่อน' : undefined}
@@ -200,7 +196,7 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, showMsg }: {
           </div>
 
           {items.length === 0 ? (
-            <div style={{ padding: '36px 0', textAlign: 'center', color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>
+            <div style={{ padding: '36px 0', textAlign: 'center', color: 'var(--site-sec)', fontSize: 14 }}>
               กดปุ่มด้านบนเพื่อเพิ่มส่วนผสม
             </div>
           ) : (
@@ -213,10 +209,10 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, showMsg }: {
                 const cpu    = isBase ? baseCostPerUnit(item.base_id!) : (inv?.cost_per_unit ?? 0)
 
                 return (
-                  <div key={idx} style={{ backgroundColor: CARD2, borderRadius: 12, padding: '14px 16px', border: `1px solid ${BORDER}` }}>
+                  <div key={idx} style={{ backgroundColor: RAISED, borderRadius: 12, padding: '14px 16px', border: `1px solid ${LINE}` }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
                       {isBase && (
-                        <span style={{ fontSize: 10, backgroundColor: GOLD + '22', color: GOLD, padding: '2px 7px', borderRadius: 4, fontWeight: 700, flexShrink: 0 }}>สูตรพื้นฐาน</span>
+                        <span style={{ fontSize: 10, backgroundColor: tint(MAIN, 13), color: MAIN, padding: '2px 7px', borderRadius: 4, fontWeight: 700, flexShrink: 0 }}>สูตรพื้นฐาน</span>
                       )}
                       <select
                         style={{ ...inputStyle, flex: '1 1 160px', fontWeight: 600 }}
@@ -242,13 +238,13 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, showMsg }: {
                           ))}
                         </select>
                       )}
-                      <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', flexShrink: 0, whiteSpace: 'nowrap' }}>
+                      <span style={{ fontSize: 12, color: 'var(--site-sec)', flexShrink: 0, whiteSpace: 'nowrap' }}>
                         {cpu.toFixed(2)} ₭/{unit}
                       </span>
                       <button
                         onClick={() => edit(items.filter((_, i) => i !== idx))}
                         aria-label={`ลบบรรทัด ${idx + 1}`}
-                        style={{ background: 'none', border: 'none', color: RED, cursor: 'pointer', fontSize: 20, lineHeight: 1, padding: '0 2px', flexShrink: 0 }}
+                        style={{ background: 'none', border: 'none', color: BAD, cursor: 'pointer', fontSize: 20, lineHeight: 1, padding: '0 2px', flexShrink: 0 }}
                       >✕</button>
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
@@ -256,8 +252,8 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, showMsg }: {
                         const raw = item[lv.key]
                         const qty = raw.trim() === '' && lv.key !== 'qty_normal' ? (parseFloat(item.qty_normal) || 0) : (parseFloat(raw) || 0)
                         return (
-                          <div key={lv.key} style={{ backgroundColor: `${lv.color}12`, borderRadius: 10, padding: '8px', border: `1px solid ${lv.color}28`, minWidth: 0 }}>
-                            <div style={{ fontSize: 11, color: lv.color, marginBottom: 6, fontWeight: 700, whiteSpace: 'nowrap' }}>{lv.label} <span style={{ color: 'rgba(255,255,255,0.55)', fontWeight: 400 }}>{unit}</span></div>
+                          <div key={lv.key} style={{ backgroundColor: tint(lv.color, 7), borderRadius: 10, padding: '8px', border: `1px solid ${tint(lv.color, 16)}`, minWidth: 0 }}>
+                            <div style={{ fontSize: 11, color: lv.color, marginBottom: 6, fontWeight: 700, whiteSpace: 'nowrap' }}>{lv.label} <span style={{ color: 'var(--site-sec)', fontWeight: 400 }}>{unit}</span></div>
                             <div>
                               <input
                                 style={{ ...inputStyle, width: '100%', minWidth: 0, padding: '8px 6px' }}
@@ -283,15 +279,15 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, showMsg }: {
 
       {/* ── Cost per drink, from the database ── */}
       {recipeId && !loadErr && (
-        <div style={{ backgroundColor: CARD, borderRadius: 14, padding: 20, border: `1px solid ${BORDER}` }}>
-          <div style={{ fontSize: 11, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 6 }}>ต้นทุนต่อแก้ว (จากสูตรที่บันทึกแล้ว)</div>
-          {dirty && <div style={{ fontSize: 12, color: ORANGE, marginBottom: 10 }}>สูตรยังไม่ได้บันทึก — ตัวเลขด้านล่างเป็นของสูตรเดิม กดบันทึกแล้วจะคิดใหม่</div>}
+        <div style={{ backgroundColor: CARD, borderRadius: 14, padding: 20, border: `1px solid ${LINE}` }}>
+          <div style={{ fontSize: 11, color: MAIN, marginBottom: 6 }}>ต้นทุนต่อแก้ว (จากสูตรที่บันทึกแล้ว)</div>
+          {dirty && <div style={{ fontSize: 12, color: WARN, marginBottom: 10 }}>สูตรยังไม่ได้บันทึก — ตัวเลขด้านล่างเป็นของสูตรเดิม กดบันทึกแล้วจะคิดใหม่</div>}
           {costErr ? (
-            <div style={{ fontSize: 13, color: RED }}>โหลดต้นทุนไม่ได้: {costErr}</div>
+            <div style={{ fontSize: 13, color: BAD }}>โหลดต้นทุนไม่ได้: {costErr}</div>
           ) : costs === null ? (
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>กำลังโหลด...</div>
+            <div style={{ fontSize: 13, color: 'var(--site-sec)' }}>กำลังโหลด...</div>
           ) : costCards.length === 0 ? (
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>เมนูนี้ยังไม่มีราคาขายที่เปิดใช้</div>
+            <div style={{ fontSize: 13, color: 'var(--site-sec)' }}>เมนูนี้ยังไม่มีราคาขายที่เปิดใช้</div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 14, opacity: dirty ? 0.5 : 1 }}>
               {costCards.map(c => {
@@ -299,22 +295,22 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, showMsg }: {
                 const margin = cost != null && c.price_lak > 0 ? ((c.price_lak - cost) / c.price_lak) * 100 : null
                 const ok = margin != null && margin >= 60
                 return (
-                  <div key={c.variant_id} style={{ backgroundColor: CARD2, borderRadius: 12, padding: 16, border: `2px solid ${cost == null ? BORDER : ok ? GREEN + '50' : RED + '50'}` }}>
+                  <div key={c.variant_id} style={{ backgroundColor: RAISED, borderRadius: 12, padding: 16, border: `2px solid ${cost == null ? LINE : ok ? tint(OK, 31) : tint(BAD, 31)}` }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10, gap: 8 }}>
                       <span style={{ fontSize: 14, fontWeight: 700 }}>{VARIANT_LABEL[c.kind]}</span>
-                      <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>ขาย {Number(c.price_lak).toLocaleString()} ₭</span>
+                      <span style={{ fontSize: 13, color: 'var(--site-sec)' }}>ขาย {Number(c.price_lak).toLocaleString()} ₭</span>
                     </div>
                     {c.line_count === 0 ? (
-                      <div style={{ fontSize: 13, color: ORANGE }}>ยังไม่มีสูตรสำหรับแบบนี้</div>
+                      <div style={{ fontSize: 13, color: WARN }}>ยังไม่มีสูตรสำหรับแบบนี้</div>
                     ) : cost == null ? (
-                      <div style={{ fontSize: 13, color: ORANGE }}>ยังไม่มีต้นทุน: มีวัตถุดิบที่ยังไม่มีราคาทุน — ใส่ราคาตอนรับของ หรือแก้ในหน้าสต็อก</div>
+                      <div style={{ fontSize: 13, color: WARN }}>ยังไม่มีต้นทุน: มีวัตถุดิบที่ยังไม่มีราคาทุน — ใส่ราคาตอนรับของ หรือแก้ในหน้าสต็อก</div>
                     ) : (
                       <>
-                        <div style={{ fontSize: 22, fontWeight: 800, color: GOLD }}>{Math.round(cost).toLocaleString()} ₭</div>
-                        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 4 }}>
+                        <div style={{ fontSize: 22, fontWeight: 800, color: MAIN }}>{Math.round(cost).toLocaleString()} ₭</div>
+                        <div style={{ fontSize: 12, color: 'var(--site-sec)', marginTop: 4 }}>
                           หวานน้อย {Math.round(c.cost_less ?? 0).toLocaleString()} · หวานมาก {Math.round(c.cost_more ?? 0).toLocaleString()} · ไม่หวาน {Math.round(c.cost_none ?? 0).toLocaleString()}
                         </div>
-                        <div style={{ fontSize: 13, marginTop: 8, color: ok ? GREEN : RED, fontWeight: 700 }}>
+                        <div style={{ fontSize: 13, marginTop: 8, color: ok ? OK : BAD, fontWeight: 700 }}>
                           กำไร {margin == null ? '—' : margin.toFixed(1) + '%'}{c.price_lak < cost ? ' — ราคาขายต่ำกว่าต้นทุน!' : ''}
                         </div>
                       </>
@@ -330,7 +326,7 @@ function FormulaPanel({ inventory, baseRecipes, baseCostPerUnit, showMsg }: {
       {/* ── Save button ── */}
       {recipeId && !loadErr && (
         <button
-          style={{ ...btnStyle(GOLD), fontSize: 16, height: 56, borderRadius: 14, fontWeight: 800, letterSpacing: '0.5px', opacity: saving ? 0.6 : 1 }}
+          style={{ ...btnStyle(MAIN), fontSize: 16, height: 56, borderRadius: 14, fontWeight: 800, opacity: saving ? 0.6 : 1 }}
           disabled={saving}
           onClick={save}
         >
@@ -448,7 +444,7 @@ function BaseRecipesPanel({ inventory, baseRecipes, baseCostPerUnit, reload, sho
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <SectionCard title="สร้าง / แก้ไข สูตรพื้นฐาน" action={<button style={btnStyle(GOLD)} onClick={startNew}>+ สร้างสูตรพื้นฐาน</button>}>
+      <SectionCard title="สร้าง / แก้ไข สูตรพื้นฐาน" action={<button style={btnStyle(MAIN)} onClick={startNew}>+ สร้างสูตรพื้นฐาน</button>}>
         {editId !== null ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12, alignItems: 'end' }}>
@@ -465,18 +461,18 @@ function BaseRecipesPanel({ inventory, baseRecipes, baseCostPerUnit, reload, sho
 
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <span style={{ fontSize: 11, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase' }}>ส่วนผสม</span>
-                <button style={btnStyleSm('#333')} onClick={addItem} disabled={inventory.length === 0}>
+                <span style={{ fontSize: 11, color: MAIN,  }}>ส่วนผสม</span>
+                <button style={btnStyleSm('var(--site-raised)')} onClick={addItem} disabled={inventory.length === 0}>
                   + เพิ่มวัตถุดิบ
                 </button>
               </div>
               {form.items.length === 0 ? (
-                <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>
+                <div style={{ color: 'var(--site-sec)', fontSize: 13 }}>
                   {inventory.length === 0 ? 'ยังไม่มีวัตถุดิบในสต็อก' : 'กด "+ เพิ่มวัตถุดิบ" เพื่อใส่ส่วนผสม'}
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr auto', gap: 10, fontSize: 11, color: 'rgba(255,255,255,0.55)', letterSpacing: '1px', padding: '0 4px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr auto', gap: 10, fontSize: 11, color: 'var(--site-sec)', padding: '0 4px' }}>
                     <span>วัตถุดิบ</span><span>ปริมาณ</span><span>ต้นทุน</span><span></span>
                   </div>
                   {form.items.map((item, idx) => {
@@ -491,10 +487,10 @@ function BaseRecipesPanel({ inventory, baseRecipes, baseCostPerUnit, reload, sho
                         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                           <input aria-label="ปริมาณ" style={{ ...inputStyle, flex: 1 }} type="number" min={0} value={item.qty}
                             onChange={e => updateItem(idx, { qty: e.target.value })} />
-                          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>{inv?.unit ?? ''}</span>
+                          <span style={{ fontSize: 11, color: 'var(--site-sec)', flexShrink: 0 }}>{inv?.unit ?? ''}</span>
                         </div>
-                        <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>{itemCost.toFixed(0)} ₭</span>
-                        <button style={btnStyleSm(RED + '22', RED)} onClick={() => removeItem(idx)}>✕</button>
+                        <span style={{ fontSize: 13, color: 'var(--site-sec)' }}>{itemCost.toFixed(0)} ₭</span>
+                        <button style={btnStyleSm(tint(BAD, 13), BAD)} onClick={() => removeItem(idx)}>✕</button>
                       </div>
                     )
                   })}
@@ -509,24 +505,24 @@ function BaseRecipesPanel({ inventory, baseRecipes, baseCostPerUnit, reload, sho
                   { label: 'ต้นทุนรวม',  value: previewCost.toFixed(0) + ' ₭',               sub: 'ทั้งหมด' },
                   { label: 'ราคาต่อหน่วย', value: cpUnit.toFixed(3) + ' ₭/' + form.unit,     sub: 'คำนวณอัตโนมัติ' },
                 ].map(card => (
-                  <div key={card.label} style={{ backgroundColor: CARD2, borderRadius: 10, padding: '14px 16px', border: `1px solid ${BORDER}` }}>
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 6 }}>{card.label}</div>
-                    <div style={{ fontSize: 20, fontWeight: 700, color: GOLD }}>{card.value}</div>
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>{card.sub}</div>
+                  <div key={card.label} style={{ backgroundColor: RAISED, borderRadius: 10, padding: '14px 16px', border: `1px solid ${LINE}` }}>
+                    <div style={{ fontSize: 11, color: 'var(--site-sec)', marginBottom: 6 }}>{card.label}</div>
+                    <div style={{ fontSize: 20, fontWeight: 700, color: MAIN }}>{card.value}</div>
+                    <div style={{ fontSize: 11, color: 'var(--site-sec)', marginTop: 2 }}>{card.sub}</div>
                   </div>
                 ))}
               </div>
             )}
 
             <div style={{ display: 'flex', gap: 8 }}>
-              <button style={{ ...btnStyle(GOLD), opacity: saving ? 0.6 : 1 }} onClick={save} disabled={saving}>
+              <button style={{ ...btnStyle(MAIN), opacity: saving ? 0.6 : 1 }} onClick={save} disabled={saving}>
                 {saving ? 'กำลังบันทึก...' : 'บันทึกสูตร'}
               </button>
-              <button style={btnStyle('#333')} onClick={() => setEditId(null)}>ยกเลิก</button>
+              <button style={btnStyle('var(--site-raised)')} onClick={() => setEditId(null)}>ยกเลิก</button>
             </div>
           </div>
         ) : (
-          <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13 }}>
+          <div style={{ color: 'var(--site-sec)', fontSize: 13 }}>
             เช่น &ldquo;นมมิกซ์&rdquo; (นมสด + นมข้น) — ใช้ซ้ำในหลายสูตรได้
           </div>
         )}
@@ -535,22 +531,22 @@ function BaseRecipesPanel({ inventory, baseRecipes, baseCostPerUnit, reload, sho
       {baseRecipes.length > 0 && (
         <SectionCard title={`สูตรพื้นฐานทั้งหมด (${baseRecipes.length})`}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr auto', gap: 12, padding: '8px 12px', fontSize: 11, color: 'rgba(255,255,255,0.55)', letterSpacing: '1px', textTransform: 'uppercase' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr auto', gap: 12, padding: '8px 12px', fontSize: 11, color: 'var(--site-sec)',  }}>
               <span>ชื่อ</span><span>หน่วย</span><span>ปริมาณที่ได้</span><span>ราคา/หน่วย</span><span></span>
             </div>
             {baseRecipes.map(b => {
               const cpu = baseCostPerUnit(b.id)
               return (
-                <div key={b.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr auto', gap: 12, padding: '12px', borderRadius: 8, backgroundColor: CARD2, alignItems: 'center', fontSize: 14 }}>
+                <div key={b.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr auto', gap: 12, padding: '12px', borderRadius: 8, backgroundColor: RAISED, alignItems: 'center', fontSize: 14 }}>
                   <span style={{ fontWeight: 600 }}>{b.name}</span>
-                  <span style={{ color: 'rgba(255,255,255,0.55)' }}>{b.unit}</span>
+                  <span style={{ color: 'var(--site-sec)' }}>{b.unit}</span>
                   <span>{b.yield_qty.toLocaleString()} {b.unit}</span>
-                  <span style={{ color: cpu > 0 ? GOLD : 'rgba(255,255,255,0.55)', fontWeight: 700 }}>
+                  <span style={{ color: cpu > 0 ? MAIN : 'var(--site-sec)', fontWeight: 700 }}>
                     {cpu > 0 ? cpu.toFixed(3) + ' ₭/' + b.unit : '—'}
                   </span>
                   <div style={{ display: 'flex', gap: 6 }}>
-                    <button style={btnStyleSm(GOLD)} onClick={() => startEdit(b)}>แก้ไข</button>
-                    <button style={btnStyleSm(RED + '22', RED)} onClick={() => deleteBase(b.id)}>ลบ</button>
+                    <button style={btnStyleSm(MAIN)} onClick={() => startEdit(b)}>แก้ไข</button>
+                    <button style={btnStyleSm(tint(BAD, 13), BAD)} onClick={() => deleteBase(b.id)}>ลบ</button>
                   </div>
                 </div>
               )
@@ -616,11 +612,11 @@ function PricingPanel() {
   }
 
   if (loading) return (
-    <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14, padding: '60px 0', textAlign: 'center' }}>กำลังโหลด...</div>
+    <div style={{ color: 'var(--site-sec)', fontSize: 14, padding: '60px 0', textAlign: 'center' }}>กำลังโหลด...</div>
   )
 
   if (loadErr) return (
-    <div style={{ padding: '12px 16px', borderRadius: 10, backgroundColor: RED + '15', color: RED, fontSize: 13 }}>โหลดต้นทุนไม่ได้: {loadErr}</div>
+    <div style={{ padding: '12px 16px', borderRadius: 10, backgroundColor: tint(BAD, 8), color: BAD, fontSize: 13 }}>โหลดต้นทุนไม่ได้: {loadErr}</div>
   )
 
   const label    = (r: PRow) => r.kind === 'default' ? r.name : `${r.name} (${VARIANT_LABEL[r.kind]})`
@@ -641,12 +637,12 @@ function PricingPanel() {
               <button type="button" role="switch" aria-checked={vatEnabled} aria-label="คิด VAT" onClick={() => setVatEnabled(v => !v)} style={{ border: 'none', padding: 0, background: 'none', width: 48, height: 44, cursor: 'pointer', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
                 <span style={{ display: 'block',
                 width: 48, height: 26, borderRadius: 13, position: 'relative',
-                backgroundColor: vatEnabled ? GOLD : 'rgba(255,255,255,0.12)', transition: 'background .2s',
+                backgroundColor: vatEnabled ? MAIN : 'var(--site-raised)', transition: 'background .2s',
               }}>
-                <span style={{ position: 'absolute', top: 3, left: vatEnabled ? 25 : 3, width: 20, height: 20, borderRadius: '50%', backgroundColor: vatEnabled ? BLACK : 'rgba(255,255,255,0.5)', transition: 'left .2s', display: 'block' }} />
+                <span style={{ position: 'absolute', top: 3, left: vatEnabled ? 25 : 3, width: 20, height: 20, borderRadius: '50%', backgroundColor: vatEnabled ? PAGE : 'var(--site-ctl)', transition: 'left .2s', display: 'block' }} />
               </span>
               </button>
-              <span style={{ fontSize: 13, color: vatEnabled ? GOLD : 'rgba(255,255,255,0.55)' }}>
+              <span style={{ fontSize: 13, color: vatEnabled ? MAIN : 'var(--site-sec)' }}>
                 {vatEnabled ? 'มี VAT' : 'ไม่มี VAT'}
               </span>
             </div>
@@ -657,37 +653,37 @@ function PricingPanel() {
               onChange={e => setVatRate(parseFloat(e.target.value) || 0)} />
           </Field>
         </div>
-        <div style={{ marginTop: 10, fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>
+        <div style={{ marginTop: 10, fontSize: 12, color: 'var(--site-sec)' }}>
           ต้นทุนต่อแก้ว = วัตถุดิบในสูตร (ความหวานปกติ) คิดจากราคาทุนล่าสุดในฐานข้อมูล
         </div>
       </SectionCard>
 
       {noRecipe.length > 0 && (
-        <div style={{ padding: '12px 16px', backgroundColor: ORANGE + '12', borderRadius: 10, border: `1px solid ${ORANGE}33`, fontSize: 13, color: ORANGE }}>
+        <div style={{ padding: '12px 16px', backgroundColor: tint(WARN, 7), borderRadius: 10, border: `1px solid ${tint(WARN, 20)}`, fontSize: 13, color: WARN }}>
           {noRecipe.length} รายการยังไม่มีสูตร: {noRecipe.slice(0, 5).map(label).join(', ')}{noRecipe.length > 5 ? ` +${noRecipe.length - 5} รายการ` : ''}
         </div>
       )}
       {noPrice.length > 0 && (
-        <div style={{ padding: '12px 16px', backgroundColor: ORANGE + '12', borderRadius: 10, border: `1px solid ${ORANGE}33`, fontSize: 13, color: ORANGE }}>
+        <div style={{ padding: '12px 16px', backgroundColor: tint(WARN, 7), borderRadius: 10, border: `1px solid ${tint(WARN, 20)}`, fontSize: 13, color: WARN }}>
           {noPrice.length} รายการมีวัตถุดิบที่ยังไม่มีราคาทุน (คิดต้นทุนไม่ได้): {noPrice.slice(0, 5).map(label).join(', ')}{noPrice.length > 5 ? ` +${noPrice.length - 5} รายการ` : ''}
         </div>
       )}
 
       {withCost.length === 0 ? (
-        <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.55)', padding: '60px 0', fontSize: 14 }}>
+        <div style={{ textAlign: 'center', color: 'var(--site-sec)', padding: '60px 0', fontSize: 14 }}>
           {noPrice.length > 0 ? 'ยังไม่มีเมนูที่คิดต้นทุนได้ — ใส่ราคาทุนของวัตถุดิบก่อน' : 'ยังไม่มีสูตร — ไปสร้างสูตรในแท็บ “สร้างสูตร” ก่อน'}
         </div>
       ) : (
         <SectionCard
           title={`ราคา vs ต้นทุน (${withCost.length} รายการ)`}
           action={
-            <button onClick={exportCsv} style={{ fontSize: 11, color: GREEN, background: 'none', border: `1px solid ${GREEN}44`, borderRadius: 6, padding: '4px 10px', cursor: 'pointer' }}>
+            <button onClick={exportCsv} style={{ fontSize: 11, color: OK, background: 'none', border: `1px solid ${tint(OK, 27)}`, borderRadius: 6, padding: '4px 10px', cursor: 'pointer' }}>
               ⬇ ดาวน์โหลด CSV
             </button>
           }
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: vatEnabled ? '2fr 1fr 1fr 1fr 1fr 1fr' : '2fr 1fr 1fr 1fr 1fr', gap: 12, padding: '8px 12px', fontSize: 11, color: 'rgba(255,255,255,0.55)', letterSpacing: '1px', textTransform: 'uppercase' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: vatEnabled ? '2fr 1fr 1fr 1fr 1fr 1fr' : '2fr 1fr 1fr 1fr 1fr', gap: 12, padding: '8px 12px', fontSize: 11, color: 'var(--site-sec)',  }}>
               <span>เมนู</span>
               <span>ต้นทุน/แก้ว</span>
               <span>ราคาขาย</span>
@@ -701,16 +697,16 @@ function PricingPanel() {
               const isBad     = margin < globalMargin
               const suggested = vatEnabled ? Math.round((cost / (1 - globalMargin / 100)) * (1 + vatRate / 100) / 1000) * 1000 : 0
               return (
-                <div key={r.id} style={{ display: 'grid', gridTemplateColumns: vatEnabled ? '2fr 1fr 1fr 1fr 1fr 1fr' : '2fr 1fr 1fr 1fr 1fr', gap: 12, padding: '12px', borderRadius: 8, backgroundColor: isBad ? `${RED}0d` : CARD2, border: `1px solid ${isBad ? RED + '33' : 'transparent'}`, alignItems: 'center', fontSize: 14 }}>
+                <div key={r.id} style={{ display: 'grid', gridTemplateColumns: vatEnabled ? '2fr 1fr 1fr 1fr 1fr 1fr' : '2fr 1fr 1fr 1fr 1fr', gap: 12, padding: '12px', borderRadius: 8, backgroundColor: isBad ? tint(BAD, 5) : RAISED, border: `1px solid ${isBad ? tint(BAD, 20) : 'transparent'}`, alignItems: 'center', fontSize: 14 }}>
                   <div>
                     <div style={{ fontWeight: 600 }}>{r.name}</div>
-                    {r.kind !== 'default' && <div style={{ fontSize: 11, color: r.kind === 'iced' ? '#4a9eff' : ORANGE, marginTop: 2 }}>{VARIANT_LABEL[r.kind]}</div>}
+                    {r.kind !== 'default' && <div style={{ fontSize: 11, color: r.kind === 'iced' ? 'var(--site-info)' : WARN, marginTop: 2 }}>{VARIANT_LABEL[r.kind]}</div>}
                   </div>
-                  <span style={{ color: GOLD, fontWeight: 700 }}>{cost.toLocaleString()} ₭</span>
+                  <span style={{ color: MAIN, fontWeight: 700 }}>{cost.toLocaleString()} ₭</span>
                   <span>{r.price_lak.toLocaleString()} ₭</span>
-                  {vatEnabled && <span style={{ color: GREEN }}>{suggested.toLocaleString()} ₭</span>}
-                  <span style={{ color: isBad ? RED : GREEN, fontWeight: 700 }}>{margin.toFixed(1)}%</span>
-                  <span style={{ fontSize: 12, color: isBad ? RED : GREEN }}>{isBad ? '⚠️ ต่ำกว่าเป้า' : '✓ ดี'}</span>
+                  {vatEnabled && <span style={{ color: OK }}>{suggested.toLocaleString()} ₭</span>}
+                  <span style={{ color: isBad ? BAD : OK, fontWeight: 700 }}>{margin.toFixed(1)}%</span>
+                  <span style={{ fontSize: 12, color: isBad ? BAD : OK }}>{isBad ? '⚠️ ต่ำกว่าเป้า' : '✓ ดี'}</span>
                 </div>
               )
             })}
@@ -786,35 +782,35 @@ export default function RecipeCostTab() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: '#fff' }}>วัตถุดิบในสต็อก</div>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', marginTop: 3 }}>
+            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--site-text)' }}>วัตถุดิบในสต็อก</div>
+            <div style={{ fontSize: 13, color: 'var(--site-sec)', marginTop: 3 }}>
               ราคาต่อหน่วยอัปเดตอัตโนมัติเมื่อมีการซื้อสต็อก — แก้ไขที่หน้า &ldquo;วัตถุดิบ&rdquo;
             </div>
           </div>
-          <button style={{ ...btnStyle('#333'), fontSize: 12 }} onClick={loadInventory}>↺ รีเฟรช</button>
+          <button style={{ ...btnStyle('var(--site-raised)'), fontSize: 12 }} onClick={loadInventory}>↺ รีเฟรช</button>
         </div>
 
         <SectionCard title={loadErrs.inventory ? 'วัตถุดิบ' : `วัตถุดิบ (${inventory.length} รายการ)`}>
           {loadErrs.inventory ? null : inventory.length === 0 ? (
-            <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13, textAlign: 'center', padding: '20px 0' }}>
+            <div style={{ color: 'var(--site-sec)', fontSize: 13, textAlign: 'center', padding: '20px 0' }}>
               ยังไม่มีวัตถุดิบ — เพิ่มที่หน้า &ldquo;วัตถุดิบ&rdquo;
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '2fr 80px 1fr 1fr', gap: 12, padding: '8px 12px', fontSize: 11, color: 'rgba(255,255,255,0.55)', letterSpacing: '1px', textTransform: 'uppercase' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 80px 1fr 1fr', gap: 12, padding: '8px 12px', fontSize: 11, color: 'var(--site-sec)',  }}>
                 <span>ชื่อ</span><span>หน่วย</span><span>ต้นทุน/หน่วย</span><span>คงเหลือ</span>
               </div>
               {inventory.map(item => (
-                <div key={item.id} style={{ display: 'grid', gridTemplateColumns: '2fr 80px 1fr 1fr', gap: 12, padding: '12px', borderRadius: 8, backgroundColor: CARD2, alignItems: 'center', fontSize: 14 }}>
+                <div key={item.id} style={{ display: 'grid', gridTemplateColumns: '2fr 80px 1fr 1fr', gap: 12, padding: '12px', borderRadius: 8, backgroundColor: RAISED, alignItems: 'center', fontSize: 14 }}>
                   <div>
                     <div style={{ fontWeight: 600 }}>{item.name_th || item.name}</div>
-                    {item.name_th && <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>{item.name}</div>}
+                    {item.name_th && <div style={{ fontSize: 11, color: 'var(--site-sec)', marginTop: 2 }}>{item.name}</div>}
                   </div>
-                  <span style={{ color: 'rgba(255,255,255,0.55)' }}>{item.unit}</span>
-                  <span style={{ color: item.cost_per_unit ? GOLD : 'rgba(255,255,255,0.55)', fontWeight: item.cost_per_unit ? 700 : 400 }}>
+                  <span style={{ color: 'var(--site-sec)' }}>{item.unit}</span>
+                  <span style={{ color: item.cost_per_unit ? MAIN : 'var(--site-sec)', fontWeight: item.cost_per_unit ? 700 : 400 }}>
                     {item.cost_per_unit != null ? item.cost_per_unit.toFixed(2) + ' ₭' : '—'}
                   </span>
-                  <span style={{ color: 'rgba(255,255,255,0.55)' }}>
+                  <span style={{ color: 'var(--site-sec)' }}>
                     {item.current_qty.toLocaleString()} {item.unit}
                   </span>
                 </div>
@@ -840,13 +836,13 @@ export default function RecipeCostTab() {
     <div>
       <Toast msg={msg} />
       {loadErr && <LoadError what="วัตถุดิบหรือสูตรพื้นฐาน" error={loadErr} onRetry={() => { loadInventory(); loadBases() }} />}
-      <div data-swipe style={{ display: 'flex', marginBottom: 28, borderBottom: `1px solid ${BORDER}`, overflowX: 'auto' }}>
+      <div data-swipe style={{ display: 'flex', marginBottom: 28, borderBottom: `1px solid ${LINE}`, overflowX: 'auto' }}>
         {subs.map(s => (
           <button key={s.id} onClick={() => setSub(s.id)} style={{
             padding: '8px 22px', whiteSpace: 'nowrap', flexShrink: 0, border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 500,
             backgroundColor: 'transparent',
-            color: sub === s.id ? GOLD : 'rgba(255,255,255,0.55)',
-            borderBottom: sub === s.id ? `2px solid ${GOLD}` : '2px solid transparent',
+            color: sub === s.id ? MAIN : 'var(--site-sec)',
+            borderBottom: sub === s.id ? `2px solid ${MAIN}` : '2px solid transparent',
             marginBottom: -1,
           }}>{s.label}</button>
         ))}

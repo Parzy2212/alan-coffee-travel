@@ -4,10 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
 import { LoadError } from '@/components/cafe/shared'
+import { MAIN, OK, tint } from '@/lib/site-colors'
 import { runHealthCheck } from '@/lib/health-check'
-
-const GOLD  = '#c9a84c'
-const GREEN = '#4cba7f'
 const LS_HIDDEN    = 'alan_checklist_hidden'
 const LS_COLLAPSED = 'alan_checklist_collapsed'
 
@@ -24,7 +22,7 @@ type Counts = {
 const ANIM = `
 @keyframes cl-shine { 0%,100%{opacity:.4} 50%{opacity:.75} }
 @keyframes cl-pop { 0%{transform:scale(.95);opacity:0} 100%{transform:scale(1);opacity:1} }
-@keyframes cl-celebrate { 0%{background-color:rgba(76,186,127,0.0)} 50%{background-color:rgba(76,186,127,0.12)} 100%{background-color:rgba(76,186,127,0.0)} }
+@keyframes cl-celebrate { 0%,100%{background-color:transparent} 50%{background-color:${tint(OK, 12)}} }
 `
 
 export function GettingStartedChecklist() {
@@ -108,8 +106,8 @@ export function GettingStartedChecklist() {
 
   return (
     <div style={{
-      backgroundColor: allDone ? 'rgba(76,186,127,0.06)' : '#161616',
-      border: `1px solid ${allDone ? 'rgba(76,186,127,0.3)' : 'rgba(201,168,76,0.2)'}`,
+      backgroundColor: allDone ? 'color-mix(in srgb, var(--site-ok) 6%, transparent)' : 'var(--site-card)',
+      border: `1px solid ${allDone ? 'color-mix(in srgb, var(--site-ok) 30%, transparent)' : 'color-mix(in srgb, var(--site-river) 20%, transparent)'}`,
       borderRadius: 14, overflow: 'hidden',
       animation: allDone ? 'cl-celebrate 1.5s ease-in-out' : 'cl-pop 0.2s ease-out',
     }}>
@@ -119,31 +117,31 @@ export function GettingStartedChecklist() {
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '16px 20px', cursor: 'pointer',
-        borderBottom: collapsed ? 'none' : '1px solid rgba(255,255,255,0.05)',
+        borderBottom: collapsed ? 'none' : '1px solid var(--site-line)',
       }} onClick={toggleCollapse}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <span style={{ fontSize: 20 }}>{allDone ? '🎉' : '🚀'}</span>
           <div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: allDone ? GREEN : '#fff', marginBottom: 2 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: allDone ? OK : 'var(--site-text)', marginBottom: 2 }}>
               {allDone ? 'ยินดีด้วย! ร้านพร้อมขายแล้ว' : 'เริ่มต้นใช้งาน'}
             </div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>
+            <div style={{ fontSize: 12, color: 'var(--site-sec)' }}>
               {doneCount}/{tasks.length} รายการ
             </div>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           {/* Progress bar */}
-          <div style={{ width: 100, height: 6, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 3 }}>
+          <div style={{ width: 100, height: 6, backgroundColor: 'var(--site-raised)', borderRadius: 3 }}>
             <div style={{
               height: '100%', borderRadius: 3,
               width: `${pct}%`,
-              backgroundColor: allDone ? GREEN : GOLD,
+              backgroundColor: allDone ? OK : MAIN,
               transition: 'width 0.4s ease',
             }} />
           </div>
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', minWidth: 32 }}>{pct}%</span>
-          <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 16, lineHeight: 1 }}>
+          <span style={{ fontSize: 12, color: 'var(--site-sec)', minWidth: 32 }}>{pct}%</span>
+          <span style={{ color: 'var(--site-sec)', fontSize: 16, lineHeight: 1 }}>
             {collapsed ? '▼' : '▲'}
           </span>
         </div>
@@ -161,17 +159,17 @@ export function GettingStartedChecklist() {
             }}>
               <div style={{
                 width: 22, height: 22, borderRadius: '50%', flexShrink: 0,
-                border: `2px solid ${task.done ? GREEN : 'rgba(255,255,255,0.2)'}`,
-                backgroundColor: task.done ? GREEN : 'transparent',
+                border: `2px solid ${task.done ? OK : 'var(--site-line)'}`,
+                backgroundColor: task.done ? OK : 'transparent',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 12, color: 'white',
+                fontSize: 12, color: '#fff',
                 transition: 'all 0.2s',
               }}>
                 {task.done ? '✓' : ''}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <span style={{
-                  fontSize: 13, color: task.done ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.85)',
+                  fontSize: 13, color: task.done ? 'var(--site-sec)' : 'var(--site-text)',
                   textDecoration: task.done ? 'line-through' : 'none',
                   fontWeight: task.star && !task.done ? 600 : 400,
                 }}>
@@ -182,9 +180,9 @@ export function GettingStartedChecklist() {
               {!task.done && task.href && (
                 <a className="cafe-tap" href={task.href} style={{
                   flexShrink: 0, padding: '5px 12px', borderRadius: 6,
-                  border: '1px solid rgba(201,168,76,0.3)',
-                  backgroundColor: 'rgba(201,168,76,0.08)',
-                  color: GOLD, fontSize: 12, fontWeight: 600, textDecoration: 'none',
+                  border: '1px solid color-mix(in srgb, var(--site-river) 30%, transparent)',
+                  backgroundColor: 'color-mix(in srgb, var(--site-river) 8%, transparent)',
+                  color: MAIN, fontSize: 12, fontWeight: 600, textDecoration: 'none',
                 }}>
                   ทำเลย →
                 </a>
@@ -193,7 +191,7 @@ export function GettingStartedChecklist() {
           ))}
           <div style={{ padding: '6px 20px 4px', textAlign: 'right' }}>
             <button onClick={hide} style={{
-              background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)',
+              background: 'none', border: 'none', color: 'var(--site-sec)',
               fontSize: 12, cursor: 'pointer', fontFamily: 'inherit',
               textDecoration: 'underline',
             }}>

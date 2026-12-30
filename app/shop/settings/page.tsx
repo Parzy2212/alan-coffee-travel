@@ -1,6 +1,6 @@
 import { MovedNotice } from '@/components/shop/MovedNotice'
 
-export const metadata = { title: 'Shop Settings — Alan Cafe OS' }
+export const metadata = { title: 'ตั้งค่า — Alan Cafe OS' }
 
 export default function Page() {
   return (

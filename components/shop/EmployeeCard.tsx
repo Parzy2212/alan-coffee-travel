@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { DropMenu } from '@/components/DropMenu'
 import type { EmployeeRow } from './EditEmployeeModal'
+import { CTL, MAIN, tint } from '@/lib/site-colors'
 import { stillOpenTooLong } from '@/lib/shift-hours'
-
-const GOLD = '#c9a84c'
 
 type ActiveShift = { id: string; clocked_in: string }
 
@@ -42,7 +42,7 @@ export function EmployeeCard({ employee, activeShift, canManage, onEdit, onChang
   const isWorking  = !!activeShift && employee.is_active
   const forgot     = isWorking && stillOpenTooLong(activeShift.clocked_in)
   const atWork     = isWorking && !forgot
-  const statusColor = forgot ? '#f5b04a' : atWork ? '#4cba7f' : null
+  const statusColor = forgot ? 'var(--site-warn)' : atWork ? 'var(--site-ok)' : null
   const roleLabel  = employee.role === 'manager' ? 'ผู้จัดการ' : 'พนักงาน'
   const roleIcon   = employee.role === 'manager' ? '👨‍💼' : '👨‍🍳'
 
@@ -64,8 +64,8 @@ export function EmployeeCard({ employee, activeShift, canManage, onEdit, onChang
 
   return (
     <div style={{
-      backgroundColor: atWork ? 'rgba(76,186,127,0.04)' : 'rgba(255,255,255,0.03)',
-      border: `1px solid ${atWork ? 'rgba(76,186,127,0.2)' : employee.is_active ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.04)'}`,
+      backgroundColor: atWork ? 'color-mix(in srgb, var(--site-ok) 4%, transparent)' : 'var(--site-raised)',
+      border: `1px solid ${atWork ? 'color-mix(in srgb, var(--site-ok) 20%, transparent)' : employee.is_active ? 'var(--site-line)' : 'var(--site-line)'}`,
       borderRadius: 14, padding: 20, position: 'relative',
       opacity: employee.is_active ? 1 : 0.5,
       transition: 'all 0.2s',
@@ -76,17 +76,17 @@ export function EmployeeCard({ employee, activeShift, canManage, onEdit, onChang
           {/* Avatar */}
           <div style={{
             width: 44, height: 44, borderRadius: '50%',
-            backgroundColor: atWork ? 'rgba(76,186,127,0.15)' : 'rgba(201,168,76,0.1)',
-            border: `2px solid ${atWork ? 'rgba(76,186,127,0.4)' : 'rgba(201,168,76,0.25)'}`,
+            backgroundColor: atWork ? 'color-mix(in srgb, var(--site-ok) 15%, transparent)' : 'color-mix(in srgb, var(--site-river) 10%, transparent)',
+            border: `2px solid ${atWork ? 'color-mix(in srgb, var(--site-ok) 40%, transparent)' : 'color-mix(in srgb, var(--site-river) 25%, transparent)'}`,
             display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
           }}>
-            <span style={{ color: atWork ? '#4cba7f' : GOLD, fontSize: 17, fontWeight: 700 }}>{initial}</span>
+            <span style={{ color: atWork ? 'var(--site-ok)' : MAIN, fontSize: 17, fontWeight: 700 }}>{initial}</span>
           </div>
           <div>
-            <div style={{ color: 'white', fontSize: 15, fontWeight: 700, marginBottom: 3 }}>{employee.name}</div>
+            <div style={{ color: 'var(--site-text)', fontSize: 15, fontWeight: 700, marginBottom: 3 }}>{employee.name}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{ fontSize: 12 }}>{roleIcon}</span>
-              <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12 }}>{roleLabel}</span>
+              <span style={{ color: 'var(--site-sec)', fontSize: 12 }}>{roleLabel}</span>
             </div>
           </div>
         </div>
@@ -96,21 +96,16 @@ export function EmployeeCard({ employee, activeShift, canManage, onEdit, onChang
           <button
             onClick={() => setMenuOpen(v => !v)}
             style={{
-              width: 32, height: 32, borderRadius: 8, border: '1px solid rgba(255,255,255,0.08)',
-              backgroundColor: menuOpen ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.04)',
-              color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontSize: 14,
+              width: 32, height: 32, borderRadius: 8, border: '1px solid var(--site-line)',
+              backgroundColor: menuOpen ? 'var(--site-raised)' : 'var(--site-raised)',
+              color: 'var(--site-sec)', cursor: 'pointer', fontSize: 14,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
           >
             ⋮
           </button>
           {menuOpen && (
-            <div style={{
-              position: 'absolute', right: 0, top: '100%', marginTop: 4, zIndex: 100,
-              backgroundColor: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: 10, padding: '4px 0', minWidth: 160,
-              boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
-            }}>
+            <DropMenu minWidth={160}>
               {menuActions.map(a => (
                 <button
                   key={a.label}
@@ -119,30 +114,30 @@ export function EmployeeCard({ employee, activeShift, canManage, onEdit, onChang
                   style={{
                     display: 'flex', alignItems: 'center', gap: 10,
                     width: '100%', padding: '10px 14px', background: 'none', border: 'none',
-                    color: a.disabled ? 'rgba(255,255,255,0.2)' : a.danger ? '#ff6b6b' : 'rgba(255,255,255,0.7)',
+                    color: a.disabled ? 'var(--site-mute)' : a.danger ? 'var(--site-bad)' : 'var(--site-sec)',
                     fontSize: 13, cursor: a.disabled ? 'not-allowed' : 'pointer',
                     fontFamily: 'inherit', textAlign: 'left',
                     transition: 'background-color 0.1s',
                   }}
-                  onMouseEnter={e => { if (!a.disabled) e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.05)' }}
+                  onMouseEnter={e => { if (!a.disabled) e.currentTarget.style.backgroundColor = 'var(--site-raised)' }}
                   onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent' }}
                 >
                   <span>{a.icon}</span>
                   <span>{a.label}</span>
-                  {a.disabled && <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', marginLeft: 'auto' }}>ทำงานอยู่</span>}
+                  {a.disabled && <span style={{ fontSize: 10, color: 'var(--site-sec)', marginLeft: 'auto' }}>ทำงานอยู่</span>}
                 </button>
               ))}
-            </div>
+            </DropMenu>
           )}
         </div>
       </div>
 
       {/* PIN dots */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-        <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, fontWeight: 600 }}>PIN</span>
+        <span style={{ color: 'var(--site-sec)', fontSize: 11, fontWeight: 600 }}>PIN</span>
         <div style={{ display: 'flex', gap: 5 }}>
           {[0,1,2,3].map(i => (
-            <div key={i} style={{ width: 7, height: 7, borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.2)' }} />
+            <div key={i} style={{ width: 7, height: 7, borderRadius: '50%', backgroundColor: CTL }} />
           ))}
         </div>
       </div>
@@ -151,10 +146,10 @@ export function EmployeeCard({ employee, activeShift, canManage, onEdit, onChang
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <div style={{
           width: 8, height: 8, borderRadius: '50%',
-          backgroundColor: statusColor ?? 'rgba(255,255,255,0.2)', flexShrink: 0,
-          boxShadow: statusColor ? `0 0 6px ${statusColor}88` : 'none',
+          backgroundColor: statusColor ?? CTL, flexShrink: 0,
+          boxShadow: statusColor ? `0 0 6px ${tint(statusColor, 53)}` : 'none',
         }} />
-        <span style={{ color: statusColor ?? 'rgba(255,255,255,0.3)', fontSize: 13, fontWeight: isWorking ? 600 : 400 }}>
+        <span style={{ color: statusColor ?? 'var(--site-mute)', fontSize: 13, fontWeight: isWorking ? 600 : 400 }}>
           {forgot
             ? `อาจลืมลงเวลาออก เข้างานไว้ตั้งแต่ ${fmtDay(activeShift.clocked_in)}`
             : isWorking

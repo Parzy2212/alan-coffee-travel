@@ -17,3 +17,13 @@
 .cafe-scope label:has(> input[type="checkbox"], > input[type="radio"]) {
   min-height: 44px;
 }
+/* wide enough on a computer that an amount and its sign stay on one line; a phone keeps two cards in a row */
+@media (min-width: 768px) {
+  .cafe-kpis { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) !important; }
+}
+@media (max-width: 767px) {
+  .cafe-stock-row { flex-wrap: wrap; }
+  .cafe-stock-name { flex-basis: 45% !important; }
+  .cafe-stock-actions { flex-direction: row !important; flex-wrap: wrap; width: 100%; }
+  .cafe-stock-cost { width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; padding-left: 36px; }
+}

@@ -1,7 +1,6 @@
 'use client'
 
-const GOLD   = '#c9a84c'
-const BORDER = 'rgba(255,255,255,0.1)'
+import { LINE, MAIN, tint } from '@/lib/site-colors'
 
 export type CustomerFilter = 'all' | 'vip' | 'regular' | 'birthday'
 export type CustomerSort   = 'recent' | 'spend' | 'points'
@@ -28,16 +27,16 @@ export function SearchAndFilter({ search, filter, sort, onSearch, onFilter, onSo
           placeholder="ค้นหาชื่อ หรือ เบอร์โทร..."
           style={{
             flex: 1, padding: '10px 14px', borderRadius: 10,
-            border: `1px solid ${BORDER}`, backgroundColor: '#151515',
-            color: '#fff', fontSize: 14,
+            border: `1px solid ${LINE}`, backgroundColor: 'var(--site-card)',
+            color: 'var(--site-text)', fontSize: 14,
           }}
         />
         <button
           onClick={onSubmit}
           style={{
             padding: '10px 20px', borderRadius: 10, cursor: 'pointer',
-            border: `1px solid ${GOLD}44`, backgroundColor: `${GOLD}12`,
-            color: GOLD, fontSize: 13, fontWeight: 700,
+            border: `1px solid ${tint(MAIN, 27)}`, backgroundColor: tint(MAIN, 7),
+            color: MAIN, fontSize: 13, fontWeight: 700,
           }}
         >ค้นหา</button>
       </div>
@@ -51,9 +50,9 @@ export function SearchAndFilter({ search, filter, sort, onSearch, onFilter, onSo
           return (
             <button key={f} onClick={() => onFilter(f)} style={{
               padding: '6px 14px', borderRadius: 99, cursor: 'pointer', fontSize: 12, fontWeight: on ? 700 : 400,
-              border: `1px solid ${on ? GOLD : BORDER}`,
-              backgroundColor: on ? `${GOLD}18` : 'transparent',
-              color: on ? GOLD : 'rgba(255,255,255,0.45)',
+              border: `1px solid ${on ? MAIN : LINE}`,
+              backgroundColor: on ? tint(MAIN, 9) : 'transparent',
+              color: on ? MAIN : 'var(--site-mute)',
               transition: 'all 0.12s',
             }}>{labels[f]}</button>
           )
@@ -67,8 +66,8 @@ export function SearchAndFilter({ search, filter, sort, onSearch, onFilter, onSo
           onChange={e => onSort(e.target.value as CustomerSort)}
           style={{
             padding: '6px 12px', borderRadius: 9, cursor: 'pointer',
-            border: `1px solid ${BORDER}`, backgroundColor: '#151515',
-            color: 'rgba(255,255,255,0.6)', fontSize: 12,
+            border: `1px solid ${LINE}`, backgroundColor: 'var(--site-card)',
+            color: 'var(--site-sec)', fontSize: 12,
           }}
         >
           <option value="recent">ล่าสุด</option>

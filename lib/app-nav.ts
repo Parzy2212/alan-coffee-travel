@@ -1,59 +1,88 @@
-// The one menu for the shop app (/cafe, /shop/*, POS ☰). Approved map 2026-11-11.
-// Hidden until fixed (not listed): customers & loyalty, finance, Alan AI, audit log,
-// Telegram/LINE, billing. All /shop/settings/* pages point to /cafe?tab=settings (one settings page, 2026-11-11).
+// The five places of the back office. The frame (components/BackOffice.tsx) and the ☰ of the till both read this list.
+// Pages without a line here (customers, finance, AI, audit log) are hidden until they work.
 
-export type AppNavItem = {
-  href: string
+type NavLink = { href: string; label: string; soloHidden?: boolean }
+export type Place = {
   label: string
-  icon: string
-  soloHidden?: boolean
+  icon: 'chart' | 'cup' | 'box' | 'user' | 'sliders'
+  /** shown as a strip under the title */
+  parts: NavLink[]
+  /** pages that are opened less often. One with parts of its own has them in the strip instead of the place's */
+  rows: (NavLink & { parts?: NavLink[] })[]
 }
 
-export type AppNavGroup = { label: string; module?: boolean; items: AppNavItem[] }
-
-export const APP_NAV: AppNavGroup[] = [
-  { label: 'ขาย', items: [
-    { href: '/pos', label: 'หน้าขาย', icon: '🛒' },
-  ]},
-  { label: 'ภาพรวม', items: [
-    { href: '/cafe?tab=dashboard', label: 'ภาพรวมวันนี้', icon: '📊' },
-    { href: '/owner',              label: 'ภาพรวม (มือถือ)', icon: '📱' },
+const SETTINGS: Place = {
+  label: 'ตั้งค่า', icon: 'sliders',
+  parts: [{ href: '/cafe?tab=settings', label: 'ตั้งค่า' }],
+  rows: [
+    { href: '/account/profile', label: 'บัญชีของฉัน', parts: [
+      { href: '/account/profile',  label: 'โปรไฟล์' },
+      { href: '/account/security', label: 'ความปลอดภัย' },
+      { href: '/account/activity', label: 'กิจกรรม' },
+    ] },
+    { href: '/queue',             label: 'จอคิว' },
+    { href: '/cafe/health-check', label: 'ตรวจความพร้อม' },
     // /admin asks for its own password; without this line nothing in the shop app leads to the till's reports
-    { href: '/admin',              label: 'ปัญหาจากหน้าขาย · ข้อความลูกค้า', icon: '📨' },
-  ]},
-  { label: 'เมนู', items: [
-    { href: '/cafe?tab=menu',       label: 'เมนูและราคา', icon: '🍽️' },
-    { href: '/cafe?tab=categories', label: 'หมวดหมู่', icon: '🗂️' },
-  ]},
-  { label: 'สต็อก', items: [
-    { href: '/cafe?tab=stock',    label: 'วัตถุดิบ',             icon: '📦' },
-  ]},
-  { label: 'ทีมงาน', items: [
-    { href: '/shop/team',           label: 'บัญชีและสิทธิ์', icon: '👥', soloHidden: true },
-    { href: '/shop/team/employees', label: 'พนักงานและ PIN',  icon: '🏷️' },
-  ]},
-  { label: 'ตั้งค่า', items: [
-    { href: '/cafe?tab=settings', label: 'ตั้งค่าร้าน',  icon: '⚙️' },
-    { href: '/account/profile',   label: 'บัญชีของฉัน', icon: '👤' },
-  ]},
-  { label: 'โมดูลเสริม', module: true, items: [
-    { href: '/queue',                label: 'จอคิว TV',          icon: '📺' },
-    { href: '/cafe?tab=staff',       label: 'พนักงาน & ลงเวลา', icon: '⏱️', soloHidden: true },
-    { href: '/cafe?tab=schedule',    label: 'ตารางงาน',         icon: '📅', soloHidden: true },
-    { href: '/staff',                label: 'จอลงเวลา', icon: '🪪', soloHidden: true },
-    { href: '/cafe?tab=recipe-cost', label: 'ต้นทุนเมนู',       icon: '🧮' },
-    { href: '/cafe/templates',       label: 'เมนูสำเร็จรูป (ร้านใหม่)',      icon: '⚡' },
-    { href: '/cafe/health-check',    label: 'ตรวจความพร้อมก่อนเปิดร้าน',    icon: '✅' },
-  ]},
+    { href: '/admin',             label: 'ปัญหาและข้อความลูกค้า' },
+  ],
+}
+
+export const PLACES: Place[] = [
+  { label: 'ภาพรวม', icon: 'chart', parts: [
+    { href: '/cafe',  label: 'ภาพรวมวันนี้' },
+    { href: '/owner', label: 'ภาพรวม (มือถือ)' },
+  ], rows: [] },
+  { label: 'เมนู', icon: 'cup', parts: [
+    { href: '/cafe?tab=menu',        label: 'รายการ' },
+    { href: '/cafe?tab=categories',  label: 'หมวดหมู่' },
+    { href: '/cafe?tab=recipe-cost', label: 'ต้นทุนและกำไร' },
+  ], rows: [
+    { href: '/cafe/import',    label: 'นำเข้าหลายรายการ' },
+    { href: '/cafe/templates', label: 'เมนูสำเร็จรูป (ร้านใหม่)' },
+  ] },
+  { label: 'สต็อก', icon: 'box', parts: [{ href: '/cafe?tab=stock', label: 'สต็อก' }], rows: [] },
+  { label: 'พนักงาน', icon: 'user', parts: [
+    { href: '/cafe?tab=staff',      label: 'วันนี้', soloHidden: true },
+    { href: '/cafe?tab=schedule',   label: 'ตารางงาน', soloHidden: true },
+    { href: '/shop/team/employees', label: 'รายชื่อและ PIN' },
+    { href: '/shop/team',           label: 'สิทธิ์', soloHidden: true },
+  ], rows: [{ href: '/staff', label: 'จอลงเวลา', soloHidden: true }] },
+  SETTINGS,
 ]
 
-export function cafeTabOf(href: string): string | null {
-  const m = href.match(/^\/cafe\?tab=([a-z-]+)$/)
-  return m ? m[1] : null
+// old addresses that still open but are not in a list
+const UNLISTED: Record<string, string> = {
+  '/shop/settings/loyalty': 'ส่วนลด VIP',
+  '/shop/billing': 'ค่าบริการ',
+  '/shop/audit-log': 'ประวัติการแก้ไข',
+  '/account/notifications': 'การแจ้งเตือน',
 }
 
-export const CAFE_TABS: string[] = APP_NAV.flatMap(g => g.items).map(i => cafeTabOf(i.href)).filter((t): t is string => !!t)
+export function cafeTabOf(href: string): string | null {
+  if (href === '/cafe') return 'dashboard'
+  return href.match(/^\/cafe\?tab=([a-z-]+)$/)?.[1] ?? null
+}
 
-export function cafeTabLabel(tab: string): string | undefined {
-  return APP_NAV.flatMap(g => g.items).find(i => cafeTabOf(i.href) === tab)?.label
+export const cafeAddress = (tab: string) => tab === 'dashboard' ? '/cafe' : `/cafe?tab=${tab}`
+
+export const CAFE_TABS: string[] = PLACES.flatMap(p => p.parts).map(p => cafeTabOf(p.href)).filter(t => t !== null)
+
+export const shownTo = (solo: boolean) => (link: NavLink) => !solo || !link.soloHidden
+
+/** the address a place opens: its first part this shop uses */
+export const placeHref = (place: Place, solo: boolean) => place.parts.filter(shownTo(solo))[0].href
+
+/** which place a page belongs to, its title, and the strip above it. The first page of a list is called what was pressed to get there */
+export function locate(address: string, solo: boolean): { place: Place; title: string; parts: NavLink[] } {
+  for (const place of PLACES) {
+    const parts = place.parts.filter(shownTo(solo))
+    const part = place.parts.find(p => p.href === address)
+    if (part) return { place, title: part === parts[0] ? place.label : part.label, parts }
+    for (const row of place.rows) {
+      if (row.href === address) return { place, title: row.label, parts: row.parts ?? parts }
+      const inner = row.parts?.find(p => p.href === address)
+      if (inner) return { place, title: inner.label, parts: row.parts! }
+    }
+  }
+  return { place: SETTINGS, title: UNLISTED[address] ?? SETTINGS.label, parts: SETTINGS.parts }
 }

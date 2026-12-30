@@ -2,17 +2,16 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { CTL, MAIN } from '@/lib/site-colors'
 import type { Session } from '@supabase/supabase-js'
-
-const GOLD = '#c9a84c'
 
 const inp: React.CSSProperties = {
   width: '100%',
-  backgroundColor: 'rgba(255,255,255,0.05)',
-  border: '1px solid rgba(255,255,255,0.42)',
+  backgroundColor: 'var(--site-raised)',
+  border: '1px solid var(--site-ctl)',
   borderRadius: 10,
   padding: '14px 60px 14px 16px',
-  color: 'white',
+  color: 'var(--site-text)',
   fontSize: 15,
   boxSizing: 'border-box',
   fontFamily: 'inherit',
@@ -33,9 +32,9 @@ function getStrength(pw: string): Strength {
 }
 
 const STRENGTH_CONFIG = {
-  weak:   { bars: 1, color: '#ff4d4d', label: 'ไม่ปลอดภัย' },
-  medium: { bars: 2, color: '#f0b429', label: 'พอใช้'       },
-  strong: { bars: 3, color: '#4cba7f', label: 'แข็งแกร่ง'  },
+  weak:   { bars: 1, color: 'var(--site-bad)', label: 'ไม่ปลอดภัย' },
+  medium: { bars: 2, color: 'var(--site-warn)', label: 'พอใช้'       },
+  strong: { bars: 3, color: 'var(--site-ok)', label: 'แข็งแกร่ง'  },
 }
 
 export default function ResetPasswordPage() {
@@ -113,31 +112,31 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main style={{
-      minHeight: '100vh', backgroundColor: '#0a0a0a',
+    <main className="staff-look" style={{
+      minHeight: '100vh', backgroundColor: 'var(--site-bg)',
       display: 'flex', flexDirection: 'column',
       alignItems: 'center', justifyContent: 'center', padding: '20px',
     }}>
       {/* Logo */}
       <div style={{ textAlign: 'center', marginBottom: 40 }}>
-        <div style={{ fontSize: 28, fontWeight: 800, color: GOLD, fontFamily: 'var(--font-heading)', letterSpacing: '-0.5px' }}>
+        <div style={{ fontSize: 28, fontWeight: 800, color: MAIN, fontFamily: 'var(--font-heading)', letterSpacing: '-0.5px' }}>
           ALAN
-          <span style={{ color: 'rgba(201,168,76,0.8)', fontSize: 13, letterSpacing: '3px', fontWeight: 600, marginLeft: 10 }}>CafeOS</span>
+          <span style={{ color: 'var(--site-river)', fontSize: 13, fontWeight: 600, marginLeft: 10 }}>CafeOS</span>
         </div>
-        <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12, marginTop: 6 }}>ระบบจัดการร้านกาแฟ</p>
+        <p style={{ color: 'var(--site-sec)', fontSize: 12, marginTop: 6 }}>ระบบจัดการร้านกาแฟ</p>
       </div>
 
       <div style={{
         width: '100%', maxWidth: 420,
-        backgroundColor: '#111',
-        border: '1px solid rgba(201,168,76,0.15)',
+        backgroundColor: 'var(--site-card)',
+        border: '1px solid color-mix(in srgb, var(--site-river) 15%, transparent)',
         borderRadius: 20, padding: '40px 36px',
       }}>
 
         {/* Loading */}
         {status === 'loading' && (
           <div style={{ textAlign: 'center', padding: '20px 0' }}>
-            <div style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14 }}>กำลังตรวจสอบลิงก์...</div>
+            <div style={{ color: 'var(--site-sec)', fontSize: 14 }}>กำลังตรวจสอบลิงก์...</div>
           </div>
         )}
 
@@ -146,15 +145,15 @@ export default function ResetPasswordPage() {
           <div style={{ textAlign: 'center' }}>
             <div style={{
               width: 56, height: 56, borderRadius: '50%',
-              backgroundColor: 'rgba(255,77,77,0.1)',
-              border: '2px solid rgba(255,77,77,0.25)',
+              backgroundColor: 'color-mix(in srgb, var(--site-bad) 10%, transparent)',
+              border: '2px solid color-mix(in srgb, var(--site-bad) 25%, transparent)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               margin: '0 auto 20px', fontSize: 24,
             }}>✗</div>
-            <h2 style={{ color: 'white', fontWeight: 800, fontSize: 20, fontFamily: 'var(--font-heading)', marginBottom: 10 }}>
+            <h2 style={{ color: 'var(--site-text)', fontWeight: 800, fontSize: 20, fontFamily: 'var(--font-heading)', marginBottom: 10 }}>
               ลิงก์หมดอายุแล้ว
             </h2>
-            <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14, lineHeight: 1.6, marginBottom: 24 }}>
+            <p style={{ color: 'var(--site-sec)', fontSize: 14, lineHeight: 1.6, marginBottom: 24 }}>
               ลิงก์รีเซ็ตรหัสผ่านนี้ใช้ไม่ได้หรือหมดอายุแล้ว
               <br />กรุณาขอลิงก์ใหม่
             </p>
@@ -162,7 +161,7 @@ export default function ResetPasswordPage() {
               href="/forgot-password"
               style={{
                 display: 'block', padding: '13px',
-                backgroundColor: GOLD, color: '#000',
+                backgroundColor: MAIN, color: '#fff',
                 borderRadius: 10, textDecoration: 'none',
                 fontSize: 15, fontWeight: 700, textAlign: 'center',
               }}
@@ -178,28 +177,28 @@ export default function ResetPasswordPage() {
             <style>{`@keyframes popIn { from { opacity:0; transform:scale(0.7); } to { opacity:1; transform:scale(1); } }`}</style>
             <div style={{
               width: 64, height: 64, borderRadius: '50%',
-              backgroundColor: 'rgba(76,186,127,0.1)',
-              border: '2px solid rgba(76,186,127,0.35)',
+              backgroundColor: 'color-mix(in srgb, var(--site-ok) 10%, transparent)',
+              border: '2px solid color-mix(in srgb, var(--site-ok) 35%, transparent)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               margin: '0 auto 20px',
               animation: 'popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both',
             }}>
-              <span style={{ color: '#4cba7f', fontSize: 28, fontWeight: 800 }}>✓</span>
+              <span style={{ color: 'var(--site-ok)', fontSize: 28, fontWeight: 800 }}>✓</span>
             </div>
-            <h2 style={{ color: 'white', fontWeight: 800, fontSize: 20, fontFamily: 'var(--font-heading)', marginBottom: 8 }}>
+            <h2 style={{ color: 'var(--site-text)', fontWeight: 800, fontSize: 20, fontFamily: 'var(--font-heading)', marginBottom: 8 }}>
               รีเซ็ตรหัสผ่านสำเร็จ
             </h2>
-            <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14 }}>กำลังพาคุณไปหน้าเข้าสู่ระบบ...</p>
+            <p style={{ color: 'var(--site-sec)', fontSize: 14 }}>กำลังพาคุณไปหน้าเข้าสู่ระบบ...</p>
           </div>
         )}
 
         {/* Form */}
         {status === 'ready' && (
           <>
-            <h1 style={{ color: 'white', fontWeight: 800, fontSize: 24, marginBottom: 6, fontFamily: 'var(--font-heading)' }}>
+            <h1 style={{ color: 'var(--site-text)', fontWeight: 800, fontSize: 24, marginBottom: 6, fontFamily: 'var(--font-heading)' }}>
               ตั้งรหัสผ่านใหม่
             </h1>
-            <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14, marginBottom: 28 }}>
+            <p style={{ color: 'var(--site-sec)', fontSize: 14, marginBottom: 28 }}>
               เลือกรหัสผ่านที่แข็งแกร่งและจำง่าย
             </p>
 
@@ -207,7 +206,7 @@ export default function ResetPasswordPage() {
 
               {/* New password */}
               <div>
-                <label htmlFor="new-password" style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12, fontWeight: 600, letterSpacing: '0.5px', display: 'block', marginBottom: 6 }}>
+                <label htmlFor="new-password" style={{ color: 'var(--site-sec)', fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>
                   รหัสผ่านใหม่
                 </label>
                 <div style={{ position: 'relative' }}>
@@ -227,7 +226,7 @@ export default function ResetPasswordPage() {
                     style={{
                       position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)',
                       background: 'none', border: 'none', cursor: 'pointer',
-                      color: 'rgba(255,255,255,0.65)', fontSize: 12, fontFamily: 'inherit',
+                      color: 'var(--site-sec)', fontSize: 12, fontFamily: 'inherit',
                       padding: 14,
                     }}
                   >
@@ -246,7 +245,7 @@ export default function ResetPasswordPage() {
                             flex: 1, height: 3, borderRadius: 99,
                             backgroundColor: bar <= STRENGTH_CONFIG[strength].bars
                               ? STRENGTH_CONFIG[strength].color
-                              : 'rgba(255,255,255,0.08)',
+                              : CTL,
                             transition: 'background-color 0.2s',
                           }}
                         />
@@ -255,7 +254,7 @@ export default function ResetPasswordPage() {
                     <div style={{ fontSize: 11, color: STRENGTH_CONFIG[strength].color }}>
                       {STRENGTH_CONFIG[strength].label}
                       {strength === 'weak' && password.length > 0 && (
-                        <span style={{ color: 'rgba(255,255,255,0.65)', marginLeft: 6 }}>— ต้องอย่างน้อย 8 ตัวอักษร</span>
+                        <span style={{ color: 'var(--site-sec)', marginLeft: 6 }}>— ต้องอย่างน้อย 8 ตัวอักษร</span>
                       )}
                     </div>
                   </div>
@@ -264,7 +263,7 @@ export default function ResetPasswordPage() {
 
               {/* Confirm password */}
               <div>
-                <label htmlFor="confirm-password" style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12, fontWeight: 600, letterSpacing: '0.5px', display: 'block', marginBottom: 6 }}>
+                <label htmlFor="confirm-password" style={{ color: 'var(--site-sec)', fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>
                   ยืนยันรหัสผ่าน
                 </label>
                 <div style={{ position: 'relative' }}>
@@ -277,7 +276,7 @@ export default function ResetPasswordPage() {
                     autoComplete="new-password"
                     style={{
                       ...inp,
-                      borderColor: mismatch ? '#ff6b6b' : 'rgba(255,255,255,0.42)',
+                      borderColor: mismatch ? 'var(--site-bad)' : 'var(--site-ctl)',
                     }}
                   />
                   <button
@@ -286,7 +285,7 @@ export default function ResetPasswordPage() {
                     style={{
                       position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)',
                       background: 'none', border: 'none', cursor: 'pointer',
-                      color: 'rgba(255,255,255,0.65)', fontSize: 12, fontFamily: 'inherit',
+                      color: 'var(--site-sec)', fontSize: 12, fontFamily: 'inherit',
                       padding: 14,
                     }}
                   >
@@ -294,13 +293,13 @@ export default function ResetPasswordPage() {
                   </button>
                 </div>
                 {mismatch && (
-                  <div style={{ color: '#ff6b6b', fontSize: 12, marginTop: 5 }}>รหัสผ่านไม่ตรงกัน</div>
+                  <div style={{ color: 'var(--site-bad)', fontSize: 12, marginTop: 5 }}>รหัสผ่านไม่ตรงกัน</div>
                 )}
               </div>
 
               {/* API error */}
               {error && (
-                <div style={{ backgroundColor: 'rgba(255,77,77,0.1)', border: '1px solid rgba(255,77,77,0.25)', borderRadius: 8, padding: '10px 14px', color: '#ff6b6b', fontSize: 13 }}>
+                <div style={{ backgroundColor: 'color-mix(in srgb, var(--site-bad) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--site-bad) 25%, transparent)', borderRadius: 8, padding: '10px 14px', color: 'var(--site-bad)', fontSize: 13 }}>
                   {error}
                 </div>
               )}
@@ -310,8 +309,8 @@ export default function ResetPasswordPage() {
                 disabled={!canSubmit}
                 style={{
                   marginTop: 4,
-                  backgroundColor: canSubmit ? GOLD : 'rgba(201,168,76,0.3)',
-                  color: canSubmit ? '#000' : 'rgba(255,255,255,0.2)',
+                  backgroundColor: canSubmit ? MAIN : 'color-mix(in srgb, var(--site-river) 30%, transparent)',
+                  color: canSubmit ? '#fff' : 'var(--site-mute)',
                   border: 'none', borderRadius: 10, padding: '14px',
                   fontSize: 15, fontWeight: 700,
                   cursor: canSubmit ? 'pointer' : 'not-allowed',

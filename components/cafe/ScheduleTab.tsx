@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
-import { GOLD, CARD, BORDER, RED, GREEN, ORANGE, dayISO, todayISO, LoadError } from '@/components/cafe/shared'
+import { BAD, CARD, LINE, MAIN, OK, WARN, tint } from '@/lib/site-colors'
+import { dayISO, todayISO, LoadError } from '@/components/cafe/shared'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -25,9 +26,9 @@ type Shift = 'morning' | 'afternoon' | 'evening'
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const SHIFTS: { key: Shift; label: string; icon: string; color: string }[] = [
-  { key: 'morning',   label: 'เช้า',  icon: '☀️', color: '#f5a623' },
-  { key: 'afternoon', label: 'บ่าย',  icon: '🌤️', color: '#50b8e7' },
-  { key: 'evening',   label: 'เย็น',  icon: '🌙', color: '#a66cf5' },
+  { key: 'morning',   label: 'เช้า',  icon: '☀️', color: 'var(--site-warn)' },
+  { key: 'afternoon', label: 'บ่าย',  icon: '🌤️', color: 'var(--site-info)' },
+  { key: 'evening',   label: 'เย็น',  icon: '🌙', color: 'var(--site-alt)' },
 ]
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -65,7 +66,7 @@ function StaffAvatar({ name, avatarUrl, size = 26 }: { name: string; avatarUrl: 
   return (
     <div style={{
       width: size, height: size, borderRadius: '50%', flexShrink: 0,
-      backgroundColor: `${GOLD}22`, border: `1px solid ${BORDER}`,
+      backgroundColor: tint(MAIN, 13), border: `1px solid ${LINE}`,
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       overflow: 'hidden',
     }}>
@@ -73,7 +74,7 @@ function StaffAvatar({ name, avatarUrl, size = 26 }: { name: string; avatarUrl: 
         ? <img src={avatarUrl} alt={name} width={size} height={size}
             style={{ width: size, height: size, objectFit: 'cover' }}
             onError={() => setErr(true)} />
-        : <span style={{ fontSize: size * 0.4, fontWeight: 700, color: GOLD }}>{ini}</span>}
+        : <span style={{ fontSize: size * 0.4, fontWeight: 700, color: MAIN }}>{ini}</span>}
     </div>
   )
 }
@@ -105,19 +106,19 @@ function StaffPickerPopup({
       }}
     >
       <div style={{
-        backgroundColor: '#1c1c1c', border: `1px solid ${GOLD}44`,
+        backgroundColor: 'var(--site-card)', border: `1px solid ${tint(MAIN, 27)}`,
         borderRadius: 14, padding: 24, width: 340,
         maxHeight: '72vh', display: 'flex', flexDirection: 'column', gap: 16,
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 15, color: '#fff' }}>กำหนดพนักงาน</div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>{label}</div>
+            <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--site-text)' }}>กำหนดพนักงาน</div>
+            <div style={{ fontSize: 11, color: 'var(--site-sec)', marginTop: 2 }}>{label}</div>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', fontSize: 22, cursor: 'pointer', lineHeight: 1, padding: '0 4px' }}>×</button>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--site-sec)', fontSize: 22, cursor: 'pointer', lineHeight: 1, padding: '0 4px' }}>×</button>
         </div>
 
-        {error && <div role="alert" style={{ fontSize: 12, color: RED }}>{error}</div>}
+        {error && <div role="alert" style={{ fontSize: 12, color: BAD }}>{error}</div>}
 
         <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
           {staff.map(s => {
@@ -129,26 +130,26 @@ function StaffPickerPopup({
             return (
               <button key={s.id} onClick={() => !saving && onToggle(s.id)} style={{
                 display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px',
-                borderRadius: 10, border: `2px solid ${isAssigned ? GREEN : 'rgba(255,255,255,0.1)'}`,
-                backgroundColor: isAssigned ? `${GREEN}14` : 'rgba(255,255,255,0.03)',
+                borderRadius: 10, border: `2px solid ${isAssigned ? OK : 'var(--site-line)'}`,
+                backgroundColor: isAssigned ? tint(OK, 8) : 'var(--site-raised)',
                 cursor: saving ? 'wait' : 'pointer', textAlign: 'left',
                 transition: 'all .15s', opacity: saving ? 0.7 : 1,
               }}>
                 <StaffAvatar name={s.name} avatarUrl={s.avatar_url} size={34} />
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: '#fff' }}>{s.name}</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--site-text)' }}>{s.name}</div>
                   {conflictShift && (
-                    <div style={{ fontSize: 11, color: ORANGE, marginTop: 2 }}>
+                    <div style={{ fontSize: 11, color: WARN, marginTop: 2 }}>
                       ⚠️ {shiftLabel(conflictShift.shift)}
                     </div>
                   )}
                 </div>
-                {isAssigned && <span style={{ color: GREEN, fontSize: 18 }}>✓</span>}
+                {isAssigned && <span style={{ color: OK, fontSize: 18 }}>✓</span>}
               </button>
             )
           })}
           {staff.length === 0 && (
-            <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13, textAlign: 'center', padding: 24 }}>
+            <div style={{ color: 'var(--site-sec)', fontSize: 13, textAlign: 'center', padding: 24 }}>
               ยังไม่มีพนักงาน
             </div>
           )}
@@ -331,7 +332,7 @@ export default function ScheduleTab() {
       )}
 
       {saveErr && !picker && (
-        <div role="alert" style={{ padding: 12, borderRadius: 10, border: `1px solid ${RED}44`, backgroundColor: `${RED}10`, color: RED, fontSize: 13 }}>
+        <div role="alert" style={{ padding: 12, borderRadius: 10, border: `1px solid ${tint(BAD, 27)}`, backgroundColor: tint(BAD, 6), color: BAD, fontSize: 13 }}>
           {saveErr}
         </div>
       )}
@@ -339,12 +340,12 @@ export default function ScheduleTab() {
       {/* Header row */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <div style={{ fontSize: 16, fontWeight: 700, color: '#fff' }}>ตารางงานประจำสัปดาห์</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 3 }}>{weekLabel}</div>
+          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--site-text)' }}>ตารางงานประจำสัปดาห์</div>
+          <div style={{ fontSize: 12, color: 'var(--site-sec)', marginTop: 3 }}>{weekLabel}</div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button onClick={prevWeek} style={navBtn}>← ก่อนหน้า</button>
-          <button onClick={goToday}  style={{ ...navBtn, color: GOLD, borderColor: `${GOLD}44` }}>วันนี้</button>
+          <button onClick={goToday}  style={{ ...navBtn, color: MAIN, borderColor: tint(MAIN, 27) }}>วันนี้</button>
           <button onClick={nextWeek} style={navBtn}>ถัดไป →</button>
           <button
             onClick={() => void copyPrevWeek()}
@@ -352,9 +353,9 @@ export default function ScheduleTab() {
             disabled={copyingWeek || loading || !!loadErr}
             style={{
               ...navBtn,
-              color: copyingWeek ? 'rgba(255,255,255,0.55)' : GOLD,
-              borderColor: `${GOLD}33`,
-              backgroundColor: `${GOLD}08`,
+              color: copyingWeek ? 'var(--site-sec)' : MAIN,
+              borderColor: tint(MAIN, 20),
+              backgroundColor: tint(MAIN, 3),
               opacity: copyingWeek ? 0.7 : 1,
               cursor: copyingWeek ? 'wait' : 'pointer',
             }}>
@@ -366,27 +367,27 @@ export default function ScheduleTab() {
       {/* Shift legend */}
       <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'center' }}>
         {SHIFTS.map(s => (
-          <div key={s.key} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>
+          <div key={s.key} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--site-sec)' }}>
             <span style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: s.color, display: 'inline-block' }} />
             {s.icon} {s.label}
           </div>
         ))}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: RED }}>
-          <span style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: `${RED}40`, border: `1px solid ${RED}`, display: 'inline-block' }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: BAD }}>
+          <span style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: tint(BAD, 25), border: `1px solid ${BAD}`, display: 'inline-block' }} />
           ขาดพนักงาน
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'rgba(245,166,35,0.8)' }}>
-          <span style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: 'rgba(245,166,35,0.3)', border: '1px solid rgba(245,166,35,0.5)', display: 'inline-block' }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--site-warn)' }}>
+          <span style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: 'color-mix(in srgb, var(--site-warn) 30%, transparent)', border: '1px solid color-mix(in srgb, var(--site-warn) 50%, transparent)', display: 'inline-block' }} />
           คนเดียว
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: GREEN }}>
-          <span style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: `${GREEN}20`, border: `1px solid ${GREEN}33`, display: 'inline-block' }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: OK }}>
+          <span style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: tint(OK, 13), border: `1px solid ${tint(OK, 20)}`, display: 'inline-block' }} />
           ครบ
         </div>
       </div>
 
       {loading ? (
-        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13, padding: '20px 0' }}>กำลังโหลด...</div>
+        <div style={{ color: 'var(--site-sec)', fontSize: 13, padding: '20px 0' }}>กำลังโหลด...</div>
       ) : loadErr ? (
         // an empty grid would read as "nobody works this week"
         <LoadError what="ตารางงาน" error={loadErr} onRetry={() => void loadData()} />
@@ -412,18 +413,18 @@ export default function ScheduleTab() {
                 })
 
                 return (
-                  <tr key={ds} style={{ backgroundColor: isToday ? `${GOLD}0a` : undefined }}>
+                  <tr key={ds} style={{ backgroundColor: isToday ? tint(MAIN, 4) : undefined }}>
                     {/* Day label */}
                     <td style={{
                       ...tdStyle,
-                      borderLeft: isToday ? `3px solid ${GOLD}` : '3px solid transparent',
+                      borderLeft: isToday ? `3px solid ${MAIN}` : '3px solid transparent',
                       fontWeight: isToday ? 700 : 400,
-                      color: isToday ? GOLD : 'rgba(255,255,255,0.65)',
+                      color: isToday ? MAIN : 'var(--site-sec)',
                       fontSize: 12,
                     }}>
                       {dayLabel}
                       {isToday && (
-                        <div style={{ fontSize: 9, color: GOLD, letterSpacing: '1.5px', marginTop: 2, textTransform: 'uppercase' }}>
+                        <div style={{ fontSize: 9, color: MAIN, marginTop: 2 }}>
                           วันนี้
                         </div>
                       )}
@@ -437,14 +438,14 @@ export default function ScheduleTab() {
                       let cellBg: string
                       let cellBorder: string
                       if (cnt === 0) {
-                        cellBg = `${RED}0a`
-                        cellBorder = `1px solid ${RED}22`
+                        cellBg = tint(BAD, 4)
+                        cellBorder = `1px solid ${tint(BAD, 13)}`
                       } else if (cnt === 1) {
-                        cellBg = 'rgba(245,166,35,0.06)'
-                        cellBorder = '1px solid rgba(245,166,35,0.18)'
+                        cellBg = tint(WARN, 6)
+                        cellBorder = `1px solid ${tint(WARN, 18)}`
                       } else {
-                        cellBg = `${GREEN}08`
-                        cellBorder = `1px solid ${GREEN}18`
+                        cellBg = tint(OK, 3)
+                        cellBorder = `1px solid ${tint(OK, 9)}`
                       }
 
                       return (
@@ -462,14 +463,14 @@ export default function ScheduleTab() {
                                 style={{
                                   display: 'flex', alignItems: 'center', gap: 5,
                                   padding: '3px 9px 3px 5px', borderRadius: 99,
-                                  backgroundColor: shift.color + '20',
-                                  border: `1px solid ${shift.color}44`,
+                                  backgroundColor: tint(shift.color, 13),
+                                  border: `1px solid ${tint(shift.color, 27)}`,
                                   cursor: 'pointer',
                                   background: 'none',
                                 }}
                               >
                                 <StaffAvatar name={s.name} avatarUrl={s.avatar_url} size={18} />
-                                <span style={{ fontSize: 11, color: '#fff', fontWeight: 500 }}>{s.name}</span>
+                                <span style={{ fontSize: 11, color: 'var(--site-text)', fontWeight: 500 }}>{s.name}</span>
                               </button>
                             ))}
                             <button
@@ -478,9 +479,9 @@ export default function ScheduleTab() {
                               aria-label={`เพิ่มพนักงาน ${dayLabel} ${shift.label}`}
                               style={{
                                 width: 44, height: 44, borderRadius: '50%',
-                                border: `1px dashed ${shift.color}55`,
+                                border: `1px dashed ${tint(shift.color, 33)}`,
                                 backgroundColor: 'transparent',
-                                color: shift.color + '88',
+                                color: shift.color,
                                 fontSize: 16, lineHeight: 1, cursor: 'pointer',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 flexShrink: 0,
@@ -502,29 +503,29 @@ export default function ScheduleTab() {
       {!loading && !loadErr && (
         <div style={{
           padding: '14px 18px', borderRadius: 10,
-          backgroundColor: CARD, border: `1px solid ${BORDER}`,
-          fontSize: 12, color: 'rgba(255,255,255,0.55)',
+          backgroundColor: CARD, border: `1px solid ${LINE}`,
+          fontSize: 12, color: 'var(--site-sec)',
           display: 'flex', gap: 28, flexWrap: 'wrap',
         }}>
           <span>
             ช่วงที่มีพนักงาน:{' '}
-            <strong style={{ color: GREEN }}>{staffedSlots}</strong>{' '}/ {allSlots}
+            <strong style={{ color: OK }}>{staffedSlots}</strong>{' '}/ {allSlots}
           </span>
           <span>
             ไม่ครบ (คนเดียว):{' '}
-            <strong style={{ color: understaffedSlots > 0 ? 'rgba(245,166,35,0.9)' : GREEN }}>
+            <strong style={{ color: understaffedSlots > 0 ? 'var(--site-warn)' : OK }}>
               {understaffedSlots}
             </strong>{' '}ช่วง
           </span>
           <span>
             ว่างเปล่า:{' '}
-            <strong style={{ color: emptySlots > 0 ? RED : GREEN }}>
+            <strong style={{ color: emptySlots > 0 ? BAD : OK }}>
               {emptySlots}
             </strong>{' '}ช่วง
           </span>
           <span>
             พนักงานที่ทำงานสัปดาห์นี้:{' '}
-            <strong style={{ color: '#fff' }}>{uniqueStaffIds.size}</strong>{' '}คน
+            <strong style={{ color: 'var(--site-text)' }}>{uniqueStaffIds.size}</strong>{' '}คน
           </span>
         </div>
       )}
@@ -536,21 +537,21 @@ export default function ScheduleTab() {
 
 const navBtn: React.CSSProperties = {
   padding: '7px 14px', borderRadius: 8,
-  border: '1px solid rgba(255,255,255,0.12)',
-  backgroundColor: 'rgba(255,255,255,0.05)',
-  color: 'rgba(255,255,255,0.55)', fontSize: 12,
+  border: '1px solid var(--site-line)',
+  backgroundColor: 'var(--site-raised)',
+  color: 'var(--site-sec)', fontSize: 12,
   cursor: 'pointer',
 }
 
 const thStyle: React.CSSProperties = {
   padding: '12px 14px', textAlign: 'left',
-  fontSize: 10, fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase',
-  color: 'rgba(255,255,255,0.55)',
-  borderBottom: '1px solid rgba(255,255,255,0.08)',
+  fontSize: 10, fontWeight: 700, 
+  color: 'var(--site-sec)',
+  borderBottom: '1px solid var(--site-line)',
 }
 
 const tdStyle: React.CSSProperties = {
   padding: '10px 12px',
   verticalAlign: 'top',
-  border: '1px solid rgba(255,255,255,0.06)',
+  border: '1px solid var(--site-line)',
 }

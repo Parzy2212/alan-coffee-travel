@@ -1,6 +1,6 @@
 'use client'
 
-const GOLD = '#c9a84c'
+import { MAIN } from '@/lib/site-colors'
 
 export type DateRange = 'today' | '7d' | '30d' | '90d' | 'all'
 
@@ -48,8 +48,8 @@ export function ActivityFilters({ dateRange, selectedTypes, onDateRange, onToggl
             style={{
               padding: '6px 14px', borderRadius: 20, border: 'none', fontSize: 13, fontWeight: 600,
               cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.15s',
-              backgroundColor: dateRange === r.value ? GOLD : 'rgba(255,255,255,0.06)',
-              color: dateRange === r.value ? '#000' : 'rgba(255,255,255,0.5)',
+              backgroundColor: dateRange === r.value ? MAIN : 'var(--site-raised)',
+              color: dateRange === r.value ? '#fff' : 'var(--site-sec)',
             }}
           >
             {r.label}
@@ -67,10 +67,10 @@ export function ActivityFilters({ dateRange, selectedTypes, onDateRange, onToggl
               onClick={() => onToggleType(t.value)}
               style={{
                 display: 'flex', alignItems: 'center', gap: 5,
-                padding: '5px 10px', borderRadius: 6, border: `1px solid ${on ? 'rgba(201,168,76,0.4)' : 'rgba(255,255,255,0.07)'}`,
+                padding: '5px 10px', borderRadius: 6, border: `1px solid ${on ? 'color-mix(in srgb, var(--site-river) 40%, transparent)' : 'var(--site-line)'}`,
                 fontSize: 12, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit',
-                backgroundColor: on ? 'rgba(201,168,76,0.1)' : 'rgba(255,255,255,0.03)',
-                color: on ? GOLD : 'rgba(255,255,255,0.4)',
+                backgroundColor: on ? 'color-mix(in srgb, var(--site-river) 10%, transparent)' : 'var(--site-raised)',
+                color: on ? MAIN : 'var(--site-mute)',
                 transition: 'all 0.15s',
               }}
             >
@@ -82,13 +82,13 @@ export function ActivityFilters({ dateRange, selectedTypes, onDateRange, onToggl
 
       {/* Status bar */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12 }}>
+        <span style={{ color: 'var(--site-sec)', fontSize: 12 }}>
           {total === null ? '' : `${total.toLocaleString()} รายการ`}
         </span>
         {hasFilter && (
           <button
             onClick={onClear}
-            style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, background: 'none', border: 'none', cursor: 'pointer', padding: 0, textDecoration: 'underline', fontFamily: 'inherit' }}
+            style={{ color: 'var(--site-sec)', fontSize: 12, background: 'none', border: 'none', cursor: 'pointer', padding: 0, textDecoration: 'underline', fontFamily: 'inherit' }}
           >
             ล้างตัวกรอง
           </button>

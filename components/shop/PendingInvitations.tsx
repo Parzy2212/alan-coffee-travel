@@ -1,10 +1,12 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { DropMenu } from '@/components/DropMenu'
 import { RoleBadge } from './RoleBadge'
 import { buildInviteLink } from '@/lib/invitations'
+import { CTL, WARN } from '@/lib/site-colors'
 
-const CARD: React.CSSProperties = { backgroundColor: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, padding: 24, marginBottom: 24 }
+const CARD: React.CSSProperties = { backgroundColor: 'var(--site-raised)', border: '1px solid var(--site-line)', borderRadius: 16, padding: 24, marginBottom: 24 }
 
 export type Invitation = {
   id: string
@@ -48,17 +50,17 @@ function InvitationRow({ inv, onRevoke, onResend }: { inv: Invitation; onRevoke:
   }
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 0', borderBottom: '1px solid var(--site-line)' }}>
       {/* Status dot */}
-      <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: urgent ? '#ffb700' : 'rgba(255,255,255,0.2)', flexShrink: 0 }} />
+      <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: urgent ? WARN : CTL, flexShrink: 0 }} />
 
       {/* Email + meta */}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: 14, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.email}</div>
+        <div style={{ color: 'var(--site-text)', fontSize: 14, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.email}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 3 }}>
           <RoleBadge role={inv.role} size="sm" />
-          <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11 }}>ส่งเมื่อ {daysSince(inv.created_at)}</span>
-          <span style={{ color: urgent ? '#ffb700' : 'rgba(255,255,255,0.25)', fontSize: 11 }}>
+          <span style={{ color: 'var(--site-sec)', fontSize: 11 }}>ส่งเมื่อ {daysSince(inv.created_at)}</span>
+          <span style={{ color: urgent ? 'var(--site-warn)' : 'var(--site-mute)', fontSize: 11 }}>
             {left > 0 ? `หมดอายุใน ${left} วัน` : 'หมดอายุแล้ว'}
           </span>
         </div>
@@ -67,7 +69,7 @@ function InvitationRow({ inv, onRevoke, onResend }: { inv: Invitation; onRevoke:
       {/* Copy button */}
       <button
         onClick={handleCopy}
-        style={{ flexShrink: 0, padding: '6px 12px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.1)', backgroundColor: copied ? 'rgba(76,186,127,0.1)' : 'rgba(255,255,255,0.04)', color: copied ? '#4cba7f' : 'rgba(255,255,255,0.4)', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}
+        style={{ flexShrink: 0, padding: '6px 12px', borderRadius: 6, border: '1px solid var(--site-line)', backgroundColor: copied ? 'color-mix(in srgb, var(--site-ok) 10%, transparent)' : 'var(--site-raised)', color: copied ? 'var(--site-ok)' : 'var(--site-mute)', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}
       >
         {copied ? 'คัดลอกแล้ว ✓' : 'คัดลอกลิงก์'}
       </button>
@@ -76,21 +78,21 @@ function InvitationRow({ inv, onRevoke, onResend }: { inv: Invitation; onRevoke:
       <div ref={menuRef} style={{ position: 'relative', flexShrink: 0 }}>
         <button
           onClick={() => setMenuOpen(v => !v)}
-          style={{ width: 30, height: 30, borderRadius: 6, border: '1px solid rgba(255,255,255,0.07)', backgroundColor: menuOpen ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: 30, height: 30, borderRadius: 6, border: '1px solid var(--site-line)', backgroundColor: menuOpen ? 'var(--site-raised)' : 'var(--site-raised)', color: 'var(--site-sec)', cursor: 'pointer', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >⋮</button>
         {menuOpen && (
-          <div style={{ position: 'absolute', right: 0, top: '100%', marginTop: 4, zIndex: 100, backgroundColor: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, padding: '4px 0', minWidth: 140, boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}>
-            <button onClick={() => { setMenuOpen(false); onResend() }} style={{ display: 'block', width: '100%', padding: '9px 14px', background: 'none', border: 'none', color: 'rgba(255,255,255,0.65)', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}
-              onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.05)')}
+          <DropMenu minWidth={140}>
+            <button onClick={() => { setMenuOpen(false); onResend() }} style={{ display: 'block', width: '100%', padding: '9px 14px', background: 'none', border: 'none', color: 'var(--site-sec)', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}
+              onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--site-raised)')}
               onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}>
               🔄 ต่ออายุ 7 วัน
             </button>
-            <button onClick={() => { setMenuOpen(false); onRevoke() }} style={{ display: 'block', width: '100%', padding: '9px 14px', background: 'none', border: 'none', color: '#ff6b6b', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}
-              onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'rgba(255,77,77,0.08)')}
+            <button onClick={() => { setMenuOpen(false); onRevoke() }} style={{ display: 'block', width: '100%', padding: '9px 14px', background: 'none', border: 'none', color: 'var(--site-bad)', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}
+              onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--site-bad) 8%, transparent)')}
               onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}>
               ✕ ยกเลิกคำเชิญ
             </button>
-          </div>
+          </DropMenu>
         )}
       </div>
     </div>
@@ -101,8 +103,8 @@ export function PendingInvitations({ invitations, onRevoke, onResend }: PendingI
   if (invitations.length === 0) {
     return (
       <div style={CARD}>
-        <div style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.8)', marginBottom: 16 }}>คำเชิญที่รอตอบรับ</div>
-        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13, padding: '12px 0' }}>ไม่มีคำเชิญที่รอตอบรับ</div>
+        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--site-text)', marginBottom: 16 }}>คำเชิญที่รอตอบรับ</div>
+        <div style={{ color: 'var(--site-sec)', fontSize: 13, padding: '12px 0' }}>ไม่มีคำเชิญที่รอตอบรับ</div>
       </div>
     )
   }
@@ -110,8 +112,8 @@ export function PendingInvitations({ invitations, onRevoke, onResend }: PendingI
     <div style={CARD}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>คำเชิญที่รอตอบรับ</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>{invitations.length} คำเชิญรอผู้รับ</div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--site-text)' }}>คำเชิญที่รอตอบรับ</div>
+          <div style={{ fontSize: 12, color: 'var(--site-sec)', marginTop: 2 }}>{invitations.length} คำเชิญรอผู้รับ</div>
         </div>
       </div>
       <div>

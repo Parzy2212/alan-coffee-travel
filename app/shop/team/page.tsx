@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { ShopLayout } from '@/components/ShopLayout'
 import { useShop } from '@/lib/use-shop'
 import { useAuth } from '@/contexts/AuthContext'
 import { MembersList, type Member } from '@/components/shop/MembersList'
@@ -111,37 +110,37 @@ export default function TeamPage() {
 
   if (shopLoading || loading) {
     return (
-      <ShopLayout>
+      <>
         <div style={{ marginBottom: 32 }}>
-          <div style={{ height: 28, width: 140, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 6, marginBottom: 8 }} />
+          <div style={{ height: 28, width: 140, backgroundColor: 'var(--site-raised)', borderRadius: 6, marginBottom: 8 }} />
         </div>
-        <div style={{ height: 260, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.04)', marginBottom: 20 }} />
-        <div style={{ height: 140, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.04)' }} />
-      </ShopLayout>
+        <div style={{ height: 260, borderRadius: 16, backgroundColor: 'var(--site-raised)', marginBottom: 20 }} />
+        <div style={{ height: 140, borderRadius: 16, backgroundColor: 'var(--site-raised)' }} />
+      </>
     )
   }
 
   if (!shopId) {
     return (
-      <ShopLayout>
+      <>
         <div style={{
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          minHeight: 300, textAlign: 'center', backgroundColor: 'rgba(255,77,77,0.04)',
-          border: '1px dashed rgba(255,77,77,0.2)', borderRadius: 16, padding: 32,
+          minHeight: 300, textAlign: 'center', backgroundColor: 'color-mix(in srgb, var(--site-bad) 4%, transparent)',
+          border: '1px dashed color-mix(in srgb, var(--site-bad) 20%, transparent)', borderRadius: 16, padding: 32,
         }}>
           <div style={{ fontSize: 40, marginBottom: 14 }}>⚠️</div>
-          <div style={{ fontSize: 17, fontWeight: 700, color: 'white', marginBottom: 8 }}>ไม่พบร้านที่คุณเป็นเจ้าของหรือผู้จัดการ</div>
-          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)', maxWidth: 360, lineHeight: 1.7 }}>
+          <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--site-text)', marginBottom: 8 }}>ไม่พบร้านที่คุณเป็นเจ้าของหรือผู้จัดการ</div>
+          <div style={{ fontSize: 14, color: 'var(--site-sec)', maxWidth: 360, lineHeight: 1.7 }}>
             {shopError || <>บัญชีนี้ ({user?.email}) ไม่ได้เป็นเจ้าของหรือผู้จัดการของร้านใดในระบบ หรือถูกระงับอยู่ — ลองออกจากระบบแล้วเข้าใหม่
             ถ้ายังเจอปัญหานี้อยู่ ติดต่อเจ้าของร้าน</>}
           </div>
         </div>
-      </ShopLayout>
+      </>
     )
   }
 
   return (
-    <ShopLayout>
+    <>
       {/* Invite modal */}
       {showInvite && shopId && user && (
         <InviteMemberModal
@@ -156,12 +155,12 @@ export default function TeamPage() {
       {/* Confirm modal */}
       {confirm && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 1000, backgroundColor: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-          <div style={{ backgroundColor: '#111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 16, padding: 28, maxWidth: 380, width: '100%', fontFamily: 'inherit' }}>
-            <div style={{ fontSize: 16, fontWeight: 700, color: 'white', marginBottom: 10 }}>ยืนยันการดำเนินการ</div>
-            <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14, lineHeight: 1.6, marginBottom: 20 }}>{confirmLabel}</div>
+          <div style={{ backgroundColor: 'var(--site-card)', border: '1px solid var(--site-line)', borderRadius: 16, padding: 28, maxWidth: 380, width: '100%', fontFamily: 'inherit' }}>
+            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--site-text)', marginBottom: 10 }}>ยืนยันการดำเนินการ</div>
+            <div style={{ color: 'var(--site-sec)', fontSize: 14, lineHeight: 1.6, marginBottom: 20 }}>{confirmLabel}</div>
             <div style={{ display: 'flex', gap: 10 }}>
-              <button onClick={() => setConfirm(null)} style={{ flex: 1, padding: '11px 0', borderRadius: 9, border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.5)', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>ยกเลิก</button>
-              <button onClick={doAction} disabled={acting} style={{ flex: 1, padding: '11px 0', borderRadius: 9, border: 'none', backgroundColor: confirm.type === 'remove' ? '#ff4d4d' : '#c9a84c', color: confirm.type === 'remove' ? 'white' : '#000', fontSize: 14, fontWeight: 700, cursor: acting ? 'not-allowed' : 'pointer', fontFamily: 'inherit', opacity: acting ? 0.6 : 1 }}>
+              <button onClick={() => setConfirm(null)} style={{ flex: 1, padding: '11px 0', borderRadius: 9, border: '1px solid var(--site-line)', backgroundColor: 'var(--site-raised)', color: 'var(--site-sec)', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>ยกเลิก</button>
+              <button onClick={doAction} disabled={acting} style={{ flex: 1, padding: '11px 0', borderRadius: 9, border: 'none', backgroundColor: confirm.type === 'remove' ? 'var(--site-bad)' : 'var(--site-river)', color: confirm.type === 'remove' ? '#fff' : '#fff', fontSize: 14, fontWeight: 700, cursor: acting ? 'not-allowed' : 'pointer', fontFamily: 'inherit', opacity: acting ? 0.6 : 1 }}>
                 {acting ? 'กำลังดำเนินการ...' : 'ยืนยัน'}
               </button>
             </div>
@@ -170,14 +169,13 @@ export default function TeamPage() {
       )}
 
       <div style={{ marginBottom: 32 }}>
-        <div style={{ fontSize: 22, fontWeight: 700, color: 'white', marginBottom: 6 }}>ทีมงาน</div>
-        <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)' }}>จัดการผู้ใช้งานหลังบ้าน</div>
+        <div style={{ fontSize: 14, color: 'var(--site-sec)' }}>จัดการผู้ใช้งานหลังบ้าน</div>
       </div>
 
       {err && (
-        <div role="alert" style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginBottom: 20, padding: '12px 16px', borderRadius: 10, backgroundColor: 'rgba(255,77,77,0.08)', border: '1px solid rgba(255,77,77,0.3)', color: '#ff8080', fontSize: 14, lineHeight: 1.6 }}>
+        <div role="alert" style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginBottom: 20, padding: '12px 16px', borderRadius: 10, backgroundColor: 'color-mix(in srgb, var(--site-bad) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--site-bad) 30%, transparent)', color: 'var(--site-bad)', fontSize: 14, lineHeight: 1.6 }}>
           <div style={{ flex: 1 }}>{err}</div>
-          <button onClick={() => setErr('')} aria-label="ปิดข้อความ" style={{ background: 'none', border: 'none', color: '#ff8080', fontSize: 18, cursor: 'pointer', lineHeight: 1, fontFamily: 'inherit' }}>×</button>
+          <button onClick={() => setErr('')} aria-label="ปิดข้อความ" style={{ background: 'none', border: 'none', color: 'var(--site-bad)', fontSize: 18, cursor: 'pointer', lineHeight: 1, fontFamily: 'inherit' }}>×</button>
         </div>
       )}
 
@@ -196,6 +194,6 @@ export default function TeamPage() {
         onRevoke={handleRevoke}
         onResend={handleResend}
       />
-    </ShopLayout>
+    </>
   )
 }

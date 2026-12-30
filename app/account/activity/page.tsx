@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { AccountLayout } from '@/components/AccountLayout'
+import { BackOffice } from '@/components/BackOffice'
 import { ActivityFilters, type DateRange } from '@/components/account/ActivityFilters'
 import { ActivityTimeline, type AccountEvent } from '@/components/account/ActivityTimeline'
 import { ActivityExportButton } from '@/components/account/ActivityExport'
@@ -59,23 +59,16 @@ export default function ActivityPage() {
   const totalPages = Math.ceil(events.length / PAGE_SIZE)
 
   return (
-    <AccountLayout>
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ color: 'white', fontWeight: 800, fontSize: 22, fontFamily: 'var(--font-heading)', marginBottom: 4 }}>
-          กิจกรรม
-        </h1>
-        <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>
-          บันทึกการใช้งานและเหตุการณ์ทั้งหมดในบัญชีของคุณ
-        </p>
-      </div>
+    <BackOffice narrow>
+      <p style={{ color: 'var(--site-sec)', fontSize: 14, marginBottom: 16 }}>บันทึกการใช้งานและเหตุการณ์ทั้งหมดในบัญชีของคุณ</p>
 
       <div style={{
-        backgroundColor: 'rgba(255,255,255,0.04)',
-        border: '1px solid rgba(255,255,255,0.08)',
+        backgroundColor: 'var(--site-raised)',
+        border: '1px solid var(--site-line)',
         borderRadius: 16, padding: 24,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
-          <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: 600 }}>บันทึกกิจกรรม</div>
+          <div style={{ color: 'var(--site-text)', fontSize: 15, fontWeight: 600 }}>บันทึกกิจกรรม</div>
           <ActivityExportButton events={events} disabled={loading || failed} />
         </div>
 
@@ -91,7 +84,7 @@ export default function ActivityPage() {
         {loading ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {[1, 2, 3, 4, 5].map(i => (
-              <div key={i} style={{ height: 52, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.04)' }} />
+              <div key={i} style={{ height: 52, borderRadius: 8, backgroundColor: 'var(--site-raised)' }} />
             ))}
             <style>{`@keyframes pulse{0%,100%{opacity:.4}50%{opacity:.7}}`}</style>
           </div>
@@ -102,25 +95,25 @@ export default function ActivityPage() {
         )}
 
         {!loading && totalPages > 1 && (
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, alignItems: 'center', marginTop: 20, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, alignItems: 'center', marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--site-line)' }}>
             <button
               onClick={() => setPage(p => Math.max(0, p - 1))}
               disabled={page === 0}
-              style={{ padding: '7px 16px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'transparent', color: page === 0 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.6)', cursor: page === 0 ? 'default' : 'pointer', fontSize: 13, fontFamily: 'inherit' }}
+              style={{ padding: '7px 16px', borderRadius: 8, border: '1px solid var(--site-line)', backgroundColor: 'transparent', color: page === 0 ? 'var(--site-mute)' : 'var(--site-sec)', cursor: page === 0 ? 'default' : 'pointer', fontSize: 13, fontFamily: 'inherit' }}
             >
               ← ก่อนหน้า
             </button>
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>หน้า {page + 1} / {totalPages}</span>
+            <span style={{ fontSize: 12, color: 'var(--site-sec)' }}>หน้า {page + 1} / {totalPages}</span>
             <button
               onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
               disabled={page >= totalPages - 1}
-              style={{ padding: '7px 16px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'transparent', color: page >= totalPages - 1 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.6)', cursor: page >= totalPages - 1 ? 'default' : 'pointer', fontSize: 13, fontFamily: 'inherit' }}
+              style={{ padding: '7px 16px', borderRadius: 8, border: '1px solid var(--site-line)', backgroundColor: 'transparent', color: page >= totalPages - 1 ? 'var(--site-mute)' : 'var(--site-sec)', cursor: page >= totalPages - 1 ? 'default' : 'pointer', fontSize: 13, fontFamily: 'inherit' }}
             >
               ถัดไป →
             </button>
           </div>
         )}
       </div>
-    </AccountLayout>
+    </BackOffice>
   )
 }

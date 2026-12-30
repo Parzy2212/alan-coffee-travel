@@ -112,13 +112,11 @@ async function start(name, steps) {
 const cases = []
 const run = (name, steps) => cases.push([name, steps])
 
-const me = page => page.getByRole('button', { name: USER.email })
+const me = page => page.getByText(USER.email, { exact: true })
 async function openMenu(page) {
-  const more = page.getByRole('button', { name: /ไปหน้าอื่น/ })
-  await page.locator('.cafe-sidebar').getByText(USER.email).first().waitFor({ state: 'attached' })
-  if (await more.isVisible()) await more.click()
-  await me(page).click()
-  return page.getByRole('button', { name: 'ออกจากระบบ' })
+  await page.getByRole('navigation', { name: 'เมนูหลัก' }).getByRole('link', { name: 'ตั้งค่า', exact: true }).click()
+  await me(page).waitFor()
+  return page.getByRole('button', { name: 'ออกจากระบบ', exact: true })
 }
 const isOut = async (what, page) => check(what, await at(page, '/login') && !await stored(page), page.url())
 
@@ -237,7 +235,7 @@ run('signed out on a computer', async t => {
   await isOut('signed out on a computer: the computer shows the sign-in page', pc)
   await hourPasses(phone)
   await phone.reload()
-  const stays = await phone.locator('.cafe-sidebar').getByText(USER.email).first().waitFor({ state: 'attached' }).then(() => true, () => false)
+  const stays = await me(phone).waitFor().then(() => true, () => false)
   check('signed out on a computer: the phone is still signed in an hour later', stays && t.server.renewed.includes('phone'), phone.url())
 })
 

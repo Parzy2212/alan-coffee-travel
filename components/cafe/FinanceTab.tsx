@@ -7,10 +7,8 @@ import {
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
 import { DEPOSIT_CATEGORY, splitPaidOut, cashBeforeOpen } from '@/lib/print/shift-summary'
 import { MoneyInput } from '@/components/MoneyInput'
-import {
-  GOLD, CARD, BORDER, RED, GREEN, ORANGE,
-  fmtLAK, todayISO, inputStyle,
-} from '@/components/cafe/shared'
+import { BAD, CARD, LINE, MAIN, OK, WARN, tint } from '@/lib/site-colors'
+import { fmtLAK, todayISO, inputStyle } from '@/components/cafe/shared'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -50,7 +48,7 @@ function monthStart(): string {
 
 function lbl(text: string) {
   return (
-    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', letterSpacing: '1px', textTransform: 'uppercase' as const, marginBottom: 5 }}>
+    <div style={{ fontSize: 11, color: 'var(--site-sec)', textTransform: 'uppercase' as const, marginBottom: 5 }}>
       {text}
     </div>
   )
@@ -76,9 +74,9 @@ function SetupWizard({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div style={{ maxWidth: 440, margin: '60px auto', padding: 32, borderRadius: 16, backgroundColor: CARD, border: `1px solid ${GOLD}44` }}>
-      <div style={{ fontSize: 20, fontWeight: 800, color: GOLD, marginBottom: 6 }}>ตั้งค่าเงินทุนเริ่มต้น</div>
-      <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', marginBottom: 28, lineHeight: 1.6 }}>
+    <div style={{ maxWidth: 440, margin: '60px auto', padding: 32, borderRadius: 16, backgroundColor: CARD, border: `1px solid ${tint(MAIN, 27)}` }}>
+      <div style={{ fontSize: 20, fontWeight: 800, color: MAIN, marginBottom: 6 }}>ตั้งค่าเงินทุนเริ่มต้น</div>
+      <div style={{ fontSize: 13, color: 'var(--site-sec)', marginBottom: 28, lineHeight: 1.6 }}>
         กรุณากรอกยอดเงินสดที่มีอยู่ ณ วันนี้เพื่อเริ่มระบบติดตามกระแสเงินสด
       </div>
       <div style={{ marginBottom: 16 }}>
@@ -91,9 +89,9 @@ function SetupWizard({ onDone }: { onDone: () => void }) {
         <input aria-label="หมายเหตุ" value={notes} onChange={e => setNotes(e.target.value)} placeholder="เช่น ยอดเงินในกล่องเก็บเงิน"
           style={inputStyle} />
       </div>
-      {err && <div style={{ color: RED, fontSize: 13, marginBottom: 12 }}>{err}</div>}
+      {err && <div style={{ color: BAD, fontSize: 13, marginBottom: 12 }}>{err}</div>}
       <button onClick={() => void save()} disabled={saving}
-        style={{ width: '100%', padding: 12, borderRadius: 10, border: 'none', backgroundColor: GOLD, color: '#000', fontWeight: 800, fontSize: 15, cursor: 'pointer', opacity: saving ? 0.6 : 1 }}>
+        style={{ width: '100%', padding: 12, borderRadius: 10, border: 'none', backgroundColor: MAIN, color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer', opacity: saving ? 0.6 : 1 }}>
         {saving ? 'กำลังบันทึก...' : 'เริ่มต้นใช้งาน'}
       </button>
     </div>
@@ -131,8 +129,8 @@ function AddEntryModal({ type, onSave, onClose }: {
 
   return (
     <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 20 }}>
-      <div style={{ width: '100%', maxWidth: 420, backgroundColor: '#111', borderRadius: 16, border: `1px solid ${type === 'income' ? GREEN : RED}44`, padding: 28 }}>
-        <div style={{ fontSize: 16, fontWeight: 800, color: type === 'income' ? GREEN : RED, marginBottom: 20 }}>
+      <div style={{ width: '100%', maxWidth: 420, backgroundColor: 'var(--site-card)', borderRadius: 16, border: `1px solid ${tint(type === 'income' ? OK : BAD, 27)}`, padding: 28 }}>
+        <div style={{ fontSize: 16, fontWeight: 800, color: type === 'income' ? OK : BAD, marginBottom: 20 }}>
           {type === 'income' ? '+ บันทึกเงินเข้า' : '− บันทึกเงินออก'}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -168,14 +166,14 @@ function AddEntryModal({ type, onSave, onClose }: {
             <input aria-label="หมายเหตุ" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="(ไม่บังคับ)" style={inputStyle} />
           </div>
         </div>
-        {err && <div style={{ color: RED, fontSize: 12, marginTop: 10 }}>{err}</div>}
+        {err && <div style={{ color: BAD, fontSize: 12, marginTop: 10 }}>{err}</div>}
         <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
           <button onClick={() => void save()} disabled={saving}
-            style={{ flex: 1, padding: 10, borderRadius: 8, border: 'none', backgroundColor: type === 'income' ? GREEN : RED, color: '#fff', fontWeight: 700, cursor: 'pointer', opacity: saving ? 0.6 : 1 }}>
+            style={{ flex: 1, padding: 10, borderRadius: 8, border: 'none', backgroundColor: type === 'income' ? OK : BAD, color: '#fff', fontWeight: 700, cursor: 'pointer', opacity: saving ? 0.6 : 1 }}>
             {saving ? 'กำลังบันทึก...' : 'บันทึก'}
           </button>
           <button onClick={onClose}
-            style={{ padding: '10px 18px', borderRadius: 8, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.55)', cursor: 'pointer' }}>
+            style={{ padding: '10px 18px', borderRadius: 8, border: `1px solid ${LINE}`, backgroundColor: 'transparent', color: 'var(--site-sec)', cursor: 'pointer' }}>
             ยกเลิก
           </button>
         </div>
@@ -214,24 +212,24 @@ function OverviewSection() {
   useEffect(() => { void load() }, [load])
 
   const kpis = [
-    { label: 'ยอดเงินสด (ปัจจุบัน)',  val: balance,                color: (balance ?? 0) >= 0 ? GOLD : RED },
-    { label: 'รายรับเดือนนี้',          val: summary?.total_income,  color: GREEN },
-    { label: 'รายจ่ายเดือนนี้',         val: summary?.total_expense, color: RED   },
-    { label: 'กำไร/ขาดทุน เดือนนี้',   val: summary?.net,           color: (summary?.net ?? 0) >= 0 ? GREEN : RED },
+    { label: 'ยอดเงินสด (ปัจจุบัน)',  val: balance,                color: (balance ?? 0) >= 0 ? MAIN : BAD },
+    { label: 'รายรับเดือนนี้',          val: summary?.total_income,  color: OK },
+    { label: 'รายจ่ายเดือนนี้',         val: summary?.total_expense, color: BAD   },
+    { label: 'กำไร/ขาดทุน เดือนนี้',   val: summary?.net,           color: (summary?.net ?? 0) >= 0 ? OK : BAD },
   ]
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
-      {err && <div role="alert" style={{ color: RED, fontSize: 13 }}>โหลดตัวเลขการเงินไม่ครบ: {err}</div>}
+      {err && <div role="alert" style={{ color: BAD, fontSize: 13 }}>โหลดตัวเลขการเงินไม่ครบ: {err}</div>}
 
       {/* KPI cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12 }}>
         {kpis.map(k => (
-          <div key={k.label} style={{ padding: '18px 20px', borderRadius: 12, backgroundColor: CARD, border: `1px solid ${BORDER}` }}>
-            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1.5px', marginBottom: 8 }}>{k.label}</div>
+          <div key={k.label} style={{ padding: '18px 20px', borderRadius: 12, backgroundColor: CARD, border: `1px solid ${LINE}` }}>
+            <div style={{ fontSize: 10, color: 'var(--site-sec)', marginBottom: 8 }}>{k.label}</div>
             {loading
-              ? <div style={{ height: 28, borderRadius: 6, backgroundColor: '#1a1a1a', animation: 'pulse 1.5s infinite' }} />
+              ? <div style={{ height: 28, borderRadius: 6, backgroundColor: 'var(--site-card)', animation: 'pulse 1.5s infinite' }} />
               : <div style={{ fontSize: 20, fontWeight: 800, color: k.color, fontVariantNumeric: 'tabular-nums' }}>{k.val == null ? 'อ่านไม่ได้' : fmtLAK(k.val)}</div>
             }
           </div>
@@ -239,28 +237,28 @@ function OverviewSection() {
       </div>
 
       {/* Daily bar chart */}
-      <div style={{ padding: 22, borderRadius: 14, backgroundColor: CARD, border: `1px solid ${BORDER}` }}>
-        <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 16, color: 'rgba(255,255,255,0.8)' }}>รายรับ vs รายจ่าย — เดือนนี้ (รายวัน)</div>
+      <div style={{ padding: 22, borderRadius: 14, backgroundColor: CARD, border: `1px solid ${LINE}` }}>
+        <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 16, color: 'var(--site-text)' }}>รายรับ vs รายจ่าย — เดือนนี้ (รายวัน)</div>
         {loading ? (
-          <div style={{ height: 200, borderRadius: 10, backgroundColor: '#0f0f0f', animation: 'pulse 1.5s infinite' }} />
+          <div style={{ height: 200, borderRadius: 10, backgroundColor: 'var(--site-bg)', animation: 'pulse 1.5s infinite' }} />
         ) : !daily ? (
-          <div style={{ textAlign: 'center', padding: 40, color: RED }}>อ่านไม่ได้</div>
+          <div style={{ textAlign: 'center', padding: 40, color: BAD }}>อ่านไม่ได้</div>
         ) : daily.every(d => d.income === 0 && d.expense === 0) ? (
-          <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.55)' }}>ยังไม่มีข้อมูลเดือนนี้</div>
+          <div style={{ textAlign: 'center', padding: 40, color: 'var(--site-sec)' }}>ยังไม่มีข้อมูลเดือนนี้</div>
         ) : (
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={daily} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-              <XAxis dataKey="day" tick={{ fill: 'rgba(255,255,255,0.55)', fontSize: 10 }} />
-              <YAxis tick={{ fill: 'rgba(255,255,255,0.55)', fontSize: 9 }} width={52}
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--site-line)" />
+              <XAxis dataKey="day" tick={{ fill: 'var(--site-sec)', fontSize: 10 }} />
+              <YAxis tick={{ fill: 'var(--site-sec)', fontSize: 9 }} width={52}
                 tickFormatter={v => v >= 1000000 ? (v/1000000).toFixed(1)+'M' : v >= 1000 ? (v/1000)+'k' : String(v)} />
               <Tooltip
-                contentStyle={{ backgroundColor: '#1a1a1a', border: `1px solid ${GOLD}44`, borderRadius: 8 }}
-                labelStyle={{ color: GOLD }}
+                contentStyle={{ backgroundColor: 'var(--site-card)', border: `1px solid ${tint(MAIN, 27)}`, borderRadius: 8 }}
+                labelStyle={{ color: MAIN }}
               formatter={v => [fmtLAK(Number(v ?? 0))]}
               />
-              <Bar dataKey="income"  name="รายรับ"  fill={GREEN} radius={[3,3,0,0]} />
-              <Bar dataKey="expense" name="รายจ่าย" fill={RED}   radius={[3,3,0,0]} />
+              <Bar dataKey="income"  name="รายรับ"  fill={OK} radius={[3,3,0,0]} />
+              <Bar dataKey="expense" name="รายจ่าย" fill={BAD}   radius={[3,3,0,0]} />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -320,14 +318,14 @@ function ShiftReport() {
   const sumShort = (list: ShiftRow[]) => list.reduce((a, r) => a + Math.min(r.difference, 0), 0)
   const sumOver  = (list: ShiftRow[]) => list.reduce((a, r) => a + Math.max(r.difference, 0), 0)
   const cell: React.CSSProperties = { padding: '8px 10px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }
-  const color = (n: number) => (n < 0 ? RED : n > 0 ? GREEN : 'rgba(255,255,255,0.6)')
+  const color = (n: number) => (n < 0 ? BAD : n > 0 ? OK : 'var(--site-sec)')
   const noChecker = rows.filter(r => r.no_checker).length
-  const navBtn: React.CSSProperties = { padding: '5px 12px', borderRadius: 7, border: `1px solid ${BORDER}`, background: 'transparent', color: 'rgba(255,255,255,0.7)', cursor: 'pointer' }
+  const navBtn: React.CSSProperties = { padding: '5px 12px', borderRadius: 7, border: `1px solid ${LINE}`, background: 'transparent', color: 'var(--site-sec)', cursor: 'pointer' }
 
   return (
-    <div style={{ padding: 22, borderRadius: 14, backgroundColor: CARD, border: `1px solid ${BORDER}` }}>
+    <div style={{ padding: 22, borderRadius: 14, backgroundColor: CARD, border: `1px solid ${LINE}` }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.8)' }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--site-text)' }}>
           เงินขาด/เกิน ตอนปิดกะ · {from.slice(8)}/{from.slice(5, 7)} - {to.slice(8)}/{to.slice(5, 7)}
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
@@ -337,24 +335,24 @@ function ShiftReport() {
         </div>
       </div>
       {loading ? (
-        <div style={{ height: 80, borderRadius: 10, backgroundColor: '#0f0f0f', animation: 'pulse 1.5s infinite' }} />
+        <div style={{ height: 80, borderRadius: 10, backgroundColor: 'var(--site-bg)', animation: 'pulse 1.5s infinite' }} />
       ) : err ? (
-        <div style={{ color: RED, fontSize: 13 }}>{err}</div>
+        <div style={{ color: BAD, fontSize: 13 }}>{err}</div>
       ) : rows.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: 24, color: 'rgba(255,255,255,0.55)' }}>ยังไม่มีการปิดกะในสัปดาห์นี้</div>
+        <div style={{ textAlign: 'center', padding: 24, color: 'var(--site-sec)' }}>ยังไม่มีการปิดกะในสัปดาห์นี้</div>
       ) : (
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, minWidth: 420 }}>
             <thead>
-              <tr style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11 }}>
+              <tr style={{ color: 'var(--site-sec)', fontSize: 11 }}>
                 <th style={{ ...cell, textAlign: 'left' }}>คนนับ</th><th style={cell}>ปิดกะ</th><th style={cell}>ขาด</th><th style={cell}>เกิน</th><th style={cell}>สุทธิ</th>
               </tr>
             </thead>
             <tbody>
               {[...people.entries()].map(([name, list]) => (
                 <React.Fragment key={name}>
-                  <tr onClick={() => setOpen(o => (o === name ? null : name))} style={{ cursor: 'pointer', borderTop: `1px solid ${BORDER}22` }}>
-                    <td style={{ ...cell, textAlign: 'left', color: GOLD }}>{open === name ? '▾' : '▸'} {name}</td>
+                  <tr onClick={() => setOpen(o => (o === name ? null : name))} style={{ cursor: 'pointer', borderTop: `1px solid ${LINE}` }}>
+                    <td style={{ ...cell, textAlign: 'left', color: MAIN }}>{open === name ? '▾' : '▸'} {name}</td>
                     <td style={cell}>{list.length}</td>
                     <td style={{ ...cell, color: color(sumShort(list)) }}>{signed(sumShort(list))}</td>
                     <td style={{ ...cell, color: color(sumOver(list)) }}>{signed(sumOver(list))}</td>
@@ -363,10 +361,10 @@ function ShiftReport() {
                   {open === name && list.map(r => {
                     const { costTotal, deposited } = splitPaidOut(r.paid_out, r.movements)
                     return (
-                    <tr key={r.id} style={{ backgroundColor: '#0f0f0f' }}>
-                      <td colSpan={5} style={{ padding: '8px 12px', fontSize: 12, color: 'rgba(255,255,255,0.7)', lineHeight: 1.6 }}>
+                    <tr key={r.id} style={{ backgroundColor: 'var(--site-bg)' }}>
+                      <td colSpan={5} style={{ padding: '8px 12px', fontSize: 12, color: 'var(--site-sec)', lineHeight: 1.6 }}>
                         <div>
-                          <b style={{ color: '#fff' }}>{shiftTime(r.opened_at)} - {shiftTime(r.counted_at)}</b>
+                          <b style={{ color: 'var(--site-text)' }}>{shiftTime(r.opened_at)} - {shiftTime(r.counted_at)}</b>
                           {' · '}ควรมี {fmtLAK(r.expected)} · นับได้ {fmtLAK(r.counted)} ·{' '}
                           <b style={{ color: color(r.difference) }}>{r.difference < 0 ? 'ขาด' : r.difference > 0 ? 'เกิน' : 'ตรง'} {signed(r.difference)}</b>
                         </div>
@@ -380,12 +378,12 @@ function ShiftReport() {
                           {r.paid_in > 0 ? ` · ใส่เข้า ${fmtLAK(r.paid_in)}` : ''}
                         </div>
                         {r.diff_reason && <div>เหตุผล: {r.diff_reason}</div>}
-                        <div style={{ color: r.no_checker ? ORANGE : 'rgba(255,255,255,0.55)' }}>
+                        <div style={{ color: r.no_checker ? WARN : 'var(--site-sec)' }}>
                           {r.no_checker ? 'ไม่มีผู้ตรวจ' : `ผู้ตรวจ: ${r.checked_by ?? '-'}`}
                           {r.recounts > 0 ? ` · ผู้จัดการนับซ้ำ ${r.recounts} ครั้ง` : ''}
                         </div>
                         {r.movements.length > 0 && (
-                          <div style={{ color: 'rgba(255,255,255,0.55)' }}>
+                          <div style={{ color: 'var(--site-sec)' }}>
                             {r.movements.map((m, i) => (
                               <span key={i} style={{ textDecoration: m.voided ? 'line-through' : 'none', marginRight: 10 }}>
                                 {m.kind === 'paid_out' ? '−' : '+'}{Math.round(m.amount).toLocaleString('en-US')} {m.category}{m.note ? ` (${m.note})` : ''}
@@ -399,7 +397,7 @@ function ShiftReport() {
                   })}
                 </React.Fragment>
               ))}
-              <tr style={{ borderTop: `1px solid ${BORDER}`, fontWeight: 700 }}>
+              <tr style={{ borderTop: `1px solid ${LINE}`, fontWeight: 700 }}>
                 <td style={{ ...cell, textAlign: 'left' }}>รวม</td>
                 <td style={cell}>{rows.length}</td>
                 <td style={{ ...cell, color: color(sumShort(rows)) }}>{signed(sumShort(rows))}</td>
@@ -408,8 +406,8 @@ function ShiftReport() {
               </tr>
             </tbody>
           </table>
-          {noChecker > 0 && <div style={{ marginTop: 8, fontSize: 12, color: ORANGE }}>ไม่มีผู้ตรวจ {noChecker} กะ</div>}
-          <div style={{ marginTop: 6, fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>กดที่ชื่อเพื่อดูทีละกะ · นับตามวันที่ปิดกะ (เวลาลาว)</div>
+          {noChecker > 0 && <div style={{ marginTop: 8, fontSize: 12, color: WARN }}>ไม่มีผู้ตรวจ {noChecker} กะ</div>}
+          <div style={{ marginTop: 6, fontSize: 11, color: 'var(--site-sec)' }}>กดที่ชื่อเพื่อดูทีละกะ · นับตามวันที่ปิดกะ (เวลาลาว)</div>
         </div>
       )}
     </div>
@@ -478,7 +476,7 @@ function EntriesSection() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {err && <div style={{ color: RED, fontSize: 13 }}>{err}</div>}
+      {err && <div style={{ color: BAD, fontSize: 13 }}>{err}</div>}
       {addType && (
         <AddEntryModal type={addType} onClose={() => setAddType(null)} onSave={() => { setAddType(null); void load() }} />
       )}
@@ -486,23 +484,23 @@ function EntriesSection() {
       {/* Actions + filters */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
         <button onClick={() => setAddType('income')}
-          style={{ padding: '9px 18px', borderRadius: 8, border: 'none', backgroundColor: GREEN, color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+          style={{ padding: '9px 18px', borderRadius: 8, border: 'none', backgroundColor: OK, color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
           + รายรับ
         </button>
         <button onClick={() => setAddType('expense')}
-          style={{ padding: '9px 18px', borderRadius: 8, border: 'none', backgroundColor: RED, color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+          style={{ padding: '9px 18px', borderRadius: 8, border: 'none', backgroundColor: BAD, color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
           − รายจ่าย
         </button>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {DATE_FILTERS.map(f => (
             <button key={f.key} onClick={() => setDateFilter(f.key)}
-              style={{ padding: '6px 12px', borderRadius: 7, border: `1px solid ${dateFilter === f.key ? GOLD : BORDER}`, backgroundColor: dateFilter === f.key ? `${GOLD}18` : 'transparent', color: dateFilter === f.key ? GOLD : 'rgba(255,255,255,0.55)', fontSize: 12, cursor: 'pointer' }}>
+              style={{ padding: '6px 12px', borderRadius: 7, border: `1px solid ${dateFilter === f.key ? MAIN : LINE}`, backgroundColor: dateFilter === f.key ? tint(MAIN, 9) : 'transparent', color: dateFilter === f.key ? MAIN : 'var(--site-sec)', fontSize: 12, cursor: 'pointer' }}>
               {f.label}
             </button>
           ))}
           {(['all', 'income', 'expense'] as const).map(t => (
             <button key={t} onClick={() => setTypeFilter(t)}
-              style={{ padding: '6px 12px', borderRadius: 7, border: `1px solid ${typeFilter === t ? GOLD : BORDER}`, backgroundColor: typeFilter === t ? `${GOLD}18` : 'transparent', color: typeFilter === t ? GOLD : 'rgba(255,255,255,0.55)', fontSize: 12, cursor: 'pointer' }}>
+              style={{ padding: '6px 12px', borderRadius: 7, border: `1px solid ${typeFilter === t ? MAIN : LINE}`, backgroundColor: typeFilter === t ? tint(MAIN, 9) : 'transparent', color: typeFilter === t ? MAIN : 'var(--site-sec)', fontSize: 12, cursor: 'pointer' }}>
               {t === 'all' ? 'ทั้งหมด' : t === 'income' ? 'รายรับ' : 'รายจ่าย'}
             </button>
           ))}
@@ -510,40 +508,40 @@ function EntriesSection() {
       </div>
 
       {/* Table */}
-      <div style={{ padding: 22, borderRadius: 14, backgroundColor: CARD, border: `1px solid ${BORDER}` }}>
+      <div style={{ padding: 22, borderRadius: 14, backgroundColor: CARD, border: `1px solid ${LINE}` }}>
         {loading ? (
-          <div style={{ height: 120, borderRadius: 10, backgroundColor: '#0f0f0f', animation: 'pulse 1.5s infinite' }} />
+          <div style={{ height: 120, borderRadius: 10, backgroundColor: 'var(--site-bg)', animation: 'pulse 1.5s infinite' }} />
         ) : loadErr ? (
-          <div role="alert" style={{ textAlign: 'center', padding: 40, color: RED }}>อ่านรายการไม่ได้: {loadErr}</div>
+          <div role="alert" style={{ textAlign: 'center', padding: 40, color: BAD }}>อ่านรายการไม่ได้: {loadErr}</div>
         ) : entries.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.55)' }}>ยังไม่มีรายการ</div>
+          <div style={{ textAlign: 'center', padding: 40, color: 'var(--site-sec)' }}>ยังไม่มีรายการ</div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, minWidth: 560 }}>
               <thead>
-                <tr style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                <tr style={{ fontSize: 10, color: 'var(--site-sec)',  }}>
                   {['วันที่', 'ประเภท', 'หมวด', 'รายละเอียด', 'จำนวน (LAK)', ''].map((h, i) => (
-                    <th key={i} style={{ padding: '7px 10px', textAlign: i >= 4 ? 'right' : 'left', fontWeight: 500, borderBottom: `1px solid ${BORDER}` }}>{h}</th>
+                    <th key={i} style={{ padding: '7px 10px', textAlign: i >= 4 ? 'right' : 'left', fontWeight: 500, borderBottom: `1px solid ${LINE}` }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {entries.map(r => (
-                  <tr key={r.id} style={{ borderBottom: `1px solid ${BORDER}22` }}>
-                    <td style={{ padding: '8px 10px', color: 'rgba(255,255,255,0.55)', fontSize: 12 }}>{r.date}</td>
+                  <tr key={r.id} style={{ borderBottom: `1px solid ${LINE}` }}>
+                    <td style={{ padding: '8px 10px', color: 'var(--site-sec)', fontSize: 12 }}>{r.date}</td>
                     <td style={{ padding: '8px 10px' }}>
-                      <span style={{ fontSize: 11, fontWeight: 600, color: r.type === 'income' ? GREEN : RED, backgroundColor: r.type === 'income' ? `${GREEN}18` : `${RED}18`, padding: '2px 8px', borderRadius: 99 }}>
+                      <span style={{ fontSize: 11, fontWeight: 600, color: r.type === 'income' ? OK : BAD, backgroundColor: r.type === 'income' ? tint(OK, 9) : tint(BAD, 9), padding: '2px 8px', borderRadius: 99 }}>
                         {r.type === 'income' ? 'รายรับ' : 'รายจ่าย'}
                       </span>
                     </td>
-                    <td style={{ padding: '8px 10px', color: 'rgba(255,255,255,0.6)' }}>{r.category}</td>
-                    <td style={{ padding: '8px 10px', color: 'rgba(255,255,255,0.55)', fontSize: 12, maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.description || '—'}</td>
-                    <td style={{ padding: '8px 10px', textAlign: 'right', color: (r.type === 'income') === (r.amount_lak >= 0) ? GREEN : RED, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+                    <td style={{ padding: '8px 10px', color: 'var(--site-sec)' }}>{r.category}</td>
+                    <td style={{ padding: '8px 10px', color: 'var(--site-sec)', fontSize: 12, maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.description || '—'}</td>
+                    <td style={{ padding: '8px 10px', textAlign: 'right', color: (r.type === 'income') === (r.amount_lak >= 0) ? OK : BAD, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                       {(r.type === 'income') === (r.amount_lak >= 0) ? '+' : '−'}{fmtLAK(Math.abs(r.amount_lak))}
                     </td>
                     <td style={{ padding: '8px 10px', textAlign: 'right' }}>
                       <button onClick={() => void deleteEntry(r.id)} disabled={deleting === r.id}
-                        style={{ padding: '3px 8px', borderRadius: 5, border: `1px solid ${RED}33`, backgroundColor: 'transparent', color: RED, fontSize: 11, cursor: 'pointer', opacity: deleting === r.id ? 0.4 : 0.65 }}>
+                        style={{ padding: '3px 8px', borderRadius: 5, border: `1px solid ${tint(BAD, 20)}`, backgroundColor: 'transparent', color: BAD, fontSize: 11, cursor: 'pointer', opacity: deleting === r.id ? 0.4 : 0.65 }}>
                         ลบ
                       </button>
                     </td>
@@ -614,15 +612,15 @@ function BudgetSection() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>งบประมาณรายเดือน — ใช้จ่ายจริงอ้างอิงจาก cash_flow{err && <span style={{ color: RED, marginLeft: 8 }}>{err}</span>}</div>
+        <div style={{ fontSize: 12, color: 'var(--site-sec)' }}>งบประมาณรายเดือน — ใช้จ่ายจริงอ้างอิงจาก cash_flow{err && <span style={{ color: BAD, marginLeft: 8 }}>{err}</span>}</div>
         <button onClick={() => setAddOpen(o => !o)}
-          style={{ padding: '7px 16px', borderRadius: 8, border: `1px solid ${GOLD}44`, backgroundColor: `${GOLD}10`, color: GOLD, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+          style={{ padding: '7px 16px', borderRadius: 8, border: `1px solid ${tint(MAIN, 27)}`, backgroundColor: tint(MAIN, 6), color: MAIN, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
           + เพิ่มหมวด
         </button>
       </div>
 
       {addOpen && (
-        <div style={{ padding: 18, borderRadius: 12, backgroundColor: CARD, border: `1px solid ${BORDER}`, display: 'grid', gridTemplateColumns: '1fr 160px auto', gap: 10, alignItems: 'end' }}>
+        <div style={{ padding: 18, borderRadius: 12, backgroundColor: CARD, border: `1px solid ${LINE}`, display: 'grid', gridTemplateColumns: '1fr 160px auto', gap: 10, alignItems: 'end' }}>
           <div>
             {lbl('ชื่อหมวดหมู่')}
             <input aria-label="หมวดหมู่งบ" value={newCat} onChange={e => setNewCat(e.target.value)} placeholder="เช่น ค่าไฟ, วัตถุดิบ" style={inputStyle} />
@@ -632,19 +630,19 @@ function BudgetSection() {
             <MoneyInput ariaLabel="งบต่อเดือน (LAK)" value={newAmt} onChange={setNewAmt} placeholder="0" style={inputStyle} />
           </div>
           <button onClick={() => void addBudget()} disabled={saving}
-            style={{ padding: '9px 18px', borderRadius: 8, border: 'none', backgroundColor: GOLD, color: '#000', fontWeight: 700, cursor: 'pointer', opacity: saving ? 0.6 : 1 }}>
+            style={{ padding: '9px 18px', borderRadius: 8, border: 'none', backgroundColor: MAIN, color: '#fff', fontWeight: 700, cursor: 'pointer', opacity: saving ? 0.6 : 1 }}>
             บันทึก
           </button>
         </div>
       )}
 
-      <div style={{ padding: 22, borderRadius: 14, backgroundColor: CARD, border: `1px solid ${BORDER}` }}>
+      <div style={{ padding: 22, borderRadius: 14, backgroundColor: CARD, border: `1px solid ${LINE}` }}>
         {loading ? (
-          <div style={{ height: 100, borderRadius: 10, backgroundColor: '#0f0f0f', animation: 'pulse 1.5s infinite' }} />
+          <div style={{ height: 100, borderRadius: 10, backgroundColor: 'var(--site-bg)', animation: 'pulse 1.5s infinite' }} />
         ) : loadErr ? (
-          <div role="alert" style={{ textAlign: 'center', padding: 40, color: RED }}>อ่านงบประมาณไม่ได้: {loadErr}</div>
+          <div role="alert" style={{ textAlign: 'center', padding: 40, color: BAD }}>อ่านงบประมาณไม่ได้: {loadErr}</div>
         ) : rows.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.55)' }}>
+          <div style={{ textAlign: 'center', padding: 40, color: 'var(--site-sec)' }}>
             ยังไม่มีงบประมาณ — กด &quot;+ เพิ่มหมวด&quot; เพื่อเริ่มต้น
           </div>
         ) : (
@@ -654,47 +652,47 @@ function BudgetSection() {
                 ? Math.min(100, Math.round((b.spent_this_month / b.monthly_budget_lak) * 100))
                 : 0
               const over = b.spent_this_month > b.monthly_budget_lak
-              const barColor = pct >= 100 ? RED : pct >= 80 ? ORANGE : GREEN
+              const barColor = pct >= 100 ? BAD : pct >= 80 ? WARN : OK
               const remaining = b.monthly_budget_lak - b.spent_this_month
               return (
                 <div key={b.id}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 }}>
-                    <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', fontWeight: 600 }}>{b.category}</span>
+                    <span style={{ fontSize: 13, color: 'var(--site-text)', fontWeight: 600 }}>{b.category}</span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       {editId === b.id ? (
                         <>
                           <MoneyInput ariaLabel={`งบของ ${b.category}`} value={editAmt} onChange={setEditAmt} placeholder="0"
                             style={{ ...inputStyle, width: 140, padding: '4px 8px', fontSize: 12 }} />
                           <button onClick={() => void saveEdit(b.id)}
-                            style={{ padding: '4px 12px', borderRadius: 6, border: 'none', backgroundColor: GOLD, color: '#000', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+                            style={{ padding: '4px 12px', borderRadius: 6, border: 'none', backgroundColor: MAIN, color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
                             บันทึก
                           </button>
                           <button onClick={() => setEditId(null)}
-                            style={{ padding: '4px 8px', borderRadius: 6, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.55)', fontSize: 12, cursor: 'pointer' }}>
+                            style={{ padding: '4px 8px', borderRadius: 6, border: `1px solid ${LINE}`, backgroundColor: 'transparent', color: 'var(--site-sec)', fontSize: 12, cursor: 'pointer' }}>
                             ยกเลิก
                           </button>
                         </>
                       ) : (
                         <>
-                          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', fontVariantNumeric: 'tabular-nums' }}>
+                          <span style={{ fontSize: 12, color: 'var(--site-sec)', fontVariantNumeric: 'tabular-nums' }}>
                             {fmtLAK(b.spent_this_month)} / {fmtLAK(b.monthly_budget_lak)}
                           </span>
                           <button onClick={() => { setEditId(b.id); setEditAmt(String(b.monthly_budget_lak)) }}
-                            style={{ padding: '3px 8px', borderRadius: 5, border: `1px solid ${BORDER}`, backgroundColor: 'transparent', color: 'rgba(255,255,255,0.55)', fontSize: 11, cursor: 'pointer' }}>
+                            style={{ padding: '3px 8px', borderRadius: 5, border: `1px solid ${LINE}`, backgroundColor: 'transparent', color: 'var(--site-sec)', fontSize: 11, cursor: 'pointer' }}>
                             แก้ไข
                           </button>
                           <button onClick={() => void deleteBudget(b.id)}
-                            style={{ padding: '3px 8px', borderRadius: 5, border: `1px solid ${RED}33`, backgroundColor: 'transparent', color: RED, fontSize: 11, cursor: 'pointer', opacity: 0.65 }}>
+                            style={{ padding: '3px 8px', borderRadius: 5, border: `1px solid ${tint(BAD, 20)}`, backgroundColor: 'transparent', color: BAD, fontSize: 11, cursor: 'pointer', opacity: 0.65 }}>
                             ลบ
                           </button>
                         </>
                       )}
                     </div>
                   </div>
-                  <div style={{ height: 8, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.07)', overflow: 'hidden' }}>
+                  <div style={{ height: 8, borderRadius: 99, backgroundColor: 'var(--site-raised)', overflow: 'hidden' }}>
                     <div style={{ height: '100%', width: `${pct}%`, borderRadius: 99, backgroundColor: barColor, transition: 'width .4s' }} />
                   </div>
-                  <div style={{ fontSize: 10, marginTop: 4, color: over ? RED : 'rgba(255,255,255,0.55)' }}>
+                  <div style={{ fontSize: 10, marginTop: 4, color: over ? BAD : 'var(--site-sec)' }}>
                     {pct}% ใช้ไปแล้ว
                     {over
                       ? ` · เกินงบ ${fmtLAK(Math.abs(remaining))}`
@@ -756,22 +754,22 @@ function PlanningSection() {
     ? [1, 2, 3].map(m => ({ month: m, balance: cashBal + monthlyNet * m }))
     : []
 
-  const cardSt: React.CSSProperties = { padding: 22, borderRadius: 14, backgroundColor: CARD, border: `1px solid ${BORDER}` }
+  const cardSt: React.CSSProperties = { padding: 22, borderRadius: 14, backgroundColor: CARD, border: `1px solid ${LINE}` }
 
   function numInput(val: string, set: (v: string) => void, ph: string, unit?: string) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <input aria-label={ph} type="number" value={val} onChange={e => set(e.target.value)} placeholder={ph} style={{ ...inputStyle, flex: 1 }} />
-        {unit && <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>{unit}</span>}
+        {unit && <span style={{ fontSize: 12, color: 'var(--site-sec)', flexShrink: 0 }}>{unit}</span>}
       </div>
     )
   }
 
   function resultRow(label2: string, val: string, color?: string) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderTop: `1px solid ${BORDER}33` }}>
-        <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>{label2}</span>
-        <span style={{ fontSize: 15, fontWeight: 700, color: color ?? GOLD, fontVariantNumeric: 'tabular-nums' }}>{val}</span>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderTop: `1px solid ${LINE}` }}>
+        <span style={{ fontSize: 12, color: 'var(--site-sec)' }}>{label2}</span>
+        <span style={{ fontSize: 15, fontWeight: 700, color: color ?? MAIN, fontVariantNumeric: 'tabular-nums' }}>{val}</span>
       </div>
     )
   }
@@ -781,7 +779,7 @@ function PlanningSection() {
 
       {/* Scenario calculator */}
       <div style={cardSt}>
-        <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 18, color: 'rgba(255,255,255,0.85)' }}>เครื่องคำนวณสถานการณ์ (Scenario)</div>
+        <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 18, color: 'var(--site-text)' }}>เครื่องคำนวณสถานการณ์ (Scenario)</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(155px, 1fr))', gap: 12, marginBottom: 16 }}>
           <div>{lbl('ราคาขายเฉลี่ย (LAK)')}{numInput(avgPrice, setAvgPrice, '25000')}</div>
           <div>{lbl('แก้วต่อวัน')}{numInput(cupsDay, setCupsDay, '50', 'แก้ว')}</div>
@@ -789,26 +787,26 @@ function PlanningSection() {
           <div>{lbl('สัดส่วนต้นทุน')}{numInput(costPct, setCostPct, '35', '%')}</div>
         </div>
         {resultRow('รายได้เดือน (ประมาณ)', fmtLAK(scenRevenue))}
-        {resultRow('ต้นทุนรวม (ประมาณ)', fmtLAK(scenCost), RED)}
-        {resultRow('กำไรสุทธิ (ประมาณ)', fmtLAK(scenProfit), scenProfit >= 0 ? GREEN : RED)}
+        {resultRow('ต้นทุนรวม (ประมาณ)', fmtLAK(scenCost), BAD)}
+        {resultRow('กำไรสุทธิ (ประมาณ)', fmtLAK(scenProfit), scenProfit >= 0 ? OK : BAD)}
       </div>
 
       {/* Break-even */}
       <div style={cardSt}>
-        <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 18, color: 'rgba(255,255,255,0.85)' }}>จุดคุ้มทุน (Break-even)</div>
+        <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 18, color: 'var(--site-text)' }}>จุดคุ้มทุน (Break-even)</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(155px, 1fr))', gap: 12, marginBottom: 16 }}>
           <div>{lbl('ราคาขายต่อแก้ว (LAK)')}{numInput(bePrice, setBePrice, '25000')}</div>
           <div>{lbl('ต้นทุนต่อแก้ว (LAK)')}{numInput(beCostCup, setBeCostCup, '8750')}</div>
           <div>{lbl('ต้นทุนคงที่/เดือน (LAK)')}{numInput(beFixed, setBeFixed, '5000000')}</div>
         </div>
         {resultRow('กำไรส่วนเพิ่มต่อแก้ว', beContrib > 0 ? fmtLAK(beContrib) : '—')}
-        {resultRow('แก้วที่ต้องขาย/เดือน', beCups != null ? `${beCups.toLocaleString()} แก้ว` : '—', ORANGE)}
-        {resultRow('วันที่ถึงจุดคุ้มทุน', beDays != null ? `${beDays} วัน` : '—', ORANGE)}
+        {resultRow('แก้วที่ต้องขาย/เดือน', beCups != null ? `${beCups.toLocaleString()} แก้ว` : '—', WARN)}
+        {resultRow('วันที่ถึงจุดคุ้มทุน', beDays != null ? `${beDays} วัน` : '—', WARN)}
       </div>
 
       {/* Marketing ROI */}
       <div style={cardSt}>
-        <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 18, color: 'rgba(255,255,255,0.85)' }}>ROI การตลาด</div>
+        <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 18, color: 'var(--site-text)' }}>ROI การตลาด</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(155px, 1fr))', gap: 12, marginBottom: 16 }}>
           <div>{lbl('งบการตลาด (LAK)')}{numInput(mktSpend, setMktSpend, '500000')}</div>
           <div>{lbl('ลูกค้าใหม่')}{numInput(mktNewCust, setMktNewCust, '20', 'คน')}</div>
@@ -816,28 +814,28 @@ function PlanningSection() {
           <div>{lbl('กำไรต่อครั้ง (LAK)')}{numInput(mktMargin, setMktMargin, '15000')}</div>
         </div>
         {resultRow('รายได้จากลูกค้าใหม่', fmtLAK(mktRevenue))}
-        {resultRow('Marketing ROI', mktROI != null ? `${mktROI}%` : '—', mktROI != null ? (mktROI >= 0 ? GREEN : RED) : undefined)}
+        {resultRow('Marketing ROI', mktROI != null ? `${mktROI}%` : '—', mktROI != null ? (mktROI >= 0 ? OK : BAD) : undefined)}
       </div>
 
       {/* 3-month forecast */}
       <div style={cardSt}>
-        <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 6, color: 'rgba(255,255,255,0.85)' }}>คาดการณ์เงินสด 3 เดือน</div>
-        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 16 }}>
+        <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 6, color: 'var(--site-text)' }}>คาดการณ์เงินสด 3 เดือน</div>
+        <div style={{ fontSize: 11, color: 'var(--site-sec)', marginBottom: 16 }}>
           อิงจากกระแสเงินสดสุทธิเดือนปัจจุบัน ({monthlyNet != null ? fmtLAK(monthlyNet) : '...'}/เดือน)
         </div>
         {forecastErr ? (
-          <div role="alert" style={{ textAlign: 'center', padding: 20, color: RED }}>คาดการณ์ไม่ได้ อ่านตัวเลขเงินสดไม่ได้: {forecastErr}</div>
+          <div role="alert" style={{ textAlign: 'center', padding: 20, color: BAD }}>คาดการณ์ไม่ได้ อ่านตัวเลขเงินสดไม่ได้: {forecastErr}</div>
         ) : forecast.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: 20, color: 'rgba(255,255,255,0.55)' }}>กำลังโหลด...</div>
+          <div style={{ textAlign: 'center', padding: 20, color: 'var(--site-sec)' }}>กำลังโหลด...</div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {forecast.map(f => {
               const neg = f.balance < 0
               return (
-                <div key={f.month} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderRadius: 10, backgroundColor: neg ? `${RED}10` : `${GREEN}08`, border: `1px solid ${neg ? RED : GREEN}22` }}>
-                  <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>เดือน +{f.month}</span>
-                  <span style={{ fontSize: 16, fontWeight: 800, color: neg ? RED : GREEN, fontVariantNumeric: 'tabular-nums' }}>{fmtLAK(f.balance)}</span>
-                  {neg && <span style={{ fontSize: 10, color: RED, fontWeight: 600 }}>⚠ คาดว่าขาดทุน</span>}
+                <div key={f.month} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderRadius: 10, backgroundColor: neg ? tint(BAD, 6) : tint(OK, 3), border: `1px solid ${tint(neg ? BAD : OK, 13)}` }}>
+                  <span style={{ fontSize: 13, color: 'var(--site-sec)' }}>เดือน +{f.month}</span>
+                  <span style={{ fontSize: 16, fontWeight: 800, color: neg ? BAD : OK, fontVariantNumeric: 'tabular-nums' }}>{fmtLAK(f.balance)}</span>
+                  {neg && <span style={{ fontSize: 10, color: BAD, fontWeight: 600 }}>⚠ คาดว่าขาดทุน</span>}
                 </div>
               )
             })}
@@ -878,20 +876,20 @@ export default function FinanceTab() {
   useEffect(() => { void checkCapital() }, [checkCapital])
 
   if (loadErr) {
-    return <div role="alert" style={{ padding: 40, textAlign: 'center', color: RED }}>เปิดหน้าการเงินไม่ได้: {loadErr}</div>
+    return <div role="alert" style={{ padding: 40, textAlign: 'center', color: BAD }}>เปิดหน้าการเงินไม่ได้: {loadErr}</div>
   }
 
   if (isOwner === false) {
     return (
-      <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.55)', lineHeight: 1.7 }}>
+      <div style={{ padding: 40, textAlign: 'center', color: 'var(--site-sec)', lineHeight: 1.7 }}>
         หน้าการเงินดูได้เฉพาะบัญชีเจ้าของร้าน<br />
-        <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>ออกจากระบบแล้วเข้าใหม่ด้วยบัญชีเจ้าของร้าน</span>
+        <span style={{ fontSize: 13, color: 'var(--site-sec)' }}>ออกจากระบบแล้วเข้าใหม่ด้วยบัญชีเจ้าของร้าน</span>
       </div>
     )
   }
 
   if (hasCapital === null) {
-    return <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.55)' }}>กำลังโหลด...</div>
+    return <div style={{ padding: 40, textAlign: 'center', color: 'var(--site-sec)' }}>กำลังโหลด...</div>
   }
 
   if (!hasCapital) {
@@ -903,7 +901,7 @@ export default function FinanceTab() {
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {TABS.map(t => (
           <button key={t.key} onClick={() => setSubTab(t.key)}
-            style={{ padding: '8px 18px', borderRadius: 9, border: `1px solid ${subTab === t.key ? GOLD : BORDER}`, backgroundColor: subTab === t.key ? `${GOLD}18` : 'transparent', color: subTab === t.key ? GOLD : 'rgba(255,255,255,0.55)', fontWeight: subTab === t.key ? 700 : 400, fontSize: 13, cursor: 'pointer' }}>
+            style={{ padding: '8px 18px', borderRadius: 9, border: `1px solid ${subTab === t.key ? MAIN : LINE}`, backgroundColor: subTab === t.key ? tint(MAIN, 9) : 'transparent', color: subTab === t.key ? MAIN : 'var(--site-sec)', fontWeight: subTab === t.key ? 700 : 400, fontSize: 13, cursor: 'pointer' }}>
             {t.label}
           </button>
         ))}

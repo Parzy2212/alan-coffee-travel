@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { ShopLayout } from '@/components/ShopLayout'
 import { useShop } from '@/lib/use-shop'
 import { useAuth } from '@/contexts/AuthContext'
 import { EmployeeCard } from '@/components/shop/EmployeeCard'
@@ -9,9 +8,8 @@ import { AddEmployeeModal } from '@/components/shop/AddEmployeeModal'
 import { EditEmployeeModal, type EmployeeRow } from '@/components/shop/EditEmployeeModal'
 import { stillOpenTooLong } from '@/lib/shift-hours'
 import { useSoloMode } from '@/lib/solo-mode'
+import { MAIN } from '@/lib/site-colors'
 import { EmployeeHistoryModal } from '@/components/shop/EmployeeHistoryModal'
-
-const GOLD = '#c9a84c'
 
 type ActiveShift = { id: string; employee_id: string; clocked_in: string }
 
@@ -112,39 +110,39 @@ export default function EmployeesPage() {
 
   if (shopLoading || loading) {
     return (
-      <ShopLayout>
+      <>
         <div style={{ marginBottom: 32 }}>
-          <div style={{ height: 28, width: 180, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 6, marginBottom: 8 }} />
-          <div style={{ height: 16, width: 120, backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 4 }} />
+          <div style={{ height: 28, width: 180, backgroundColor: 'var(--site-raised)', borderRadius: 6, marginBottom: 8 }} />
+          <div style={{ height: 16, width: 120, backgroundColor: 'var(--site-raised)', borderRadius: 4 }} />
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 16 }}>
-          {[1,2,3].map(i => <div key={i} style={{ height: 140, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.04)' }} />)}
+          {[1,2,3].map(i => <div key={i} style={{ height: 140, borderRadius: 14, backgroundColor: 'var(--site-raised)' }} />)}
         </div>
-      </ShopLayout>
+      </>
     )
   }
 
   if (!shopId) {
     return (
-      <ShopLayout>
+      <>
         <div style={{
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          minHeight: 300, textAlign: 'center', backgroundColor: 'rgba(255,77,77,0.04)',
-          border: '1px dashed rgba(255,77,77,0.2)', borderRadius: 16, padding: 32,
+          minHeight: 300, textAlign: 'center', backgroundColor: 'color-mix(in srgb, var(--site-bad) 4%, transparent)',
+          border: '1px dashed color-mix(in srgb, var(--site-bad) 20%, transparent)', borderRadius: 16, padding: 32,
         }}>
           <div style={{ fontSize: 40, marginBottom: 14 }}>⚠️</div>
-          <div style={{ fontSize: 17, fontWeight: 700, color: 'white', marginBottom: 8 }}>ไม่พบร้านที่คุณเป็นเจ้าของหรือผู้จัดการ</div>
-          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)', maxWidth: 360, lineHeight: 1.7 }}>
+          <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--site-text)', marginBottom: 8 }}>ไม่พบร้านที่คุณเป็นเจ้าของหรือผู้จัดการ</div>
+          <div style={{ fontSize: 14, color: 'var(--site-sec)', maxWidth: 360, lineHeight: 1.7 }}>
             {shopError || <>บัญชีนี้ ({user?.email}) ไม่ได้เป็นเจ้าของหรือผู้จัดการของร้านใดในระบบ หรือถูกระงับอยู่ — ลองออกจากระบบแล้วเข้าใหม่
             ถ้ายังเจอปัญหานี้อยู่ ติดต่อเจ้าของร้าน</>}
           </div>
         </div>
-      </ShopLayout>
+      </>
     )
   }
 
   return (
-    <ShopLayout>
+    <>
       {modal?.type === 'add' && shopId && (
         <AddEmployeeModal shopId={shopId} roles={roles} canSetRate={rates !== null} onSaved={w => { setModal(null); setPageErr(w ?? ''); load() }} onClose={() => setModal(null)} />
       )}
@@ -158,13 +156,12 @@ export default function EmployeesPage() {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 32, flexWrap: 'wrap', gap: 16 }}>
         <div>
-          <div style={{ fontSize: 22, fontWeight: 700, color: 'white', marginBottom: 6 }}>พนักงานและ PIN</div>
-          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)' }}>
+          <div style={{ fontSize: 14, color: 'var(--site-sec)' }}>
             {listFailed ? 'ยังไม่ทราบจำนวน' : `${totalActive} คน${totalWorking > 0 ? ` • ${totalWorking} กำลังทำงาน` : ''}`}
           </div>
           {/* lateness is worked out on the attendance tab; people look for it here first */}
           {!solo && (
-            <a href="/cafe?tab=staff" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 14, color: GOLD }}>
+            <a href="/cafe?tab=staff" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 14, color: MAIN }}>
               ใครมาวันนี้ ใครมาสาย →
             </a>
           )}
@@ -174,7 +171,7 @@ export default function EmployeesPage() {
           style={{
             display: 'flex', alignItems: 'center', gap: 8,
             padding: '10px 20px', borderRadius: 9, border: 'none',
-            backgroundColor: GOLD, color: '#000', fontSize: 14, fontWeight: 700,
+            backgroundColor: MAIN, color: '#fff', fontSize: 14, fontWeight: 700,
             cursor: 'pointer', fontFamily: 'inherit',
           }}
         >
@@ -183,10 +180,10 @@ export default function EmployeesPage() {
       </div>
 
       {loadErr && (
-        <div role="alert" style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 9, border: '1px solid rgba(255,77,77,0.3)', backgroundColor: 'rgba(255,77,77,0.08)', color: '#ff8080', fontSize: 13 }}>{loadErr}</div>
+        <div role="alert" style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 9, border: '1px solid color-mix(in srgb, var(--site-bad) 30%, transparent)', backgroundColor: 'color-mix(in srgb, var(--site-bad) 8%, transparent)', color: 'var(--site-bad)', fontSize: 13 }}>{loadErr}</div>
       )}
       {pageErr && (
-        <div role="alert" style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 9, border: '1px solid rgba(255,77,77,0.3)', backgroundColor: 'rgba(255,77,77,0.08)', color: '#ff8080', fontSize: 13 }}>{pageErr}</div>
+        <div role="alert" style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 9, border: '1px solid color-mix(in srgb, var(--site-bad) 30%, transparent)', backgroundColor: 'color-mix(in srgb, var(--site-bad) 8%, transparent)', color: 'var(--site-bad)', fontSize: 13 }}>{pageErr}</div>
       )}
 
       {/* Empty state */}
@@ -194,21 +191,21 @@ export default function EmployeesPage() {
         <div style={{
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
           minHeight: 360, textAlign: 'center',
-          backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: 16,
-          border: '1px dashed rgba(255,255,255,0.08)',
+          backgroundColor: 'var(--site-raised)', borderRadius: 16,
+          border: '1px dashed var(--site-line)',
         }}>
           <div style={{ fontSize: 52, marginBottom: 16 }}>🏷️</div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: 'white', marginBottom: 8 }}>ยังไม่มีพนักงาน</div>
-          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)', maxWidth: 320, lineHeight: 1.7, marginBottom: 24 }}>
+          <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--site-text)', marginBottom: 8 }}>ยังไม่มีพนักงาน</div>
+          <div style={{ fontSize: 14, color: 'var(--site-sec)', maxWidth: 320, lineHeight: 1.7, marginBottom: 24 }}>
             เพิ่มพนักงานเพื่อให้แต่ละคนเข้าใช้งาน POS ด้วย PIN ของตัวเอง
           </div>
           <button
             onClick={() => setModal({ type: 'add' })}
-            style={{ padding: '12px 28px', borderRadius: 9, border: 'none', backgroundColor: GOLD, color: '#000', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+            style={{ padding: '12px 28px', borderRadius: 9, border: 'none', backgroundColor: MAIN, color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
           >
             + เพิ่มพนักงานคนแรก
           </button>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 14 }}>พนักงานใช้ PIN 4 หลักเดียวกันทั้งหน้าขายและลงเวลา</div>
+          <div style={{ fontSize: 12, color: 'var(--site-sec)', marginTop: 14 }}>พนักงานใช้ PIN 4 หลักเดียวกันทั้งหน้าขายและลงเวลา</div>
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
@@ -226,6 +223,6 @@ export default function EmployeesPage() {
           ))}
         </div>
       )}
-    </ShopLayout>
+    </>
   )
 }

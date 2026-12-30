@@ -8,7 +8,7 @@ const OVERLAY: React.CSSProperties = {
   display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
 }
 const CARD: React.CSSProperties = {
-  backgroundColor: '#111', border: '1px solid rgba(255,255,255,0.1)',
+  backgroundColor: 'var(--site-card)', border: '1px solid var(--site-line)',
   borderRadius: 16, padding: 0, width: '100%', maxWidth: 500,
   maxHeight: '85vh', display: 'flex', flexDirection: 'column',
   fontFamily: 'var(--font-body, Inter, sans-serif)',
@@ -64,10 +64,10 @@ function LeavingTime({ shift, nextIn, onSaved }: { shift: Shift; nextIn?: string
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'flex-end', maxWidth: 270 }}>
       <input type="datetime-local" aria-label={`เวลาออกของวันที่ ${fmtDate(shift.clocked_in)}`} value={typed} min={fieldTime(new Date(shift.clocked_in))} max={fieldTime(nextIn ? new Date(nextIn) : new Date())}
         onChange={e => setTyped(e.target.value)}
-        style={{ minHeight: 44, padding: '0 8px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.4)', backgroundColor: '#1a1a1a', color: 'white', colorScheme: 'dark', fontSize: 13 }} />
+        style={{ minHeight: 44, padding: '0 8px', borderRadius: 8, border: '1px solid var(--site-ctl)', backgroundColor: 'var(--site-card)', color: 'var(--site-text)', colorScheme: 'dark', fontSize: 13 }} />
       <button type="button" onClick={() => void save()} disabled={saving}
-        style={{ minHeight: 44, padding: '0 14px', borderRadius: 8, border: 'none', backgroundColor: '#c9a84c', color: '#111', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>{saving ? 'กำลังบันทึก' : 'บันทึก'}</button>
-      {error && <div role="alert" style={{ flexBasis: '100%', color: '#ff8080', fontSize: 12 }}>{error}</div>}
+        style={{ minHeight: 44, padding: '0 14px', borderRadius: 8, border: 'none', backgroundColor: 'var(--site-river)', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>{saving ? 'กำลังบันทึก' : 'บันทึก'}</button>
+      {error && <div role="alert" style={{ flexBasis: '100%', color: 'var(--site-bad)', fontSize: 12 }}>{error}</div>}
     </div>
   )
 }
@@ -111,36 +111,36 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, can
     <div ref={overlayRef} style={OVERLAY} onClick={e => { if (e.target === overlayRef.current) onClose() }}>
       <div style={CARD}>
         {/* Header */}
-        <div style={{ padding: '20px 24px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+        <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--site-line)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
           <div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: 'white' }}>{employeeName}</div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>ประวัติเวลาทำงาน — 30 วันล่าสุด</div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--site-text)' }}>{employeeName}</div>
+            <div style={{ fontSize: 12, color: 'var(--site-sec)', marginTop: 2 }}>ประวัติเวลาทำงาน — 30 วันล่าสุด</div>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', fontSize: 20, cursor: 'pointer', lineHeight: 1, padding: 4 }}>×</button>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--site-sec)', fontSize: 20, cursor: 'pointer', lineHeight: 1, padding: 4 }}>×</button>
         </div>
 
         {/* Summary */}
         {!loading && !loadErr && (
-          <div style={{ padding: '14px 24px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', gap: 24, flexShrink: 0 }}>
+          <div style={{ padding: '14px 24px', borderBottom: '1px solid var(--site-line)', display: 'flex', gap: 24, flexShrink: 0 }}>
             <div>
-              <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>ครั้งที่รู้เวลา</div>
-              <div style={{ color: 'white', fontSize: 20, fontWeight: 700 }}>{done}</div>
+              <div style={{ color: 'var(--site-sec)', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>ครั้งที่รู้เวลา</div>
+              <div style={{ color: 'var(--site-text)', fontSize: 20, fontWeight: 700 }}>{done}</div>
             </div>
             <div>
-              <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>ชั่วโมงรวม</div>
-              <div style={{ color: 'white', fontSize: 20, fontWeight: 700 }}>{totalMinutes > 0 ? fmtHours(totalMinutes) : '—'}</div>
+              <div style={{ color: 'var(--site-sec)', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>ชั่วโมงรวม</div>
+              <div style={{ color: 'var(--site-text)', fontSize: 20, fontWeight: 700 }}>{totalMinutes > 0 ? fmtHours(totalMinutes) : '—'}</div>
             </div>
             {totalEarnings !== null && (
               <div>
-                <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>รายได้</div>
-                <div style={{ color: '#c9a84c', fontSize: 20, fontWeight: 700 }}>{totalEarnings.toLocaleString()} ₭</div>
+                <div style={{ color: 'var(--site-sec)', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>รายได้</div>
+                <div style={{ color: 'var(--site-river)', fontSize: 20, fontWeight: 700 }}>{totalEarnings.toLocaleString()} ₭</div>
               </div>
             )}
           </div>
         )}
 
         {forgotten > 0 && (
-          <div role="status" style={{ margin: '12px 24px 0', padding: '10px 14px', borderRadius: 9, border: '1px solid rgba(245,158,11,0.4)', backgroundColor: 'rgba(245,158,11,0.08)', color: '#f5b04a', fontSize: 13, flexShrink: 0 }}>
+          <div role="status" style={{ margin: '12px 24px 0', padding: '10px 14px', borderRadius: 9, border: '1px solid color-mix(in srgb, var(--site-warn) 40%, transparent)', backgroundColor: 'color-mix(in srgb, var(--site-warn) 8%, transparent)', color: 'var(--site-warn)', fontSize: 13, flexShrink: 0 }}>
             ลืมลงเวลาออก {forgotten} ครั้ง ยังไม่นับในชั่วโมงรวม{canCorrect ? ' ใส่เวลาที่ออกจริงด้านล่าง' : ' ให้เจ้าของร้านใส่เวลาที่ออกจริง'}
           </div>
         )}
@@ -149,36 +149,36 @@ export function EmployeeHistoryModal({ employeeId, employeeName, hourlyRate, can
         <div style={{ overflowY: 'auto', flex: 1 }}>
           {loading ? (
             <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {[1,2,3].map(i => <div key={i} style={{ height: 52, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.04)' }} />)}
+              {[1,2,3].map(i => <div key={i} style={{ height: 52, borderRadius: 8, backgroundColor: 'var(--site-raised)' }} />)}
             </div>
           ) : loadErr ? (
-            <div role="alert" style={{ margin: 24, padding: '10px 14px', borderRadius: 9, border: '1px solid rgba(255,77,77,0.3)', backgroundColor: 'rgba(255,77,77,0.08)', color: '#ff8080', fontSize: 13 }}>{loadErr}</div>
+            <div role="alert" style={{ margin: 24, padding: '10px 14px', borderRadius: 9, border: '1px solid color-mix(in srgb, var(--site-bad) 30%, transparent)', backgroundColor: 'color-mix(in srgb, var(--site-bad) 8%, transparent)', color: 'var(--site-bad)', fontSize: 13 }}>{loadErr}</div>
           ) : shifts.length === 0 ? (
-            <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>
+            <div style={{ padding: 40, textAlign: 'center', color: 'var(--site-sec)', fontSize: 14 }}>
               ยังไม่มีประวัติเวลาทำงาน
             </div>
           ) : (
             <div style={{ padding: '12px 24px', display: 'flex', flexDirection: 'column', gap: 6 }}>
               {shifts.map((s, i) => { const lost = !s.clocked_out && stillOpenTooLong(s.clocked_in); return (
-                <div key={s.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)' }}>
+                <div key={s.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', backgroundColor: 'var(--site-raised)', borderRadius: 8, border: '1px solid var(--site-line)' }}>
                   <div>
-                    <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: 600 }}>{fmtDate(s.clocked_in)}</div>
-                    <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, marginTop: 2 }}>
-                      {fmtTime(s.clocked_in)} — {forgotToClockOut(s) ? <span style={{ color: '#f5b04a' }}>ลืมลงเวลาออก</span> : s.clocked_out ? fmtTime(s.clocked_out) : lost ? <span style={{ color: '#f5b04a' }}>อาจลืมลงเวลาออก</span> : <span style={{ color: '#4cba7f' }}>ยังทำงานอยู่</span>}
+                    <div style={{ color: 'var(--site-sec)', fontSize: 13, fontWeight: 600 }}>{fmtDate(s.clocked_in)}</div>
+                    <div style={{ color: 'var(--site-sec)', fontSize: 12, marginTop: 2 }}>
+                      {fmtTime(s.clocked_in)} — {forgotToClockOut(s) ? <span style={{ color: 'var(--site-warn)' }}>ลืมลงเวลาออก</span> : s.clocked_out ? fmtTime(s.clocked_out) : lost ? <span style={{ color: 'var(--site-warn)' }}>อาจลืมลงเวลาออก</span> : <span style={{ color: 'var(--site-ok)' }}>ยังทำงานอยู่</span>}
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     {forgotToClockOut(s) ? (
                       canCorrect && <LeavingTime shift={s} nextIn={shifts[i - 1]?.clocked_in} onSaved={saved => setShifts(list => list.map(x => x.id === saved.id ? saved : x))} />
                     ) : s.total_minutes != null ? (
-                      <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: 600 }}>{fmtHours(s.total_minutes)}</div>
+                      <div style={{ color: 'var(--site-sec)', fontSize: 13, fontWeight: 600 }}>{fmtHours(s.total_minutes)}</div>
                     ) : lost ? (
-                      <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, maxWidth: 170 }}>{canCorrect ? 'ใส่เวลาออกได้หลังเข้างานครั้งถัดไป' : 'ยังไม่นับในชั่วโมงรวม'}</div>
+                      <div style={{ color: 'var(--site-sec)', fontSize: 12, maxWidth: 170 }}>{canCorrect ? 'ใส่เวลาออกได้หลังเข้างานครั้งถัดไป' : 'ยังไม่นับในชั่วโมงรวม'}</div>
                     ) : (
-                      <div style={{ color: '#4cba7f', fontSize: 12 }}>ทำงานอยู่</div>
+                      <div style={{ color: 'var(--site-ok)', fontSize: 12 }}>ทำงานอยู่</div>
                     )}
                     {s.total_minutes != null && !forgotToClockOut(s) && hourlyRate && (
-                      <div style={{ color: '#c9a84c', fontSize: 11, marginTop: 1 }}>
+                      <div style={{ color: 'var(--site-river)', fontSize: 11, marginTop: 1 }}>
                         {Math.round(s.total_minutes / 60 * hourlyRate).toLocaleString()} ₭
                       </div>
                     )}

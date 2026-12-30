@@ -7,7 +7,8 @@ import { supabase } from '@/lib/supabase'
 import { authClient } from '@/lib/supabase-auth'
 import { MoneyInput } from '@/components/MoneyInput'
 import { useShop } from '@/lib/use-shop'
-import { GOLD, CARD, CARD2, BORDER, RED, GREEN, ORANGE, inputStyle, btnStyleSm, staffListError } from '@/components/cafe/shared'
+import { BAD, CARD, LINE, MAIN, OK, RAISED, WARN, tint } from '@/lib/site-colors'
+import { inputStyle, btnStyleSm, staffListError } from '@/components/cafe/shared'
 
 // Shop cost inputs (site_settings keys) used by RecipeCostTab to add packaging, ice and overhead to each cup.
 export const COST_DEFAULTS = {
@@ -60,7 +61,7 @@ function ItemizedList({ items, onUpdate, emptyHint }: { items: ExpenseItem[]; on
   return (
     <div>
       {items.length === 0 && emptyHint && (
-        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', marginBottom: 8 }}>{emptyHint}</div>
+        <div style={{ fontSize: 13, color: 'var(--site-sec)', marginBottom: 8 }}>{emptyHint}</div>
       )}
       {items.map(item => (
         <div key={item.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 28px', gap: 8, alignItems: 'center', marginBottom: 6 }}>
@@ -77,18 +78,18 @@ function ItemizedList({ items, onUpdate, emptyHint }: { items: ExpenseItem[]; on
               style={{ ...inputStyle, textAlign: 'right' as const, fontSize: 13 }}
               placeholder="0"
             />
-            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>₭</span>
+            <span style={{ fontSize: 11, color: 'var(--site-sec)', flexShrink: 0 }}>₭</span>
           </div>
           <button onClick={() => removeItem(item.id)}
-            style={{ background: 'none', border: 'none', color: RED, cursor: 'pointer', fontSize: 18, lineHeight: 1, padding: 0, justifySelf: 'center' }}>
+            style={{ background: 'none', border: 'none', color: BAD, cursor: 'pointer', fontSize: 18, lineHeight: 1, padding: 0, justifySelf: 'center' }}>
             ✕
           </button>
         </div>
       ))}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
-        <button onClick={addItem} style={{ ...btnStyleSm(GOLD + '22', GOLD) }}>+ เพิ่มรายการ</button>
+        <button onClick={addItem} style={{ ...btnStyleSm(tint(MAIN, 13), MAIN) }}>+ เพิ่มรายการ</button>
         {total > 0 && (
-          <span style={{ fontSize: 13, color: GOLD, fontWeight: 600 }}>
+          <span style={{ fontSize: 13, color: MAIN, fontWeight: 600 }}>
             รวม {total.toLocaleString()} ₭/เดือน
           </span>
         )}
@@ -163,7 +164,7 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
     setLoadingSalary(false)
   }
 
-  const cardS: React.CSSProperties  = { backgroundColor: CARD2, borderRadius: 12, padding: '14px 16px', border: `1px solid ${BORDER}`, marginBottom: 12 }
+  const cardS: React.CSSProperties  = { backgroundColor: RAISED, borderRadius: 12, padding: '14px 16px', border: `1px solid ${LINE}`, marginBottom: 12 }
 
   function exportCostCSV() {
     const rows: string[][] = []
@@ -220,21 +221,21 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
     a.href = url; a.download = `alan-cafe-cost-${new Date().toISOString().slice(0, 10)}.csv`; a.click()
     URL.revokeObjectURL(url)
   }
-  const labelS: React.CSSProperties = { fontSize: 11, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 12 }
-  const dimS: React.CSSProperties   = { fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 4, lineHeight: 1.5 }
+  const labelS: React.CSSProperties = { fontSize: 11, color: MAIN, marginBottom: 12 }
+  const dimS: React.CSSProperties   = { fontSize: 11, color: 'var(--site-sec)', marginTop: 4, lineHeight: 1.5 }
   const calcRow: React.CSSProperties = {
     display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-    padding: '10px 14px', backgroundColor: `${GOLD}10`, borderRadius: 8,
-    border: `1px solid ${GOLD}22`, marginTop: 12,
+    padding: '10px 14px', backgroundColor: tint(MAIN, 6), borderRadius: 8,
+    border: `1px solid ${tint(MAIN, 13)}`, marginTop: 12,
   }
 
   function SliderField({ label, fieldKey, min, max, unit, hint }: { label: string; fieldKey: keyof CostSettings; min: number; max: number; unit: string; hint?: string }) {
     const val = n(fieldKey)
-    const sliderColor = val <= max * 0.4 ? GREEN : val <= max * 0.7 ? ORANGE : RED
+    const sliderColor = val <= max * 0.4 ? OK : val <= max * 0.7 ? WARN : BAD
     return (
       <div style={{ marginBottom: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-          <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>{label}</span>
+          <span style={{ fontSize: 13, color: 'var(--site-sec)' }}>{label}</span>
           <span style={{ fontSize: 15, fontWeight: 700, color: sliderColor }}>{val}{unit}</span>
         </div>
         <input aria-label={label} type="range" min={min} max={max} value={val}
@@ -247,12 +248,12 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
   function MoneyRow({ label, fieldKey, placeholder }: { label: string; fieldKey: keyof CostSettings; placeholder?: string }) {
     return (
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 10, alignItems: 'center', marginBottom: 8 }}>
-        <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>{label}</span>
+        <span style={{ fontSize: 13, color: 'var(--site-sec)' }}>{label}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <MoneyInput ariaLabel={label} value={settings[fieldKey] as string}
             onChange={raw => onChange({ ...settings, [fieldKey]: raw })}
             style={{ ...inputStyle, flex: 1 }} placeholder={placeholder ?? '0'} />
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>₭</span>
+          <span style={{ fontSize: 12, color: 'var(--site-sec)', flexShrink: 0 }}>₭</span>
         </div>
       </div>
     )
@@ -264,7 +265,7 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
       {/* ── Export CSV button ── */}
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
         <button onClick={exportCostCSV}
-          style={{ ...btnStyleSm(GOLD + '22', GOLD), display: 'flex', alignItems: 'center', gap: 6 }}>
+          style={{ ...btnStyleSm(tint(MAIN, 13), MAIN), display: 'flex', alignItems: 'center', gap: 6 }}>
           ⬇ ดาวน์โหลด CSV
         </button>
       </div>
@@ -275,29 +276,29 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
         <MoneyRow label="แก้ว + ฝา" fieldKey="cost_cup_lid" placeholder="2500" />
         <MoneyRow label="หลอด" fieldKey="cost_straw" placeholder="210" />
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 10, alignItems: 'center', marginBottom: 8 }}>
-          <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>ถุงกลับบ้าน</span>
+          <span style={{ fontSize: 13, color: 'var(--site-sec)' }}>ถุงกลับบ้าน</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <MoneyInput ariaLabel="ถุงกลับบ้าน (กีบต่อถุง)" value={settings.cost_bag}
               onChange={raw => onChange({ ...settings, cost_bag: raw })}
               style={{ ...inputStyle, flex: 1 }} placeholder="500" />
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>₭/ถุง</span>
+            <span style={{ fontSize: 12, color: 'var(--site-sec)', flexShrink: 0 }}>₭/ถุง</span>
           </div>
         </div>
         <div style={{ marginBottom: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-            <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>% ลูกค้าที่ขอถุง</span>
-            <span style={{ fontSize: 14, fontWeight: 700, color: GOLD }}>{n('cost_bag_pct')}%</span>
+            <span style={{ fontSize: 13, color: 'var(--site-sec)' }}>% ลูกค้าที่ขอถุง</span>
+            <span style={{ fontSize: 14, fontWeight: 700, color: MAIN }}>{n('cost_bag_pct')}%</span>
           </div>
           <input aria-label="% ลูกค้าที่ขอถุง" type="range" min={0} max={100} value={n('cost_bag_pct')}
             onChange={e => onChange({ ...settings, cost_bag_pct: e.target.value })}
-            style={{ width: '100%', accentColor: GOLD, cursor: 'pointer' }} />
+            style={{ width: '100%', accentColor: MAIN, cursor: 'pointer' }} />
         </div>
         <MoneyRow label="บรรจุภัณฑ์อื่นๆ" fieldKey="cost_other_pkg" placeholder="0" />
         <SliderField label="ของหกและของเสีย" fieldKey="cost_waste_pct" min={0} max={30} unit="%"
           hint="ครอบคลุมของหล่น ลูกค้าหยิบหลอดเพิ่ม ผิดพลาด" />
         <div style={calcRow}>
-          <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>ต้นทุนบรรจุภัณฑ์ จริงต่อแก้ว</span>
-          <span style={{ fontSize: 20, fontWeight: 800, color: GOLD }}>{packagingPerCup.toLocaleString()} ₭</span>
+          <span style={{ fontSize: 13, color: 'var(--site-sec)' }}>ต้นทุนบรรจุภัณฑ์ จริงต่อแก้ว</span>
+          <span style={{ fontSize: 20, fontWeight: 800, color: MAIN }}>{packagingPerCup.toLocaleString()} ₭</span>
         </div>
         <div style={dimS}>= (แก้ว+ฝา+หลอด+ถุง×{n('cost_bag_pct')}%) × (1 + {n('cost_waste_pct')}%)</div>
       </div>
@@ -308,16 +309,16 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
         <MoneyRow label="ราคาน้ำแข็งต่อกระสอบ (30 kg)" fieldKey="cost_ice_bag_price" placeholder="20000" />
         <SliderField label="น้ำแข็งที่ละลายก่อนใช้" fieldKey="cost_ice_melt_pct" min={0} max={50} unit="%" />
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 10, alignItems: 'center', marginBottom: 10 }}>
-          <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>น้ำแข็งต่อแก้วเย็น (g)</span>
+          <span style={{ fontSize: 13, color: 'var(--site-sec)' }}>น้ำแข็งต่อแก้วเย็น (g)</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <input aria-label="น้ำแข็งต่อแก้วเย็น (g)" type="number" min="0" value={settings.cost_ice_per_cup_g} onChange={set('cost_ice_per_cup_g')}
               style={{ ...inputStyle, flex: 1 }} placeholder="175" />
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>g</span>
+            <span style={{ fontSize: 12, color: 'var(--site-sec)', flexShrink: 0 }}>g</span>
           </div>
         </div>
         <div style={calcRow}>
-          <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>ต้นทุนน้ำแข็งต่อแก้วเย็น</span>
-          <span style={{ fontSize: 20, fontWeight: 800, color: '#4a9eff' }}>{icePerCup.toLocaleString()} ₭</span>
+          <span style={{ fontSize: 13, color: 'var(--site-sec)' }}>ต้นทุนน้ำแข็งต่อแก้วเย็น</span>
+          <span style={{ fontSize: 20, fontWeight: 800, color: 'var(--site-info)' }}>{icePerCup.toLocaleString()} ₭</span>
         </div>
         <div style={dimS}>= {n('cost_ice_per_cup_g')}g × (ราคา/30kg ÷ {Math.round(usableKg*1000).toLocaleString()}g usable)</div>
       </div>
@@ -327,7 +328,7 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
         <div style={labelS}>3. ค่าใช้จ่ายประจำเดือน</div>
 
         {/* Fixed expenses */}
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 10 }}>
+        <div style={{ fontSize: 12, color: 'var(--site-sec)', fontWeight: 600, marginBottom: 10 }}>
           ค่าใช้จ่ายคงที่
         </div>
         {([
@@ -337,133 +338,133 @@ export function ShopCostSection({ settings, onChange }: { settings: CostSettings
           { icon: '🌐', label: 'อินเทอร์เน็ต',      key: 'overhead_internet'  },
         ] as { icon: string; label: string; key: keyof CostSettings }[]).map(row => (
           <div key={row.key} style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 10, alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>{row.icon} {row.label}</span>
+            <span style={{ fontSize: 13, color: 'var(--site-sec)' }}>{row.icon} {row.label}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <MoneyInput ariaLabel={row.label} value={settings[row.key] as string}
                 onChange={raw => onChange({ ...settings, [row.key]: raw })}
                 style={{ ...inputStyle, flex: 1 }} placeholder="0" />
-              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>₭</span>
+              <span style={{ fontSize: 12, color: 'var(--site-sec)', flexShrink: 0 }}>₭</span>
             </div>
           </div>
         ))}
         {/* Salary auto-fill */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 10, alignItems: 'center', marginBottom: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>👥 เงินเดือนรวม</span>
+            <span style={{ fontSize: 13, color: 'var(--site-sec)' }}>👥 เงินเดือนรวม</span>
             {role === 'owner' && (
               <button type="button" onClick={loadSalaries} disabled={loadingSalary}
-                style={{ fontSize: 10, padding: '2px 8px', borderRadius: 10, border: `1px solid ${GOLD}44`, backgroundColor: 'transparent', color: GOLD, cursor: 'pointer', opacity: loadingSalary ? 0.5 : 1 }}>
+                style={{ fontSize: 10, padding: '2px 8px', borderRadius: 10, border: `1px solid ${tint(MAIN, 27)}`, backgroundColor: 'transparent', color: MAIN, cursor: 'pointer', opacity: loadingSalary ? 0.5 : 1 }}>
                 {loadingSalary ? '...' : '↓ ดึงอัตโนมัติ'}
               </button>
             )}
-            {role === 'manager' && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)' }}>เจ้าของเท่านั้น</span>}
-            {roleErr && <span role="alert" style={{ fontSize: 11, color: RED }}>{roleErr}</span>}
-            {salaryErr && <span role="alert" style={{ fontSize: 11, color: RED }}>{salaryErr}</span>}
+            {role === 'manager' && <span style={{ fontSize: 11, color: 'var(--site-sec)' }}>เจ้าของเท่านั้น</span>}
+            {roleErr && <span role="alert" style={{ fontSize: 11, color: BAD }}>{roleErr}</span>}
+            {salaryErr && <span role="alert" style={{ fontSize: 11, color: BAD }}>{salaryErr}</span>}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <MoneyInput ariaLabel="เงินเดือนรวม" value={settings.overhead_salary}
               onChange={raw => onChange({ ...settings, overhead_salary: raw })}
               style={{ ...inputStyle, flex: 1 }} placeholder="0" />
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>₭</span>
+            <span style={{ fontSize: 12, color: 'var(--site-sec)', flexShrink: 0 }}>₭</span>
           </div>
         </div>
 
         {/* Salary breakdown */}
         {salaryBreakdown.length > 0 && (
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 14, lineHeight: 1.8, paddingLeft: 4 }}>
-            <span style={{ color: GOLD, fontWeight: 600 }}>{salaryBreakdown.length} คน: </span>
+          <div style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 14, lineHeight: 1.8, paddingLeft: 4 }}>
+            <span style={{ color: MAIN, fontWeight: 600 }}>{salaryBreakdown.length} คน: </span>
             {salaryBreakdown.map((b, i) => (
               <span key={i}>
-                {i > 0 && <span style={{ color: 'rgba(255,255,255,0.55)' }}> + </span>}
-                <span style={{ color: b.monthly === 0 ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.6)' }}>
-                  {b.name} <span style={{ color: b.monthly === 0 ? 'rgba(255,255,255,0.55)' : GOLD }}>{b.monthly.toLocaleString()}₭</span>
-                  <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 10 }}> ({b.note})</span>
+                {i > 0 && <span style={{ color: 'var(--site-sec)' }}> + </span>}
+                <span style={{ color: b.monthly === 0 ? 'var(--site-sec)' : 'var(--site-sec)' }}>
+                  {b.name} <span style={{ color: b.monthly === 0 ? 'var(--site-sec)' : MAIN }}>{b.monthly.toLocaleString()}₭</span>
+                  <span style={{ color: 'var(--site-sec)', fontSize: 10 }}> ({b.note})</span>
                 </span>
               </span>
             ))}
-            <span style={{ color: 'rgba(255,255,255,0.55)' }}> = รวม </span>
-            <span style={{ color: GOLD, fontWeight: 700 }}>
+            <span style={{ color: 'var(--site-sec)' }}> = รวม </span>
+            <span style={{ color: MAIN, fontWeight: 700 }}>
               {salaryBreakdown.reduce((s, b) => s + b.monthly, 0).toLocaleString()} ₭
             </span>
           </div>
         )}
 
-        <div style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.08)', marginBottom: 14 }} />
+        <div style={{ height: 1, backgroundColor: 'var(--site-raised)', marginBottom: 14 }} />
 
         {/* Consumables */}
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 10 }}>
+        <div style={{ fontSize: 12, color: 'var(--site-sec)', fontWeight: 600, marginBottom: 10 }}>
           วัสดุสิ้นเปลือง (ค่าใช้จ่ายผันแปร)
         </div>
         <ItemizedList items={consumables} onUpdate={setConsumables} emptyHint="กด + เพิ่มรายการ เพื่อเพิ่มวัสดุสิ้นเปลือง" />
 
-        <div style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.08)', margin: '16px 0' }} />
+        <div style={{ height: 1, backgroundColor: 'var(--site-raised)', margin: '16px 0' }} />
 
         {/* Other expenses */}
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', fontWeight: 600, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 10 }}>
+        <div style={{ fontSize: 12, color: 'var(--site-sec)', fontWeight: 600, marginBottom: 10 }}>
           ค่าใช้จ่ายอื่นๆ
         </div>
         <ItemizedList items={otherItems} onUpdate={setOtherItems} emptyHint="เช่น ค่าการตลาด, ซ่อมบำรุง, ฯลฯ" />
 
         {/* Summary box */}
-        <div style={{ marginTop: 16, backgroundColor: CARD, borderRadius: 10, padding: '14px 16px', border: `1px solid ${BORDER}` }}>
+        <div style={{ marginTop: 16, backgroundColor: CARD, borderRadius: 10, padding: '14px 16px', border: `1px solid ${LINE}` }}>
           {[
             { label: 'ค่าใช้จ่ายคงที่',      value: totalFixed       },
             { label: 'วัสดุสิ้นเปลือง',       value: totalConsumables },
             { label: 'อื่นๆ',                  value: totalOther       },
           ].map(row => (
             <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>{row.label}</span>
-              <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)', fontWeight: 600 }}>{row.value.toLocaleString()} ₭</span>
+              <span style={{ fontSize: 13, color: 'var(--site-sec)' }}>{row.label}</span>
+              <span style={{ fontSize: 13, color: 'var(--site-sec)', fontWeight: 600 }}>{row.value.toLocaleString()} ₭</span>
             </div>
           ))}
-          <div style={{ height: 1, backgroundColor: `${GOLD}33`, margin: '10px 0' }} />
+          <div style={{ height: 1, backgroundColor: tint(MAIN, 20), margin: '10px 0' }} />
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 14, color: GOLD, fontWeight: 700 }}>รวมทั้งหมด</span>
-            <span style={{ fontSize: 22, fontWeight: 900, color: GOLD }}>{totalOverhead.toLocaleString()} ₭/เดือน</span>
+            <span style={{ fontSize: 14, color: MAIN, fontWeight: 700 }}>รวมทั้งหมด</span>
+            <span style={{ fontSize: 22, fontWeight: 900, color: MAIN }}>{totalOverhead.toLocaleString()} ₭/เดือน</span>
           </div>
         </div>
       </div>
 
       {/* ── Section 4: Per-Cup Summary ── */}
-      <div style={{ ...cardS, border: `1px solid ${GOLD}44` }}>
+      <div style={{ ...cardS, border: `1px solid ${tint(MAIN, 27)}` }}>
         <div style={labelS}>4. ต้นทุนต่อแก้ว (สรุป)</div>
         <div style={{ marginBottom: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-            <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)' }}>เป้าหมายจำนวนแก้ว/เดือน</span>
-            <span style={{ fontSize: 15, fontWeight: 700, color: GOLD }}>{n('target_cups_month').toLocaleString()} แก้ว</span>
+            <span style={{ fontSize: 13, color: 'var(--site-sec)' }}>เป้าหมายจำนวนแก้ว/เดือน</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: MAIN }}>{n('target_cups_month').toLocaleString()} แก้ว</span>
           </div>
           <input aria-label="เป้าจำนวนแก้วต่อเดือน" type="range" min={100} max={3000} step={50} value={n('target_cups_month', 500)}
             onChange={e => onChange({ ...settings, target_cups_month: e.target.value })}
-            style={{ width: '100%', accentColor: GOLD, cursor: 'pointer' }} />
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 4 }}>
+            style={{ width: '100%', accentColor: MAIN, cursor: 'pointer' }} />
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--site-sec)', marginTop: 4 }}>
             <span>100</span><span>3,000 แก้ว</span>
           </div>
         </div>
         {overheadPerCup > 20000 && (
-          <div style={{ marginBottom: 12, padding: '8px 12px', backgroundColor: RED + '12', borderRadius: 8, border: `1px solid ${RED}22`, fontSize: 12, color: RED }}>
+          <div style={{ marginBottom: 12, padding: '8px 12px', backgroundColor: tint(BAD, 7), borderRadius: 8, border: `1px solid ${tint(BAD, 13)}`, fontSize: 12, color: BAD }}>
             ⚠️ Overhead ต่อแก้ว = {overheadPerCup.toLocaleString()} ₭ สูงผิดปกติ — เพิ่มจำนวนเป้าหมายแก้ว/เดือน หรือลดค่าใช้จ่ายรายเดือน
           </div>
         )}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
           {[
-            { label: 'Overhead ต่อแก้ว', value: overheadPerCup, color: '#ff9f43' },
-            { label: 'บรรจุภัณฑ์ต่อแก้ว', value: packagingPerCup, color: GOLD },
+            { label: 'Overhead ต่อแก้ว', value: overheadPerCup, color: 'var(--site-warn)' },
+            { label: 'บรรจุภัณฑ์ต่อแก้ว', value: packagingPerCup, color: MAIN },
           ].map(item => (
-            <div key={item.label} style={{ backgroundColor: CARD, borderRadius: 10, padding: '12px 14px', border: `1px solid ${BORDER}` }}>
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 4 }}>{item.label}</div>
+            <div key={item.label} style={{ backgroundColor: CARD, borderRadius: 10, padding: '12px 14px', border: `1px solid ${LINE}` }}>
+              <div style={{ fontSize: 11, color: 'var(--site-sec)', marginBottom: 4 }}>{item.label}</div>
               <div style={{ fontSize: 22, fontWeight: 800, color: item.color }}>{item.value.toLocaleString()} ₭</div>
             </div>
           ))}
         </div>
-        <div style={{ padding: '16px', backgroundColor: `${GOLD}12`, borderRadius: 12, border: `1px solid ${GOLD}33` }}>
+        <div style={{ padding: '16px', backgroundColor: tint(MAIN, 7), borderRadius: 12, border: `1px solid ${tint(MAIN, 20)}` }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-            <span style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>ต้นทุน fixed ต่อแก้ว</span>
-            <span style={{ fontSize: 26, fontWeight: 900, color: GOLD }}>{fixedPerCup.toLocaleString()} ₭</span>
+            <span style={{ fontSize: 14, color: 'var(--site-sec)', fontWeight: 600 }}>ต้นทุน fixed ต่อแก้ว</span>
+            <span style={{ fontSize: 26, fontWeight: 900, color: MAIN }}>{fixedPerCup.toLocaleString()} ₭</span>
           </div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>บรรจุภัณฑ์ {packagingPerCup.toLocaleString()} + overhead {overheadPerCup.toLocaleString()} ₭</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>+ ต้นทุนวัตถุดิบ (คำนวณในแท็บ สร้างสูตร)</div>
+          <div style={{ fontSize: 12, color: 'var(--site-sec)' }}>บรรจุภัณฑ์ {packagingPerCup.toLocaleString()} + overhead {overheadPerCup.toLocaleString()} ₭</div>
+          <div style={{ fontSize: 12, color: 'var(--site-sec)', marginTop: 2 }}>+ ต้นทุนวัตถุดิบ (คำนวณในแท็บ สร้างสูตร)</div>
           {totalOverhead > 0 && (
-            <div style={{ marginTop: 10, padding: '8px 12px', backgroundColor: `${GOLD}18`, borderRadius: 8, fontSize: 13, color: GOLD, fontWeight: 600 }}>
+            <div style={{ marginTop: 10, padding: '8px 12px', backgroundColor: tint(MAIN, 9), borderRadius: 8, fontSize: 13, color: MAIN, fontWeight: 600 }}>
               💡 ต้องขายอย่างน้อย {breakEvenPerDay} แก้ว/วัน เพื่อคุ้มทุน overhead
             </div>
           )}
@@ -525,20 +526,20 @@ export function ShopCostPanel() {
     }
   }
 
-  if (loading) return <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14, padding: '20px 0' }}>กำลังโหลด...</div>
+  if (loading) return <div style={{ color: 'var(--site-sec)', fontSize: 14, padding: '20px 0' }}>กำลังโหลด...</div>
 
   if (loadError) return (
-    <div role="alert" style={{ padding: '20px 16px', backgroundColor: CARD, border: `1px solid ${RED}33`, borderRadius: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-      <div style={{ flex: '1 1 120px', color: RED, fontSize: 14, fontWeight: 600 }}>โหลดต้นทุนร้านไม่สำเร็จ</div>
-      <button onClick={load} style={btnStyleSm(GOLD + '22', GOLD)}>ลองใหม่</button>
+    <div role="alert" style={{ padding: '20px 16px', backgroundColor: CARD, border: `1px solid ${tint(BAD, 20)}`, borderRadius: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+      <div style={{ flex: '1 1 120px', color: BAD, fontSize: 14, fontWeight: 600 }}>โหลดต้นทุนร้านไม่สำเร็จ</div>
+      <button onClick={load} style={btnStyleSm(tint(MAIN, 13), MAIN)}>ลองใหม่</button>
     </div>
   )
 
   return (
     <div style={{ maxWidth: 700 }}>
       <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 18, fontWeight: 700, color: '#fff' }}>ต้นทุนร้าน</div>
-        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', marginTop: 3, lineHeight: 1.6 }}>
+        <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--site-text)' }}>ต้นทุนร้าน</div>
+        <div style={{ fontSize: 13, color: 'var(--site-sec)', marginTop: 3, lineHeight: 1.6 }}>
           ค่าบรรจุภัณฑ์ น้ำแข็ง และค่าใช้จ่ายรายเดือน จะถูกบวกเข้าต้นทุนต่อแก้วของทุกเมนู —
           เมนูที่บันทึกสูตรไว้แล้วจะใช้ตัวเลขใหม่เมื่อกดบันทึกสูตรนั้นอีกครั้ง
         </div>
@@ -547,12 +548,12 @@ export function ShopCostPanel() {
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginTop: 16, marginBottom: 24 }}>
         <button onClick={save} disabled={saving} style={{
           padding: '12px 32px', borderRadius: 8, border: 'none', cursor: saving ? 'default' : 'pointer',
-          backgroundColor: GOLD, color: '#0a0a0a', fontSize: 14, fontWeight: 700, opacity: saving ? 0.6 : 1,
+          backgroundColor: MAIN, color: '#fff', fontSize: 14, fontWeight: 700, opacity: saving ? 0.6 : 1,
         }}>
           {saving ? 'กำลังบันทึก...' : 'บันทึกต้นทุนร้าน'}
         </button>
-        {saved && <div style={{ color: GREEN, fontSize: 13, fontWeight: 600 }}>✓ บันทึกแล้ว</div>}
-        {saveError && <div role="alert" style={{ color: RED, fontSize: 13, fontWeight: 600 }}>{saveError}</div>}
+        {saved && <div style={{ color: OK, fontSize: 13, fontWeight: 600 }}>✓ บันทึกแล้ว</div>}
+        {saveError && <div role="alert" style={{ color: BAD, fontSize: 13, fontWeight: 600 }}>{saveError}</div>}
       </div>
     </div>
   )

@@ -6,7 +6,8 @@ import { useShop } from '@/lib/use-shop'
 import { REQUIRED_BLINKS, hasCamera, useFaceCheck } from '@/lib/use-face-check'
 import { GPS_DENIED_TEXT, GPS_UNAVAILABLE_TEXT, useGps } from '@/lib/use-gps'
 import { MAX_GPS_ERROR_M, actionLabel, codeRefusalText, fmtCountdown, fmtDistance, fmtTime, submitClock, type ClockAction, type ClockCode, type ClockOutcome } from '@/lib/clock-verify'
-import { Avatar, BLACK, BORDER, CARD, GOLD, GREEN, ORANGE, RED, Spinner, lineButton } from '@/components/staff/shared'
+import { Avatar, Spinner, lineButton } from '@/components/staff/shared'
+import { BAD, CARD, CTL, LINE, MAIN, OK, PAGE, WARN, tint } from '@/lib/site-colors'
 import { ClockQr, ClockResult, type KioskResult, type LiveCode } from '@/components/staff/ClockQr'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -97,37 +98,37 @@ function FaceVerify({ staff, onPass, onBack, onUsePhone, phoneBusy }: {
 
   const accuracy = distance !== null ? Math.round(Math.max(0, (1 - distance / 0.8)) * 100) : null
   const problem =
-    status === 'error' && error ? { color: RED, text: error.text }
-    : status === 'fail' ? { color: RED, text: `ใบหน้าไม่ตรง กรุณาลองใหม่${accuracy !== null ? ` (ตรงกัน ${accuracy}%)` : ''}` }
-    : status === 'no_face' ? { color: ORANGE, text: 'ไม่พบใบหน้าในภาพ กรุณาลองใหม่' }
+    status === 'error' && error ? { color: BAD, text: error.text }
+    : status === 'fail' ? { color: BAD, text: `ใบหน้าไม่ตรง กรุณาลองใหม่${accuracy !== null ? ` (ตรงกัน ${accuracy}%)` : ''}` }
+    : status === 'no_face' ? { color: WARN, text: 'ไม่พบใบหน้าในภาพ กรุณาลองใหม่' }
     : null
 
   return (
     <div style={{ width: '100%', maxWidth: 440, padding: '36px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <button onClick={onBack} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 13 }}>← กลับ</button>
+      <button onClick={onBack} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'var(--site-sec)', cursor: 'pointer', fontSize: 13 }}>← กลับ</button>
       <div>
         <div style={{ fontSize: 17, fontWeight: 700 }}>ยืนยันตัวตนด้วยใบหน้า</div>
-        {registered && <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', marginTop: 4 }}>กะพริบตา 2 ครั้ง เพื่อยืนยันว่าเป็นบุคคลจริง</div>}
+        {registered && <div style={{ fontSize: 12, color: 'var(--site-sec)', marginTop: 4 }}>กะพริบตา 2 ครั้ง เพื่อยืนยันว่าเป็นบุคคลจริง</div>}
       </div>
 
       {!registered && (
-        <div style={{ padding: 24, borderRadius: 12, border: `1px solid ${RED}44`, backgroundColor: `${RED}08`, textAlign: 'center' }}>
+        <div style={{ padding: 24, borderRadius: 12, border: `1px solid ${tint(BAD, 27)}`, backgroundColor: tint(BAD, 3), textAlign: 'center' }}>
           <div style={{ fontSize: 36, marginBottom: 10 }}>⚠️</div>
-          <div style={{ fontSize: 14, color: RED, fontWeight: 600 }}>ยังไม่ได้บันทึกใบหน้า</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', marginTop: 6 }}>กรุณาติดต่อผู้จัดการเพื่อบันทึกใบหน้าก่อนใช้งาน</div>
+          <div style={{ fontSize: 14, color: BAD, fontWeight: 600 }}>ยังไม่ได้บันทึกใบหน้า</div>
+          <div style={{ fontSize: 12, color: 'var(--site-sec)', marginTop: 6 }}>กรุณาติดต่อผู้จัดการเพื่อบันทึกใบหน้าก่อนใช้งาน</div>
         </div>
       )}
 
       {(status === 'loading' || status === 'verifying') && (
-        <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 20px', borderRadius: 10, backgroundColor: `${GOLD}10`, border: `1px solid ${GOLD}22` }}>
+        <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 20px', borderRadius: 10, backgroundColor: tint(MAIN, 6), border: `1px solid ${tint(MAIN, 13)}` }}>
           <Spinner />
-          <span style={{ fontSize: 13, color: GOLD }}>{waitText}</span>
+          <span style={{ fontSize: 13, color: MAIN }}>{waitText}</span>
         </div>
       )}
 
       {cameraOn && (
-        <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', backgroundColor: '#000',
-          border: `2px solid ${faceFound ? GREEN : BORDER}`, transition: 'border-color .3s' }}>
+        <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', backgroundColor: 'var(--site-bg)',
+          border: `2px solid ${faceFound ? OK : LINE}`, transition: 'border-color .3s' }}>
           <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', display: 'block', maxHeight: 300, objectFit: 'cover' }} />
           <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '20px 16px 14px', background: 'linear-gradient(transparent, rgba(0,0,0,0.82))' }}>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginBottom: 8 }}>
@@ -135,15 +136,15 @@ function FaceVerify({ staff, onPass, onBack, onUsePhone, phoneBusy }: {
                 const done = blinks > i, next = blinks === i
                 return (
                   <div key={i} style={{ width: 28, height: 28, borderRadius: '50%',
-                    backgroundColor: done ? GREEN : next ? `${GOLD}33` : 'rgba(255,255,255,0.1)',
-                    border: `2px solid ${done ? GREEN : next ? GOLD : 'rgba(255,255,255,0.2)'}`,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, transition: 'all .2s' }}>
+                    backgroundColor: done ? OK : next ? tint(MAIN, 20) : 'var(--site-raised)',
+                    border: `2px solid ${done ? OK : next ? MAIN : 'var(--site-line)'}`,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 13, transition: 'all .2s' }}>
                     {done ? '✓' : ''}
                   </div>
                 )
               })}
             </div>
-            <div role="status" style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, color: faceFound ? '#fff' : 'rgba(255,255,255,0.6)' }}>
+            <div role="status" style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, color: '#fff' }}>
               {waitText ?? (faceFound ? `กะพริบตา ${blinks}/${REQUIRED_BLINKS} ครั้ง` : 'ไม่พบใบหน้า — เข้ามาในกรอบ')}
             </div>
           </div>
@@ -153,7 +154,7 @@ function FaceVerify({ staff, onPass, onBack, onUsePhone, phoneBusy }: {
       {preview && <img src={preview} alt="รูปที่ถ่าย" style={{ width: '100%', borderRadius: 12, maxHeight: 240, objectFit: 'cover' }} />}
 
       {problem && (
-        <div role="alert" style={{ padding: 18, borderRadius: 10, border: `1px solid ${problem.color}44`, backgroundColor: `${problem.color}08`, textAlign: 'center' }}>
+        <div role="alert" style={{ padding: 18, borderRadius: 10, border: `1px solid ${tint(problem.color, 27)}`, backgroundColor: tint(problem.color, 3), textAlign: 'center' }}>
           <div style={{ color: problem.color, fontSize: 14, lineHeight: 1.5, marginBottom: 14 }}>{problem.text}</div>
           {error?.kind === 'models'
             ? <button onClick={() => window.location.reload()} style={lineButton}>โหลดหน้าใหม่</button>
@@ -394,26 +395,26 @@ export default function StaffClient() {
 
   function StatusBadge({ staffId }: { staffId: string }) {
     const t = todayMap[staffId]
-    if (!t?.clock_in) return <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', padding: '2px 7px', borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.05)' }}>ยังไม่ลงชื่อ</span>
-    if (!t.clock_out) return <span style={{ fontSize: 10, color: GREEN, padding: '2px 7px', borderRadius: 99, backgroundColor: `${GREEN}18` }}>ออนดิวตี้</span>
-    return <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', padding: '2px 7px', borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.05)' }}>ออกแล้ว</span>
+    if (!t?.clock_in) return <span style={{ fontSize: 10, color: 'var(--site-sec)', padding: '2px 7px', borderRadius: 99, backgroundColor: 'var(--site-raised)' }}>ยังไม่ลงชื่อ</span>
+    if (!t.clock_out) return <span style={{ fontSize: 10, color: OK, padding: '2px 7px', borderRadius: 99, backgroundColor: tint(OK, 9) }}>ออนดิวตี้</span>
+    return <span style={{ fontSize: 10, color: 'var(--site-sec)', padding: '2px 7px', borderRadius: 99, backgroundColor: 'var(--site-raised)' }}>ออกแล้ว</span>
   }
 
   // ─── Render ───────────────────────────────────────────────────────────────────
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: BLACK, color: '#fff',
+    <div className="staff-look" style={{ minHeight: '100vh', backgroundColor: PAGE, color: 'var(--site-text)',
       fontFamily: 'var(--font-body, Inter, sans-serif)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
 
       {/* Header */}
       <div style={{ width: '100%', maxWidth: 900, padding: '24px 24px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 900, fontSize: 22, color: '#fff', letterSpacing: '-0.5px' }}>ALAN</div>
-          <div style={{ fontSize: 10, color: GOLD, letterSpacing: '4px', textTransform: 'uppercase' }}>จอลงเวลา</div>
+          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 900, fontSize: 22, color: 'var(--site-text)', letterSpacing: '-0.5px' }}>ALAN</div>
+          <div style={{ fontSize: 10, color: MAIN,  }}>จอลงเวลา</div>
         </div>
         {/* the back office is for owner / manager; the shop devices run on the cashier account */}
         {(shopRole === 'owner' || shopRole === 'manager') && (
-          <a href="/cafe" style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', textDecoration: 'none' }}>← ภาพรวมวันนี้</a>
+          <a href="/cafe" style={{ fontSize: 12, color: 'var(--site-sec)', textDecoration: 'none' }}>← ภาพรวม</a>
         )}
       </div>
 
@@ -426,23 +427,23 @@ export default function StaffClient() {
               {Array.from({ length: 6 }).map((_, i) => <div key={i} style={{ height: 110, borderRadius: 14, backgroundColor: CARD, animation: 'pulse 1.5s infinite' }} />)}
             </div>
           ) : loadErr ? (
-            <div style={{ padding: 20, borderRadius: 12, backgroundColor: `${RED}10`, border: `1px solid ${RED}44`, textAlign: 'center' }}>
-              <div style={{ color: RED, fontSize: 14, fontWeight: 600, marginBottom: 6 }}>{loadErr.msg}</div>
-              <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, marginBottom: 12 }}>{loadErr.next}</div>
-              <button onClick={() => void loadData()} style={{ minHeight: 44, padding: '9px 24px', borderRadius: 8, border: `1px solid ${GOLD}44`, backgroundColor: `${GOLD}10`, color: GOLD, fontSize: 13, cursor: 'pointer', fontWeight: 600 }}>ลองใหม่</button>
+            <div style={{ padding: 20, borderRadius: 12, backgroundColor: tint(BAD, 6), border: `1px solid ${tint(BAD, 27)}`, textAlign: 'center' }}>
+              <div style={{ color: BAD, fontSize: 14, fontWeight: 600, marginBottom: 6 }}>{loadErr.msg}</div>
+              <div style={{ color: 'var(--site-sec)', fontSize: 13, marginBottom: 12 }}>{loadErr.next}</div>
+              <button onClick={() => void loadData()} style={{ minHeight: 44, padding: '9px 24px', borderRadius: 8, border: `1px solid ${tint(MAIN, 27)}`, backgroundColor: tint(MAIN, 6), color: MAIN, fontSize: 13, cursor: 'pointer', fontWeight: 600 }}>ลองใหม่</button>
             </div>
           ) : staffList.length === 0 ? (
-            <div style={{ padding: 20, textAlign: 'center', fontSize: 14, color: 'rgba(255,255,255,0.7)' }}>ยังไม่มีรายชื่อพนักงาน เจ้าของร้านหรือผู้จัดการเพิ่มได้ที่หลังบ้าน: พนักงานและ PIN</div>
+            <div style={{ padding: 20, textAlign: 'center', fontSize: 14, color: 'var(--site-sec)' }}>ยังไม่มีรายชื่อพนักงาน เจ้าของร้านหรือผู้จัดการเพิ่มได้ที่หลังบ้าน: พนักงาน &gt; รายชื่อและ PIN</div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 14 }}>
               {staffList.map(s => (
                 <button key={s.id} onClick={() => selectStaff(s)}
-                  style={{ backgroundColor: CARD, border: `1px solid ${BORDER}`, borderRadius: 14, padding: '16px 12px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, transition: 'all .15s' }}
-                  onMouseEnter={e => (e.currentTarget.style.borderColor = GOLD)}
-                  onMouseLeave={e => (e.currentTarget.style.borderColor = BORDER)}>
+                  style={{ backgroundColor: CARD, border: `1px solid ${LINE}`, borderRadius: 14, padding: '16px 12px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, transition: 'all .15s' }}
+                  onMouseEnter={e => (e.currentTarget.style.borderColor = MAIN)}
+                  onMouseLeave={e => (e.currentTarget.style.borderColor = LINE)}>
                   <Avatar name={s.name} url={s.avatar_url} size={52} />
                   <div style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: '#fff' }}>{staffLabel(s)}</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--site-text)' }}>{staffLabel(s)}</div>
                     <div style={{ marginTop: 5 }}><StatusBadge staffId={s.id} /></div>
                   </div>
                 </button>
@@ -455,32 +456,32 @@ export default function StaffClient() {
       {/* ── PHASE: pin ── */}
       {phase === 'pin' && selected && (
         <div style={{ width: '100%', maxWidth: 380, padding: '36px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22 }}>
-          <button onClick={goHome} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 13 }}>← กลับ</button>
+          <button onClick={goHome} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'var(--site-sec)', cursor: 'pointer', fontSize: 13 }}>← กลับ</button>
           <Avatar name={selected.name} url={selected.avatar_url} size={80} />
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontSize: 18, fontWeight: 700 }}>{staffLabel(selected)}</div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 4 }}>กรอก PIN ของคุณ</div>
+            <div style={{ fontSize: 12, color: 'var(--site-sec)', marginTop: 4 }}>กรอก PIN ของคุณ</div>
           </div>
           <div style={{ display: 'flex', gap: 12 }}>
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} style={{ width: 16, height: 16, borderRadius: '50%', backgroundColor: pin.length > i ? GOLD : 'rgba(255,255,255,0.12)', transition: 'background-color .15s' }} />
+              <div key={i} style={{ width: 16, height: 16, borderRadius: '50%', backgroundColor: pin.length > i ? MAIN : CTL, transition: 'background-color .15s' }} />
             ))}
           </div>
           {lockLeft > 0 ? (
-            <div role="alert" style={{ width: '100%', padding: '12px 14px', borderRadius: 10, backgroundColor: `${RED}0f`, border: `1px solid ${RED}44`, textAlign: 'center' }}>
-              <div style={{ color: RED, fontSize: 14, fontWeight: 600 }}>{LOCK_TEXT}</div>
-              <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13, marginTop: 4 }}>
-                ลองใหม่ใน <b style={{ color: '#fff', fontSize: 18, fontVariantNumeric: 'tabular-nums', margin: '0 2px' }}>{fmtCountdown(lockLeft)}</b>
+            <div role="alert" style={{ width: '100%', padding: '12px 14px', borderRadius: 10, backgroundColor: tint(BAD, 6), border: `1px solid ${tint(BAD, 27)}`, textAlign: 'center' }}>
+              <div style={{ color: BAD, fontSize: 14, fontWeight: 600 }}>{LOCK_TEXT}</div>
+              <div style={{ color: 'var(--site-text)', fontSize: 13, marginTop: 4 }}>
+                ลองใหม่ใน <b style={{ color: 'var(--site-text)', fontSize: 18, fontVariantNumeric: 'tabular-nums', margin: '0 2px' }}>{fmtCountdown(lockLeft)}</b>
               </div>
             </div>
-          ) : pinErr ? <div style={{ color: RED, fontSize: 13, fontWeight: 600 }}>{pinErr}</div>
-            : pin.length === 4 && <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, color: GOLD, fontSize: 13 }}><Spinner />{submitting ? 'กำลังสร้าง QR...' : 'กำลังตรวจ PIN...'}</div>}
+          ) : pinErr ? <div style={{ color: BAD, fontSize: 13, fontWeight: 600 }}>{pinErr}</div>
+            : pin.length === 4 && <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, color: MAIN, fontSize: 13 }}><Spinner />{submitting ? 'กำลังสร้าง QR...' : 'กำลังตรวจ PIN...'}</div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 11, width: '100%', opacity: lockLeft > 0 ? 0.3 : 1 }}>
             {['1','2','3','4','5','6','7','8','9','','0','⌫'].map((k, i) => (
               <button key={i} onClick={() => k && pressPin(k)} disabled={!k || lockLeft > 0}
-                style={{ height: 62, borderRadius: 11, border: `1px solid ${BORDER}`, cursor: k && lockLeft === 0 ? 'pointer' : 'default',
-                  backgroundColor: k === '⌫' ? 'rgba(255,77,77,0.08)' : CARD,
-                  color: k === '⌫' ? RED : '#fff', fontSize: k === '⌫' ? 20 : 22, fontWeight: 600,
+                style={{ height: 62, borderRadius: 11, border: `1px solid ${LINE}`, cursor: k && lockLeft === 0 ? 'pointer' : 'default',
+                  backgroundColor: k === '⌫' ? 'color-mix(in srgb, var(--site-bad) 8%, transparent)' : CARD,
+                  color: k === '⌫' ? BAD : 'var(--site-text)', fontSize: k === '⌫' ? 20 : 22, fontWeight: 600,
                   opacity: k ? 1 : 0, transition: 'all .1s' }}>
                 {k}
               </button>
@@ -512,22 +513,22 @@ export default function StaffClient() {
       {/* ── PHASE: action ── */}
       {phase === 'action' && selected && (
         <div style={{ width: '100%', maxWidth: 460, padding: '36px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <button onClick={goHome} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 13 }}>← กลับ</button>
+          <button onClick={goHome} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'var(--site-sec)', cursor: 'pointer', fontSize: 13 }}>← กลับ</button>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 18px', backgroundColor: CARD, borderRadius: 14, border: `1px solid ${BORDER}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 18px', backgroundColor: CARD, borderRadius: 14, border: `1px solid ${LINE}` }}>
             <Avatar name={selected.name} url={selected.avatar_url} size={52} />
             <div>
               <div style={{ fontSize: 17, fontWeight: 700 }}>{staffLabel(selected)}</div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>
+              <div style={{ fontSize: 12, color: 'var(--site-sec)', marginTop: 2 }}>
                 {actionLabel(action)} — {new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}
               </div>
             </div>
           </div>
 
-          <div style={{ padding: '12px 16px', backgroundColor: CARD, borderRadius: 10, border: `1px solid ${BORDER}`, fontSize: 13, color: GREEN }}>✓ ใบหน้าตรงกัน</div>
+          <div style={{ padding: '12px 16px', backgroundColor: CARD, borderRadius: 10, border: `1px solid ${LINE}`, fontSize: 13, color: OK }}>✓ ใบหน้าตรงกัน</div>
 
-          <div role="status" style={{ padding: '12px 16px', backgroundColor: CARD, borderRadius: 10, border: `1px solid ${BORDER}`, fontSize: 13, lineHeight: 1.6,
-            color: goodFix ? GREEN : gpsStatus === 'loading' ? GOLD : ORANGE }}>
+          <div role="status" style={{ padding: '12px 16px', backgroundColor: CARD, borderRadius: 10, border: `1px solid ${LINE}`, fontSize: 13, lineHeight: 1.6,
+            color: goodFix ? OK : gpsStatus === 'loading' ? MAIN : WARN }}>
             {gpsStatus === 'denied' ? GPS_DENIED_TEXT
               : gpsStatus === 'unavailable' ? GPS_UNAVAILABLE_TEXT
               : !gpsFix ? 'กำลังระบุตำแหน่ง...'
@@ -541,11 +542,11 @@ export default function StaffClient() {
             )}
           </div>
 
-          {errMsg && <div style={{ color: RED, fontSize: 13 }}>{errMsg}</div>}
+          {errMsg && <div style={{ color: BAD, fontSize: 13 }}>{errMsg}</div>}
 
           <button onClick={() => void submitAction()} disabled={submitting || !goodFix}
             style={{ padding: 18, borderRadius: 14, border: 'none', cursor: 'pointer', fontSize: 18, fontWeight: 800,
-              backgroundColor: action === 'in' ? GREEN : ORANGE, color: '#fff',
+              backgroundColor: action === 'in' ? OK : WARN, color: '#fff',
               opacity: submitting || !goodFix ? 0.6 : 1, transition: 'all .15s' }}>
             {submitting ? 'กำลังบันทึก...' : `✓ ${actionLabel(action)}`}
           </button>
@@ -557,18 +558,18 @@ export default function StaffClient() {
         <div style={{ width: '100%', maxWidth: 480, padding: '28px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
           {/* Logout */}
           <button onClick={goHome}
-            style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 12 }}>
+            style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'var(--site-sec)', cursor: 'pointer', fontSize: 12 }}>
             ← ออกจากระบบ
           </button>
 
           {/* Profile card */}
-          <div style={{ padding: '20px 20px', borderRadius: 16, backgroundColor: CARD, border: `1px solid ${GOLD}33`, display: 'flex', alignItems: 'center', gap: 18 }}>
+          <div style={{ padding: '20px 20px', borderRadius: 16, backgroundColor: CARD, border: `1px solid ${tint(MAIN, 20)}`, display: 'flex', alignItems: 'center', gap: 18 }}>
             <Avatar name={selected.name} url={selected.avatar_url} size={64} />
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 20, fontWeight: 800 }}>{staffLabel(selected)}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
-                <span style={{ fontSize: 11, padding: '3px 10px', borderRadius: 99, backgroundColor: `${GREEN}18`, color: GREEN, fontWeight: 600 }}>● ออนดิวตี้</span>
-                <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>เข้างาน {clockedIn}</span>
+                <span style={{ fontSize: 11, padding: '3px 10px', borderRadius: 99, backgroundColor: tint(OK, 9), color: OK, fontWeight: 600 }}>● ออนดิวตี้</span>
+                <span style={{ fontSize: 12, color: 'var(--site-sec)' }}>เข้างาน {clockedIn}</span>
               </div>
             </div>
           </div>
@@ -576,7 +577,7 @@ export default function StaffClient() {
           {/* Action buttons */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
             <button onClick={() => setPhase('leave_request')}
-              style={{ padding: '18px 16px', borderRadius: 14, border: `1px solid ${BORDER}`, backgroundColor: CARD, color: '#fff', cursor: 'pointer', fontSize: 15, fontWeight: 700, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+              style={{ padding: '18px 16px', borderRadius: 14, border: `1px solid ${LINE}`, backgroundColor: CARD, color: 'var(--site-text)', cursor: 'pointer', fontSize: 15, fontWeight: 700, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
               <span style={{ fontSize: 30 }}>📅</span>
               ขอลา
             </button>
@@ -587,7 +588,7 @@ export default function StaffClient() {
             const rec = todayMap[selected.id]
             if (rec?.clock_in && !rec?.clock_out) return (
               <button onClick={() => selectStaff(selected)}
-                style={{ padding: '16px', borderRadius: 14, border: 'none', backgroundColor: ORANGE, color: '#fff', cursor: 'pointer', fontSize: 16, fontWeight: 800 }}>
+                style={{ padding: '16px', borderRadius: 14, border: 'none', backgroundColor: WARN, color: '#fff', cursor: 'pointer', fontSize: 16, fontWeight: 800 }}>
                 🚪 ออกงาน
               </button>
             )
@@ -646,19 +647,19 @@ function LeaveRequestForm({ selected, onBack }: { selected: StaffEntry; onBack: 
 
   return (
     <div style={{ width: '100%', maxWidth: 460, padding: '36px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <button onClick={onBack} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 13 }}>← กลับ</button>
+      <button onClick={onBack} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'var(--site-sec)', cursor: 'pointer', fontSize: 13 }}>← กลับ</button>
       <div style={{ fontSize: 18, fontWeight: 800 }}>📅 ขอลา</div>
-      <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>โดย {staffLabel(selected)}</div>
+      <div style={{ fontSize: 13, color: 'var(--site-sec)' }}>โดย {staffLabel(selected)}</div>
 
       {done ? (
-        <div style={{ padding: '16px 18px', borderRadius: 12, backgroundColor: `${GREEN}10`, border: `1px solid ${GREEN}33`, color: GREEN, fontSize: 14, fontWeight: 700 }}>
+        <div style={{ padding: '16px 18px', borderRadius: 12, backgroundColor: tint(OK, 6), border: `1px solid ${tint(OK, 20)}`, color: OK, fontSize: 14, fontWeight: 700 }}>
           ✓ ส่งคำขอลาสำเร็จ — กำลังกลับ...
         </div>
       ) : (
         <>
           {/* Leave type */}
           <div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 8 }}>ประเภทการลา</div>
+            <div style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 8 }}>ประเภทการลา</div>
             <div style={{ display: 'flex', gap: 8 }}>
               {(['sick', 'personal', 'vacation'] as const).map(t => {
                 const lbl = t === 'sick' ? 'ลาป่วย' : t === 'personal' ? 'ลากิจ' : 'ลาพักร้อน'
@@ -666,9 +667,9 @@ function LeaveRequestForm({ selected, onBack }: { selected: StaffEntry; onBack: 
                 return (
                   <button key={t} onClick={() => setLeaveType(t)} style={{
                     flex: 1, padding: '11px 0', borderRadius: 10,
-                    border: `1px solid ${on ? GOLD : BORDER}`,
-                    backgroundColor: on ? `${GOLD}18` : CARD,
-                    color: on ? GOLD : 'rgba(255,255,255,0.55)',
+                    border: `1px solid ${on ? MAIN : LINE}`,
+                    backgroundColor: on ? tint(MAIN, 9) : CARD,
+                    color: on ? MAIN : 'var(--site-sec)',
                     fontSize: 13, fontWeight: on ? 700 : 400, cursor: 'pointer',
                   }}>{lbl}</button>
                 )
@@ -679,29 +680,29 @@ function LeaveRequestForm({ selected, onBack }: { selected: StaffEntry; onBack: 
           {/* Date range */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 4 }}>วันเริ่มต้น</div>
+              <div style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 4 }}>วันเริ่มต้น</div>
               <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)}
-                style={{ width: '100%', padding: '11px 12px', borderRadius: 9, border: `1px solid ${BORDER}`, backgroundColor: '#0f0f0f', color: '#fff', fontSize: 14, boxSizing: 'border-box' }} />
+                style={{ width: '100%', padding: '11px 12px', borderRadius: 9, border: `1px solid ${LINE}`, backgroundColor: 'var(--site-bg)', color: 'var(--site-text)', fontSize: 14, boxSizing: 'border-box' }} />
             </div>
             <div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 4 }}>วันสิ้นสุด</div>
+              <div style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 4 }}>วันสิ้นสุด</div>
               <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)}
-                style={{ width: '100%', padding: '11px 12px', borderRadius: 9, border: `1px solid ${BORDER}`, backgroundColor: '#0f0f0f', color: '#fff', fontSize: 14, boxSizing: 'border-box' }} />
+                style={{ width: '100%', padding: '11px 12px', borderRadius: 9, border: `1px solid ${LINE}`, backgroundColor: 'var(--site-bg)', color: 'var(--site-text)', fontSize: 14, boxSizing: 'border-box' }} />
             </div>
           </div>
 
           {/* Reason */}
           <div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 4 }}>เหตุผล (ไม่บังคับ)</div>
+            <div style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 4 }}>เหตุผล (ไม่บังคับ)</div>
             <textarea value={reason} onChange={e => setReason(e.target.value)} rows={3}
               placeholder="ระบุเหตุผล..."
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 9, border: `1px solid ${BORDER}`, backgroundColor: '#0f0f0f', color: '#fff', fontSize: 14, resize: 'vertical' as const, boxSizing: 'border-box' as const }} />
+              style={{ width: '100%', padding: '10px 12px', borderRadius: 9, border: `1px solid ${LINE}`, backgroundColor: 'var(--site-bg)', color: 'var(--site-text)', fontSize: 14, resize: 'vertical' as const, boxSizing: 'border-box' as const }} />
           </div>
 
-          {msg && <div style={{ color: RED, fontSize: 13 }}>{msg}</div>}
+          {msg && <div style={{ color: BAD, fontSize: 13 }}>{msg}</div>}
 
           <button onClick={() => void submit()} disabled={saving}
-            style={{ padding: '14px', borderRadius: 12, border: 'none', backgroundColor: GOLD, color: '#000', fontSize: 15, fontWeight: 800, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.6 : 1 }}>
+            style={{ padding: '14px', borderRadius: 12, border: 'none', backgroundColor: MAIN, color: '#fff', fontSize: 15, fontWeight: 800, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.6 : 1 }}>
             {saving ? 'กำลังส่ง...' : '✓ ยืนยันการขอลา'}
           </button>
         </>

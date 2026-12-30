@@ -8,36 +8,7 @@ const APP = process.argv[2] ?? 'http://localhost:3150', SHOTS = process.argv[3]
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 let bad = 0
 const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); if (!ok) bad++ }
-const SHOP = '00000000-0000-4000-8000-0000000000a1', id = n => `00000000-0000-4000-8000-0000000000${n}`
-const ago = h => new Date(Date.now() - h * 36e5).toISOString()
-const STAFF = [['e1', 'Test Person A'], ['e2', 'Test Person B'], ['e3', 'Test Person C']].map(([n, name]) => ({ id: id(n), name, name_th: null, name_lo: null, role: 'cashier', is_active: true, notes: null, shop_id: SHOP }))
-const sum = { net: 1234000, gross: 1250000, discount: 16000, bills: 12, items: 30, profit: 800000, items_without_cost: 1, net_with_cost: 1200000 }
-const cat = (n, name, extra = {}) => ({ id: id(n), name, name_th: 'หมวดชื่อยาวพอสมควร', name_lo: 'ໝວດ', icon: null, color: '#c9a84c', parent_id: null, sort_order: 1, is_active: true, menu_count: 0, children: [], ...extra })
-const ANSWERS = {
-  shop_users: [{ shop_id: SHOP, role: 'owner', active: true, email: 'x@local.test', user_id: id('b1') }], shops: { id: SHOP, name: 'Test Shop' },
-  employees: STAFF, employee_shifts: [{ id: 's1', employee_id: id('e1'), clocked_in: ago(3), clocked_out: null }, { id: 's2', employee_id: id('e2'), clocked_in: ago(900), clocked_out: null }],
-  'rpc/get_all_staff': STAFF, 
-  // e1 clocked in, e2 has no line for today (the database calls that 'absent'), e3 is on leave
-  'rpc/get_staff_today_status': [{ ...STAFF[0], clock_in: ago(3), clock_out: null, today_status: 'present', late_minutes: 0 }, { ...STAFF[1], clock_in: null, clock_out: null, today_status: 'absent', late_minutes: 0 }, { ...STAFF[2], clock_in: null, clock_out: null, today_status: 'leave', late_minutes: 0 }],
-  'rpc/get_staff_analytics': STAFF.map((s, i) => ({ staff_id: s.id, name: s.name, days_present: i ? 0 : 5, punctuality_pct: i ? 100 : 80, total_orders: 0, total_sales: 0, total_hours: 0, orders_per_hour: 0, avg_late_min: 0 })),
-  'rpc/get_today_orders': [{ id: 'o1', queue_number: 7, status: 'paid', total_lak: 50000, customer_name: null, created_at_vt: ago(0.1), items: [{ name: 'Test Latte', qty: 2 }] }],
-  'rpc/get_hourly_sales': [{ hour: 9, sales: 1234000, order_count: 12 }],
-  'rpc/get_customization_stats': [{ category: 'sweetness', label: 'หวานน้อย', cnt: 4 }, { category: 'temperature', label: 'เย็น', cnt: 4 }],
-  'rpc/get_queue_performance': { peak_hour: 9, orders_per_hour: 1.5 },
-  'rpc/get_stock_value': { total_value: 12345000, low_count: 1, top_used: [{ name: 'Test Coffee Beans', used_qty: 1200, unit: 'g' }] },
-  'rpc/get_stock_detail': [{ id: id('f1'), name: 'Test Coffee Beans House', name_th: 'เมล็ดกาแฟคั่วกลาง', name_lo: null, unit: 'g', current_qty: 137981, reorder_point: 1000, max_quantity: null, cost_per_unit: 250, stock_value: 34495250, days_until_empty: 40, expiry_days_remaining: null, supplier: null, storage_location: 'dry', is_active: true }],
-  'rpc/get_categories_tree': [cat('c1', 'Coffee', { children: [cat('c2', 'Bakery', { parent_id: id('c1') })] })],
-}
-const day = d => ({ day: d, ...sum })
-const intercept = (u, q) => {
-  if (!u.pathname.startsWith('/rest/v1/')) return
-  const t = u.pathname.replace('/rest/v1/', '')
-  if (t === 'rpc/sales_summary') { const { p_from, p_to } = q.postDataJSON(), days = []
-    for (let d = Date.parse(p_from); d <= Date.parse(p_to); d += 864e5) days.push(day(new Date(d).toISOString().slice(0, 10)))
-    return { status: 200, body: { ...sum, days, menus: [{ recipe_id: 'r1', product_name: 'Test Latte', qty: 30, ...sum }] } } }
-  return { status: 200, body: ANSWERS[t] ?? [] }
-}
-const PAGES = { dashboard: '/cafe', owner: '/owner', menu: '/cafe?tab=menu', categories: '/cafe?tab=categories', stock: '/cafe?tab=stock', settings: '/cafe?tab=settings', staff: '/cafe?tab=staff', schedule: '/cafe?tab=schedule', employees: '/shop/team/employees', team: '/shop/team', health: '/cafe/health-check', import: '/cafe/import', templates: '/cafe/templates', recipecost: '/cafe?tab=recipe-cost' }
+import { id, cat, intercept, PAGES } from './back-office-stub.mjs'
 // words the shop's own screens must not show in English (names of dishes and people are made up above)
 const ENGLISH = /\b(orders?|cups|just now|min ago|yesterday|avg|ready to brew|good afternoon|wrapping up|dashboard|live feed|highlights|top seller|peak hour|this week|performance|customization|stock check|bulk import|solo mode|enable team|kiosk|no orders yet|snapshot|close|margin|template|reorder point)\b/i
 
@@ -47,7 +18,7 @@ const cutOff = () => [...document.querySelectorAll('body *')].filter(e => {
   const r = e.getBoundingClientRect(), s = getComputedStyle(e)
   if (!r.width || !r.height || s.visibility === 'hidden' || (r.left >= -1 && r.right <= innerWidth + 1)) return false
   if (e.closest('[data-swipe]')) return false
-  return !e.closest('table, .cafe-sidebar, .shop-sidebar, .ticker, style')
+  return !e.closest('table, style')
 }).map(e => e.textContent.trim().slice(0, 30)).slice(0, 6)
 
 const browser = await launch()
@@ -55,6 +26,7 @@ async function visit(name, width) {
   const label = `${name} ${width}`, x = await openContext(browser, { size: { width, height: 844 }, signedIn: { id: id('b1'), email: 'x@local.test' }, intercept }), { page } = x
   try {
     await page.goto(APP + PAGES[name]); await page.waitForTimeout(3000)
+    await page.getByText('กำลังโหลด').filter({ visible: true }).first().waitFor({ state: 'hidden', timeout: 15000 })
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-${width}.png`, fullPage: true })
     const t = (await page.locator('body').innerText()).replace(/\s+/g, ' '), word = t.match(ENGLISH)
     check(`${label}: nothing cut off`, !(await page.evaluate(cutOff)).length, JSON.stringify(await page.evaluate(cutOff)))
@@ -234,9 +206,9 @@ async function yesterdayOnly() {
 async function backBetweenTabs() {
   const x = await openContext(browser, { ...session, intercept }), { page } = x
   await page.goto(APP + PAGES.dashboard); const menu = page.getByRole('navigation', { name: 'เมนูหลัก' })
-  await menu.getByRole('link', { name: /วัตถุดิบ$/ }).click(); await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).click()
+  await menu.getByRole('link', { name: 'สต็อก', exact: true }).click(); await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).click()
   const field = page.getByPlaceholder('Fresh Milk'); await field.fill('พิมพ์ค้างไว้')
-  await menu.getByRole('link', { name: /หมวดหมู่$/ }).click(); await page.getByRole('button', { name: '+ เพิ่มหมวดหมู่' }).waitFor()
+  await menu.getByRole('link', { name: 'เมนู', exact: true }).click(); await page.getByText('บันทึก extra shot').waitFor()
   await page.goBack(); await field.waitFor({ timeout: 5000 })
   check('Back: the tab before, with what was typed', new URL(page.url()).search === '?tab=stock' && await field.inputValue() === 'พิมพ์ค้างไว้', page.url())
   await page.goBack(); await page.waitForTimeout(800)
@@ -257,7 +229,7 @@ async function backOut(ipad) {
   const menu = page.getByRole('navigation', { name: 'เมนูหลัก' }), field = page.getByPlaceholder('Fresh Milk'), where = () => { const u = new URL(page.url()); return u.pathname + u.search }
   const back = async () => { asked = 0; await page.evaluate(() => history.back()); await page.waitForTimeout(1500) }
   const open = async () => { await page.goto(APP + '/about'); await page.goto(APP + PAGES.dashboard); await page.getByText('ยอดขาย (วันนี้)').waitFor() }
-  const type = async () => { await menu.getByRole('link', { name: /วัตถุดิบ$/ }).click(); await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).click(); await field.fill('พิมพ์ค้างไว้') }
+  const type = async () => { await menu.getByRole('link', { name: 'สต็อก', exact: true }).click(); await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).click(); await field.fill('พิมพ์ค้างไว้') }
 
   await open(); await type(); await back()
   check(tag + 'Back between tabs with typed text: not asked', asked === 0 && where() === '/cafe', `${asked} ${where()}`)
@@ -269,7 +241,7 @@ async function backOut(ipad) {
   await back(); answer = true; await back(); await page.waitForURL('**/about', { timeout: 5000 }).catch(() => {})
   check(tag + 'Back out, answered "leave": goes, asked only once', asked === 1 && where() === '/about', `${asked} ${where()}`)
 
-  answer = false; await open(); await menu.getByRole('link', { name: /วัตถุดิบ$/ }).click(); await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).waitFor()
+  answer = false; await open(); await menu.getByRole('link', { name: 'สต็อก', exact: true }).click(); await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).waitFor()
   await back(); check(tag + 'nothing typed, Back: the first tab', where() === '/cafe' && asked === 0, `${asked} ${where()}`)
   await back(); await page.waitForURL('**/about', { timeout: 5000 }).catch(() => {})
   check(tag + 'nothing typed, Back again: out with one press, not asked', asked === 0 && where() === '/about', `${asked} ${where()}`)
@@ -314,7 +286,7 @@ async function settingsLeave() {
     asked = 0; await leave(); await page.waitForTimeout(1200); const here = new URL(page.url()).pathname === '/cafe'
     check(`${what}: asked once, and stays`, asked === 1 && here, `${asked} ${page.url()}`); if (!here) await again()
   }
-  const signOut = async () => { const b = page.getByRole('button', { name: /ออกจากระบบ/ }); if (!await b.count()) await page.getByRole('button', { name: /x@local\.test/ }).click(); await b.click() }
+  const signOut = async () => { await page.getByRole('button', { name: 'ออกจากระบบ', exact: true }).click() }
   await addBank()
   await stays('bank added, not saved, VIP page', () => vip.click(), addBank)
   await stays('bank added, not saved, another page', () => page.evaluate(() => { location.href = '/owner' }), addBank)
@@ -338,8 +310,8 @@ async function settingsLeave() {
   }
   answer = false; await open(); let reloaded = await restore(); check('backup used, nothing else unsaved: reloads without a question', reloaded && asked === 0 && settings.cost_cup_lid === '900', `${reloaded} ${asked}`); delete settings.cost_cup_lid
   await open(); const menu = page.getByRole('navigation', { name: 'เมนูหลัก' })
-  await menu.getByRole('link', { name: /วัตถุดิบ$/ }).click(); await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).click(); await page.getByPlaceholder('Fresh Milk').fill('พิมพ์ค้างไว้')
-  await menu.getByRole('link', { name: /ตั้งค่าร้าน$/ }).click(); reloaded = await restore(); check('backup used, text typed on another tab: asked, and it stays', !reloaded && asked === 1 && await page.getByPlaceholder('Fresh Milk').inputValue() === 'พิมพ์ค้างไว้' && settings.cost_cup_lid === undefined, `${reloaded} ${asked} ${settings.cost_cup_lid}`)
+  await menu.getByRole('link', { name: 'สต็อก', exact: true }).click(); await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).click(); await page.getByPlaceholder('Fresh Milk').fill('พิมพ์ค้างไว้')
+  await menu.getByRole('link', { name: 'ตั้งค่า', exact: true }).click(); reloaded = await restore(); check('backup used, text typed on another tab: asked, and it stays', !reloaded && asked === 1 && await page.getByPlaceholder('Fresh Milk').inputValue() === 'พิมพ์ค้างไว้' && settings.cost_cup_lid === undefined, `${reloaded} ${asked} ${settings.cost_cup_lid}`)
   answer = true; await open(); answer = false; await page.getByRole('button', { name: /เพิ่มธนาคาร/ }).click(); await page.getByPlaceholder('BCEL, LDB, KBank...').fill('Half Bank'); await save.click(); await page.getByText('บันทึกแล้ว').waitFor()
   await stays('bank typed but "add" not pressed, then everything saved', () => vip.click(), open)
   answer = true; await change(); asked = 0; const went = []; page.on('framenavigated', f => { if (f === page.mainFrame()) went.push(new URL(f.url()).pathname) })
@@ -371,7 +343,9 @@ async function touchSizes() {
   for (const name of ['dashboard', 'menu', 'categories', 'stock', 'settings', 'staff', 'schedule', 'health', 'import', 'templates', 'recipecost']) {
     const x = await openContext(browser, { ...session, size: { width: 390, height: 844 }, intercept }), { page } = x
     await page.goto(APP + PAGES[name]); await page.waitForTimeout(3000)
-    const small = await page.evaluate(() => [...document.querySelectorAll('.cafe-scope :is(button, select, textarea, input:not([type=checkbox], [type=radio], [type=file]))')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).visibility !== 'hidden' && (r.width < 43.5 || r.height < 43.5) && !e.closest('table input, .cafe-sidebar') }).map(e => `${(e.getAttribute('aria-label') || e.textContent || e.placeholder || e.tagName).trim().slice(0, 20)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`).slice(0, 8))
+    // a card that is still growing into place measures smaller than it is
+    await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity))
+    const small = await page.evaluate(() => [...document.querySelectorAll('.cafe-scope :is(button, select, textarea, input:not([type=checkbox], [type=radio], [type=file]))')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).visibility !== 'hidden' && (r.width < 43.5 || r.height < 43.5) && !e.closest('table input') }).map(e => `${(e.getAttribute('aria-label') || e.textContent || e.placeholder || e.tagName).trim().slice(0, 20)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`).slice(0, 8))
     check(`${name} 390: touch areas 44x44`, !small.length && await page.locator('.cafe-scope button:visible').count() > 0 && !/กำลังโหลด|กำลังตรวจสอบ/.test(await page.locator('body').innerText()), JSON.stringify(small)); await x.context.close()
   }
 }
@@ -384,7 +358,7 @@ async function receivedAlready() {
   const saved = await colour(/รายการนี้บันทึกไว้แล้ว/)
   await page.getByRole('button', { name: /วัตถุดิบชนิดใหม่/ }).click(); await page.getByRole('button', { name: /^(เพิ่ม|บันทึก)/ }).last().click()
   const refused = await colour('กรุณาระบุชื่อวัตถุดิบ')
-  check('stock already received is good news (green), a refusal is red', saved === 'rgb(76, 186, 127)' && refused === 'rgb(255, 77, 77)', `${saved} ${refused}`); await x.context.close()
+  check('stock already received is good news (green), a refusal is red', saved === 'rgb(27, 107, 71)' && refused === 'rgb(179, 38, 30)', `${saved} ${refused}`); await x.context.close()
 }
 const run = f => () => f().catch(e => check(f.name, false, String(e).slice(0, 300)))
 const jobs = Object.keys(PAGES).flatMap(n => [[n, 390], [n, 1440]])

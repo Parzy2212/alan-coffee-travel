@@ -8,21 +8,13 @@ import {
 import { supabase } from '@/lib/supabase'
 import { authClient, dbErrorText } from '@/lib/supabase-auth'
 import { MoneyInput } from '@/components/MoneyInput'
-import {
-  GOLD, BLACK, CARD, CARD2, BORDER, RED, GREEN, ORANGE,
-  Category, RecipeFull, RecipeFullEdit, DaySale,
-  inputStyle, btnStyle, btnStyleSm,
-  Badge, Toast, type Notice, LoadingSpinner,
-  fmtLAK, fmtK, knownCost,
-  ALLERGENS, toEdit, emptyEdit,
-  LoadError,
-} from '@/components/cafe/shared'
+import { Category, RecipeFull, RecipeFullEdit, DaySale, inputStyle, btnStyle, btnStyleSm, Badge, Toast, type Notice, LoadingSpinner, fmtLAK, fmtK, knownCost, ALLERGENS, toEdit, emptyEdit, LoadError } from '@/components/cafe/shared'
 import { useShop } from '@/lib/use-shop'
 import { asksDrinkOptions } from '@/lib/menu-kind'
 import { BAD_PICTURE_TH, BadPicture, cleanPicture } from '@/lib/clean-picture'
 import { ExtraShotSettings, VariantPriceLine, VariantPricesEditor, priceInMenuFormLocked, type MenuVariantRow } from '@/components/cafe/MenuVariants'
+import { BAD, CARD, CTL, LINE, MAIN, OK, RAISED, WARN, tint } from '@/lib/site-colors'
 import type { MenuCostRow } from '@/components/cafe/RecipeCostTab'
-void BLACK
 
 // ─── CSV download helper ──────────────────────────────────────────────────────
 
@@ -51,9 +43,9 @@ function AllergenToggle({ selected, onChange }: { selected: string[]; onChange: 
         return (
           <button key={a} onClick={() => toggle(a)} type="button" style={{
             padding: '6px 14px', borderRadius: 20,
-            border: `1px solid ${on ? ORANGE : 'rgba(255,255,255,0.12)'}`,
-            backgroundColor: on ? ORANGE + '22' : 'transparent',
-            color: on ? ORANGE : 'rgba(255,255,255,0.55)',
+            border: `1px solid ${on ? WARN : 'var(--site-line)'}`,
+            backgroundColor: on ? tint(WARN, 13) : 'transparent',
+            color: on ? WARN : 'var(--site-sec)',
             fontSize: 13, cursor: 'pointer', transition: 'all .15s',
           }}>{a}</button>
         )
@@ -69,7 +61,7 @@ function Toggle({ on, onChange, label, icon }: { on: boolean; onChange: (v: bool
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }} onClick={() => onChange(!on)}>
       <div style={{
         width: 44, height: 24, borderRadius: 12, border: 'none', cursor: 'pointer', position: 'relative',
-        backgroundColor: on ? GOLD : 'rgba(255,255,255,0.1)', transition: 'background .2s', flexShrink: 0,
+        backgroundColor: on ? MAIN : CTL, transition: 'background .2s', flexShrink: 0,
       }}>
         <div style={{
           position: 'absolute', top: 3, left: on ? 23 : 3, width: 18, height: 18,
@@ -77,7 +69,7 @@ function Toggle({ on, onChange, label, icon }: { on: boolean; onChange: (v: bool
         }} />
       </div>
       {icon && <span style={{ fontSize: 16 }}>{icon}</span>}
-      <span style={{ fontSize: 14, color: on ? GOLD : 'rgba(255,255,255,0.55)' }}>{label}</span>
+      <span style={{ fontSize: 14, color: on ? MAIN : 'var(--site-sec)' }}>{label}</span>
     </div>
   )
 }
@@ -93,7 +85,7 @@ function costSummary(costs: MenuCostRow[]) {
         cost, margin: cost != null && price > 0 ? Math.round(((price - cost) / price) * 100) : null }
     })
 }
-const marginColorOf = (m: number | null) => m === null ? 'rgba(255,255,255,0.55)' : m >= 60 ? GREEN : m >= 40 ? GOLD : RED
+const marginColorOf = (m: number | null) => m === null ? 'var(--site-sec)' : m >= 60 ? OK : m >= 40 ? MAIN : BAD
 
 // ─── MenuWizard ───────────────────────────────────────────────────────────────
 
@@ -132,8 +124,8 @@ function MenuWizard({
   const effectiveCost = costPerCup ?? 0
   const margin        = price > 0 && effectiveCost > 0
     ? Math.round(((price - effectiveCost) / price) * 100) : null
-  const marginColor   = margin === null ? 'rgba(255,255,255,0.55)'
-    : margin >= 60 ? GREEN : margin >= 40 ? ORANGE : RED
+  const marginColor   = margin === null ? 'var(--site-sec)'
+    : margin >= 60 ? OK : margin >= 40 ? WARN : BAD
   const suggested = effectiveCost > 0 ? {
     lo: Math.round(effectiveCost / 0.5 / 1000) * 1000,
     hi: Math.round(effectiveCost / 0.3 / 1000) * 1000,
@@ -166,14 +158,14 @@ function MenuWizard({
   const stepLabels = ['ข้อมูลหลัก', 'ราคาและต้นทุน', 'รายละเอียด']
 
   const cardStyle: React.CSSProperties = {
-    backgroundColor: CARD2, borderRadius: 12, padding: '18px 20px', border: `1px solid ${BORDER}`,
+    backgroundColor: RAISED, borderRadius: 12, padding: '18px 20px', border: `1px solid ${LINE}`,
   }
   const sectionLabel: React.CSSProperties = {
-    fontSize: 11, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 12,
+    fontSize: 11, color: MAIN, marginBottom: 12,
   }
 
   return (
-    <div style={{ backgroundColor: '#0d0d0d', border: `1px solid ${GOLD}33`, borderRadius: 16, overflow: 'hidden' }}>
+    <div style={{ backgroundColor: 'var(--site-bg)', border: `1px solid ${tint(MAIN, 20)}`, borderRadius: 16, overflow: 'hidden' }}>
 
       {/* ── Progress indicator ── */}
       <div style={{ padding: '18px 24px 0', display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -182,15 +174,15 @@ function MenuWizard({
             onClick={() => s < step && setStep(s)}>
             <div style={{
               width: s === step ? 28 : 22, height: 8, borderRadius: 4,
-              backgroundColor: s === step ? GOLD : s < step ? GOLD + '66' : 'rgba(255,255,255,0.1)',
+              backgroundColor: s === step ? MAIN : s < step ? tint(MAIN, 40) : 'var(--site-raised)',
               transition: 'all .2s',
             }} />
           </div>
         ))}
-        <span style={{ fontSize: 12, color: GOLD, fontWeight: 700, marginLeft: 4 }}>
+        <span style={{ fontSize: 12, color: MAIN, fontWeight: 700, marginLeft: 4 }}>
           {stepLabels[step - 1]}
         </span>
-        <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginLeft: 2 }}>
+        <span style={{ fontSize: 12, color: 'var(--site-sec)', marginLeft: 2 }}>
           ({step}/3)
         </span>
       </div>
@@ -216,18 +208,18 @@ function MenuWizard({
               <button
                 type="button"
                 onClick={() => setShowAltNames(v => !v)}
-                style={{ marginTop: 10, background: 'none', border: 'none', color: GOLD, cursor: 'pointer', fontSize: 12, padding: 0, display: 'flex', alignItems: 'center', gap: 6 }}
+                style={{ marginTop: 10, background: 'none', border: 'none', color: MAIN, cursor: 'pointer', fontSize: 12, padding: 0, display: 'flex', alignItems: 'center', gap: 6 }}
               >
                 {showAltNames ? '▼' : '▶'} ชื่อภาษาอื่น (EN / LO)
               </button>
               {showAltNames && (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
                   <div>
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 6 }}>ชื่อภาษาอังกฤษ</div>
+                    <div style={{ fontSize: 11, color: 'var(--site-sec)', marginBottom: 6 }}>ชื่อภาษาอังกฤษ</div>
                     <input aria-label="ชื่อเมนูภาษาอังกฤษ" value={data.product_name} onChange={set('product_name')} style={inputStyle} placeholder="Latte" />
                   </div>
                   <div>
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginBottom: 6 }}>ชื่อภาษาลาว</div>
+                    <div style={{ fontSize: 11, color: 'var(--site-sec)', marginBottom: 6 }}>ชื่อภาษาลาว</div>
                     <input aria-label="ชื่อเมนูภาษาลาว" value={data.product_name_lo} onChange={set('product_name_lo')} style={inputStyle} placeholder="ລາເຕ..." />
                   </div>
                 </div>
@@ -240,18 +232,18 @@ function MenuWizard({
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 <button type="button" onClick={() => onChange(d => ({ ...d, category_id: '' }))} style={{
                   padding: '8px 18px', borderRadius: 20, fontSize: 13, cursor: 'pointer', transition: 'all .15s',
-                  border: `1px solid ${!data.category_id ? GOLD : 'rgba(255,255,255,0.14)'}`,
-                  backgroundColor: !data.category_id ? GOLD + '22' : 'transparent',
-                  color: !data.category_id ? GOLD : 'rgba(255,255,255,0.55)',
+                  border: `1px solid ${!data.category_id ? MAIN : 'var(--site-line)'}`,
+                  backgroundColor: !data.category_id ? tint(MAIN, 13) : 'transparent',
+                  color: !data.category_id ? MAIN : 'var(--site-sec)',
                 }}>ไม่ระบุ</button>
                 {categories.map(c => {
                   const sel = data.category_id === c.id
                   return (
                     <button key={c.id} type="button" onClick={() => onChange(d => ({ ...d, category_id: c.id }))} style={{
                       padding: '8px 18px', borderRadius: 20, fontSize: 13, cursor: 'pointer', transition: 'all .15s',
-                      border: `1px solid ${sel ? GOLD : 'rgba(255,255,255,0.14)'}`,
-                      backgroundColor: sel ? GOLD + '22' : 'transparent',
-                      color: sel ? GOLD : 'rgba(255,255,255,0.55)',
+                      border: `1px solid ${sel ? MAIN : 'var(--site-line)'}`,
+                      backgroundColor: sel ? tint(MAIN, 13) : 'transparent',
+                      color: sel ? MAIN : 'var(--site-sec)',
                     }}>
                       {c.name_th || c.name}
                     </button>
@@ -262,16 +254,16 @@ function MenuWizard({
 
             {/* What the POS does when this item is tapped */}
             <div style={cardStyle}>
-              <div style={{ fontSize: 14, color: '#fff', marginBottom: 12 }}>ตอนขาย พอแตะเมนูนี้</div>
+              <div style={{ fontSize: 14, color: 'var(--site-text)', marginBottom: 12 }}>ตอนขาย พอแตะเมนูนี้</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {([[true, 'เครื่องดื่ม: ถามร้อนหรือเย็น และความหวาน'], [false, 'อาหาร ขนม: ลงบิลเลย ไม่ถาม']] as const).map(([asks, label]) => {
                   const on = (data.asks_options ?? asksDrinkOptions(data.category_id, categories)) === asks
                   return (
                     <button key={label} type="button" aria-pressed={on} onClick={() => onChange(d => ({ ...d, asks_options: asks }))} style={{
                       flex: '1 1 220px', minHeight: 48, padding: '8px 14px', borderRadius: 10, fontSize: 14, cursor: 'pointer',
-                      border: `1px solid ${on ? GOLD : 'rgba(255,255,255,0.4)'}`,
-                      backgroundColor: on ? GOLD + '22' : 'transparent',
-                      color: on ? GOLD : '#fff',
+                      border: `1px solid ${on ? MAIN : 'var(--site-ctl)'}`,
+                      backgroundColor: on ? tint(MAIN, 13) : 'transparent',
+                      color: on ? MAIN : 'var(--site-text)',
                     }}>{label}</button>
                   )
                 })}
@@ -293,15 +285,15 @@ function MenuWizard({
                   </div>
                 ) : (
                   <div style={{
-                    height: 130, border: `2px dashed ${GOLD}33`, borderRadius: 12,
-                    backgroundColor: CARD2, display: 'flex', flexDirection: 'column',
+                    height: 130, border: `2px dashed ${tint(MAIN, 20)}`, borderRadius: 12,
+                    backgroundColor: RAISED, display: 'flex', flexDirection: 'column',
                     alignItems: 'center', justifyContent: 'center', gap: 6,
                   }}>
                     <div style={{ fontSize: 28 }}>📷</div>
-                    <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)' }}>
+                    <div style={{ fontSize: 14, color: 'var(--site-sec)' }}>
                       {uploading ? 'กำลังอัปโหลด...' : 'อัปโหลดรูปภาพเมนู'}
                     </div>
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>ลากหรือคลิกเพื่อเลือก</div>
+                    <div style={{ fontSize: 11, color: 'var(--site-sec)' }}>ลากหรือคลิกเพื่อเลือก</div>
                   </div>
                 )}
                 <input type="file" accept="image/*" style={{ display: 'none' }} disabled={uploading} onChange={handleUpload} />
@@ -335,21 +327,21 @@ function MenuWizard({
             <div style={cardStyle}>
               <div style={sectionLabel}>เชื่อมกับสูตรต้นทุน</div>
               {costPerCup ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', backgroundColor: GREEN + '14', borderRadius: 10, border: `1px solid ${GREEN}33` }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', backgroundColor: tint(OK, 8), borderRadius: 10, border: `1px solid ${tint(OK, 20)}` }}>
                   <span style={{ fontSize: 18 }}>✓</span>
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: GREEN }}>เชื่อมกับสูตรต้นทุนแล้ว</div>
-                    <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>
-                      ต้นทุน/แก้ว: <span style={{ color: '#fff', fontWeight: 600 }}>{fmtLAK(costPerCup)}</span>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: OK }}>เชื่อมกับสูตรต้นทุนแล้ว</div>
+                    <div style={{ fontSize: 12, color: 'var(--site-sec)', marginTop: 2 }}>
+                      ต้นทุน/แก้ว: <span style={{ color: 'var(--site-text)', fontWeight: 600 }}>{fmtLAK(costPerCup)}</span>
                     </div>
                   </div>
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <div style={{ padding: '12px 16px', backgroundColor: GOLD + '0d', borderRadius: 10, border: `1px solid ${GOLD}22`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                  <div style={{ padding: '12px 16px', backgroundColor: tint(MAIN, 5), borderRadius: 10, border: `1px solid ${tint(MAIN, 13)}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <span style={{ fontSize: 16 }}>💡</span>
-                      <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)' }}>
+                      <div style={{ fontSize: 13, color: 'var(--site-sec)' }}>
                         {priceLocked ? 'ต้นทุนแยกร้อน / เย็น ดูได้ในการ์ดเมนูและหน้าสร้างสูตร' : 'ยังคิดต้นทุนไม่ได้ — ยังไม่มีสูตร หรือวัตถุดิบยังไม่มีราคาทุน'}
                       </div>
                     </div>
@@ -357,7 +349,7 @@ function MenuWizard({
                       <button
                         type="button"
                         onClick={() => onSwitchToRecipeCost('')}
-                        style={{ ...btnStyleSm(GOLD + '22', GOLD), whiteSpace: 'nowrap', flexShrink: 0 }}
+                        style={{ ...btnStyleSm(tint(MAIN, 13), MAIN), whiteSpace: 'nowrap', flexShrink: 0 }}
                       >
                         🧮 สร้างสูตร
                       </button>
@@ -371,7 +363,7 @@ function MenuWizard({
             <div style={cardStyle}>
               <div style={sectionLabel}>ราคาขาย *</div>
               {priceLocked && (
-                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 8 }}>เมนูนี้แยกราคา ร้อน / เย็น — กดยกเลิกฟอร์มนี้ แล้วแก้ราคาที่ส่วน “ราคาขาย” ในการ์ดเมนู</div>
+                <div style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 8 }}>เมนูนี้แยกราคา ร้อน / เย็น — กดยกเลิกฟอร์มนี้ แล้วแก้ราคาที่ส่วน “ราคาขาย” ในการ์ดเมนู</div>
               )}
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12 }}>
                 <MoneyInput ariaLabel="ราคาขาย (กีบ)"
@@ -381,25 +373,25 @@ function MenuWizard({
                   placeholder="0"
                   disabled={priceLocked}
                 />
-                <span style={{ fontSize: 18, color: GOLD, fontWeight: 700, flexShrink: 0 }}>₭</span>
+                <span style={{ fontSize: 18, color: MAIN, fontWeight: 700, flexShrink: 0 }}>₭</span>
               </div>
 
               {/* Margin indicator: here before a price too. If it came in when the price field is left, the save button would move away from the finger */}
               <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   {/* in place of the label, not below it: a line that comes in would move the save button */}
-                  <span style={{ fontSize: 13, color: margin !== null && margin < 40 ? RED : 'rgba(255,255,255,0.55)' }}>{margin !== null && margin < 40 ? 'กำไรต่ำกว่า 40% อาจไม่คุ้ม' : 'กำไรขั้นต้น'}</span>
+                  <span style={{ fontSize: 13, color: margin !== null && margin < 40 ? BAD : 'var(--site-sec)' }}>{margin !== null && margin < 40 ? 'กำไรต่ำกว่า 40% อาจไม่คุ้ม' : 'กำไรขั้นต้น'}</span>
                   <span style={{ fontSize: 18, fontWeight: 800, color: marginColor }}>
                     {margin !== null ? `${margin}%` : '—'}
                   </span>
                 </div>
-                <div style={{ height: 6, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 3, overflow: 'hidden' }}>
+                <div style={{ height: 6, backgroundColor: 'var(--site-raised)', borderRadius: 3, overflow: 'hidden' }}>
                   <div style={{ height: '100%', width: `${Math.min(100, Math.max(0, margin ?? 0))}%`, backgroundColor: marginColor, borderRadius: 3, transition: 'width .3s' }} />
                 </div>
                 {suggested && (
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>
+                  <div style={{ fontSize: 12, color: 'var(--site-sec)' }}>
                     ราคาแนะนำ (กำไร 50-70%):&nbsp;
-                    <span style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>
+                    <span style={{ color: 'var(--site-sec)', fontWeight: 600 }}>
                       {suggested.lo.toLocaleString()} – {suggested.hi.toLocaleString()} ₭
                     </span>
                   </div>
@@ -414,7 +406,7 @@ function MenuWizard({
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <input aria-label="เวลาเตรียม (นาที)" value={data.prep_str} onChange={set('prep_str')} type="number" min="0"
                     style={{ ...inputStyle, flex: 1 }} placeholder="5" />
-                  <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>นาที</span>
+                  <span style={{ fontSize: 13, color: 'var(--site-sec)', flexShrink: 0 }}>นาที</span>
                 </div>
               </div>
               <div style={cardStyle}>
@@ -422,7 +414,7 @@ function MenuWizard({
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <input aria-label="แคลอรี่ (kcal)" value={data.cal_str} onChange={set('cal_str')} type="number" min="0"
                     style={{ ...inputStyle, flex: 1 }} placeholder="120" />
-                  <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>kcal</span>
+                  <span style={{ fontSize: 13, color: 'var(--site-sec)', flexShrink: 0 }}>kcal</span>
                 </div>
               </div>
             </div>
@@ -454,22 +446,22 @@ function MenuWizard({
       </div>
 
       {/* ── Bottom action bar ── */}
-      <div style={{ padding: '16px 24px', borderTop: `1px solid ${BORDER}`, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', backgroundColor: '#0a0a0a' }}>
+      <div style={{ padding: '16px 24px', borderTop: `1px solid ${LINE}`, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', backgroundColor: 'var(--site-bg)' }}>
         {step > 1 && (
-          <button onClick={() => setStep(s => s - 1)} style={btnStyle('rgba(255,255,255,0.08)')}>
+          <button onClick={() => setStep(s => s - 1)} style={btnStyle('var(--site-raised)')}>
             ← ย้อนกลับ
           </button>
         )}
         <div style={{ flex: 1 }} />
-        <button onClick={onCancel} style={{ ...btnStyle('rgba(255,255,255,0.06)'), color: 'rgba(255,255,255,0.55)' }}>
+        <button onClick={onCancel} style={{ ...btnStyle('var(--site-raised)'), color: 'var(--site-sec)' }}>
           ยกเลิก
         </button>
         {step < 3 && (
-          <button onClick={goNext} style={btnStyle('rgba(255,255,255,0.1)')}>
+          <button onClick={goNext} style={btnStyle('var(--site-raised)')}>
             ถัดไป →
           </button>
         )}
-        <button onClick={onSave} disabled={saving || uploading} style={{ ...btnStyle(GOLD), fontWeight: 800, fontSize: 15, paddingLeft: 24, paddingRight: 24 }}>
+        <button onClick={onSave} disabled={saving || uploading} style={{ ...btnStyle(MAIN), fontWeight: 800, fontSize: 15, paddingLeft: 24, paddingRight: 24 }}>
           {saving ? 'กำลังบันทึก...' : '✓ บันทึก'}
         </button>
       </div>
@@ -583,7 +575,7 @@ function RecipeCard({
   return (
     <div style={{
       backgroundColor: CARD,
-      border: `1px solid ${open ? GOLD + '44' : BORDER}`,
+      border: `1px solid ${open ? tint(MAIN, 27) : LINE}`,
       borderRadius: 12, overflow: 'hidden',
       opacity: r.is_active ? 1 : 0.55,
       transition: 'border-color .2s',
@@ -597,82 +589,82 @@ function RecipeCard({
             title={r.is_active ? 'ปิดเมนู' : 'เปิดเมนู'}
             style={{
               width: 34, height: 19, borderRadius: 10, border: 'none', cursor: 'pointer', flexShrink: 0, marginTop: 3,
-              backgroundColor: r.is_active ? GOLD : 'rgba(255,255,255,0.1)', transition: 'background .2s',
+              backgroundColor: r.is_active ? MAIN : CTL, transition: 'background .2s',
             }}
           />
 
           {/* Image */}
           {r.image_url && (
-            <img src={r.image_url} alt="" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8, flexShrink: 0, border: `1px solid ${BORDER}` }} />
+            <img src={r.image_url} alt="" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8, flexShrink: 0, border: `1px solid ${LINE}` }} />
           )}
 
           {/* Name + badges */}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 14, fontWeight: 700, color: '#fff' }}>{r.product_name_th || r.product_name}</span>
+              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--site-text)' }}>{r.product_name_th || r.product_name}</span>
               {r.product_name_th && r.product_name && r.product_name !== r.product_name_th && (
-                <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>{r.product_name}</span>
+                <span style={{ fontSize: 11, color: 'var(--site-sec)' }}>{r.product_name}</span>
               )}
-              {r.is_seasonal && <Badge label="Seasonal" bg={GOLD + '22'} color={GOLD} />}
-              {!r.is_active && <Badge label="ปิด" bg="rgba(255,255,255,0.06)" color="rgba(255,255,255,0.55)" />}
+              {r.is_seasonal && <Badge label="Seasonal" bg={tint(MAIN, 13)} color={MAIN} />}
+              {!r.is_active && <Badge label="ปิด" bg="var(--site-raised)" color="var(--site-sec)" />}
             </div>
             {r.product_name_lo && (
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 1 }}>{r.product_name_lo}</div>
+              <div style={{ fontSize: 11, color: 'var(--site-sec)', marginTop: 1 }}>{r.product_name_lo}</div>
             )}
             {r.category && (
               <div style={{ marginTop: 4 }}>
-                <Badge label={r.category} bg={GOLD + '18'} color={GOLD} />
+                <Badge label={r.category} bg={tint(MAIN, 9)} color={MAIN} />
               </div>
             )}
           </div>
 
           {/* Price + cost */}
           <div style={{ textAlign: 'right', flexShrink: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 800, color: GOLD }}>{fmtLAK(r.price_lak)}</div>
+            <div style={{ fontSize: 15, fontWeight: 800, color: MAIN }}>{fmtLAK(r.price_lak)}</div>
             <VariantPriceLine variants={variants ?? []} />
             {summary.some(c => c.cost != null) && (
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 1 }}>
+              <div style={{ fontSize: 11, color: 'var(--site-sec)', marginTop: 1 }}>
                 ต้นทุน {summary.map(c => c.label + (c.cost != null ? fmtLAK(Math.round(c.cost)) : '—')).join(' · ')}
               </div>
             )}
           </div>
 
-          <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, marginTop: 4, flexShrink: 0 }}>{open ? '▲' : '▼'}</span>
+          <span style={{ color: 'var(--site-sec)', fontSize: 11, marginTop: 4, flexShrink: 0 }}>{open ? '▲' : '▼'}</span>
         </div>
 
         {/* Stats row */}
         <div style={{ display: 'flex', gap: 14, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px' }}>กำไร</span>
+            <span style={{ fontSize: 10, color: 'var(--site-sec)',  }}>กำไร</span>
             {costs === null ? (
-              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>—</span>
+              <span style={{ fontSize: 12, color: 'var(--site-sec)' }}>—</span>
             ) : summary.every(c => c.margin === null) ? (
-              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>ยังไม่มีต้นทุน</span>
+              <span style={{ fontSize: 12, color: 'var(--site-sec)' }}>ยังไม่มีต้นทุน</span>
             ) : summary.map(c => (
               <span key={c.key} style={{ fontSize: 12, fontWeight: 700, color: marginColorOf(c.margin) }}>{c.label}{c.margin === null ? '—' : c.margin + '%'}</span>
             ))}
           </div>
           {r.preparation_time && (
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>⏱ {r.preparation_time}m</div>
+            <div style={{ fontSize: 11, color: 'var(--site-sec)' }}>⏱ {r.preparation_time}m</div>
           )}
           {r.calories && (
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>{r.calories} kcal</div>
+            <div style={{ fontSize: 11, color: 'var(--site-sec)' }}>{r.calories} kcal</div>
           )}
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 10, flexShrink: 0 }}>
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', letterSpacing: '1px' }}>30 วัน</div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: '#fff' }}>{r.total_qty_30d} แก้ว</div>
+              <div style={{ fontSize: 10, color: 'var(--site-sec)' }}>30 วัน</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--site-text)' }}>{r.total_qty_30d} แก้ว</div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', letterSpacing: '1px' }}>ยอดรวม</div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: GOLD }}>{fmtK(r.total_sales_30d)}</div>
+              <div style={{ fontSize: 10, color: 'var(--site-sec)' }}>ยอดรวม</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: MAIN }}>{fmtK(r.total_sales_30d)}</div>
             </div>
           </div>
         </div>
 
         {r.allergens && r.allergens.length > 0 && (
           <div style={{ display: 'flex', gap: 5, marginTop: 6, flexWrap: 'wrap' }}>
-            {r.allergens.map(a => <Badge key={a} label={a} bg={ORANGE + '18'} color={ORANGE} />)}
+            {r.allergens.map(a => <Badge key={a} label={a} bg={tint(WARN, 9)} color={WARN} />)}
           </div>
         )}
       </div>
@@ -685,24 +677,24 @@ function RecipeCard({
       >
         <button
           onClick={e => { e.stopPropagation(); setEditing(true); setEditData(toEdit(r)); setOpen(true); loadHistory() }}
-          style={{ ...btnStyleSm(GOLD + '18', GOLD), fontSize: 12 }}
+          style={{ ...btnStyleSm(tint(MAIN, 9), MAIN), fontSize: 12 }}
         >
           ✏️ แก้ไข
         </button>
         {onSwitchToRecipeCost && (
           <button
             onClick={e => { e.stopPropagation(); onSwitchToRecipeCost(r.id) }}
-            style={{ ...btnStyleSm('rgba(76,186,127,0.12)', GREEN), fontSize: 12 }}
+            style={{ ...btnStyleSm('color-mix(in srgb, var(--site-ok) 12%, transparent)', OK), fontSize: 12 }}
           >
             🧮 ต้นทุน
           </button>
         )}
         <div style={{ flex: 1 }} />
-        {msg && <span style={{ fontSize: 11, color: msg.ok ? GREEN : RED }}>{msg.text}</span>}
+        {msg && <span style={{ fontSize: 11, color: msg.ok ? OK : BAD }}>{msg.text}</span>}
         <button
           onClick={archiveMenu}
           disabled={archiving}
-          style={{ ...btnStyleSm('rgba(255,165,0,0.1)', ORANGE), fontSize: 12, opacity: archiving ? 0.5 : 1 }}
+          style={{ ...btnStyleSm('color-mix(in srgb, var(--site-warn) 10%, transparent)', WARN), fontSize: 12, opacity: archiving ? 0.5 : 1 }}
         >
           {archiving ? '...' : '🗑️ ซ่อนเมนู'}
         </button>
@@ -710,41 +702,41 @@ function RecipeCard({
 
       {/* ── Expanded detail ── */}
       {open && !editing && (
-        <div style={{ borderTop: `1px solid ${BORDER}`, padding: '16px 16px', backgroundColor: '#0d0d0d' }}>
+        <div style={{ borderTop: `1px solid ${LINE}`, padding: '16px 16px', backgroundColor: 'var(--site-bg)' }}>
           {variants === null ? (
-            <div style={{ marginBottom: 14, fontSize: 12, color: RED }}>โหลดราคา ร้อน / เย็น ไม่ได้ — แก้ราคาไม่ได้จนกว่าจะโหลดหน้าใหม่</div>
+            <div style={{ marginBottom: 14, fontSize: 12, color: BAD }}>โหลดราคา ร้อน / เย็น ไม่ได้ — แก้ราคาไม่ได้จนกว่าจะโหลดหน้าใหม่</div>
           ) : isOwner ? (
             <VariantPricesEditor recipeId={r.id} variants={variants} menuPrice={r.price_lak} onSaved={onReload} />
           ) : (
-            <div style={{ marginBottom: 14, fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>ราคาขายแก้ได้เฉพาะบัญชีเจ้าของร้าน</div>
+            <div style={{ marginBottom: 14, fontSize: 12, color: 'var(--site-sec)' }}>ราคาขายแก้ได้เฉพาะบัญชีเจ้าของร้าน</div>
           )}
           {(r.description_en || r.description_th || r.description_lo) && (
             <div style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 6 }}>คำอธิบาย</div>
-              {r.description_th && <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)', marginBottom: 4 }}>{r.description_th}</div>}
-              {r.description_en && <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 3 }}>{r.description_en}</div>}
-              {r.description_lo && <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>{r.description_lo}</div>}
+              <div style={{ fontSize: 10, color: 'var(--site-sec)', marginBottom: 6 }}>คำอธิบาย</div>
+              {r.description_th && <div style={{ fontSize: 13, color: 'var(--site-sec)', marginBottom: 4 }}>{r.description_th}</div>}
+              {r.description_en && <div style={{ fontSize: 12, color: 'var(--site-sec)', marginBottom: 3 }}>{r.description_en}</div>}
+              {r.description_lo && <div style={{ fontSize: 12, color: 'var(--site-sec)' }}>{r.description_lo}</div>}
             </div>
           )}
 
           {r.seasonal_note && (
-            <div style={{ marginBottom: 14, padding: '8px 12px', backgroundColor: GOLD + '12', borderRadius: 6, border: `1px solid ${GOLD}22` }}>
-              <span style={{ fontSize: 11, color: GOLD }}>Seasonal: </span>
-              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>{r.seasonal_note}</span>
+            <div style={{ marginBottom: 14, padding: '8px 12px', backgroundColor: tint(MAIN, 7), borderRadius: 6, border: `1px solid ${tint(MAIN, 13)}` }}>
+              <span style={{ fontSize: 11, color: MAIN }}>Seasonal: </span>
+              <span style={{ fontSize: 12, color: 'var(--site-sec)' }}>{r.seasonal_note}</span>
             </div>
           )}
 
           {r.ingredients && r.ingredients.length > 0 && (
             <div style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 8 }}>ส่วนผสม</div>
+              <div style={{ fontSize: 10, color: 'var(--site-sec)', marginBottom: 8 }}>ส่วนผสม</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {r.ingredients.map(ing => (
-                  <div key={ing.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 10px', backgroundColor: CARD2, borderRadius: 6 }}>
+                  <div key={ing.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 10px', backgroundColor: RAISED, borderRadius: 6 }}>
                     <div>
-                      <span style={{ fontSize: 13, color: '#fff' }}>{ing.name}</span>
-                      {ing.name_th && <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginLeft: 6 }}>{ing.name_th}</span>}
+                      <span style={{ fontSize: 13, color: 'var(--site-text)' }}>{ing.name}</span>
+                      {ing.name_th && <span style={{ fontSize: 11, color: 'var(--site-sec)', marginLeft: 6 }}>{ing.name_th}</span>}
                     </div>
-                    <span style={{ fontSize: 12, color: GOLD, fontWeight: 600 }}>{ing.qty_required} {ing.unit}</span>
+                    <span style={{ fontSize: 12, color: MAIN, fontWeight: 600 }}>{ing.qty_required} {ing.unit}</span>
                   </div>
                 ))}
               </div>
@@ -752,32 +744,32 @@ function RecipeCard({
           )}
 
           <div style={{ marginBottom: 8 }}>
-            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 8 }}>ยอดขาย 7 วัน</div>
+            <div style={{ fontSize: 10, color: 'var(--site-sec)', marginBottom: 8 }}>ยอดขาย 7 วัน</div>
             {histLoading ? (
               <div style={{ height: 60, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <div style={{ width: 20, height: 20, borderRadius: '50%', border: `2px solid ${GOLD}33`, borderTopColor: GOLD, animation: 'spin .7s linear infinite' }} />
+                <div style={{ width: 20, height: 20, borderRadius: '50%', border: `2px solid ${tint(MAIN, 20)}`, borderTopColor: MAIN, animation: 'spin .7s linear infinite' }} />
               </div>
             ) : history && history.length > 0 ? (
               <div style={{ height: 80 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={history} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
-                    <XAxis dataKey="day" tick={{ fill: 'rgba(255,255,255,0.55)', fontSize: 9 }}
+                    <XAxis dataKey="day" tick={{ fill: 'var(--site-sec)', fontSize: 9 }}
                       tickFormatter={v => { const d = new Date(v + 'T00:00:00'); return (d.getMonth() + 1) + '/' + d.getDate() }} />
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#1a1a1a', border: `1px solid ${GOLD}44`, borderRadius: 6, fontSize: 11 }}
-                      labelStyle={{ color: 'rgba(255,255,255,0.55)' }}
+                      contentStyle={{ backgroundColor: 'var(--site-card)', border: `1px solid ${tint(MAIN, 27)}`, borderRadius: 6, fontSize: 11 }}
+                      labelStyle={{ color: 'var(--site-sec)' }}
                       formatter={(v) => [fmtLAK(Number(v ?? 0)), 'ยอดขาย']}
                     />
                     <Bar dataKey="sales" radius={[3, 3, 0, 0]}>
                       {history.map((d, i) => (
-                        <Cell key={i} fill={d.sales > 0 ? GOLD : 'rgba(255,255,255,0.06)'} />
+                        <Cell key={i} fill={d.sales > 0 ? MAIN : 'var(--site-raised)'} />
                       ))}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             ) : (
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>ยังไม่มีข้อมูลการขาย</div>
+              <div style={{ fontSize: 12, color: 'var(--site-sec)' }}>ยังไม่มีข้อมูลการขาย</div>
             )}
           </div>
 
@@ -787,7 +779,7 @@ function RecipeCard({
 
       {/* ── Edit wizard ── */}
       {open && editing && (
-        <div style={{ borderTop: `1px solid ${BORDER}` }}>
+        <div style={{ borderTop: `1px solid ${LINE}` }}>
           {msg && <div style={{ padding: '8px 16px' }}><Toast msg={msg} /></div>}
           <MenuWizard
             data={editData}
@@ -838,7 +830,7 @@ function ArchivedCard({
   return (
     <div style={{
       backgroundColor: CARD,
-      border: `1px solid ${BORDER}`,
+      border: `1px solid ${LINE}`,
       borderRadius: 10, overflow: 'hidden', opacity: 0.75,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px' }}>
@@ -846,16 +838,16 @@ function ArchivedCard({
           <img src={r.image_url} alt="" style={{ width: 36, height: 36, objectFit: 'cover', borderRadius: 6, flexShrink: 0 }} />
         )}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.55)' }}>{displayName}</div>
-          {r.category && <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 1 }}>{r.category}</div>}
+          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--site-sec)' }}>{displayName}</div>
+          {r.category && <div style={{ fontSize: 11, color: 'var(--site-sec)', marginTop: 1 }}>{r.category}</div>}
         </div>
-        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', flexShrink: 0 }}>
+        <div style={{ fontSize: 13, color: 'var(--site-sec)', flexShrink: 0 }}>
           {r.price_lak.toLocaleString()} ₭
         </div>
         <button
           onClick={restore}
           disabled={working}
-          style={{ ...btnStyleSm(GREEN + '18', GREEN), fontSize: 12, flexShrink: 0 }}
+          style={{ ...btnStyleSm(tint(OK, 9), OK), fontSize: 12, flexShrink: 0 }}
         >
           ♻️ คืนค่า
         </button>
@@ -975,7 +967,7 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
     <div>
       {/* ── Header bar ── */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 12, flexWrap: 'wrap' }}>
-        <div style={{ fontSize: 13, color: GOLD, letterSpacing: '2px', textTransform: 'uppercase' }}>
+        <div style={{ fontSize: 13, color: MAIN,  }}>
           เมนูทั้งหมด{!loadErr && ` (${activeRecipes.length})`}
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -999,12 +991,12 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
                 ]),
               ], `alan-menu-${date}.csv`)
             }}
-            style={btnStyleSm(GREEN + '18', GREEN)}
+            style={btnStyleSm(tint(OK, 9), OK)}
             title="Export เมนูเป็น CSV"
           >
             ⬇ CSV
           </button>
-          <button onClick={() => { setShowForm(!showForm); setNewData(emptyEdit()) }} style={btnStyle(GOLD)}>
+          <button onClick={() => { setShowForm(!showForm); setNewData(emptyEdit()) }} style={btnStyle(MAIN)}>
             {showForm ? '✕ ปิด' : '+ เพิ่มเมนู'}
           </button>
         </div>
@@ -1016,9 +1008,9 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
           onClick={() => setFilterCatId(null)}
           style={{
             padding: '5px 14px', borderRadius: 20, fontSize: 12, cursor: 'pointer', transition: 'all .15s',
-            border: `1px solid ${filterCatId === null ? GOLD : 'rgba(255,255,255,0.12)'}`,
-            backgroundColor: filterCatId === null ? GOLD + '22' : 'transparent',
-            color: filterCatId === null ? GOLD : 'rgba(255,255,255,0.55)',
+            border: `1px solid ${filterCatId === null ? MAIN : 'var(--site-line)'}`,
+            backgroundColor: filterCatId === null ? tint(MAIN, 13) : 'transparent',
+            color: filterCatId === null ? MAIN : 'var(--site-sec)',
           }}
         >
           ทั้งหมด ({activeRecipes.length})
@@ -1032,9 +1024,9 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
               onClick={() => setFilterCatId(sel ? null : c.id)}
               style={{
                 padding: '5px 14px', borderRadius: 20, fontSize: 12, cursor: 'pointer', transition: 'all .15s',
-                border: `1px solid ${sel ? GOLD : 'rgba(255,255,255,0.12)'}`,
-                backgroundColor: sel ? GOLD + '22' : 'transparent',
-                color: sel ? GOLD : 'rgba(255,255,255,0.55)',
+                border: `1px solid ${sel ? MAIN : 'var(--site-line)'}`,
+                backgroundColor: sel ? tint(MAIN, 13) : 'transparent',
+                color: sel ? MAIN : 'var(--site-sec)',
               }}
             >
               {c.name_th || c.name} ({cnt})
@@ -1062,10 +1054,10 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
       )}
 
       {shopId ? <ExtraShotSettings shopId={shopId} /> : !shopLoading && (
-        <div style={{ marginBottom: 12, fontSize: 12, color: shopErr ? RED : 'rgba(255,255,255,0.55)' }}>{shopErr || 'Extra shot และราคาขาย แก้ได้เฉพาะบัญชีเจ้าของร้าน'}</div>
+        <div style={{ marginBottom: 12, fontSize: 12, color: shopErr ? BAD : 'var(--site-sec)' }}>{shopErr || 'Extra shot และราคาขาย แก้ได้เฉพาะบัญชีเจ้าของร้าน'}</div>
       )}
-      {costsErr && <div style={{ marginBottom: 12, fontSize: 12, color: RED }}>โหลดต้นทุนไม่ได้: {costsErr} — ลองโหลดหน้าใหม่</div>}
-      {variantsErr && <div style={{ marginBottom: 12, fontSize: 12, color: RED }}>โหลดราคา ร้อน / เย็น ไม่ได้: {variantsErr} — ราคาที่แสดงอาจไม่ครบ ลองโหลดหน้าใหม่</div>}
+      {costsErr && <div style={{ marginBottom: 12, fontSize: 12, color: BAD }}>โหลดต้นทุนไม่ได้: {costsErr} — ลองโหลดหน้าใหม่</div>}
+      {variantsErr && <div style={{ marginBottom: 12, fontSize: 12, color: BAD }}>โหลดราคา ร้อน / เย็น ไม่ได้: {variantsErr} — ราคาที่แสดงอาจไม่ครบ ลองโหลดหน้าใหม่</div>}
 
       {/* ── Grid ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: 12 }}>
@@ -1086,7 +1078,7 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
           />
         ))}
         {!loadErr && filtered.length === 0 && (
-          <div style={{ gridColumn: '1 / -1', textAlign: 'center', color: 'rgba(255,255,255,0.55)', padding: 40, fontSize: 14 }}>
+          <div style={{ gridColumn: '1 / -1', textAlign: 'center', color: 'var(--site-sec)', padding: 40, fontSize: 14 }}>
             ไม่พบเมนู
           </div>
         )}
@@ -1099,8 +1091,8 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
             onClick={() => setArchivedExpanded(v => !v)}
             style={{
               display: 'flex', alignItems: 'center', gap: 10, width: '100%',
-              background: 'none', border: `1px solid ${BORDER}`, borderRadius: 10,
-              padding: '10px 16px', cursor: 'pointer', color: 'rgba(255,255,255,0.55)',
+              background: 'none', border: `1px solid ${LINE}`, borderRadius: 10,
+              padding: '10px 16px', cursor: 'pointer', color: 'var(--site-sec)',
               fontSize: 13, marginBottom: archivedExpanded ? 10 : 0,
             }}
           >
@@ -1108,11 +1100,11 @@ export default function MenuTab({ onSwitchToRecipeCost }: { onSwitchToRecipeCost
             <span>เมนูที่ซ่อนไว้</span>
             <span style={{
               marginLeft: 6, padding: '2px 9px', borderRadius: 10, fontSize: 11,
-              backgroundColor: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.55)',
+              backgroundColor: 'var(--site-raised)', color: 'var(--site-sec)',
             }}>
               {archivedRecipes.length}
             </span>
-            <span style={{ marginLeft: 'auto', fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>
+            <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--site-sec)' }}>
               กดคืนค่าเพื่อนำกลับมาขาย
             </span>
           </button>

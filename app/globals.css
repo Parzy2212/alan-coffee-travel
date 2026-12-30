@@ -40,6 +40,11 @@
   --site-mute:    #586862;
   --site-ctl:     #7d8a85;
   --site-line:    rgba(20, 32, 29, .1);
+  --site-ok:      #1b6b47;
+  --site-bad:     #b3261e;
+  --site-warn:    #7a4300;
+  --site-info:    #1d5a86;
+  --site-alt:     #6a45a8;
 
   --background:         #faf8f4;
   --foreground:         #0f0f0f;
@@ -263,6 +268,10 @@ button, a {
   outline-offset: 3px;
   border-radius: 2px;
 }
+
+/* every page for staff outside the till: its green, not the gold of the visitor site */
+.staff-look :focus-visible { outline-color: var(--site-river); }
+.staff-look ::placeholder { color: var(--site-mute); opacity: 1; }
 
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {

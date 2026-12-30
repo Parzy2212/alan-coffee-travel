@@ -72,7 +72,7 @@ async function open(browser, size, { clock = false, hold = ['/rest/v1/rpc/clock_
 }
 const typePin = async (p, code) => { for (const d of code) await p.getByRole('button', { name: d, exact: true }).click() }
 const pick = (p, s) => p.getByRole('button', { name: new RegExp(s.name) }).click()
-const goldDots = p => p.evaluate(() => [...document.querySelectorAll('div')].filter(d => d.style.width === '16px' && d.style.height === '16px' && d.style.borderRadius === '50%' && d.style.backgroundColor === 'rgb(201, 168, 76)').length)
+const filledDots = p => p.evaluate(() => [...document.querySelectorAll('div')].filter(d => d.style.width === '16px' && d.style.height === '16px' && d.style.borderRadius === '50%' && d.style.backgroundColor === 'var(--site-river)').length)
 const until = async (fn, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn()) return true; await new Promise(r => setTimeout(r, 100)) } return false }
 const settle = () => new Promise(r => setTimeout(r, 800))
 const text = async p => (await p.locator('body').innerText()).replace(/\s+/g, ' ')
@@ -124,9 +124,9 @@ for (const [name, late] of [
   check(`[${name}] A's code request cancelled on leaving`, await until(() => aborted.filter(x => x === '/rest/v1/rpc/clock_code_create').length > abortedBefore), aborted.join(' '))
   await pick(p, B); await typePin(p, '56')
   held.shift()(late); await settle()
-  const dots = await goldDots(p)
+  const dots = await filledDots(p)
   const locked = await p.getByText('ใส่ PIN ผิดหลายครั้ง').count()
-  check(`[${name}] B keeps the 2 digits typed`, dots === 2, `gold dots=${dots}`)
+  check(`[${name}] B keeps the 2 digits typed`, dots === 2, `filled dots=${dots}`)
   // passes on the old code too (the lock was stored for A): kept only as a guard
   check(`[${name}] no lock box on B's screen`, locked === 0)
   check(`[${name}] still B's PIN screen`, await p.getByText('Kham · คำ').count() > 0)
@@ -173,7 +173,7 @@ for (const [size, tag] of [[PC, '1366'], [PH, '390']]) {
   await p.clock.fastForward('03:01'); await settle()
   const body = (await p.locator('body').innerText()).replace(/\s+/g, ' ')
   check('[timeout no-camera] message shown', /ไม่ได้รับคำตอบ/.test(body), body.slice(0, 200))
-  check('[timeout no-camera] PIN dots cleared', await goldDots(p) === 0)
+  check('[timeout no-camera] PIN dots cleared', await filledDots(p) === 0)
   held.shift()({ body: { success: false, error: 'PIN_WRONG', locked_seconds: 60 } }); await settle()
   check('[timeout no-camera] late lock answer ignored', /ไม่ได้รับคำตอบ/.test((await p.locator('body').innerText()).replace(/\s+/g, ' ')))
   await c.close()
@@ -237,13 +237,13 @@ for (const [size, tag] of [[PC, '1366'], [PH, '390']]) {
   await p.clock.fastForward('00:21'); await settle()
   const body = await text(p)
   check('[pin check] tells the person', /ตรวจ PIN ไม่ทันเวลา/.test(body) && /แจ้งผู้จัดการ/.test(body) && !/AbortError/.test(body), body.slice(0, 200))
-  check('[pin check] PIN cleared, still on the PIN screen', await goldDots(p) === 0 && /กรอก PIN ของคุณ/.test(body))
+  check('[pin check] PIN cleared, still on the PIN screen', await filledDots(p) === 0 && /กรอก PIN ของคุณ/.test(body))
   check('[pin check] request cancelled', await until(() => aborted.slice(before).includes('/rest/v1/rpc/verify_staff_pin')), aborted.slice(before).join(' '))
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/pin-check-1366.png` })
   held.shift()({ body: { ok: true, locked_seconds: 0 } }); await settle()
   check('[pin check] a late answer changes nothing', /ตรวจ PIN ไม่ทันเวลา/.test(await text(p)))
   await p.getByRole('button', { name: '1', exact: true }).click({ timeout: 3000 }).catch(() => {})
-  check('[pin check] typing again clears the message', !/ตรวจ PIN ไม่ทันเวลา/.test(await text(p)) && await goldDots(p) === 1)
+  check('[pin check] typing again clears the message', !/ตรวจ PIN ไม่ทันเวลา/.test(await text(p)) && await filledDots(p) === 1)
   await c.close()
 }
 {
@@ -315,7 +315,7 @@ else {
     await new Promise(r => setTimeout(r, 3500))
     const body = await text(p)
     check("[leave] still B's PIN screen, no dashboard", /Kham · คำ/.test(body) && /กรอก PIN ของคุณ/.test(body) && !/ขอลา/.test(body), body.slice(0, 160))
-    check('[leave] B keeps the 2 digits', await goldDots(p) === 2)
+    check('[leave] B keeps the 2 digits', await filledDots(p) === 2)
     await c.close()
   }
   // 3b. no regression: a leave request answered in time still goes back to the dashboard

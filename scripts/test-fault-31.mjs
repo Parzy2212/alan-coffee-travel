@@ -143,8 +143,7 @@ for (const size of [PHONE, TABLET, DESKTOP]) run(`the security page at ${size.wi
   t.say('an old entry in the activity list is still named', await page.getByText(PHRASE, { exact: true }).first().waitFor().then(() => true, () => false))
   t.say('nothing is wider than the screen', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await t.shot('security')
-  // .acct-content scrolls inside itself on a computer, so a full page picture ends above the last section
-  await page.locator('.acct-inner > :last-child').scrollIntoViewIfNeeded()
+  await page.locator('main > :last-child').scrollIntoViewIfNeeded()
   await t.shot('security-end')
   t.say('it offers no button that deletes the account', await deleteButton(page).count() === 0)
 })

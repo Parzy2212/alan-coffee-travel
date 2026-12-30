@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { DropMenu } from '@/components/DropMenu'
+import { MAIN } from '@/lib/site-colors'
 import { RoleBadge } from './RoleBadge'
-
-const GOLD = '#c9a84c'
-const CARD: React.CSSProperties = { backgroundColor: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, padding: 24, marginBottom: 24 }
+const CARD: React.CSSProperties = { backgroundColor: 'var(--site-raised)', border: '1px solid var(--site-line)', borderRadius: 16, padding: 24, marginBottom: 24 }
 
 export type Member = {
   id: string
@@ -69,21 +69,21 @@ function MemberRow({ member, currentUserId, currentRole, onRoleChange, onSuspend
   return (
     <div style={{
       display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 14px', padding: '12px 0',
-      borderBottom: '1px solid rgba(255,255,255,0.04)',
+      borderBottom: '1px solid var(--site-line)',
       opacity: member.active ? 1 : 0.45,
     }}>
       {/* Avatar */}
-      <div style={{ width: 38, height: 38, borderRadius: '50%', backgroundColor: isOwner ? 'rgba(201,168,76,0.15)' : 'rgba(255,255,255,0.07)', border: `1.5px solid ${isOwner ? 'rgba(201,168,76,0.35)' : 'rgba(255,255,255,0.1)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-        <span style={{ color: isOwner ? GOLD : 'rgba(255,255,255,0.5)', fontSize: 14, fontWeight: 700 }}>{initial}</span>
+      <div style={{ width: 38, height: 38, borderRadius: '50%', backgroundColor: isOwner ? 'color-mix(in srgb, var(--site-river) 15%, transparent)' : 'var(--site-raised)', border: `1.5px solid ${isOwner ? 'color-mix(in srgb, var(--site-river) 35%, transparent)' : 'var(--site-line)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <span style={{ color: isOwner ? MAIN : 'var(--site-sec)', fontSize: 14, fontWeight: 700 }}>{initial}</span>
       </div>
 
       {/* Name + email */}
       <div style={{ flex: '1 1 160px', minWidth: 0 }}>
-        <div style={{ color: 'white', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <div style={{ color: 'var(--site-text)', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {displayName}
-          {isSelf && <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, fontWeight: 400, marginLeft: 6 }}>(คุณ)</span>}
+          {isSelf && <span style={{ color: 'var(--site-sec)', fontSize: 11, fontWeight: 400, marginLeft: 6 }}>(คุณ)</span>}
         </div>
-        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{member.email}</div>
+        <div style={{ color: 'var(--site-sec)', fontSize: 12, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{member.email}</div>
       </div>
 
       {/* Role */}
@@ -91,8 +91,8 @@ function MemberRow({ member, currentUserId, currentRole, onRoleChange, onSuspend
 
       {/* Last seen */}
       <div style={{ flexShrink: 0, minWidth: 100, textAlign: 'right' }}>
-        <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11 }}>{timeAgo(member.last_seen_at)}</div>
-        {!member.active && <div style={{ color: '#ff6b6b', fontSize: 11, marginTop: 1 }}>ถูกระงับ</div>}
+        <div style={{ color: 'var(--site-sec)', fontSize: 11 }}>{timeAgo(member.last_seen_at)}</div>
+        {!member.active && <div style={{ color: 'var(--site-bad)', fontSize: 11, marginTop: 1 }}>ถูกระงับ</div>}
       </div>
 
       {/* Actions */}
@@ -100,29 +100,29 @@ function MemberRow({ member, currentUserId, currentRole, onRoleChange, onSuspend
         {canAct && <button
           onClick={() => setMenuOpen(v => !v)}
           aria-label="จัดการสมาชิก"
-          style={{ width: 30, height: 30, borderRadius: 6, border: '1px solid rgba(255,255,255,0.07)', backgroundColor: menuOpen ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: 30, height: 30, borderRadius: 6, border: '1px solid var(--site-line)', backgroundColor: menuOpen ? 'var(--site-raised)' : 'var(--site-raised)', color: 'var(--site-sec)', cursor: 'pointer', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >⋮</button>}
         {menuOpen && (
-          <div style={{ position: 'absolute', right: 0, top: '100%', marginTop: 4, zIndex: 100, backgroundColor: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, padding: '4px 0', minWidth: 170, boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}>
+          <DropMenu minWidth={170}>
             {['manager','cashier','viewer'].filter(r => r !== member.role).map(r => (
-              <button key={r} onClick={() => { setMenuOpen(false); onRoleChange(member, r) }} style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', background: 'none', border: 'none', color: 'rgba(255,255,255,0.65)', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}
-                onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.05)')}
+              <button key={r} onClick={() => { setMenuOpen(false); onRoleChange(member, r) }} style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 14px', background: 'none', border: 'none', color: 'var(--site-sec)', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}
+                onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--site-raised)')}
                 onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}>
                 เปลี่ยนเป็น <RoleBadge role={r} size="sm" />
               </button>
             ))}
-            <div style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.06)', margin: '4px 0' }} />
-            <button onClick={() => { setMenuOpen(false); onSuspend(member) }} style={{ display: 'block', width: '100%', padding: '9px 14px', background: 'none', border: 'none', color: member.active ? 'rgba(255,185,0,0.8)' : '#4cba7f', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}
-              onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.05)')}
+            <div style={{ height: 1, backgroundColor: 'var(--site-raised)', margin: '4px 0' }} />
+            <button onClick={() => { setMenuOpen(false); onSuspend(member) }} style={{ display: 'block', width: '100%', padding: '9px 14px', background: 'none', border: 'none', color: member.active ? 'var(--site-warn)' : 'var(--site-ok)', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}
+              onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--site-raised)')}
               onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}>
               {member.active ? '🔴 ระงับการเข้าถึง' : '🟢 เปิดการเข้าถึง'}
             </button>
-            <button onClick={() => { setMenuOpen(false); onRemove(member) }} style={{ display: 'block', width: '100%', padding: '9px 14px', background: 'none', border: 'none', color: '#ff6b6b', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}
-              onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'rgba(255,77,77,0.08)')}
+            <button onClick={() => { setMenuOpen(false); onRemove(member) }} style={{ display: 'block', width: '100%', padding: '9px 14px', background: 'none', border: 'none', color: 'var(--site-bad)', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}
+              onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--site-bad) 8%, transparent)')}
               onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}>
               🗑️ นำออกจากทีม
             </button>
-          </div>
+          </DropMenu>
         )}
       </div>
     </div>
@@ -135,12 +135,12 @@ export function MembersList({ members, currentUserId, currentRole, onRoleChange,
     <div style={CARD}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
         <div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>สมาชิกในทีม</div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--site-text)' }}>สมาชิกในทีม</div>
           {/* the signed-in user is always a member, so an empty list means it was not read, not zero people */}
-          {members.length > 0 && <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>{activeCount} คนใช้งานระบบ</div>}
+          {members.length > 0 && <div style={{ fontSize: 12, color: 'var(--site-sec)', marginTop: 2 }}>{activeCount} คนใช้งานระบบ</div>}
         </div>
         {currentRole === 'owner' || currentRole === 'manager' ? (
-          <button onClick={onInvite} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', borderRadius: 8, border: 'none', backgroundColor: GOLD, color: '#000', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+          <button onClick={onInvite} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', borderRadius: 8, border: 'none', backgroundColor: MAIN, color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
             + เชิญสมาชิก
           </button>
         ) : null}

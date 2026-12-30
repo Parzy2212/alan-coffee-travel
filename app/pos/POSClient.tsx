@@ -1149,7 +1149,7 @@ export default function POSClient() {
             backgroundColor: '#111', borderRight: '1px solid rgba(255,255,255,0.08)', overflowY: 'auto', padding: '16px 0 24px',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px 12px' }}>
-              <span style={{ fontWeight: 800, fontSize: 15, color: '#fff' }}>ALAN <span style={{ color: GOLD, fontSize: 11, letterSpacing: '2.5px' }}>CAFE OS</span></span>
+              <span style={{ fontWeight: 700, fontSize: 16, color: '#fff' }}>เมนูหลัก</span>
               <button ref={appMenuCloseRef} onClick={closeAppMenu} aria-label="ปิดเมนู" style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.5)', fontSize: 20, cursor: 'pointer' }}>×</button>
             </div>
             <AppNav />

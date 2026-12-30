@@ -1,8 +1,8 @@
-import { AuthGuard } from '@/components/AuthGuard'
+import { BackOffice } from '@/components/BackOffice'
 import { HealthCheckClient } from './HealthCheckClient'
 
-export const metadata = { title: 'Health Check — Alan Cafe OS' }
+export const metadata = { title: 'ตรวจความพร้อม — Alan Cafe OS' }
 
 export default function HealthCheckPage() {
-  return <AuthGuard><HealthCheckClient /></AuthGuard>
+  return <BackOffice><HealthCheckClient /></BackOffice>
 }
