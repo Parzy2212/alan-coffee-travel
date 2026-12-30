@@ -14,10 +14,10 @@ const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name
 
 function signInServer() {
   const live = new Map() // session id -> its refresh token
+  const parent = new Map() // session id -> the token before it
   const s = { live, logouts: [], renewed: [], logoutFails: false }
   let n = 0
-  const issue = sid => {
-    const refresh = `${sid}.${++n}`
+  const issue = (sid, refresh = `${sid}.${++n}`) => {
     live.set(sid, refresh)
     return { ...sessionOf(USER), access_token: jwt({ sub: USER.id, email: USER.email, role: 'authenticated', aud: 'authenticated', session_id: sid }), refresh_token: refresh }
   }
@@ -35,9 +35,14 @@ function signInServer() {
     if (u.pathname === '/auth/v1/token') {
       const b = q.postDataJSON() ?? {}
       if (u.searchParams.get('grant_type') === 'password') return b.email === USER.email && b.password === PASSWORD ? [200, issue(`again${++n}`)] : [400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' }]
-      const id = [...live].find(([, refresh]) => refresh === b.refresh_token)?.[0]
+      const holder = tokens => [...tokens].find(([, refresh]) => refresh === b.refresh_token)?.[0]
+      // the answer to the last renewal got lost: Supabase then gives the current token again (docs: refresh token reuse)
+      const again = holder(parent)
+      if (live.has(again)) { s.renewed.push(again); return [200, issue(again, live.get(again))] }
+      const id = holder(live)
       if (!id) return [400, { error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token: Refresh Token Not Found' }]
       s.renewed.push(id)
+      parent.set(id, b.refresh_token)
       return [200, issue(id)]
     }
     return live.has(sid) ? [200, sessionOf(USER).user] : [403, { error_code: 'session_not_found', msg: 'no session' }]
@@ -119,6 +124,16 @@ const isOut = async (what, page) => check(what, await at(page, '/login') && !awa
 
 run('nobody signs out', async t => { await t.tillSells(await t.till()) })
 
+run('the answer to a renewal is lost', async t => {
+  const till = await t.till()
+  await till.evaluate(async url => {
+    const { refresh_token } = JSON.parse(localStorage.getItem('alan_pos_session'))
+    await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refresh_token }) })
+  }, `http://${STUB}/auth/v1/token?grant_type=refresh_token`)
+  check('the answer to a renewal is lost: the server has renewed, the till does not know', t.server.renewed.includes('till') && !(await stored(till)).includes(t.server.live.get('till')))
+  await t.tillSells(till)
+})
+
 run('signed out on a phone', async t => {
   const till = await t.till(), phone = await t.device('phone', PHONE, '/cafe'), out = await openMenu(phone)
   await phone.waitForTimeout(500) // the menu slides in
@@ -144,10 +159,12 @@ run('signed out without internet', async t => {
   const till = await t.till(), phone = await t.device('phone', PHONE, '/cafe'), out = await openMenu(phone)
   await phone.offline(true)
   await out.click()
-  await phone.waitForFunction(() => !localStorage.getItem('alan_pos_session'))
+  // signing out opens another page, which without internet is the browser's own error page: that one refuses localStorage
+  await phone.waitForFunction(() => location.protocol === 'chrome-error:' || !localStorage.getItem('alan_pos_session'))
   await phone.offline(false)
   await phone.waitForTimeout(1000)
-  await phone.goto(`${APP}/cafe`)
+  // the app may already be on its way to the sign-in page; where it ends is checked next
+  await phone.goto(`${APP}/cafe`).catch(e => { if (!String(e).includes('interrupted by another navigation')) throw e })
   await isOut('signed out without internet: still signed out when it is back', phone)
   await t.tillSells(till)
 })
