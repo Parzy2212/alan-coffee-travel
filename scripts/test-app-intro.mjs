@@ -32,6 +32,8 @@ for (const path of ['/login', '/']) {
   check(`${path}: page can be used afterwards`, await p.evaluate(() => !document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('#app-intro')))
   await p.reload(); await p.waitForLoadState('load')
   check(`${path}: not again on a reload`, await p.evaluate(() => !document.documentElement.hasAttribute('data-app-start')) && await intro.isHidden())
+  const next = await y.newPage(); await next.addInitScript(() => { const real = window.matchMedia.bind(window); window.matchMedia = q => /standalone/.test(q) ? { ...real('all'), matches: true } : real(q) }); await next.goto(APP + path, { waitUntil: 'commit' })
+  check(`${path}: plays again on the next start of the app`, await next.locator('#app-intro').waitFor({ timeout: 10000 }).then(() => true, () => false)); await next.close()
   check(`${path}: no page errors`, !errors.length, errors.join(' | ').slice(0, 300)); await y.close()
 }
 {
@@ -45,6 +47,19 @@ for (const path of ['/login', '/']) {
   let ended = 0
   for (let i = 0; i < 8; i++) { const { y, intro } = await visit('/', { app: false }); await intro.waitFor(); await intro.click(); if (await intro.isHidden()) ended++; await y.close() }
   check('a tap while the page is loading ends it, 8 of 8', ended === 8, `${ended} of 8`)
+}
+{
+  const { y, p, intro } = await visit('/login'); await p.waitForLoadState('load')
+  await p.evaluate(() => { document.documentElement.setAttribute('data-app-start', ''); const b = document.createElement('button'); b.onclick = () => { window.__pressed = (window.__pressed ?? 0) + 1 }; document.body.append(b); b.focus() })
+  await p.keyboard.press('Enter')
+  check('a key ends it and does not press the hidden button', await intro.isHidden() && await p.evaluate(() => !window.__pressed))
+  await p.keyboard.press('Enter'); check('the next key works as always', await p.evaluate(() => window.__pressed === 1)); await y.close()
+}
+{
+  const { y, p } = await visit('/login', { app: false }); await p.waitForLoadState('load')
+  const button = p.getByRole('button', { name: /ติดตั้ง|install|ຕິດຕັ້ງ/i }); await button.first().waitFor()
+  await p.addInitScript(() => { window.PosPrinterApp = {} }); await p.reload(); await p.waitForLoadState('networkidle')
+  check('no install button inside the Android printer app', await button.count() === 0); await y.close()
 }
 for (const path of ['/', '/login']) {
   const { y, intro } = await visit(path, { app: false }); await intro.waitFor(); check(`${path} browser tab: plays`, true)

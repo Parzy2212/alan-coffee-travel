@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { isPosPath } from '@/lib/pos-routes'
+import { appBridge } from '@/lib/print/app-bridge'
 import type { BeforeInstallPromptEvent } from '@/components/pos/terminal/types'
 
 export type Device = 'android' | 'ios' | 'pc'
@@ -39,7 +40,8 @@ export async function installNow(): Promise<boolean> {
   return (await e.userChoice).outcome === 'accepted'
 }
 
-const runsAsApp = () => window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+// the Android printer app shows the page without saying it is an app
+const runsAsApp = () => !!appBridge() || window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
 /** True inside the installed app. Also true until the page has started, so the button does not flash there. */
 export const useRunsAsApp = () => useSyncExternalStore(subscribe, runsAsApp, () => true)
 
