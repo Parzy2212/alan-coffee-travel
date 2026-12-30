@@ -85,7 +85,7 @@ export function HeldOrdersModal({ heldOrders, onResume, onDelete, onClose, resum
               : (held.customer_name ?? 'ไม่ระบุ')
             const itemCount = held.cart_items.reduce((s, i) => s + i.qty, 0)
             const tags      = [held.note === HELD_PRACTICE && 'ทดสอบ', heldLong(held.created_at) && 'ค้างนาน'].filter(tag => tag !== false)
-            const preview   = held.cart_items.slice(0, 3).map(i => `${i.qty}× ${i.recipe.product_name}`).join(', ') + (held.cart_items.length > 3 ? ` +${held.cart_items.length - 3}` : '')
+            const preview   = held.cart_items.map(i => `${i.qty}× ${i.recipe.product_name}${i.customization && ` (${i.customization})`}`).join(', ')
             return (
               <div key={held.id} style={{ padding: '14px 18px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
@@ -101,7 +101,7 @@ export function HeldOrdersModal({ heldOrders, onResume, onDelete, onClose, resum
                     <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginBottom: 3 }}>
                       {itemCount} รายการ · {fmtLak(held.total_lak)} · พักไว้ตอน {heldWhen(held.created_at)}
                     </div>
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{preview}</div>
+                    <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', lineHeight: 1.5, overflowWrap: 'anywhere' }}>{preview}</div>
                   </div>
                   <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
                     <button

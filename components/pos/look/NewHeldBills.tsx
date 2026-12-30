@@ -10,7 +10,7 @@ import type { HoldModal } from '@/components/pos/terminal/HoldModal'
 import { useHeldList, heldLong, heldWhen, type HeldSort } from '@/components/pos/terminal/useHeldList'
 import { Dialog } from '@/components/pos/look/Dialog'
 import { Icon } from '@/components/pos/look/icons'
-import { kip } from '@/components/pos/look/words'
+import { kip, noteText } from '@/components/pos/look/words'
 import css from '@/app/pos/look.module.css'
 
 export function NewHeldOrdersModal({ heldOrders, onResume, onDelete, onClose, onSold, resumingId, error, loadError }: ComponentProps<typeof HeldOrdersModal>) {
@@ -49,7 +49,7 @@ export function NewHeldOrdersModal({ heldOrders, onResume, onDelete, onClose, on
               {t('nItems', lang, { n: held.cart_items.reduce((s, i) => s + i.qty, 0) })} · {kip(held.total_lak, lang)} · {t('heldAt', lang, { t: heldWhen(held.created_at) })}
             </div>
             <div className={`${css.sec} ${css.wrap}`}>
-              {held.cart_items.slice(0, 3).map(i => `${i.qty}× ${getMenuName(i.recipe, lang)}`).join(', ')}{held.cart_items.length > 3 && ` +${held.cart_items.length - 3}`}
+              {held.cart_items.map(i => `${i.qty}× ${getMenuName(i.recipe, lang)}${i.customization && ` (${noteText(i.customization, lang)})`}`).join(', ')}
             </div>
             {asked === held.id ? <div className={css.row} style={{ marginTop: 8 }}>
               <span className={css.grow}>{t('deleteHeldAsk', lang)}</span>
@@ -67,17 +67,15 @@ export function NewHeldOrdersModal({ heldOrders, onResume, onDelete, onClose, on
   )
 }
 
-export function NewHoldModal({ onConfirm, onClose, saving, error }: ComponentProps<typeof HoldModal>) {
+export function NewHoldModal({ table, setTable, name, setName, onConfirm, onClose, saving, error }: ComponentProps<typeof HoldModal>) {
   const { lang } = useLang()
-  const [table, setTable] = useState('')
-  const [name, setName] = useState('')
   const filled = table.trim() !== '' || name.trim() !== ''
   return (
     <Dialog narrow title={t('holdBill', lang)} sub={t('holdFor', lang)} onClose={onClose}
       foot={<>
         {error && <div role="alert" className={css.alert}>{error}</div>}
         {!filled && <div className={css.sec}>{t('holdNeed', lang)}</div>}
-        <button className={`${css.btnMain} ${css.big}`} disabled={saving || !filled} onClick={() => onConfirm(table.trim(), name.trim())}>{t(saving ? 'saving' : 'holdBill', lang)}</button>
+        <button className={`${css.btnMain} ${css.big}`} disabled={saving || !filled} onClick={onConfirm}>{t(saving ? 'saving' : 'holdBill', lang)}</button>
       </>}>
       <label className={css.label}>{t('table', lang)}<input className={css.field} value={table} onChange={e => setTable(e.target.value)} data-autofocus /></label>
       <label className={css.label}>{t('customerName', lang)}<input className={css.field} value={name} onChange={e => setName(e.target.value)} /></label>

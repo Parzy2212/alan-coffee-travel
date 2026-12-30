@@ -26,6 +26,11 @@ export type ChargeProps = {
   activeEmployeeId?: string | null
   shopId: string | null
   selectedCustomer?: PosCustomer | null
+  // kept with the bill, not in this window: closing it or a reload must not lose them
+  table: string
+  setTable: (table: string) => void
+  customer: string
+  setCustomer: (name: string) => void
   isTestMode?: boolean
   online: boolean
   onTestModeOff?: () => void
@@ -42,7 +47,7 @@ export type ChargeProps = {
 
 // Everything the charge popup does: money, keyboard, manager PIN, checkout and offline save.
 // Both looks (ChargePopup and look/NewChargePopup) draw this same state, so they send the same bill.
-export function useCharge({ subtotal, cartPayload, discount, discountCapLak, discountReason, activeEmployeeId, shopId, selectedCustomer, isTestMode, online, onOvernight, onPriceChanged, pricesOutdated, onTestModeOff, defaultLang, onSuccess }: ChargeProps) {
+export function useCharge({ subtotal, cartPayload, discount, discountCapLak, discountReason, activeEmployeeId, shopId, selectedCustomer, table, setTable, customer, setCustomer, isTestMode, online, onOvernight, onPriceChanged, pricesOutdated, onTestModeOff, defaultLang, onSuccess }: ChargeProps) {
   const { lang } = useLang()
   const [method,         setMethod]         = useState<PaymentMethod>('cash')
   const [receiptLang,    setReceiptLang]    = useState<Lang>(defaultLang ?? 'en')
@@ -51,10 +56,8 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
   const [paySetup,       setPaySetup]       = useState(readPaySetup)
   const [setupFresh,     setSetupFresh]     = useState(false) // loaded since this window was opened
   const [setupFailed,    setSetupFailed]    = useState(false)
-  const [showExtra,      setShowExtra]      = useState(false)
-  const [customer,       setCustomer]       = useState('')
+  const [showExtra,      setShowExtra]      = useState(table !== '' || customer !== '')
   const [phone,          setPhone]          = useState('')
-  const [table,          setTable]          = useState('')
   const [staffNote,      setStaffNote]      = useState('')
   const [loading,        setLoading]        = useState(false)
   const [err,            setErr]            = useState<Msg | null>(null)
@@ -187,7 +190,8 @@ export function useCharge({ subtotal, cartPayload, discount, discountCapLak, dis
 
     // Link order to customer: prefer pre-selected customer, fallback to name+phone entry
     let customerId: string | null = selectedCustomer?.id ?? null
-    const customerName = selectedCustomer?.name ?? customer.trim()
+    // what stands in the name box is who to call, also when the points go to a member
+    const customerName = customer.trim() || (selectedCustomer?.name ?? '')
 
     if (!shopId) { setErr(msg('shopLoading')); setLoading(false); return }
 

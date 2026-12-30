@@ -69,7 +69,8 @@ import { NewStuckBills } from '@/components/pos/look/NewStuckBills'
 import { OvernightDialog } from '@/components/pos/look/OvernightDialog'
 import { PracticeEnded } from '@/components/pos/look/PracticeEnded'
 import { savePaySetup } from '@/lib/pay-setup'
-import { forgetHeld, rememberHeld, unsureHeld } from '@/components/pos/terminal/lost-held'
+import { forgetHeld, heldIsGone, heldListCopy, keepHeldList, rememberHeld, unsureHeld } from '@/components/pos/terminal/lost-held'
+import { NO_EXTRAS, readExtras, saveBill, type BillExtras } from '@/components/pos/terminal/bill-extras'
 import { thisVisit, whileBillMoves } from '@/components/pos/terminal/useOneTab'
 import { useOvernight } from '@/components/pos/terminal/useOvernight'
 import { NewCashDrawer } from '@/components/pos/look/NewCashDrawer'
@@ -131,7 +132,7 @@ export default function POSClient() {
   const [pinnedIds,    setPinnedIds]    = useState<string[]>(() => getPinnedRecipes())
   const [confirmClear,  setConfirmClear]  = useState(false)
   // a line taken off can be put back until the bill changes in any other way (`after` is then no longer the cart)
-  // `restore`: brings back the discount and customer that went with the last line
+  // `restore`: brings back the discount, customer and table that went with the last line
   const [takenOff, setTakenOff] = useState<{ line: CartItem; before: CartItem[]; after: CartItem[]; restore?: () => void } | null>(null)
   const [activeL1,     setActiveL1]     = useState<string>('All')
   const [activeL2,     setActiveL2]     = useState<string | null>(null)
@@ -164,6 +165,21 @@ export default function POSClient() {
   const [printStatus,         setPrintStatus]          = useState<PrintStatus>('off')
   const [printError,          setPrintError]           = useState('')
   const [selectedCustomer,    setSelectedCustomer]     = useState<PosCustomer | null>(null)
+  const [table,               setTable]                = useState('')
+  const [guestName,           setGuestName]            = useState('')
+  // all that belongs to the bill besides its items: kept, emptied and brought back together
+  const extras = useMemo<BillExtras>(() => ({
+    discount: discountPreset ? { preset: discountPreset, amount: discountOtherAmt, reason: discountOtherReason } : null,
+    member: selectedCustomer, table, guestName,
+  }), [discountPreset, discountOtherAmt, discountOtherReason, selectedCustomer, table, guestName])
+  const putExtras = useCallback((x: BillExtras) => {
+    setDiscountPreset(x.discount?.preset ?? '')
+    setDiscountOtherAmt(x.discount?.amount ?? '')
+    setDiscountOtherReason(x.discount?.reason ?? '')
+    setSelectedCustomer(x.member)
+    setTable(x.table)
+    setGuestName(x.guestName)
+  }, [])
   const [showCustomerSelector, setShowCustomerSelector] = useState(false)
   const printFnRef = useRef<(() => Promise<void>) | null>(null)
   const online = useNetworkStatus()
@@ -236,10 +252,13 @@ export default function POSClient() {
   // Load cart from localStorage after mount (avoids SSR hydration mismatch)
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('pos_cart')
-      if (saved) setCart(JSON.parse(saved) as CartItem[])
+      const saved = JSON.parse(localStorage.getItem('pos_cart') ?? '[]') as CartItem[]
+      setCart(saved)
+      // without items they are left over from a bill that is gone, not the next guest's
+      if (saved.length > 0) putExtras(readExtras())
       setRefused(JSON.parse(localStorage.getItem('pos_refused_prices') ?? 'null') as RefusedPrices | null)
     } catch { /* ignore */ }
+    setHeldOrders(heldListCopy())
     setMounted(true)
     // Shop settings for receipts come from ตั้งค่าร้าน. The last good copy is kept on this device
     // so a POS that starts offline (or sells before the request returns) still prints them.
@@ -266,13 +285,13 @@ export default function POSClient() {
         applyShopSettingsToDevice(data as Record<string, unknown>)
       }
     })
-  }, [])
+  }, [putExtras])
 
-  // Persist cart to localStorage
+  // Persist the bill to localStorage
   useEffect(() => {
     if (!mounted) return
-    try { localStorage.setItem('pos_cart', JSON.stringify(cart)) } catch { /* ignore */ }
-  }, [cart, mounted])
+    try { saveBill(cart, extras) } catch (e) { console.warn('[POS] the bill is not kept on this device', e) }
+  }, [cart, extras, mounted])
   useEffect(() => {
     if (!mounted) return
     try { localStorage.setItem('pos_refused_prices', JSON.stringify(refused)) } catch { /* storage blocked: the bill is not kept either */ }
@@ -553,12 +572,7 @@ export default function POSClient() {
     // with the last line the guest may be gone too: discount and customer must not wait for the next one
     if (after.length === 0) emptyBill()
     setCart(after)
-    setTakenOff({ line, before: cart, after, restore: after.length > 0 ? undefined : () => {
-      setDiscountPreset(discountPreset)
-      setDiscountOtherAmt(discountOtherAmt)
-      setDiscountOtherReason(discountOtherReason)
-      setSelectedCustomer(selectedCustomer)
-    } })
+    setTakenOff({ line, before: cart, after, restore: after.length > 0 ? undefined : () => putExtras(extras) })
   }
 
   function putBack() {
@@ -573,13 +587,10 @@ export default function POSClient() {
     setCart(prev => prev.map(i => i.cartKey === cartKey ? { ...i, qty: i.qty - 1 } : i))
   }
 
-  // the bill with its discount and customer, as after a sale
+  // the bill with its discount, customer and table, as after a sale
   function emptyBill() {
     setCart([])
-    setDiscountPreset('')
-    setDiscountOtherAmt('')
-    setDiscountOtherReason('')
-    setSelectedCustomer(null)
+    putExtras(NO_EXTRAS)
     try { localStorage.removeItem('pos_cart') } catch { /* ignore */ }
   }
 
@@ -710,6 +721,7 @@ export default function POSClient() {
     // still on the server after the lost reply: that request never arrived, so the server's copy is the bill again
     forgetHeld(unsureBefore.filter(id => rows.some(r => r.id === id)))
     setHeldLoadErr(null)
+    keepHeldList(rows)
     setHeldOrders(listed(rows))
   }, [])
 
@@ -720,26 +732,25 @@ export default function POSClient() {
   useEffect(() => { if (cart.length === 0) holdTry.current = null }, [cart])
   // refs, not state: a second tap must be dropped at once, not wait its turn and then do it again
   const holdingRef = useRef(false)
-  async function holdCart(tableName: string, customerName: string) {
+  async function holdCart() {
     if (cart.length === 0 || holdingRef.current) return
     holdingRef.current = true
-    try { await whileBillMoves(mayWrite => holdNow(tableName, customerName, mayWrite)) } finally { holdingRef.current = false }
+    try { await whileBillMoves(holdNow) } finally { holdingRef.current = false }
   }
-  async function holdNow(tableName: string, customerName: string, mayWrite: () => Promise<boolean>) {
+  async function holdNow(mayWrite: () => Promise<boolean>) {
+    const priced: HeldBill = { discount: extras.discount, customer_id: selectedCustomer?.id ?? null }
+    const bill = JSON.stringify([testMode, cart.map(i => [i.cartKey, i.qty]), priced])
+    // not when this bill was sent before: that try may have arrived, so "not held" could be wrong
+    if (!navigator.onLine && holdTry.current?.bill !== bill) { setHeldErr(msg('holdNoNet')); return }
     setHoldSaving(true)
     setHeldErr(null)
-    const extras: HeldBill = {
-      discount: discountPreset ? { preset: discountPreset, amount: discountOtherAmt, reason: discountOtherReason } : null,
-      customer_id: selectedCustomer?.id ?? null,
-    }
-    const bill = JSON.stringify([testMode, cart.map(i => [i.cartKey, i.qty]), extras])
     if (holdTry.current?.bill !== bill) holdTry.current = { bill, id: crypto.randomUUID() }
     const { error, status } = await authClient.from('held_orders').insert({
       id:            holdTry.current.id,
-      table_number:  tableName  || null,
-      customer_name: customerName || null,
+      table_number:  table.trim() || null,
+      customer_name: guestName.trim() || null,
       cart_items:    cart,
-      bill:          extras,
+      bill:          priced,
       total_lak:     finalTotal,
       note:          testMode ? HELD_PRACTICE : null,
     }).abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
@@ -770,6 +781,8 @@ export default function POSClient() {
     // practice and real bills do not change into each other by being held
     const practice = held.note === HELD_PRACTICE
     if (practice !== testMode) { setHeldErr(msg(practice ? 'heldPractice' : 'heldReal')); return false }
+    // nothing is sent, so the bill is not marked as one that may have been taken
+    if (!navigator.onLine) { setHeldErr(msg('heldNotBack', { d: msg('heldNoNet') })); return false }
     setResumingId(held.id)
     setHeldErr(null)
     const unsure = unsureHeld().some(b => b.id === held.id)
@@ -780,37 +793,39 @@ export default function POSClient() {
       const memberId = held.bill?.customer_id
       if (memberId) {
         try { member = await findCustomerById(memberId, AbortSignal.timeout(NETWORK_TIMEOUT_MS)) }
-        catch (e) { setHeldErr(msg('heldMemberErr', { d: saidOf(e) })); return false }
+        catch (e) {
+          const why = saidOf(e)
+          setHeldErr(msg('heldMemberErr', { d: 'key' in why && why.key === 'errNet' ? msg('heldNoNet') : why })); return false
+        }
         // no longer a customer: said first, and the second press takes the bill without the member's discount
         if (!member && toldNoMember.current !== held.id) { toldNoMember.current = held.id; setHeldErr(msg('heldNoMember')); return false }
       }
       if (!stillHere()) return false
+      const back: BillExtras = { discount: held.bill?.discount ?? null, member, table: held.table_number ?? '', guestName: held.customer_name ?? '' }
       rememberHeld(held)
       const { data, error, status } = await authClient.from('held_orders').delete().eq('id', held.id).select('id')
         .abortSignal(AbortSignal.timeout(NETWORK_TIMEOUT_MS))
       if (!await mayWrite()) return false // the kept copy stays
       if (error) {
         if (!unsure && !serverNotReached(status)) forgetHeld([held.id])
-        setHeldErr(msg('heldNotBack', { d: heldError(error) })); return false
+        setHeldErr(msg('heldNotBack', { d: serverNotReached(status) ? msg('heldNoNet') : heldError(error) })); return false
       }
       // the POS moved to another tab, which waits for this: the bill goes to it through the device, as every bill does.
       // Not sure who took it: the kept copy stays on the held list there
       if (!stillHere()) {
         if (!data?.length) { if (!unsure) forgetHeld([held.id]); return false }
-        try { localStorage.setItem('pos_cart', JSON.stringify(held.cart_items)); forgetHeld([held.id]) }
+        try { saveBill(held.cart_items, back); heldIsGone(held.id) }
         catch (e) { console.error('[POS] the bill that came back stays on the held list', e) }
         return false
       }
-      forgetHeld([held.id])
+      heldIsGone(held.id)
+      setHeldOrders(prev => prev.filter(b => b.id !== held.id))
       loadHeldOrders()
       // RLS refuses a delete by removing 0 rows (a viewer account), not with an error
       if (!data?.length && !unsure) { setHeldErr(msg('heldGone')); return false }
       setCart(held.cart_items)
       // also when the held bill had none: what was picked on the empty till belongs to another guest
-      setDiscountPreset(held.bill?.discount?.preset ?? '')
-      setDiscountOtherAmt(held.bill?.discount?.amount ?? '')
-      setDiscountOtherReason(held.bill?.discount?.reason ?? '')
-      setSelectedCustomer(member)
+      putExtras(back)
       if (practice && !practiceNow.current) practiceOver() // ended while waiting: ask about these items too
       // most likely taken by our own lost request, but another tablet could have: the list stays open to say so
       if (!data?.length) { setHeldErr(msg('heldUnsure')); return false }
@@ -836,7 +851,7 @@ export default function POSClient() {
     setHeldErr(null)
     const { data, error } = await authClient.from('held_orders').delete().eq('id', id).select('id')
     const unsure = unsureHeld().some(b => b.id === id)
-    if (!error) forgetHeld([id])
+    if (!error) { heldIsGone(id); setHeldOrders(prev => prev.filter(b => b.id !== id)) }
     if (error) setHeldErr(msg('heldNotDeleted', { d: heldError(error) }))
     else if (!data?.length && !unsure) setHeldErr(msg('heldNoDelete'))
     loadHeldOrders()
@@ -1044,6 +1059,7 @@ export default function POSClient() {
           activeEmployeeId={activeEmployee?.id ?? null}
           shopId={shopId}
           selectedCustomer={selectedCustomer}
+          table={table} setTable={setTable} customer={guestName} setCustomer={setGuestName}
           isTestMode={testMode}
           online={online}
           onTestModeOff={practiceOver}
@@ -1098,7 +1114,7 @@ export default function POSClient() {
         </div>
       )}
       {showHoldModal && (
-        <Look.Hold onConfirm={(t, c) => holdCart(t, c)} onClose={closeHold} saving={holdSaving} error={said(heldErr)} />
+        <Look.Hold table={table} setTable={setTable} name={guestName} setName={setGuestName} onConfirm={holdCart} onClose={closeHold} saving={holdSaving} error={said(heldErr)} />
       )}
       {showHeldModal && (
         <Look.Held

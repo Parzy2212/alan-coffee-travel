@@ -143,7 +143,8 @@ await Promise.all(['new', 'classic'].map(async look => {
   await run('there and back while the manager PIN is checked', look, async (p, u, x, until) => {
     await u.item(p).click(); await u.inBill(p).waitFor(); await u.bigDiscount(p); await u.pay(p).click(); await u.pin(p); await p.getByRole('button', { name: 'พอดี', exact: true }).click()
     const q = await u.second(); await u.elsewhere(q).waitFor(); let go; x.state.hold.pos_discount_approve = new Promise(r => { go = r }); await p.getByRole('button', { name: u.done }).click(); await until(() => x.state.rpc.some(r => r.fn === 'pos_discount_approve'))
-    await u.here(q).click(); await u.inBill(q).waitFor({ timeout: 20000 }); await u.here(p).click(); await u.inBill(p).waitFor({ timeout: 20000 }); go(); await p.waitForTimeout(1000)
+    const lessTen = page => page.getByText(look === 'new' ? /^18,000/ : 'ชำระเงิน 18,000 LAK').first() // the discount moves with the bill
+    await u.here(q).click(); await lessTen(q).waitFor({ timeout: 20000 }); await u.here(p).click(); await lessTen(p).waitFor({ timeout: 20000 }); go(); await p.waitForTimeout(1000)
     check(`${look}: the old payment is not sent, the bill is on the till`, u.bills().length === 0 && await cart(p) === 1, `${u.bills().length} sent`)
   })
   await run('Esc while the payment is being sent', look, async (p, u, x, until) => {

@@ -18,3 +18,22 @@ function save(bills: HeldOrder[]) {
 
 export const rememberHeld = (bill: HeldOrder) => save([...unsureHeld().filter(b => b.id !== bill.id), bill])
 export const forgetHeld = (ids: string[]) => save(unsureHeld().filter(b => !ids.includes(b.id)))
+
+// The list as the server last gave it, so the bills can still be read after a reload without internet.
+const LIST_KEY = 'pos_held_list'
+
+export function heldListCopy(): HeldOrder[] {
+  try { return JSON.parse(localStorage.getItem(LIST_KEY) ?? '[]') as HeldOrder[] }
+  catch (e) { console.warn('held bills: saved list not readable', e); return [] }
+}
+
+export function keepHeldList(bills: HeldOrder[]) {
+  try { localStorage.setItem(LIST_KEY, JSON.stringify(bills)) }
+  catch (e) { console.warn('held bills: list not kept on this device', e) }
+}
+
+// Off the server for certain. Not left to the next refresh: without internet the bill would still be read as held and sold twice.
+export function heldIsGone(id: string) {
+  forgetHeld([id])
+  keepHeldList(heldListCopy().filter(b => b.id !== id))
+}
