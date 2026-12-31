@@ -35,7 +35,7 @@ async function runCase(look, name, steps, opts = {}) {
       cut: async () => { await x.context.route(isDatabase, drop); await x.context.setOffline(true) },
       back: async () => { await x.context.setOffline(false); await x.context.unroute(isDatabase, drop) },
       ask: async () => {
-        if (opts.touch) await p.locator('button[aria-haspopup]').last().click()
+        if (look === 'new') await p.locator('header button[aria-haspopup]').last().click()
         await p.locator(STAFF_BUTTON).filter({ visible: true }).first().click()
         await b(w.confirm).waitFor()
       },
@@ -57,6 +57,7 @@ async function runCase(look, name, steps, opts = {}) {
         // the classic look has the strip "You're offline" over its top bar; staff close it with its own button
         if (look === 'classic') await p.getByTitle('Dismiss for this session').click()
         await b(w.cancel).click()
+        if (look === 'new') await p.keyboard.press('Escape') // the drawer behind the question
         // its price, not its name: the bill of the classic look has the English name
         const price = p.getByText('28,000'), before = await price.count()
         await p.getByText(CAKE).first().click(); await p.waitForTimeout(700)
@@ -127,6 +128,8 @@ for (const look of ['new', 'classic']) {
   // the page itself still loads here, so that what is seen is the till and not the browser's own error page
   for (const [name, go] of [['reload', p => p.reload()], ['another page and back', async p => { await p.goto(`${APP}/icons/icon-192x192.png`); await p.goBack() }]]) run(look, name, async (u, x, p) => {
     x.state.down = true; await u.ask(); await u.b(u.w.confirm).click(); await u.failed(); await u.stays(); await go(p)
+    // the new look has the name in its drawer; under a PIN screen the drawer cannot be opened
+    if (look === 'new') await p.locator('header button[aria-haspopup]').last().click({ timeout: 20000 })
     await p.locator(STAFF_BUTTON).or(u.b(u.w.pin)).filter({ visible: true }).first().waitFor({ timeout: 20000 }); await p.waitForTimeout(500)
     ok(`${name}: the person is still at work`, !await u.pin())
   })

@@ -33,7 +33,7 @@ async function run(browser, look, flow, size) {
       const body = fn === 'cash_session_state' ? { session: flow.session, carried_over: 500000, cash_since_count: 0, carried_from: null, movements: [], sales: { bills: 1, by_method: { cash: { bills: 1 } }, total: 50000 }, result: flow.session === COUNTED ? RESULT : null } : { ok: true }
       return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(body) })
     })
-    if (size.width < 600 && look === 'new') await p.getByRole('button', { name: 'ฝึกขาย / แจ้งปัญหา' }).click()
+    if (look === 'new') await p.getByRole('button', { name: 'เพิ่มเติม' }).click()
     await p.getByRole('button', { name: 'เปิด/ปิดกะ' }).first().click()
     const box = p.getByRole('dialog'), pad = async keys => { for (const n of keys) await box.locator('button', { hasText: new RegExp(`^${n}$`) }).click() }
     const press = name => box.getByRole('button', { name }).last().click()

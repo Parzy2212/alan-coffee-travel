@@ -81,22 +81,23 @@ async function pc() {
   await p.keyboard.press('Escape')
   // popups the POS shortcuts do not know: keys must not sell behind them, focus stays inside and comes back
   await p.keyboard.press('3'); const bill = () => p.locator('aside').innerText(), one = await bill()
-  for (const [name, open] of [['menu', () => b(p, 'ฝึกขาย / แจ้งปัญหา').click()], ['leave', () => p.locator('header button', { hasText: 'พนักงานขาย' }).click()]]) {
+  for (const [name, open] of [['menu', () => b(p, 'เพิ่มเติม').click()], ['leave', async () => { await b(p, 'เพิ่มเติม').click(); await p.getByRole('dialog').getByRole('button', { name: /พนักงานขาย/ }).click() }]]) {
     await open(); check(`${name}: focus is inside`, await p.evaluate(() => !!document.activeElement.closest('[role=dialog]')))
     for (const k of ['Space', '3', 'Control+p', '@']) await p.keyboard.press(k)
     for (let i = 0; i < 14; i++) await p.keyboard.press('Tab'); check(`${name}: Tab stays inside`, await p.evaluate(() => !!document.activeElement.closest('[role=dialog]')))
-    check(`${name}: no shortcut runs behind it`, await bill() === one && await p.getByRole('dialog').count() === 1)
+    check(`${name}: no shortcut runs behind it`, await bill() === one && await p.getByRole('dialog').count() === (name === 'leave' ? 2 : 1))
+    if (name === 'leave') { await p.keyboard.press('Escape'); check('leave: Esc closes the question first, the drawer stays', await p.getByRole('dialog').count() === 1) }
     await p.keyboard.press('Escape'); check(`${name}: Esc closes it, focus goes back`, !await p.getByRole('dialog').count() && await p.evaluate(() => !!document.activeElement.closest('header')))
   }
-  await b(p, 'ฝึกขาย / แจ้งปัญหา').click(); await p.keyboard.press('Tab'); await p.keyboard.press('Space'); check('menu: Space presses the button, not payment', await p.getByRole('dialog').count() === 1); await p.keyboard.press('Escape')
+  await b(p, 'เพิ่มเติม').click(); await p.keyboard.press('Tab'); await p.keyboard.press('Space'); check('menu: Space presses the button (close), not payment', await p.getByRole('dialog').count() === 0)
   await b(p, 'ล้างบิล').click(); await b(p, 'ยืนยัน').click()
   // more menu
-  const more = async name => { await b(p, 'ฝึกขาย / แจ้งปัญหา').click(); if (name) await p.getByRole('dialog').getByRole('button', { name }).click() }
+  const more = async name => { await b(p, 'เพิ่มเติม').click(); if (name) await p.getByRole('dialog').getByRole('button', { name }).click() }
   await more(); await look(x, 'pc-13-more'); await p.keyboard.press('Escape'); check('Esc closes the menu', !await p.getByRole('dialog').count())
-  await more('เมนูหลัก'); check('main menu (owner)', await p.getByRole('dialog', { name: 'เมนูหลัก' }).isVisible()); await look(x, 'pc-13-mainmenu', { shot: false }); await p.keyboard.press('3'); await p.keyboard.press('Escape'); check('main menu: Esc closes it', !await p.getByRole('dialog').count())
+  await more(); check('back office (owner)', await p.getByRole('dialog').getByRole('link', { name: 'ดูรายได้ / หลังร้าน' }).getAttribute('href') === '/cafe'); await p.keyboard.press('Escape')
   await more('เปิดโหมดทดสอบ'); await p.locator('input[type=password]').fill('1234'); await p.keyboard.press('Enter'); await p.getByText('ห้ามรับเงินจริง').waitFor(); check('test mode on', true); await look(x, 'pc-14-testmode', { shot: false })
   await more('ปิดโหมดทดสอบ'); await p.getByText('ห้ามรับเงินจริง').waitFor({ state: 'detached' }); check('test mode off', true)
-  await b(p, 'นับเงิน เปิด/ปิดกะ').click(); await p.waitForTimeout(400); check('shift window', state.rpc.some(r => r.fn === 'cash_session_state')); await look(x, 'pc-15-shift', { shot: false }); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor()
+  await more('นับเงิน เปิด/ปิดกะ'); await p.waitForTimeout(400); check('shift window', state.rpc.some(r => r.fn === 'cash_session_state')); await look(x, 'pc-15-shift', { shot: false }); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor()
   await p.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = async () => { window.__asked = 1 }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e) })
   await more('ติดตั้งแอป'); await look(x, 'pc-16-install'); await p.keyboard.press('3'); await b(p, 'ติดตั้งในเครื่องนี้').click(); check('install app', await p.evaluate(() => window.__asked === 1))
   await p.getByText('ติดตั้งแล้ว').waitFor(); await p.keyboard.press('Escape'); check('install window: Esc closes it and no key went to the bill behind it', !await p.getByRole('dialog').count() && await p.locator('main button', { hasText: 'อเมริกาโน่' }).first().isVisible())
@@ -105,9 +106,9 @@ async function pc() {
   check('switch to classic keeps the bill', await p.locator('button', { hasText: 'ชำระเงิน 28,000 LAK' }).isVisible()); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor(); check('choice is remembered', await p.locator('button', { hasText: 'ชำระเงิน 28,000 LAK' }).isVisible())
   // clock out
   await p.evaluate(() => localStorage.setItem('pos_look', 'new')); await p.reload(); await p.getByText('ครัวซองต์').first().waitFor()
-  await p.locator('header button', { hasText: 'พนักงานขาย' }).click(); await look(x, 'pc-15-leave', { shot: false }); await b(p, 'ยืนยัน').click(); await b(p, 'ลืม PIN?').waitFor(); check('clock out shows the PIN pad', state.rpc.some(r => r.fn === 'pos_shift_end'))
+  await more(/พนักงานขาย/); await look(x, 'pc-15-leave', { shot: false }); await b(p, 'ยืนยัน').click(); await b(p, 'ลืม PIN?').waitFor(); check('clock out shows the PIN pad', state.rpc.some(r => r.fn === 'pos_shift_end'))
   for (const k of '9999') await p.keyboard.press(k); await p.getByText('PIN ไม่ถูกต้อง').waitFor(); await p.waitForTimeout(1000); await look(x, 'pc-16-pin')
-  await b(p, 'ลืม PIN?').click(); await b(p, 'เข้าใจแล้ว').click(); for (const k of '1234') await b(p, k).click(); await b(p, 'ลืม PIN?').waitFor({ state: 'detached' }); await p.getByText('สวัสดี พนักงานขาย').waitFor({ state: 'detached' }); check('PIN clocks in', await p.locator('header button', { hasText: 'พนักงานขาย' }).isVisible())
+  await b(p, 'ลืม PIN?').click(); await b(p, 'เข้าใจแล้ว').click(); for (const k of '1234') await b(p, k).click(); await b(p, 'ลืม PIN?').waitFor({ state: 'detached' }); await p.getByText('สวัสดี พนักงานขาย').waitFor({ state: 'detached' }); await more(); check('PIN clocks in', await p.getByRole('dialog').getByRole('button', { name: /พนักงานขาย/ }).isVisible()); await p.keyboard.press('Escape')
   // menu cannot load: message, retry, sells from the saved copy
   state.down = true; await p.reload(); await p.getByText(/โหลดเมนูจากระบบไม่ได้/).waitFor({ timeout: 16000 /* the database client asks again for 7 s first */ }); check('menu problem shown, saved menu used', await p.getByText('ครัวซองต์').first().isVisible()); state.down = false; await b(p, 'ลองใหม่').first().click(); await p.getByText(/โหลดเมนูจากระบบไม่ได้/).waitFor({ state: 'detached' }); check('retry loads the menu', true)
   check('pc: no page errors', !x.errors.length && !state.unknown.length, [...x.errors, ...state.unknown].join())
@@ -159,12 +160,12 @@ async function phone() {
   await p.locator('button', { hasText: 'รับเงิน 53,000' }).click(); await b(p, '100,000').click(); await look(x, 'phone-4-cash'); await b(p, 'QR โค้ด').click(); await p.getByText('02000000').waitFor(); await look(x, 'phone-5-qr', { shot: false })
   await b(p, 'เงินสด').click(); await p.locator('button', { hasText: 'ทอน 47,000' }).click(); await b(p, 'บิลใหม่').waitFor(); await look(x, 'phone-6-done', { shot: false }); await b(p, 'บิลใหม่').click(); check('phone sale', state.orders.length === 1)
   await p.locator('header button', { hasText: 'คิว' }).click(); await look(x, 'phone-7-drawer', { shot: false }); await b(p, 'ปิด').click(); await p.waitForTimeout(600) // the menu button lies under this one: sooner is a double tap and is ignored
-  await b(p, 'ฝึกขาย / แจ้งปัญหา').click(); await look(x, 'phone-8-more', { shot: false }); check('phone: held bills and shift are in the menu', await p.getByRole('dialog').getByRole('button', { name: /บิลที่พัก/ }).isVisible() && await p.getByRole('dialog').getByRole('button', { name: 'เปิด/ปิดกะ' }).isVisible())
+  await b(p, 'เพิ่มเติม').click(); await look(x, 'phone-8-more', { shot: false }); check('phone: held bills and shift are in the menu', await p.getByRole('dialog').getByRole('button', { name: /บิลที่พัก/ }).isVisible() && await p.getByRole('dialog').getByRole('button', { name: 'เปิด/ปิดกะ' }).isVisible())
   check('phone: no page errors', !x.errors.length, x.errors.join())
 }
 async function langs(lang) {
   const x = await open({ size: PC, lang, role: 'cashier' }), { page: p } = x
-  const words = { en: ['Butter Croissant', 'Black Tea', 'Add to bill', 'Take payment', 'QR', 'Exact', 'Cash', 'New bill', 'Queue / receipts', 'Practise / report', 'Close', 'Main menu'], lo: ['ຄົວຊອງ', 'ຊາດຳເຢັນ', 'ເພີ່ມໃສ່ບິນ', 'ຮັບເງິນ', 'QR', 'ພໍດີ', 'ເງິນສົດ', 'ບິນໃໝ່', 'ຄິວ / ໃບບິນ', 'ຝຶກຂາຍ / ແຈ້ງບັນຫາ', 'ປິດ', 'ເມນູຫຼັກ'] }[lang]
+  const words = { en: ['Butter Croissant', 'Black Tea', 'Add to bill', 'Take payment', 'QR', 'Exact', 'Cash', 'New bill', 'Queue / receipts', 'More', 'Close', 'Main menu'], lo: ['ຄົວຊອງ', 'ຊາດຳເຢັນ', 'ເພີ່ມໃສ່ບິນ', 'ຮັບເງິນ', 'QR', 'ພໍດີ', 'ເງິນສົດ', 'ບິນໃໝ່', 'ຄິວ / ໃບບິນ', 'ເພີ່ມເຕີມ', 'ປິດ', 'ເມນູຫຼັກ'] }[lang]
   await p.evaluate(() => { const e = JSON.parse(localStorage.getItem('alan_active_employee')); localStorage.setItem('alan_active_employee', JSON.stringify({ ...e, name: 'Noi' })) }); await p.reload(); await p.getByText(words[0]).first().waitFor()
   await p.locator('main button', { hasText: words[1] }).first().click(); await look(x, `${lang}-options`, { lang, shot: false }); await p.locator('button', { hasText: words[2] }).click(); await look(x, `${lang}-sell`, { lang })
   await p.locator('aside').getByRole('button', { name: words[3], exact: true }).click(); await b(p, words[4]).click(); await look(x, `${lang}-qr`, { lang, shot: false }); await b(p, words[6]).click(); await b(p, words[5]).click(); await look(x, `${lang}-cash`, { lang })
@@ -180,7 +181,7 @@ async function classicShots() {
     await p.keyboard.press('Space'); if (SHOTS) await p.screenshot({ path: `${SHOTS}/classic-${name}-2-cash.png` }); await x.context.close()
   }
   const x = await openPos(browser, APP, { look: 'classic', storage: { pos_look: '' } }); check('a device that never chose gets the new look', await x.page.locator('aside').isVisible() && !await x.page.getByText('Cafe OS').count())
-  await x.page.evaluate(() => localStorage.removeItem('pos_look')); await x.page.getByRole('button', { name: 'ฝึกขาย / แจ้งปัญหา', exact: true }).click(); await x.page.getByRole('dialog').getByRole('button', { name: 'ตั้งค่าเครื่องนี้' }).click(); await x.page.getByRole('button', { name: '58 mm' }).click(); await x.page.getByRole('button', { name: 'บันทึก' }).click()
+  await x.page.evaluate(() => localStorage.removeItem('pos_look')); await x.page.getByRole('button', { name: 'เพิ่มเติม', exact: true }).click(); await x.page.getByRole('dialog').getByRole('button', { name: 'ตั้งค่าเครื่องนี้' }).click(); await x.page.getByRole('button', { name: '58 mm' }).click(); await x.page.getByRole('button', { name: 'บันทึก' }).click()
   check('saving other settings does not choose a look', await x.page.evaluate(() => localStorage.getItem('pos_look') === null && localStorage.getItem('pos_paper_width') === '58')); await x.context.close()
 }
 await Promise.all([['pc', pc], ['notes', notes], ['own QR', ownQr], ['phone', phone], ['en', () => langs('en')], ['lo', () => langs('lo')], ['classic', classicShots]].map(([n, f]) => f().catch(e => check(`${n} finished`, false, String(e.stack).slice(0, 700)))))

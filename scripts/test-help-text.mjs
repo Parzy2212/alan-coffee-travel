@@ -22,7 +22,7 @@ for (const id of Object.keys(HELP)) if (!used.has(id)) problems.push(`text ${id}
 // a text that says "press X" helps nobody when the button is called something else, so the names must be the same words
 const words = readFileSync('lib/pos-i18n.ts', 'utf8'), ORDER = ['en', 'th', 'lo']
 const label = key => words.match(new RegExp(`^  ${key}:\\s+\\['([^']+)', '([^']+)', '([^']+)'\\]`, 'm'))?.slice(1)
-const BUTTONS = { queue: 'queueShort', heldBills: 'heldBills', shift: 'shift', holdBill: 'holdBill' }
+const BUTTONS = { queue: 'queueShort', heldBills: 'heldBills', more: 'more', holdBill: 'holdBill' }
 for (const [id, key] of Object.entries(BUTTONS)) ORDER.forEach((l, i) => {
   if (label(key)?.[i] !== HELP[id][l].name) problems.push(`${id}.${l}: the text says "${HELP[id][l].name}", the button says "${label(key)?.[i]}"`)
 })

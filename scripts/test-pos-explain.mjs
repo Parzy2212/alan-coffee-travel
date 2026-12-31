@@ -24,7 +24,9 @@ async function run(label, { size, touch, lang = 'th', prepare, least }) {
     })),
   })
   await p.evaluate(() => document.activeElement?.blur()); await p.waitForTimeout(600)
+  // a window over the page has a button of its own; without one it is in the drawer
   const sw = p.getByRole('button', { name: NAME[lang] }).locator('visible=true').last()
+  if (!await sw.count()) await p.locator('header button[aria-haspopup]').last().click()
   await (touch ? sw.tap() : sw.click())
   const before = await snapshot(), changed = [], silent = []
   const compare = async what => { const now = await snapshot(); if (now !== before) changed.push(what) }
@@ -88,7 +90,7 @@ async function newDay() {
   // clocked in yesterday, but the server does not answer yet, so the shift may go on
   const yesterday = new Date(Date.now() - 864e5).toISOString()
   const x = await openPos(browser, APP, { look: 'new', size: PC, clockedInAt: yesterday, noShifts: true }), { page: p, state } = x
-  await p.locator('header').getByRole('button', { name: NAME.th }).click()
+  await p.locator('header button[aria-haspopup]').last().click(); await p.locator('header').getByRole('button', { name: NAME.th }).click()
   state.noShifts = false
   await p.getByRole('button', { name: 'ลืม PIN?' }).waitFor({ timeout: 75000 })
   check('new day: explain mode ends when the PIN pad comes up', !await p.locator('[class*=helpBar]').count())
@@ -132,7 +134,7 @@ async function doubleTap(label, size, spot, touch = false) {
 // somebody who meets a broken screen looks here first: the strip leads to the report, on every screen size without spilling
 async function toReport(label, size, lang) {
   const x = await openPos(browser, APP, { look: 'new', size, lang }), { page: p, state } = x
-  await p.locator('header button[aria-pressed]').click(); const bar = p.locator('[class*=helpBar]'); await bar.waitFor()
+  await p.locator('header button[aria-haspopup]').last().click(); await p.getByRole('button', { name: NAME[lang] }).click(); const bar = p.locator('[class*=helpBar]'); await bar.waitFor()
   check(`${label}: the strip holds its words`, await bar.evaluate(e => { const r = e.getBoundingClientRect(); return e.scrollWidth <= e.clientWidth && [...e.children].every(c => { const b = c.getBoundingClientRect(); return !b.width || (b.top >= r.top && b.bottom <= r.bottom && b.right <= r.right) }) }))
   await bar.getByRole('button').first().click(); await p.getByRole('dialog').waitFor()
   check(`${label}: opens the report and leaves explain mode, nothing sent`, await bar.count() === 0 && !state.rpc.some(r => /report/.test(r.fn)))

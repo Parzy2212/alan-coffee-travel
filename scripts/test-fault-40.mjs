@@ -10,9 +10,9 @@ const PHONE = { width: 360, height: 740 }
 let bad = 0
 const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : String(extra).slice(0, 400)); if (!ok) bad++ }
 const W = {
-  th: { shift: 'เปิด/ปิดกะ', more: 'ฝึกขาย / แจ้งปัญหา', go: /^(ต่อไป|เริ่มกะ)/, waiting: 'เครื่องนี้ยังมีบิลที่ไม่เข้าระบบ', sent: 'ส่งบิลที่ค้างเสร็จแล้ว', some: 'บิลที่ค้างเข้าระบบแล้วบางใบ', refused: 'บิลที่ระบบไม่รับ', unread: 'เครื่องนี้ตรวจไม่ได้ว่ามีบิล' },
-  lo: { shift: 'ເປີດ/ປິດກະ', more: 'ຝຶກຂາຍ / ແຈ້ງບັນຫາ', go: /^(ຕໍ່ໄປ|ເລີ່ມກະ)/, waiting: 'ເຄື່ອງນີ້ຍັງມີບິນທີ່ບໍ່ເຂົ້າລະບົບ', sent: 'ສົ່ງບິນທີ່ຄ້າງແລ້ວ', some: 'ບິນທີ່ຄ້າງເຂົ້າລະບົບແລ້ວບາງໃບ', refused: 'ບິນທີ່ລະບົບບໍ່ຮັບ' },
-  en: { shift: 'Open/close shift', more: 'Practise / report', go: /^(Next|Start)/i, waiting: 'on this device are not in the system yet', sent: 'waiting bills have been sent', some: 'Some of the waiting bills got in', refused: 'the system refused' },
+  th: { shift: 'เปิด/ปิดกะ', more: 'เพิ่มเติม', go: /^(ต่อไป|เริ่มกะ)/, waiting: 'เครื่องนี้ยังมีบิลที่ไม่เข้าระบบ', sent: 'ส่งบิลที่ค้างเสร็จแล้ว', some: 'บิลที่ค้างเข้าระบบแล้วบางใบ', refused: 'บิลที่ระบบไม่รับ', unread: 'เครื่องนี้ตรวจไม่ได้ว่ามีบิล' },
+  lo: { shift: 'ເປີດ/ປິດກະ', more: 'ເພີ່ມເຕີມ', go: /^(ຕໍ່ໄປ|ເລີ່ມກະ)/, waiting: 'ເຄື່ອງນີ້ຍັງມີບິນທີ່ບໍ່ເຂົ້າລະບົບ', sent: 'ສົ່ງບິນທີ່ຄ້າງແລ້ວ', some: 'ບິນທີ່ຄ້າງເຂົ້າລະບົບແລ້ວບາງໃບ', refused: 'ບິນທີ່ລະບົບບໍ່ຮັບ' },
+  en: { shift: 'Open/close shift', more: 'More', go: /^(Next|Start)/i, waiting: 'on this device are not in the system yet', sent: 'waiting bills have been sent', some: 'Some of the waiting bills got in', refused: 'the system refused' },
 }
 const OPEN = { id: 's1', status: 'open', opened_at: '2026-01-02T01:00:00Z', opened_by: 'Noi', opening_cash: 500000, carried_over: 500000, opening_reason: null, counted_at: null, counted_by: null }
 let made = 0
@@ -76,7 +76,7 @@ async function till(browser, { look = 'new', lang = 'th', size, bills = [], sess
   t.sees = (text, ms = 2500) => box.getByText(text).first().waitFor({ timeout: ms }).then(() => true, () => false)
   t.soft = job => job.then(() => true, () => false)
   t.window = async () => {
-    if (size && look === 'new') await p.getByRole('button', { name: w.more }).click()
+    if (look === 'new') await p.getByRole('button', { name: w.more }).click()
     await p.getByRole('button', { name: w.shift }).first().click()
   }
   t.go = (how = 'click') => t.soft(box.getByRole('button', { name: w.go }).last()[how]({ timeout: 2500 }))

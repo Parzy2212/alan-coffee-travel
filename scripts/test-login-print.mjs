@@ -84,7 +84,7 @@ async function posRun(look, label, storage, on) {
   await page.goto(APP + '/pos'); await page.getByText('ลืม PIN').first().waitFor({ timeout: 20000 })
   // on-screen keys: typing the PIN on a keyboard also triggers the menu's number shortcuts behind the pad
   await digits(page, '1357')
-  await page.getByRole('button', { name: 'เปิด/ปิดกะ' }).waitFor()
+  await page.getByRole('button', { name: look === 'new' ? 'เพิ่มเติม' : 'เปิด/ปิดกะ' }).waitFor()
   await page.getByRole('button', { name: /Americano/ }).click()
   await page.getByRole('button', { name: /เย็น$/ }).click()
   await page.getByRole('button', { name: L.add }).click()
@@ -98,6 +98,7 @@ async function posRun(look, label, storage, on) {
   const again = page.getByRole('button', { name: L.again })
   if (await again.count()) await again.click()
   await again.waitFor({ state: 'detached' })
+  if (look === 'new') await page.getByRole('button', { name: 'เพิ่มเติม' }).click()
   await page.getByRole('button', { name: 'เปิด/ปิดกะ' }).click()
   await page.getByRole('button', { name: 'นับเงินปิดกะ' }).click()
   const st = await rpcAs(CASHIER, 'cash_session_state', { p_shop_id: SHOP })

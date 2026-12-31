@@ -16,7 +16,7 @@ const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name
 const DEPOSIT = 'ฝากธนาคาร / เจ้าของเก็บ', MANAGER = '2222'
 // width of the till screens: SIZE=390 for a phone
 const SIZE = process.env.SIZE === '390' ? { width: 390, height: 844 } : undefined
-const MORE = { th: 'ฝึกขาย / แจ้งปัญหา', lo: 'ຝຶກຂາຍ / ແຈ້ງບັນຫາ', en: 'Practise / report' }
+const MORE = { th: 'เพิ่มเติม', lo: 'ເພີ່ມເຕີມ', en: 'More' }
 const COUNTED = { counted_at: '2026-01-01T10:00:00Z', counted_by: 'Noi' }
 const W = {
   th: { shift: 'เปิด/ปิดกะ', pin: 'PIN ของคุณ', start: 'เริ่มกะ', again: 'มีบิลเงินสดเข้ามาใหม่ ยอดเปลี่ยนแล้ว นับเงินในลิ้นชักอีกครั้ง', pin4: 'ใส่ PIN 4 หลัก' },
@@ -67,8 +67,8 @@ async function drawer(browser, look, lang, session) {
     return refuse('REASON_REQUIRED')
   })
   const p = x.page, box = p.getByRole('dialog')
-  // on a phone the new look keeps the drawer in the menu
-  if (SIZE && look === 'new') await p.getByRole('button', { name: MORE[lang] }).click()
+  // the new look keeps it behind ☰
+  if (look === 'new') await p.getByRole('button', { name: MORE[lang] }).click()
   await p.getByRole('button', { name: W[lang].shift }).first().click()
   const pad = async digits => { for (const n of digits) await box.locator('button', { hasText: n === '⌫' ? /^(⌫|ลบ)$/ : new RegExp(`^${n}$`) }).click() }
   return { x, p, box, d, calls, pad }
@@ -317,7 +317,7 @@ async function report(browser) {
 // Escape and the Back button close the drawer window as its close button does: not while it is saving
 async function closingKeys(browser, look) {
   const { x, p, box, d, pad } = await drawer(browser, look, 'th', null)
-  const reopen = async () => { await p.getByRole('button', { name: W.th.shift }).first().click(); await box.getByText('500,000').first().waitFor() }
+  const reopen = async () => { if (look === 'new') await p.getByRole('button', { name: MORE.th }).click(); await p.getByRole('button', { name: W.th.shift }).first().click(); await box.getByText('500,000').first().waitFor() }
   const gone = () => box.waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false)
   await box.getByText('500,000').first().waitFor()
   await p.keyboard.press('Escape')

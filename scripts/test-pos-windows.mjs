@@ -45,6 +45,7 @@ async function drawerRun(look) {
   const pad = async digits => { for (const d of digits) await p.getByRole('dialog').locator('button', { hasText: new RegExp(`^${d}$`) }).click() }
   const boxIs = async name => { await p.getByRole('dialog').getByRole('button', { name: /^ต่อไป/ }).click(); await p.getByRole('dialog').getByText(name, { exact: true }).waitFor() }
   const press = name => p.getByRole('dialog').getByRole('button', { name }).click()
+  if (look === 'new') await b(p, 'เพิ่มเติม').click()
   await p.locator('header button', { hasText: 'เปิด/ปิดกะ' }).click()
   await p.getByRole('dialog').getByText('100,000').first().waitFor()
   await boxIs('PIN ของคุณ'); await pad('1111'); await press('เริ่มกะ');
@@ -74,9 +75,9 @@ async function look(x, name, lang) {
 }
 
 const WORDS = {
-  th: { shift: 'นับเงิน เปิด/ปิดกะ', customer: 'ลูกค้า', add: 'เพิ่มลูกค้าใหม่', find: 'ค้นหา', phone: 'เบอร์โทรลูกค้า', close: 'ปิด', more: 'ฝึกขาย / แจ้งปัญหา', test: 'เปิดโหมดทดสอบ', keys: /ปุ่มลัด/, item: 'ครัวซองต์', stuck: /ยังไม่เข้าระบบ/, soldAgain: 'ขายใหม่แล้ว ลบบิลค้างนี้' },
-  lo: { shift: 'ນັບເງິນ ເປີດ/ປິດກະ', customer: 'ລູກຄ້າ', add: 'ເພີ່ມລູກຄ້າໃໝ່', find: 'ຄົ້ນຫາ', phone: 'ເບີໂທລູກຄ້າ', close: 'ປິດ', more: 'ຝຶກຂາຍ / ແຈ້ງບັນຫາ', test: 'ເປີດໂໝດທົດສອບ', keys: /ປຸ່ມລັດ/, item: 'ຄົວຊອງ', stuck: /ຍັງບໍ່ເຂົ້າລະບົບ/, soldAgain: 'ຂາຍໃໝ່ແລ້ວ ລຶບບິນນີ້' },
-  en: { shift: 'Count cash, open/close shift', customer: 'Customer', add: 'Add a new customer', find: 'Search', phone: 'Customer phone number', close: 'Close', more: 'Practise / report', test: 'Turn on test mode', keys: /Keyboard shortcuts/, item: 'Butter Croissant', stuck: /not in the system/, soldAgain: 'Sold again, remove' },
+  th: { shift: 'นับเงิน เปิด/ปิดกะ', customer: 'ลูกค้า', add: 'เพิ่มลูกค้าใหม่', find: 'ค้นหา', phone: 'เบอร์โทรลูกค้า', close: 'ปิด', more: 'เพิ่มเติม', test: 'เปิดโหมดทดสอบ', keys: /ปุ่มลัด/, item: 'ครัวซองต์', stuck: /ยังไม่เข้าระบบ/, soldAgain: 'ขายใหม่แล้ว ลบบิลค้างนี้' },
+  lo: { shift: 'ນັບເງິນ ເປີດ/ປິດກະ', customer: 'ລູກຄ້າ', add: 'ເພີ່ມລູກຄ້າໃໝ່', find: 'ຄົ້ນຫາ', phone: 'ເບີໂທລູກຄ້າ', close: 'ປິດ', more: 'ເພີ່ມເຕີມ', test: 'ເປີດໂໝດທົດສອບ', keys: /ປຸ່ມລັດ/, item: 'ຄົວຊອງ', stuck: /ຍັງບໍ່ເຂົ້າລະບົບ/, soldAgain: 'ຂາຍໃໝ່ແລ້ວ ລຶບບິນນີ້' },
+  en: { shift: 'Count cash, open/close shift', customer: 'Customer', add: 'Add a new customer', find: 'Search', phone: 'Customer phone number', close: 'Close', more: 'More', test: 'Turn on test mode', keys: /Keyboard shortcuts/, item: 'Butter Croissant', stuck: /not in the system/, soldAgain: 'Sold again, remove' },
 }
 
 async function windows(lang, size) {
@@ -88,7 +89,7 @@ async function windows(lang, size) {
     window.__stores = [...db.objectStoreNames]; db.close(); return shop
   }, SHOP).catch(() => {})
   const more = async name => { await b(p, w.more).click(); await p.getByRole('dialog').getByRole('button', { name }).click() }
-  if (phone) await more(w.shift); else await b(p, w.shift).click()
+  await more(w.shift)
   await p.getByRole('dialog').getByText('100,000').first().waitFor(); await look(x, `${tag}-drawer`, lang)
   await p.keyboard.press('Escape'); check(`${tag}: Esc closes the drawer`, !await p.getByRole('dialog').filter({ hasText: '100,000' }).count())
   if (phone) await p.keyboard.press('Escape')

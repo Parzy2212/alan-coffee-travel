@@ -48,7 +48,6 @@ import { InstallApp } from '@/components/pos/look/InstallApp'
 import { useRunsAsApp } from '@/lib/install-app'
 import { ExplainMode, ExplainSwitch, explained } from '@/components/pos/look/ExplainMode'
 import { TopBar } from '@/components/pos/look/TopBar'
-import { NewAppMenu } from '@/components/pos/look/NewAppMenu'
 import { NewPrintFallback, NewTestBanner } from '@/components/pos/look/Strips'
 import { MenuPanel } from '@/components/pos/look/MenuPanel'
 import { BillPanel } from '@/components/pos/look/BillPanel'
@@ -1138,7 +1137,7 @@ export default function POSClient() {
         onVoided={() => { fetchTodayQueue(); loadTodayOrders() }}
         onReprint={reprintOrder}
       />
-      {showAppMenu && canOpenAppMenu && (isNew ? <NewAppMenu onClose={closeAppMenu} /> : (
+      {showAppMenu && canOpenAppMenu && !isNew && (
         <div onClick={closeAppMenu} style={{ position: 'fixed', inset: 0, zIndex: 400, backgroundColor: 'rgba(0,0,0,0.6)' }}>
           <div role="dialog" aria-modal="true" aria-label="เมนูหลัก" onClick={e => e.stopPropagation()} style={{
             position: 'absolute', top: 0, bottom: 0, left: 0, width: 260, maxWidth: '85vw',
@@ -1151,7 +1150,7 @@ export default function POSClient() {
             <AppNav />
           </div>
         </div>
-      ))}
+      )}
 
       {/* ── Order success celebration ── */}
       {showOrderSuccess && successData && (
@@ -1176,14 +1175,15 @@ export default function POSClient() {
 
       {/* ── TOP BAR */}
       {isNew ? (
-        <TopBar searchInputRef={searchInputRef} searchQuery={searchQuery} setSearchQuery={setSearchQuery}
+        // the next person starts with a closed drawer, however the last one left (clock-out, new day)
+        <TopBar key={activeEmployee?.id ?? 'nobody'} searchInputRef={searchInputRef} searchQuery={searchQuery} setSearchQuery={setSearchQuery}
           queueCount={queueEntries.length} todayCount={todayCount} heldCount={heldOrders.length}
           onQueue={() => setShowDrawer(true)} onHeld={() => setShowHeldModal(true)} onShift={() => setShowShiftClose(true)}
           employee={activeEmployee} onClockOut={clockOut} testMode={testMode} onTestMode={toggleTestMode}
           onSettings={() => setShowSettings(true)} onShortcuts={() => setShowShortcuts(true)} onReport={() => setShowReport(true)}
           onInstall={runsAsApp ? null : () => setShowInstall(true)}
-          onAppMenu={canOpenAppMenu ? () => setShowAppMenu(true) : null} moreBtnRef={appMenuBtnRef}
-          explaining={explaining} onExplain={() => setExplainOn(v => !v)} />
+          canOpenBackOffice={canOpenAppMenu}
+          onExplain={() => setExplainOn(v => !v)} />
       ) : (
       <header style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',

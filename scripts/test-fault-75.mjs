@@ -34,7 +34,7 @@ const LOOKS = {
     pay: p => p.getByRole('button', { name: 'รับเงิน', exact: true }).first(), done: /^รับเงินแล้ว/, again: 'บิลใหม่',
     item: p => p.locator('main button', { hasText: 'ครัวซองต์' }).first(), inBill: p => p.locator('aside').getByText('ครัวซองต์'),
     hold: async p => { await p.locator('aside').getByRole('button', { name: 'พักบิลนี้ไว้', exact: true }).click(); const d = p.getByRole('dialog', { name: 'พักบิลนี้ไว้' }); await d.getByLabel('ชื่อลูกค้า').fill('Table 4'); await d.getByRole('button', { name: 'พักบิลนี้ไว้', exact: true }).click() },
-    list: async p => { if (p.viewportSize().width < 500) await p.getByRole('button', { name: 'ฝึกขาย / แจ้งปัญหา' }).click(); await p.getByRole('button', { name: /^เรียกบิลที่พักไว้/ }).click() },
+    list: async p => { if (p.viewportSize().width < 500) await p.getByRole('button', { name: 'เพิ่มเติม' }).click(); await p.getByRole('button', { name: /^เรียกบิลที่พักไว้/ }).click() },
   },
   classic: {
     pay: p => p.locator('button', { hasText: /ชำระเงิน/ }).first(), done: /^ยืนยันชำระ/, again: 'ทำออเดอร์ใหม่',

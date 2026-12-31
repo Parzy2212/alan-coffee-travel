@@ -45,11 +45,25 @@ for (const [width, height] of [[1920, 1080], [1366, 768], [1300, 800], [1280, 80
 // Many look for a paid bill among the held ones: that window must lead to it, and the page that opens has the name of its button
 for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
   const x = await openPos(browser, APP, { look: 'new', size }), p = x.page, b = name => p.getByRole('button', { name, exact: true })
-  if (size.width < 700) await b('ฝึกขาย / แจ้งปัญหา').click()
+  if (size.width < 700) await b('เพิ่มเติม').click()
   await p.getByRole('button', { name: /^เรียกบิลที่พักไว้/ }).last().click()
   await p.getByRole('dialog', { name: /^เรียกบิลที่พักไว้/ }).getByRole('button', { name: 'บิลที่จ่ายเงินแล้ว: พิมพ์ซ้ำหรือยกเลิก' }).dblclick() // the second tap must not press what the drawer brings there
   await p.getByRole('dialog', { name: 'คิว / ใบเสร็จ' }).waitFor(); await p.waitForTimeout(600)
   check(`${size.width}: from the held bills to the paid ones, one window at a time`, await p.getByRole('dialog').count() === 1)
+  await x.context.close()
+}
+// what is pressed all day is on the bar; the rest, and above all clocking out, is behind ☰. Only a manager or an owner is led to the income
+for (const role of ['cashier', 'manager', 'owner']) for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+  const x = await openPos(browser, APP, { look: 'new', size, role }), p = x.page, box = p.getByRole('dialog', { name: 'เพิ่มเติม' })
+  const bar = (await p.locator('header button').allInnerTexts()).join(' '), tag = `${role} ${size.width}`
+  check(`${tag}: no clock-out, shift or practice on the bar`, !/พนักงานขาย|ลงเวลา|กะ|ฝึก|ปัญหา/.test(bar), bar)
+  await p.getByRole('button', { name: 'เพิ่มเติม' }).click(); await box.waitFor()
+  const income = box.getByRole('link', { name: 'ดูรายได้ / หลังร้าน' })
+  check(`${tag}: ${role === 'cashier' ? 'no way' : 'a way'} to the income`, await income.count() === (role === 'cashier' ? 0 : 1))
+  check(`${tag}: clock-out is the last button`, /พนักงานขาย/.test(await box.getByRole('button').last().innerText()))
+  const a = await p.evaluate(audit); check(`${tag}: names inside, 44px`, !a.spill.length && !a.small.length, [...a.spill, ...a.small].join(' | '))
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/more-${role}-${size.width}.png` })
+  if (role === 'owner') { await income.click(); check(`${tag}: it opens the back office`, await p.waitForURL('**/cafe', { timeout: 15000 }).then(() => true, () => false), p.url()) }
   await x.context.close()
 }
 await browser.close()

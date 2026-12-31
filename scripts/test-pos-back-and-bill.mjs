@@ -17,7 +17,7 @@ const CART = JSON.stringify([RECIPES[1], RECIPES[3], RECIPES[4], RECIPES[6]].map
 async function part(name, size, look, steps, opts = {}) {
   const x = await openPos(browser, APP, { look, size, ...opts }), p = x.page
   const shot = async n => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${n}-${look}-${size.width}.png` }) }
-  try { await steps(p, x, shot, (n, ok, e) => check(`${look} ${size.width}: ${n}`, ok, e)); check(`${look} ${size.width}: ${name}: no page errors`, !x.errors.filter(e => !e.includes('sessionStorage')).length, x.errors.join(' | ')) } // the stub's own script on about:blank
+  try { await steps(p, x, shot, (n, ok, e) => check(`${look} ${size.width}: ${n}`, ok, e)); check(`${look} ${size.width}: ${name}: no page errors`, !x.errors.length, x.errors.join(' | ')) }
   catch (e) { check(`${look} ${size.width}: ${name}: finished`, false, String(e).slice(0, 1500)) }
   await x.context.close()
 }

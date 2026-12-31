@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useCallback, useRef, useState, type RefObject } from 'react'
 import { useLang } from '@/contexts/LanguageContext'
 import { t } from '@/lib/pos-i18n'
@@ -7,7 +8,7 @@ import type { ActiveEmployee } from '@/lib/active-employee'
 import { useClockOut } from '@/components/pos/ActiveEmployeeBadge'
 import { LanguageButtons } from '@/components/pos/look/LanguageButtons'
 import { NewClock, NewSyncStatus } from '@/components/pos/look/Strips'
-import { explained, EXPLAIN_UI } from '@/components/pos/look/ExplainMode'
+import { explained } from '@/components/pos/look/ExplainMode'
 import { HELP_UI } from '@/lib/help-text'
 import { Dialog } from '@/components/pos/look/Dialog'
 import { useDialog } from '@/components/pos/look/use-dialog'
@@ -35,11 +36,9 @@ export type TopBarProps = {
   onReport: () => void
   // null = this browser does not offer installing
   onInstall: (() => void) | null
-  // null = cashier: the main menu is for managers and owners
-  onAppMenu: (() => void) | null
-  explaining: boolean
+  // managers and owners
+  canOpenBackOffice: boolean
   onExplain: () => void
-  moreBtnRef: RefObject<HTMLButtonElement | null>
 }
 
 export function TopBar(p: TopBarProps) {
@@ -66,34 +65,35 @@ export function TopBar(p: TopBarProps) {
       <NewSyncStatus onOpen={p.onQueue} />
       <button {...explained('queue')} className={css.topBtn} onClick={p.onQueue}>{t('queueShort', lang)}{queueNumber > 0 && <span className={css.count}>{queueNumber}</span>}</button>
       <button {...explained('heldBills')} className={`${css.topBtn} ${css.wideOnly}`} onClick={p.onHeld}>{t('heldBills', lang)}{heldBadge}</button>
-      {p.employee && <StaffButton employee={p.employee} onClockOut={p.onClockOut} className={`${css.topBtn} ${css.wideOnly}`} />}
-      <button {...explained('shift')} className={`${css.topBtn} ${css.wideOnly}`} onClick={p.onShift}>{t('shift', lang)}</button>
-      <button {...EXPLAIN_UI} className={`${css.topBtn} ${p.explaining ? css.topOn : ''}`} onClick={p.onExplain} aria-pressed={p.explaining} aria-label={HELP_UI[lang].button}>
-        <span className={css.wideOnly}>{HELP_UI[lang].button}</span><span className={css.phoneOnly} aria-hidden="true">?</span>
-      </button>
-      <button {...explained('more')} ref={p.moreBtnRef} className={css.topBtn} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-label={t('more', lang)}>
-        {/* three dots alone told nobody that practising and reporting are in here */}
-        <span className={css.wideOnly}>{t('more', lang)}</span><span className={css.phoneOnly} aria-hidden="true"><Icon name="more" /></span>
+      <button {...explained('more')} className={css.topBtn} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-label={t('more', lang)}>
+        <Icon name="menu" /><span className={css.wideOnly}>{t('more', lang)}</span>
         {p.heldCount > 0 && <span className={`${css.count} ${css.moreCount}`}>{p.heldCount}</span>}
       </button>
 
       {open && (
-        <div className={css.menuShade} onClick={e => { if (e.target === e.currentTarget) closeMenu() }}>
-          <div ref={menuRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('more', lang)} className={css.menu}>
-            <div className={css.menuPart}>
-              <div className={css.row} style={{ marginBottom: 8 }}><NewClock /></div>
-              <LanguageButtons />
+        <div className={css.drawerShade} onClick={e => { if (e.target === e.currentTarget) closeMenu() }}>
+          <div ref={menuRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('more', lang)} className={`${css.drawer} ${css.moreDrawer}`}>
+            <div className={css.dialogHead}>
+              <div className={`${css.grow} ${css.dialogTitle}`}>{t('more', lang)}</div>
+              <button className={css.icon} onClick={closeMenu} aria-label={t('close', lang)}><Icon name="close" /></button>
             </div>
-            {/* the dialog it opens lives here, so the menu stays open behind it */}
-            {p.employee && <StaffButton employee={p.employee} onClockOut={p.onClockOut} className={css.phoneOnly} />}
-            <button className={css.phoneOnly} onClick={go(p.onHeld)}>{t('heldBills', lang)}{heldBadge}</button>
-            <button className={css.phoneOnly} onClick={go(p.onShift)}>{t('shift', lang)}</button>
-            {p.onAppMenu && <button onClick={go(p.onAppMenu)}>{t('mainMenu', lang)}</button>}
-            <button onClick={go(p.onTestMode)}>{t(p.testMode ? 'testOff' : 'testOn', lang)}</button>
-            <button onClick={go(p.onSettings)}>{t('settings', lang)}</button>
-            <button onClick={go(p.onShortcuts)}>{t('shortcuts', lang)}</button>
-            <button onClick={go(p.onReport)}>{t('rpTitle', lang)}</button>
-            {p.onInstall && <button onClick={go(p.onInstall)}>{t('install', lang)}</button>}
+            <div className={css.moreList}>
+              {p.canOpenBackOffice && <Link href="/cafe" className={css.moreMain}><Icon name="chart" />{t('backOffice', lang)}</Link>}
+              <button className={css.phoneOnly} onClick={go(p.onHeld)}>{t('heldBills', lang)}{heldBadge}</button>
+              <button onClick={go(p.onShift)}>{t('shift', lang)}</button>
+              <button onClick={go(p.onTestMode)}>{t(p.testMode ? 'testOff' : 'testOn', lang)}</button>
+              <button onClick={go(p.onReport)}>{t('rpTitle', lang)}</button>
+              <button onClick={go(p.onExplain)}>{HELP_UI[lang].button}</button>
+              <button onClick={go(p.onSettings)}>{t('settings', lang)}</button>
+              <button onClick={go(p.onShortcuts)}>{t('shortcuts', lang)}</button>
+              {p.onInstall && <button onClick={go(p.onInstall)}>{t('install', lang)}</button>}
+              <div className={css.morePart}><LanguageButtons /></div>
+            </div>
+            {/* apart from the rest, so nobody clocks out by a slip. The dialog it opens lives here: the drawer stays open behind it */}
+            <div className={css.moreFoot}>
+              <NewClock />
+              {p.employee && <StaffButton employee={p.employee} onClockOut={p.onClockOut} className={css.btn} />}
+            </div>
           </div>
         </div>
       )}
@@ -108,7 +108,7 @@ function StaffButton({ employee, onClockOut, className }: { employee: ActiveEmpl
   return (
     <>
       <button {...explained('staff')} className={className} onClick={() => setConfirming(true)} title={`${employee.name} · ${t('inSince', lang, { t: since })}`}>
-        <span className={css.row}><Icon name="user" /><span className={`${css.cut} ${css.topName}`}>{employee.name}</span>{t('clockOut', lang)}</span>
+        <span className={css.row}><Icon name="user" /><span className={css.cut}>{employee.name}</span>{t('clockOut', lang)}</span>
       </button>
       {confirming && (
         <Dialog narrow ownKeys title={t('leaveShift', lang)} sub={`${employee.name} · ${t('inSince', lang, { t: since })}`} onClose={close}

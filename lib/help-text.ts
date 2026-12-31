@@ -27,15 +27,10 @@ export const HELP = {
     lo: help('ພະນັກງານທີ່ເຂົ້າວຽກຢູ່', 'ບອກວ່າໃຜກຳລັງຂາຍ ແລະ ໃຊ້ລົງເວລາເລີກວຽກ', 'ເລີກວຽກ ຫຼື ປ່ຽນຄົນຂາຍ', 'ໄດ້ ໃສ່ PIN ເພື່ອເຂົ້າວຽກໃໝ່ ແຕ່ເວລາອອກຖືກບັນທຶກແລ້ວ'),
     en: help('Who is at work', 'Shows who is selling, and is used to finish work', 'You finish work or someone else takes over', 'Yes, enter the PIN to start again, but the leaving time is already saved'),
   },
-  shift: {
-    th: help('นับเงิน เปิด/ปิดกะ', 'นับเงินในลิ้นชักตอนเริ่มและตอนจบกะ', 'ก่อนขายบิลแรก และหลังขายบิลสุดท้าย', 'ไม่ได้ เมื่อยืนยันปิดกะแล้ว ให้นับเงินให้ครบก่อนยืนยัน'),
-    lo: help('ນັບເງິນ ເປີດ/ປິດກະ', 'ນັບເງິນໃນລິ້ນຊັກຕອນເລີ່ມ ແລະ ຕອນຈົບກະ', 'ກ່ອນຂາຍບິນທຳອິດ ແລະ ຫຼັງຂາຍບິນສຸດທ້າຍ', 'ບໍ່ໄດ້ ເມື່ອຢືນຢັນປິດກະແລ້ວ ໃຫ້ນັບເງິນໃຫ້ຄົບກ່ອນຢືນຢັນ'),
-    en: help('Count cash, open/close shift', 'Counts the cash in the drawer at the start and the end of a shift', 'Before the first bill and after the last one', 'No, not after you confirm closing. Count all the cash first'),
-  },
   more: {
-    th: help('ฝึกขาย / แจ้งปัญหา', 'เปลี่ยนภาษา โหมดทดสอบ ตั้งค่าเครื่องนี้ และดูปุ่มลัด บนโทรศัพท์มี ลงเวลาออก เรียกบิลที่พักไว้ และนับเงิน เปิด/ปิดกะ ด้วย', 'ต้องการสิ่งที่ไม่ได้ใช้ทุกบิล', 'เปิดดูไม่เปลี่ยนอะไร'),
-    lo: help('ຝຶກຂາຍ / ແຈ້ງບັນຫາ', 'ປ່ຽນພາສາ ໂໝດທົດສອບ ຕັ້ງຄ່າເຄື່ອງນີ້ ແລະ ເບິ່ງປຸ່ມລັດ ໃນໂທລະສັບມີ ລົງເວລາອອກ ເອີ້ນບິນທີ່ພັກໄວ້ ແລະ ນັບເງິນ ເປີດ/ປິດກະ ນຳ', 'ຕ້ອງການສິ່ງທີ່ບໍ່ໄດ້ໃຊ້ທຸກບິນ', 'ເປີດເບິ່ງບໍ່ປ່ຽນຫຍັງ'),
-    en: help('Practise / report', 'Language, test mode, settings, shortcuts. On a phone also: clock out, bring back a bill, count cash, open/close shift', 'You need something that is not part of every bill', 'Opening it changes nothing'),
+    th: help('เพิ่มเติม', 'นับเงิน เปิด/ปิดกะ ฝึกขาย แจ้งปัญหา ตั้งค่า เปลี่ยนภาษา และลงเวลาออก เจ้าของร้านและผู้จัดการดูรายได้ได้จากที่นี่', 'ต้องการสิ่งที่ไม่ได้ใช้ทุกบิล', 'เปิดดูไม่เปลี่ยนอะไร'),
+    lo: help('ເພີ່ມເຕີມ', 'ນັບເງິນ ເປີດ/ປິດກະ ຝຶກຂາຍ ແຈ້ງບັນຫາ ຕັ້ງຄ່າ ປ່ຽນພາສາ ແລະ ລົງເວລາອອກ ເຈົ້າຂອງຮ້ານ ແລະ ຜູ້ຈັດການ ເບິ່ງລາຍຮັບໄດ້ຈາກບ່ອນນີ້', 'ຕ້ອງການສິ່ງທີ່ບໍ່ໄດ້ໃຊ້ທຸກບິນ', 'ເປີດເບິ່ງບໍ່ປ່ຽນຫຍັງ'),
+    en: help('More', 'Count cash, practise, report a problem, settings and clock out. Owners and managers find the sales report here', 'You need something that is not part of every bill', 'Opening it changes nothing'),
   },
   notice: {
     th: help('แถบแจ้งเตือน', 'บอกว่ามีเรื่องต้องรู้ก่อนขายต่อ เช่น โหลดเมนูไม่ได้ มีบิลค้างส่ง หรืออยู่ในโหมดทดสอบ', 'อ่านก่อน แล้วกดปุ่มในแถบเพื่อจัดการ', 'แถบจะหายเองเมื่อเรื่องนั้นจบ'),

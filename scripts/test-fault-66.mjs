@@ -111,7 +111,9 @@ async function look(name, size) {
 async function sameControls(name) {
   const x = await open(), { page } = x, was = JSON.parse(readFileSync(CONTROLS, 'utf8'))[name]
   await go(page, name)
-  const now = await controls(page), lost = was.filter(c => { const i = now.indexOf(c); if (i < 0) return true; now.splice(i, 1); return false })
+  const missing = async () => { const now = await controls(page); return was.filter(c => { const i = now.indexOf(c); if (i < 0) return true; now.splice(i, 1); return false }) }
+  // a busy computer shows the lists late: wait for them, not for a fixed time
+  let lost = await missing(); for (const end = Date.now() + 15000; lost.length && Date.now() < end; lost = await missing()) await page.waitForTimeout(200)
   check(`${name}: old address opens the page with every button and field it had`, was.length > 0 && !lost.length, lost.join(' | ')); await x.context.close()
 }
 
@@ -140,7 +142,7 @@ async function roads([was, first, address, then]) {
 async function till(style, team) {
   const tag = `☰ of the till (${style}, ${team ? 'team' : 'one person'})`
   const x = await openPos(browser, APP, { look: style, size: PHONE, storage: team ? { alan_show_advanced_features: 'true' } : {} }), p = x.page
-  if (style === 'new') { await p.getByRole('button', { name: 'ฝึกขาย / แจ้งปัญหา', exact: true }).click(); await p.getByRole('dialog').getByRole('button', { name: 'เมนูหลัก', exact: true }).click() }
+  if (style === 'new') { await p.getByRole('button', { name: 'เพิ่มเติม', exact: true }).click(); const link = p.getByRole('dialog').getByRole('link'); await link.waitFor(); check(`${tag}: one way to the back office`, await link.count() === 1 && await link.getAttribute('href') === '/cafe'); await x.context.close(); return }
   else await p.getByRole('button', { name: 'เมนูหลัก', exact: true }).click()
   const links = p.getByRole('dialog', { name: 'เมนูหลัก' }).getByRole('link'); await links.first().waitFor()
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/till-${style}.png` })

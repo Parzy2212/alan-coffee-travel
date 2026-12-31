@@ -24,7 +24,7 @@ async function looks(look) {
   const windows = {
     options: () => p.locator(look === 'new' ? 'main button' : 'button', { hasText: 'อเมริกาโน่' }).first().click(),
     queue: () => p.locator('header button', { hasText: 'คิว' }).click(),
-    shift: () => p.locator('header button', { hasText: 'เปิด/ปิดกะ' }).click(),
+    shift: async () => { if (look === 'new') await p.getByRole('button', { name: 'เพิ่มเติม' }).click(); await p.locator('header button', { hasText: 'เปิด/ปิดกะ' }).click() },
     shortcuts: () => p.keyboard.press('F1'),
   }
   for (const [name, open] of Object.entries(windows)) {
