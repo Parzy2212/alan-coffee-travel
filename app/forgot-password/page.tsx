@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { useRouter } from 'next/navigation'
 
 const GOLD = '#c9a84c'
 
@@ -18,9 +19,19 @@ const inp: React.CSSProperties = {
 }
 
 const COOLDOWN_SECS = 60
+// the length is a Supabase setting (6 to 10 digits)
+const MIN_CODE = 6, MAX_CODE = 10
+
+const errorBox = (text: string) => text && (
+  <p role="alert" style={{ color: '#ff8a80', fontSize: 14, lineHeight: 1.6, margin: '0 0 14px', textAlign: 'left' }}>{text}</p>
+)
 
 export default function ForgotPasswordPage() {
+  const router = useRouter()
   const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
+  const [checking, setChecking] = useState(false)
+  const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [cooldown, setCooldown] = useState(0)
@@ -43,34 +54,51 @@ export default function ForgotPasswordPage() {
     }, 1000)
   }
 
+  // The server answers the same whether the email has an account or not, so an error here is always about sending.
+  const sendEmail = async (): Promise<boolean> => {
+    setLoading(true)
+    setError('')
+    const { authClient } = await import('@/lib/supabase-auth')
+    const { error: sendError } = await authClient.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/account/reset-password`,
+    })
+    setLoading(false)
+    if (sendError) {
+      setError(sendError.status === 429 ? 'ขออีเมลบ่อยเกินไป รอสักครู่แล้วลองใหม่' : 'ส่งอีเมลไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่')
+      return false
+    }
+    startCooldown()
+    return true
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email.trim() || loading || cooldown > 0) return
-    setLoading(true)
-
-    try {
-      const { authClient } = await import('@/lib/supabase-auth')
-      await authClient.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/account/reset-password`,
-      })
-    } catch { /* always show success — never reveal if email exists */ }
-
-    setLoading(false)
-    setSubmitted(true)
-    startCooldown()
+    if (await sendEmail()) setSubmitted(true)
   }
 
   const handleResend = async () => {
     if (cooldown > 0 || loading) return
-    setLoading(true)
-    try {
-      const { authClient } = await import('@/lib/supabase-auth')
-      await authClient.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/account/reset-password`,
-      })
-    } catch { /* non-fatal */ }
-    setLoading(false)
-    startCooldown()
+    setCode('')
+    await sendEmail()
+  }
+
+  // The email carries a link (set a new password) and a code (sign in, password unchanged). Same token: using one ends the other.
+  const handleCode = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (code.length < MIN_CODE || checking) return
+    setChecking(true)
+    setError('')
+    const { authClient } = await import('@/lib/supabase-auth')
+    const { error: codeError } = await authClient.auth.verifyOtp({ email: email.trim(), token: code, type: 'recovery' })
+    if (codeError) {
+      const refused = codeError.status === 401 || codeError.status === 403
+      setError(refused ? 'รหัสไม่ถูกต้องหรือหมดอายุแล้ว ใช้รหัสจากอีเมลฉบับล่าสุด'
+        : codeError.status === 429 ? 'ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่' : 'เช็กรหัสไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่')
+      setChecking(false)
+      return
+    }
+    router.replace('/login') // signed in now: that page knows where each role goes
   }
 
   return (
@@ -101,9 +129,10 @@ export default function ForgotPasswordPage() {
               ลืมรหัสผ่าน?
             </h1>
             <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14, marginBottom: 28, lineHeight: 1.6 }}>
-              ใส่อีเมลที่ใช้สมัคร เราจะส่งลิงก์รีเซ็ตไปให้
+              ใส่อีเมลที่ใช้สมัคร เราจะส่งรหัสเข้าระบบและลิงก์ตั้งรหัสผ่านใหม่ไปให้
             </p>
 
+            {errorBox(error)}
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
                 <label htmlFor="forgot-email" style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12, fontWeight: 600, letterSpacing: '0.5px', display: 'block', marginBottom: 6 }}>
@@ -134,7 +163,7 @@ export default function ForgotPasswordPage() {
                   transition: 'background-color 0.15s', fontFamily: 'inherit',
                 }}
               >
-                {loading ? 'กำลังส่ง...' : 'ส่งลิงก์รีเซ็ต'}
+                {loading ? 'กำลังส่ง...' : 'ส่งอีเมล'}
               </button>
             </form>
           </>
@@ -165,13 +194,43 @@ export default function ForgotPasswordPage() {
               marginBottom: 20, textAlign: 'left',
             }}>
               <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14, lineHeight: 1.7, margin: 0 }}>
-                ถ้าอีเมลนี้มีในระบบ เราได้ส่งลิงก์รีเซ็ตให้แล้ว
+                ถ้าอีเมลนี้มีในระบบ เราได้ส่งอีเมลให้แล้ว
+                <br />
+                ใส่รหัสจากอีเมลที่นี่เพื่อเข้าระบบ หรือกดลิงก์ในอีเมลเพื่อตั้งรหัสผ่านใหม่
                 <br />
                 กรุณาตรวจสอบ <strong style={{ color: 'rgba(255,255,255,0.9)' }}>inbox</strong> และ <strong style={{ color: 'rgba(255,255,255,0.9)' }}>spam folder</strong>
                 <br />
-                <span style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12 }}>ลิงก์จะหมดอายุใน 1 ชั่วโมง</span>
+                <span style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12 }}>รหัสและลิงก์จะหมดอายุใน 1 ชั่วโมง</span>
               </p>
             </div>
+
+            <form onSubmit={handleCode} style={{ marginBottom: 12, textAlign: 'left' }}>
+              <label htmlFor="email-code" style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12, fontWeight: 600, letterSpacing: '0.5px', display: 'block', marginBottom: 6 }}>
+                รหัสจากอีเมล
+              </label>
+              <input
+                id="email-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                value={code}
+                onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, MAX_CODE))}
+                style={{ ...inp, fontSize: 22, letterSpacing: '6px', textAlign: 'center', marginBottom: 14 }}
+              />
+              {errorBox(error)}
+              <button
+                type="submit"
+                disabled={checking || code.length < MIN_CODE}
+                style={{
+                  width: '100%', padding: '14px',
+                  backgroundColor: checking || code.length < MIN_CODE ? 'rgba(201,168,76,0.4)' : GOLD,
+                  color: '#000', border: 'none', borderRadius: 10, fontSize: 15, fontWeight: 700,
+                  cursor: checking || code.length < MIN_CODE ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
+                }}
+              >
+                {checking ? 'กำลังเช็กรหัส...' : 'เข้าสู่ระบบ'}
+              </button>
+            </form>
 
             {/* Resend button with cooldown */}
             <button
